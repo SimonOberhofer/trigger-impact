@@ -44,7 +44,9 @@ function measure(b) {
   }
   return { bad, peak, loud: db(loud / w), treble: db(treble / all), end: Math.abs(b[b.length - 1]) };
 }
+/** some recordings are kept slower or faster than they are played, see bank() */
 function wav(b) {
+  const rate = Math.round(SR * (b.speed || 1));
   const o = Buffer.alloc(44 + b.length * 2);
   o.write('RIFF', 0);
   o.writeUInt32LE(36 + b.length * 2, 4);
@@ -52,8 +54,8 @@ function wav(b) {
   o.writeUInt32LE(16, 16);
   o.writeUInt16LE(1, 20);
   o.writeUInt16LE(1, 22);
-  o.writeUInt32LE(SR, 24);
-  o.writeUInt32LE(SR * 2, 28);
+  o.writeUInt32LE(rate, 24);
+  o.writeUInt32LE(rate * 2, 28);
   o.writeUInt16LE(2, 32);
   o.writeUInt16LE(16, 34);
   o.write('data', 36);
