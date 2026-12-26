@@ -36,7 +36,8 @@ const /** a small turn of the chest towards what the hand does */
  * eyes, so a new clip works here without a line. bend: how far the back goes along, below 0 to the front; look: how far the head
  * and the hand with it go down; turn: how far the chest turns.
  * What takes the whole arm has a path of its own: [t, x, y, z] from the base of the chest. The first and the last place are left
- * to the weapon. way: where the arm and the thumb point, without it along the arm with the thumb up
+ * to the weapon. way: where the arm and the thumb point, without it along the arm with the thumb up; blade: the same for the thumb alone,
+ * as a track
  */
 const PLAIN = { look: 0.24, turn: CALM },
   /** something else came up: what the hand still holds goes back to the belt */
@@ -174,12 +175,17 @@ const ARM = {
       [0, -0.2, 0.2, -0.3],
       [0.35, -0.12, 0.36, -0.4],
       [0.62, -0.14, 0.38, -0.4],
-      [1, -0.36, 0.64, 0.08]
+      [1, -0.37, 0.6, 0.06]
     ],
     turn: [
       [0, 0],
       [0.55, 0.05],
       [1, 0.5]
+    ],
+    blade: [
+      [0, 0, 1, 0],
+      [0.6, 0, 1, 0],
+      [1, 0.1, 0.5, 1]
     ],
     held: ['t1', 0.2, 2]
   },
@@ -194,11 +200,11 @@ const ARM = {
     ],
     dur: 0.62,
     path: [
-      [0, -0.36, 0.64, 0.08],
-      [0.11, -0.38, 0.7, 0.14],
-      [0.25, -0.12, 0.7, -0.48, 'i'],
-      [0.42, 0.06, 0.2, -0.46, 'o'],
-      [0.6, 0.06, 0.04, -0.34],
+      [0, -0.37, 0.6, 0.06],
+      [0.1, -0.39, 0.64, 0.12],
+      [0.24, -0.16, 0.7, -0.54, 'i'],
+      [0.38, -0.02, 0.44, -0.6, 'o'],
+      [0.58, 0.07, 0.1, -0.42],
       [1, -0.1, 0.2, -0.35]
     ],
     turn: [
@@ -207,6 +213,13 @@ const ARM = {
       [0.28, -0.46],
       [0.55, -0.46],
       [1, 0]
+    ],
+    blade: [
+      [0, 0.1, 0.5, 1],
+      [0.1, 0.1, 0.4, 1],
+      [0.24, 0.1, 1, -0.6, 'i'],
+      [0.42, 1, 0.3, -0.4],
+      [1, 0.3, 1, 0]
     ],
     held: ['t1', 0, THROW.release / 0.62]
   },
@@ -263,14 +276,141 @@ const ARM = {
 };
 
 ARM.plate2 = ARM.plate;
-// the other grenade of the loadout and an extra knife move the same way
-for (const n of ['prime', 'throw'])
-  for (const [i, id] of [
-    [2, 't2'],
-    [3, 'dagger']
-  ])
-    ARM[n + i] = { ...ARM[n], held: [id, ...ARM[n].held.slice(1)] };
+// the other grenade of the loadout moves the same way
+for (const n of ['prime', 'throw']) ARM[n + 2] = { ...ARM[n], held: ['t2', ...ARM[n].held.slice(1)] };
+// a throwing knife: across to the sheath at the belt, up with it, back past the ear with the elbow high, and out of the shoulder straight
+// ahead. The blade goes from down to up to the rear, and the wrist snaps it forward at the last moment
+ARM.prime3 = {
+  stay: true,
+  bend: [
+    [0, 0],
+    [0.2, -0.08],
+    [1, 0.1]
+  ],
+  path: [
+    [0, -0.2, 0.1, -0.3],
+    [0.16, -0.22, -0.02, -0.24],
+    [0.42, -0.16, 0.36, -0.4, 'o'],
+    [0.6, -0.2, 0.42, -0.34],
+    [1, -0.37, 0.62, 0.02]
+  ],
+  blade: [
+    [0, 0, 0.1, -1],
+    [0.16, 0, 0.1, -1],
+    [0.45, 0.2, 1, -0.3],
+    [0.62, 0.2, 1, -0.1],
+    [1, 0.1, 0.4, 1]
+  ],
+  turn: [
+    [0, 0],
+    [0.2, -0.14],
+    [0.5, 0.02],
+    [1, 0.55]
+  ],
+  held: ['dagger', 0.12, 2]
+};
+ARM.throw3 = {
+  bend: [
+    [0, 0.1],
+    [0.13, 0.15],
+    [0.34, -0.24],
+    [0.55, -0.2],
+    [1, 0]
+  ],
+  dur: 0.55,
+  path: [
+    [0, -0.37, 0.62, 0.02],
+    [0.08, -0.38, 0.65, 0.08],
+    [0.15, -0.16, 0.62, -0.58, 'i'],
+    [0.3, 0.0, 0.42, -0.6, 'o'],
+    [0.5, 0.08, 0.1, -0.42],
+    [1, -0.1, 0.2, -0.35]
+  ],
+  blade: [
+    [0, 0.1, 0.4, 1],
+    [0.08, 0.1, 0.2, 1],
+    [0.165, 0.3, 0.7, -0.8, 'i'],
+    [0.42, 0.9, 0.5, -0.5],
+    [0.65, 1, 0.3, -0.2],
+    [1, 0.3, 1, 0]
+  ],
+  turn: [
+    [0, 0.55],
+    [0.08, 0.62],
+    [0.2, -0.42],
+    [0.5, -0.46],
+    [1, 0]
+  ],
+  held: ['dagger', 0, 0.165]
+};
 
+/**
+ * A blow with the knife is made to be seen through the eyes; from outside the whole body has to be in it: the right shoulder goes back, then
+ * forward with the blade. turn and bend as in ARM, reach: how much further the fist goes than in the first person;
+ * all of it happens in front of the chest, not of the belly (AHEAD)
+ */
+const AHEAD = [
+  [0, 0, 0, 0],
+  [0.14, 0, 0.13, -0.05],
+  [0.34, 0, 0.13, -0.13],
+  [0.5, 0, 0.08, -0.08],
+  [1, 0, 0, 0]
+];
+const BLOW = {
+  slash: {
+    reach: 1.4,
+    turn: [
+      [0, 0],
+      [0.13, -0.42],
+      [0.33, 0.5, 'i'],
+      [0.5, 0.56],
+      [1, 0]
+    ],
+    bend: [
+      [0, 0],
+      [0.13, 0.07],
+      [0.33, -0.17, 'i'],
+      [0.52, -0.15],
+      [1, 0]
+    ]
+  },
+  slash2: {
+    reach: 1.5,
+    turn: [
+      [0, 0],
+      [0.14, 0.5],
+      [0.36, -0.4, 'i'],
+      [0.52, -0.46],
+      [1, 0]
+    ],
+    bend: [
+      [0, 0],
+      [0.14, -0.03],
+      [0.36, -0.15, 'i'],
+      [0.52, -0.12],
+      [1, 0]
+    ]
+  },
+  stab: {
+    reach: 1.7,
+    turn: [
+      [0, 0],
+      [0.24, -0.5],
+      [0.35, 0.55, 'i'],
+      [0.54, 0.5],
+      [1, 0]
+    ],
+    bend: [
+      [0, 0],
+      [0.24, 0.12],
+      [0.35, -0.26, 'i'],
+      [0.54, -0.22],
+      [1, 0]
+    ]
+  }
+};
+/** a track of places in the shape track() wants */
+const points = keys => keys.map(([t, x, y, z, e]) => [t, x, y, z, 0, 0, 0, e]);
 /** a track of single numbers in the shape track() wants */
 const wide = keys => keys.map(([t, v]) => [t, v, 0, 0, 0, 0, 0]);
 
@@ -278,6 +418,7 @@ export class Action {
   /** voice: { lead(weapon, name), hear(weapon, name, volume) } for what the hands do, if anybody listens */
   constructor() {
     this.voice = null;
+    this.ward = [...Z]; // where the free hand goes beside a knife
     this.gun = [...Z]; // offset of the weapon and its turn, like in the clips
     this.lh = { p: V(), q: new THREE.Quaternion(), fingers: [] }; // place, turn and what the fingers do
     this.rh = { p: V(), q: new THREE.Quaternion(), fingers: [] };
@@ -376,6 +517,7 @@ export class Action {
     const g = this.gun,
       P = m.parts;
     g.fill(0);
+    this.ward.fill(0);
     if (this.dirty) {
       for (const n in P) {
         P[n].position.copy(P[n].userData.rest);
@@ -402,8 +544,11 @@ export class Action {
         track(c.gun, t, o);
         // made to be seen through the eyes of the player; from outside a reload needs less than that
         const k = !WORK.has(r.name) ? 1 : r.name === 'inspect' ? 0.55 : 0.4;
-        for (let i = 0; i < 6; i++) g[i] += o[i] * k;
+        const blow = BLOW[r.name];
+        for (let i = 0; i < 6; i++) g[i] += o[i] * k * (i < 3 && blow ? blow.reach : 1);
+        if (blow) track(points(AHEAD), t, o).forEach((v, i) => (g[i] += v));
       }
+      if (c.ward) track(c.ward, t, this.ward);
       for (const n in c.parts) {
         if (!P[n]) continue;
         track(c.parts[n], t, o);
@@ -444,7 +589,11 @@ export class Action {
     if (!f) {
       a.on = false;
       ease(a, 'k', 0, 14, dt);
-      return swing(0, 0, 0);
+      const m = this.main,
+        blow = m && BLOW[m.name];
+      if (!blow) return swing(0, 0, 0);
+      const t = Math.min(1, m.t / m.dur);
+      return swing(track(wide(blow.turn), t, o)[0], track(wide(blow.bend), t, o)[0], 0);
     }
     const t = f.stay ? Math.min(1, (f.t += dt) / f.dur) : (f.t += dt) / f.dur,
       on = f.stay || t < (f.until ?? (f.path ? 0.8 : (f.c?.back ?? 0.8)));
@@ -459,11 +608,7 @@ export class Action {
     a.own = !f.path;
     const from = f.on ? t : reached(t, f.dur);
     if (f.path) {
-      track(
-        f.path.map(([k, x, y, z, e]) => [k, x, y, z, 0, 0, 0, e]),
-        f.held ? from : t,
-        o
-      );
+      track(points(f.path), f.held ? from : t, o);
       at.set(o[0], o[1], o[2]);
     } else {
       track(f.c.cam, f.held ? from : t, o);
@@ -478,7 +623,7 @@ export class Action {
     swing(track(wide(f.turn), t, o)[0], f.bend ? track(wide(f.bend), t, o)[0] : 0, f.look && t < 0.75 ? f.look : 0);
     a.held = on && (f.on || t * f.dur > 0.16) ? inHand(heldAt(f.held, t), this.kit) : '';
     a.lit = litAt(f.c, t);
-    a.way = f.way;
+    a.way = f.blade ? [null, track(points(f.blade), t, o).slice(0, 3)] : f.way;
     a.fist = !!f.c?.fist;
     ease(a, 'k', on ? 1 : 0, 26, dt);
   }

@@ -14,7 +14,7 @@
  *         (for one hand only the angles count: it swings with the arms)
  * one     the same while the other hand is busy with something else
  * low     the same while nobody is being attacked, for what is not aimed
- * free    one hand is enough: where the other fist waits while something is going on
+ * free    one hand is enough: where the other fist waits while something is going on, `loose` the same while standing around in the menu
  */
 const LONG = {
   x: 0.052,
@@ -72,11 +72,12 @@ const HOLDS = {
     blade: 0.3,
     dip: 0.05,
     drop: 0.03,
-    free: [-0.05, 0.23, -0.31],
+    free: [-0.1, 0.27, -0.37],
+    loose: [-0.3, -0.17, -0.09],
     low: [0.21, 0.12, -0.28, -0.25, 0.4, 0.1],
     meet: 0,
     run: [0, 0, 0, -0.9, 0.3, 0.1],
-    rest: [0.27, -0.06, -0.16, -0.75, 0.1, 0.1],
+    rest: [0.29, -0.11, -0.15, -0.75, 0.1, 0.1],
     work: [0.08, 0.32, -0.36, 0, 0.1, 0],
     one: null
   },

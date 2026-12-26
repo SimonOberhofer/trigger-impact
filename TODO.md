@@ -20,7 +20,7 @@ Empty.
 | Package                                      | What it brings                                                                    | State                         |
 | -------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------- |
 | [1](#package-1-feel-edge-cases-and-balance)  | open edge cases, balance and speed secured by scripts                             | **ordered**                   |
-| [2](#package-2-animations-and-sounds)        | how weapons and the knife are held and thrown, every sound heard and sorted       | **ordered**                   |
+| [2](#package-2-sounds)                       | every sound heard and sorted                                                      | **ordered**                   |
 | [3](#package-3-handcrafted-maps)             | tools for joints, edges and patterns, then every map in six rounds                | **ordered**                   |
 | [4](#package-4-custom-match-rules)           | the host sets the rules of a match, in three steps                                | **ordered**                   |
 | [5](#package-5-accounts-levels-and-prestige) | account, 50 levels, prestige, player card with banner, friends, weapon levels     | planned, **ask Simon first**  |
@@ -51,20 +51,9 @@ Asked for by Simon: short fixes that a script can check.
 - [ ] **Balance secured by scripts and bot matches:** Infection, plates, the strongest perks, Molotov and Remington 870, Sticky Bomb, throwing back, the times of Search and Destroy. The values are approved; the scripts say when one of them drifts away.
 - [ ] **Speed:** limits for leaves and smoke, and a report that says how a match ran.
 
-### Package 2: Animations and sounds
+### Package 2: Sounds
 
 Asked for by Simon.
-
-#### Animations: above all how weapons are held
-
-Read [docs/animation.md](docs/animation.md) and chapter 9 of the [guide](docs/guide.md#9-animation) first.
-
-- [ ] **Holding weapons:** go through every weapon in the first person and on the soldier, standing, walking, sprinting, aiming and in the menu. Grip, wrist, elbow, shoulder, and where it sits in the picture. Sheets: `node test/hands.mjs out.jpg walk` and `node test/avatar.mjs out.jpg hold`.
-- [ ] **Holding the knife:** in the first person the fist sits at the lower edge of the picture and of the left hand one sees only the fingertips. A real stance with both hands, at rest, walking and sprinting (`HIP` and `guard` in `src/weapons/knife.js`, `RUN` in `src/weapons/viewmodel.js`, `knife` in `HOLDS`).
-- [ ] **Throwing a knife:** it has no movement of its own. `prime3` and `throw3` in `src/weapons/clips.js` are the clips of the grenade with a knife in the hand, and in `ARM` (`src/avatar/action.js`) the soldier throws both alike. It needs its own: drawn from the sheath, taken for the throw, over the shoulder, a snap of the wrist, for the first person and the soldier. As `dagger` in the loadout it runs through `prime` and `throw`, so both ways need it.
-- [ ] **Everything else with the knife:** draw, slashes, stab, inspect, picking a thrown knife up again, and how it flies and sticks.
-- [ ] **Then all other clips:** reloads, changing weapons, grenades, plates, streaks. Write down what looks stiff or wrong first, worst first, then repair.
-- [ ] Simon gets sheets with before and after.
 
 #### Sounds: find the bad ones and make them again
 

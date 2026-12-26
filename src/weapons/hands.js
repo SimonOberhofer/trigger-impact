@@ -97,7 +97,9 @@ export function aimArm(h, elbow) {
 export const POSES = {
   grip: [62, 72, 40, 0, 62, 78, 42, 0, 62, 78, 42, 0, 60, 74, 40, 0, 40, 0, -10, 25, 30, 0, 0, 0],
   open: [12, 16, 9, 6, 14, 18, 10, 1, 18, 22, 12, -4, 22, 26, 14, -10, 36, 18, -45, 12, 14, 0, 0, 0],
-  fist: [82, 98, 60, 0, 84, 100, 60, 0, 86, 100, 60, 0, 88, 98, 58, 0, 52, 4, -30, 30, 45, 0, 0, 0]
+  fist: [82, 98, 60, 0, 84, 100, 60, 0, 86, 100, 60, 0, 88, 98, 58, 0, 52, 4, -30, 30, 45, 0, 0, 0],
+  // ready to grab or to push away: neither a fist nor flat
+  ward: [30, 44, 26, 7, 38, 52, 30, 1, 46, 58, 34, -4, 54, 62, 36, -9, 38, 14, -38, 18, 26, 0, 0, 0]
 };
 const B = (x, y, z) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(...x), V(...y), V(...z)));
 /** Hand bases: how the grip post (local y) and wrist direction (local z) sit in gun space. */
