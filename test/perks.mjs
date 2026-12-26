@@ -60,10 +60,17 @@ const out = await p.evaluate(() => {
   me.sh = 0;
   run(8);
   is(me.sh === 0, 'plates never come back by themselves');
+  const shown = () => {
+    NG.hud.draw(0);
+    return !document.getElementById('ap').classList.contains('none');
+  };
+  const late = shown();
   keys.plate = true;
   const at = [],
     t0 = G.time;
   let had = me.sh;
+  run(0.2);
+  is(late && !shown(), 'after a while without one the HUD shows the key, until a plate goes in: ' + late);
   run(4.6 * PLATES.time, () => {
     if (me.sh !== had) at.push(+(G.time - t0).toFixed(2));
     had = me.sh;
@@ -99,7 +106,8 @@ const out = await p.evaluate(() => {
   is(colourOf(me) === 'red' && me.sh === 100 && !me.traits.hand, 'three red perks: Bloodrush, and the life begins with all plates');
   me.sh = 0;
   G.handle(me.id, { k: 'plate' });
-  is(me.sh === 0 && !lacks(me), 'no hand puts plates in');
+  run(6);
+  is(me.sh === 0 && !lacks(me) && !shown(), 'no hand puts plates in, and no key asks for it');
   L.it.mag = 3;
   G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
   is(

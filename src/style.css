@@ -304,7 +304,21 @@ body.m:has(#invite:not([hidden])) #notes {
   display: grid;
   gap: calc(8 * var(--u));
 }
-#ak::before {
+/* right above the strokes of the plates */
+#ap {
+  position: absolute;
+  left: 50%;
+  bottom: calc(82 * var(--u));
+  width: calc(42 * var(--u));
+  height: calc(46 * var(--u));
+  margin-left: calc(-21 * var(--u));
+}
+#ap .ic {
+  width: calc(21 * var(--u));
+  height: calc(21 * var(--u));
+}
+#ak::before,
+#ap::before {
   animation: glow 0.9s ease-in-out infinite alternate;
 }
 @keyframes glow {

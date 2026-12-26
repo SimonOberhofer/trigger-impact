@@ -92,6 +92,7 @@ export class Local {
     this.kit = {}; // the grenades of this life, by their place in the loadout
     this.stock();
     this.putT = this.putSh = 0; // see pending()
+    this.bareT = 0; // see bare()
     this.watched = new Map(); // who aims at us from out of view: seconds since then, and until when it is shown
     this.catch = ''; // a grenade out of the air that is about to fly back
     this.useT = this.glare = this.glareN = 0;
@@ -159,6 +160,7 @@ export class Local {
     this.fell = false;
     this.leapT = this.superT = this.driveT = 0;
     this.useT = this.glare = this.putT = 0;
+    this.bareT = this.t;
     this.watched.clear();
     this.stock();
     this.sprintLock = 0;

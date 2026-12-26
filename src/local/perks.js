@@ -6,6 +6,8 @@ import { aimsAt, shieldOf } from '../game/perks.js';
 
 /** seconds for which a plate that is in waits for the host to say so */
 const WAIT = 0.6;
+/** seconds for which a plate is missing and none goes in, until the HUD shows the key for it */
+const REMIND = 4;
 /** seconds between two looks, and for which the warning stays */
 const SENSE = { every: 0.1, lasts: 0.7 };
 
@@ -26,6 +28,7 @@ export const LocalPerks = {
     const { vm, me } = this,
       { hand, pace } = me.traits;
     const room = hand && me.sh + (this.pending() ? PLATES.hp : 0) < shieldOf(me) - 0.5;
+    if (!room || /^plate/.test(vm.busy)) this.bareT = this.t;
     if (/^plate/.test(vm.busy)) {
       if (I.fire || I.fireEdge || I.reload) this.cancelReload();
       else if (I.plate && room && vm.main.t >= vm.main.c.back * vm.main.dur) vm.play('plate2', pace);
@@ -34,6 +37,10 @@ export const LocalPerks = {
     if (!I.plate || act || !room || I.fire || this.trig > this.t || this.burst || this.charge) return;
     this.cancelReload();
     if (!vm.busy) vm.play('plate', pace);
+  },
+  /** has a plate that a hand could put in been missing for a while? */
+  bare() {
+    return this.t - this.bareT > REMIND;
   },
   /** it has clicked into place */
   plated() {

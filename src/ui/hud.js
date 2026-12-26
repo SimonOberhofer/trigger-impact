@@ -258,6 +258,9 @@ export class Hud {
     this.cls('ak', 'none', !(spare >= 1));
     this.cls('ag', 'under', spare >= 1);
     if (spare >= 1) this.ability('ak', 1, L.kit.spare, 'grenade', spare);
+    const bare = L.bare();
+    this.cls('ap', 'none', !bare);
+    if (bare) this.ability('ap', 1, 'plate', 'plate');
     this.streaks(me);
   }
   score(me) {
