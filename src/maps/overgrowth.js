@@ -93,7 +93,10 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, fall } = kit,
-      { flat, cover, wall, rock, pool, tree, bush, arch, creeper, paint } = parts(kit, { slab: { b: 0.08, seg: 1 } }),
+      { flat, deck, board, cover, wall, rock, pool, tree, bush, arch, creeper, paint } = parts(kit, {
+        slab: { b: 0.08, seg: 1 },
+        foot: { mat: 'copper', h: 0.34, t: 0.06 }
+      }),
       C = { sym: false },
       deco = { solid: false };
     /** whole: with a capital on top, the others are broken off */
@@ -107,10 +110,26 @@ export default {
     flat(-24, 24, -20.5, -14, 0, 2, 'floor', { seg: 1.1 });
     pool(-26.2, 24.1, -14, -11, { bank: 0.95, banks: ['z0', 'z1'] });
     fall(24.16, -9, -12.5, 0.1, 8.92, 2.7);
-    for (const u of [-21.5, -18, -6.6, -1.2, 4.4, 10, 15.6, 21.2])
-      for (const z of [-14.05, -10.95]) box(u, -0.3, z, 2.6, 0.38, 0.5, 'copper', { b: 0.05, seg: 2, ...deco });
-    // an old bridge of three slabs between kerbs, level with the lawn, carries the zone across
-    for (const x of [-13.39, -12, -10.61]) box(x, -0.3, -12.5, 1.37, 0.31, 4.1, 'dark', { b: 0.05, seg: 1 });
+    // banks of hewn stone along the whole stream, level with the lawn
+    for (const [a, b, n] of [
+      [-24.1, -14.4, 4],
+      [-9.6, 24.1, 13]
+    ])
+      for (let i = 0; i < n; i++)
+        for (const z of [-14.05, -10.95])
+          box(a + ((i + 0.5) * (b - a)) / n, -0.3, z, (b - a) / n - 0.02, 0.32, 0.5, 'copper', { b: 0.05, seg: 2, ...deco });
+    // an old bridge between kerbs carries the zone across
+    deck([[-14.08, -9.92, -14.6, -10.4]], 0.02, {
+      th: 0.32,
+      mat: 'dark',
+      run: 'z',
+      border: { mat: 'copper', w: 0.36 },
+      b: 0.02,
+      open: [
+        [-14.2, -14, -15, -10],
+        [-10, -9.8, -15, -10]
+      ]
+    });
     box(-12, -0.7, -12.5, 4.3, 0.42, 3.6, 'copper', { b: 0.04, seg: 2 });
     for (const x of [-14.25, -9.75]) box(x, -0.42, -12.5, 0.36, 0.62, 4.5, 'copper', { b: 0.06, seg: 1 });
     // the spring: a cliff at the end of the stream with a waterfall, out of reach of everybody
@@ -138,6 +157,8 @@ export default {
       [7.5, 5.2, 1.55, 3.2]
     ]) {
       flat(1.6, x1, -z1, z1, y1, y1 - y0, 'stone', { b: 0.1 });
+      for (const s of [-1, 1]) board('x', s * z1, 2.07, x1 + 0.06, y0, y0 + 0.34, s * 0.06, 'copper');
+      board('z', x1, -z1, z1, y0, y0 + 0.34, 0.06, 'copper');
       box((1.6 + x1) / 2, y1 - 0.32, -z1 - 0.02, x1 - 1.66, 0.22, 0.16, 'copper', { b: 0.04, seg: 2, ...deco });
       box((1.6 + x1) / 2, y1 - 0.32, z1 + 0.02, x1 - 1.66, 0.22, 0.16, 'copper', { b: 0.04, seg: 2, ...deco });
       box(x1 + 0.02, y1 - 0.32, 0, 0.16, 0.22, z1 * 2, 'copper', { b: 0.04, seg: 2, ...deco });
@@ -187,6 +208,8 @@ export default {
     wall('z', 12.2, 3.6, 10.6, 0, 3.2, 0.7, [[5.4, 8, 2.6]]);
     // ---------- far bank: watch terrace with steps, second tree, low walls at the edge
     flat(-3, 7, -20, -16.6, 2.3, 2.3, 'stone', { b: 0.1 });
+    board('x', -16.6, -3.06, 7.06, 0, 0.34, 0.06, 'copper');
+    for (const [x, t] of [[-3, -0.06], [7, 0.06]]) board('z', x, -20, -16.6, 0, 0.34, t, 'copper'); // prettier-ignore
     ramp(-8.4, -18.4, 0, -3, -18.4, 2.3, 2.8, 'stone', { filled: true });
     cover(5.8, -18.3, 0.6, 2.6, 1.05, 2.3);
     cover(2, -16.85, 3, 0.5, 0.95, 2.3);

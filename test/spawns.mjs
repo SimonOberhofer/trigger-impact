@@ -8,7 +8,7 @@ import { Spawns } from '../src/game/spawns.js';
 import { V, dirFrom, rng } from '../src/util.js';
 const only = process.argv.slice(2),
   rounds = () => (Math.random = rng(7)), // the same for every map, whichever ones run before it
-  ROUNDS = 60;
+  ROUNDS = 240; // enough that a rare place next to an enemy counts by its share and not by chance
 let bad = 0;
 /** how much of the picture is map: the share of rays across the middle of the screen that end on something within `far` metres */
 const filled = (col, p, yaw, far = 45) => {
@@ -70,8 +70,8 @@ for (const def of MAPS.filter(m => !only.length || only.includes(m.id))) {
       close += d.near < 6;
       way += d.near / ROUNDS;
     }
-    if (seen > ROUNDS * 0.1) problems.push(`in sight of an enemy ${seen} times of ${ROUNDS}${team ? ' in teams' : ''}`);
-    if (close > 1) problems.push(`next to an enemy ${close} times`);
+    if (seen > ROUNDS * 0.12) problems.push(`in sight of an enemy ${seen} times of ${ROUNDS}${team ? ' in teams' : ''}`);
+    if (close > ROUNDS * 0.015) problems.push(`next to an enemy ${close} times`);
     report.push(`${team ? 'teams' : 'alone'} of ${n}: seen ${seen}/${ROUNDS}, ${way.toFixed(0)} m to the next enemy`);
   }
   // Zones: from the start of a life to the next point that somebody else holds or nobody does

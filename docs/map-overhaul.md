@@ -129,6 +129,12 @@ Screenshots with the camera from step 1, and at least three at eye level (ground
 
     node test/world.mjs bazaar view "0,1.7,12/0,2,0"
 
+Before the light is baked for good, go over every place where two things meet, by the rules under [Joints](guide.md#joints):
+
+1. Decide once per map what its border, its kerb, its foot of a wall and its edge of a deck are, from materials it already has.
+2. Floors and decks first, then edges and railings, stairs, walls and their feet, furniture last.
+3. By eye, with `node test/closeup.mjs <map> out.jpg views.json`: could one say of every piece why it is there and what holds it?
+
 Then the checks for every map that changed:
 
     node test/joints.mjs bazaar      # no grooves, missing borders or double posts

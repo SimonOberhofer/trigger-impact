@@ -86,7 +86,7 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl } = kit,
-      { container, crate, barrier, pillar, rock, prism, paint, slash, sconce } = parts(kit),
+      { deck, board, container, crate, barrier, pillar, rock, prism, paint, slash, sconce } = parts(kit),
       C = { sym: false },
       deco = { solid: false };
     // yard and boundary walls, too high to climb from any roof
@@ -95,6 +95,12 @@ export default {
     box(23, -2, 0, 1.6, 13.2, 31, 'stone', { b: 0.1, seg: 1.4 });
     box(0, 11, -15.75, 47.9, 0.3, 1.8, 'copper', { b: 0.05, seg: 3 });
     box(23, 11, 0, 1.9, 0.3, 29.7, 'copper', { b: 0.05, seg: 3 });
+    // a dark painted foot along all of them, on the dock as well
+    const FOOT = 0.36;
+    board('x', -15, -22.2, 22.2, 0, FOOT, 0.05, 'dark');
+    board('z', 22.2, -15, -9, 0, FOOT, -0.05, 'dark');
+    board('z', 22.2, -9, 15, 1.2, 1.2 + FOOT, -0.05, 'dark');
+    board('x', 15, 18.5, 22.2, 1.2, 1.2 + FOOT, -0.05, 'dark');
     // lane markings and roller doors along the long wall
     for (const x of [-17, -8.5, 0, 8.5, 17]) {
       box(x, 0, -14.98, 4.4, 4.2, 0.16, 'copper', { b: 0.03, seg: 1.4, ...deco });
@@ -179,7 +185,20 @@ export default {
     box(11, 2.78, -2, 3.6, 0.2, 1.8, 'wood', { b: 0.03, seg: 0.8 });
     box(5.2, 2.78, -0.55, 3, 0.2, 1.8, 'wood', { b: 0.03, seg: 0.8 });
     // loading dock on the short side with a canopy
-    box(20.35, 0, 3, 3.7, 1.2, 24, 'stone', { b: 0.06, seg: 1 });
+    box(20.35, 0, 3, 3.7, 0.9, 24, 'stone', { b: 0, seg: 1 });
+    deck([[18.5, 22.2, -9, 15]], 1.2, {
+      th: 0.3,
+      mat: 'stone',
+      b: 0.05,
+      seg: 1,
+      under: false,
+      open: [
+        [18.4, 22.3, -9.1, -8.9],
+        [18.4, 18.6, 11.6, 14.2],
+        [22.1, 22.3, -10, 16],
+        [18, 23, 14.9, 15.1]
+      ]
+    });
     box(18.46, 0.84, 3, 0.14, 0.3, 24, 'accent', { b: 0.03, seg: 3, ...deco });
     ramp(20.3, -13.6, 0, 20.3, -9, 1.2, 3.2, 'stone', { filled: true });
     ramp(15, 12.9, 0, 18.5, 12.9, 1.2, 2.6, 'stone', { filled: true });

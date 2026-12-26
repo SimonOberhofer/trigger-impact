@@ -107,7 +107,10 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, add, xf } = kit,
-      { flat, cover, facade, prism, railing, slash, sconce } = parts(kit, { slab: { b: 0.04, seg: 1.1 } }),
+      { flat, deck, sill, cover, facade, prism, railing, slash, sconce } = parts(kit, {
+        slab: { b: 0.04, seg: 1.1 },
+        foot: { mat: 'dark', h: 0.2, t: 0.04 }
+      }),
       C = { sym: false },
       deco = { solid: false };
     const octagon = r => [0, 1, 2, 3, 4, 5, 6, 7].map(i => [Math.cos(((i + 0.5) * Math.PI) / 4) * r, Math.sin(((i + 0.5) * Math.PI) / 4) * r]);
@@ -125,8 +128,26 @@ export default {
     }
     cyl(0, -7, 0, 2.4, 5.4, 6.4, 8, 'dark', { ...C });
     cyl(0, -15, 0, 0.5, 2.2, 8, 8, 'copper', { ...C, ...deco });
-    flat(15, 26.6, -15, 6, 0, 0.7, 'floor');
-    flat(-10, 12, -19, -12.6, 0, 0.7, 'floor');
+    // the floor of the tubes belongs to the outer decks and ends below a threshold at the hub
+    deck(
+      [
+        [15, 26.6, -15, 6],
+        [11.6, 15, -1.7, 1.7]
+      ],
+      0,
+      { th: 0.6, mat: 'floor', open: [[11.5, 11.7, -2, 2], [14.9, 15.1, -11.6, -9]] } // prettier-ignore
+    );
+    deck(
+      [
+        [-10, 12, -19, -12.6],
+        [-1.7, 1.7, -12.6, -11.6]
+      ],
+      0,
+      { th: 0.6, mat: 'floor', open: [[-2, 2, -11.7, -11.5]] } // prettier-ignore
+    );
+    const STEP = { mat: 'accent', w: 0.34 };
+    sill('z', 11.69, -1.75, 1.75, 0, STEP);
+    sill('x', -11.69, -1.75, 1.75, 0, STEP);
     for (const [x0, x1, z0, z1] of [
       [15, 26.6, -15, 6],
       [-10, 12, -19, -12.6]
@@ -148,6 +169,7 @@ export default {
       if (i % 2) {
         // windows in the slanted walls
         put(0, 0, 0, side, 1, 0.4, 'stone');
+        put(0, 0, 0, side + 0.02, 0.2, 0.48, 'dark', { ...deco, b: 0, seg: 2.6 });
         put(0, 0, 2.5, side, 0.9, 0.4, 'stone');
         for (const s of [-1, 1]) put(0, s * (side / 2 - 0.45), 1, 0.9, 1.5, 0.4, 'stone');
         put(0, 0, 1, 0.16, 1.5, 0.3, 'copper');
@@ -155,6 +177,7 @@ export default {
       } else {
         for (const s of [-1, 1]) {
           put(0, s * (side / 2 - 0.9), 0, 1.8, 3.4, 0.4, 'stone');
+          put(0, s * (side / 2 - 0.9), 0, 1.84, 0.2, 0.48, 'dark', { ...deco, b: 0, seg: 2.6 });
           put(0, s * (side / 2 - 1.86), 0, 0.2, 2.8, 0.6, 'accent', { ...deco, seg: 3 });
           put(0.31, s * (side / 2 - 1.86), 0.1, 0.07, 2.6, 0.03, 'glow', deco);
         }
@@ -197,7 +220,6 @@ export default {
     cover(6.4, 0, 1, 2.4, 1.1, R, { mat: 'copper', cap: 'trim' });
     cover(0, 6.4, 2.4, 1, 1.1, R, { mat: 'cloth', cap: 'dark' });
     // ---------- tubes to the laboratories: glass between ribs
-    flat(11, 15.2, -1.7, 1.7, -0.006, 0.5, 'floor');
     for (const x of [11.4, 13.1, 14.8]) {
       const g = new THREE.TorusGeometry(1.75, 0.13, 6, 14, Math.PI);
       add(xf(g, x, 1.3, 0, Math.PI / 2), 'trim');
@@ -210,10 +232,22 @@ export default {
     }
     box(13.1, 2.98, 0, 3.6, 0.1, 0.9, 'copper', { b: 0.03, seg: 2 });
     // open bridges at the corners
-    flat(8.4, 15.2, -11.6, -9, 0, 0.35, 'copper');
+    // cut to the slant of the hub where they reach it
+    prism(
+      [
+        [15, -11.6],
+        [15, -9],
+        [7.4, -9],
+        [4.8, -11.6]
+      ],
+      -0.35,
+      0,
+      'copper'
+    );
+    sill('z', 15, -11.6, -9, 0, STEP);
+    box(6.16, -0.02, -10.3, 3.76, 0.035, STEP.w, STEP.mat, { ...deco, b: 0.01, seg: 1.4, ry: -Math.PI / 4 });
     railing('x', -11.5, 11.4, 14.9, 0);
     railing('x', -9.1, 9.6, 14.9, 0);
-    flat(-1.7, 1.7, -12.8, -11, -0.006, 0.5, 'floor');
     // ---------- laboratory with two rooms and a roof terrace
     const LAB = { mat: 'stone', frame: 'accent' };
     facade(

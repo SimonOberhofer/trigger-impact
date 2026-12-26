@@ -117,7 +117,9 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, add, xf } = kit,
-      { flat, cover, panel, railing } = parts(kit, { slab: { b: 0.03, seg: 1.1 } }),
+      { flat, deck, edging, sill, board, cover, panel, rail, railing } = parts(kit, { slab: { b: 0.03, seg: 1.1 } }),
+      // the same dark skirting board on every wall and partition
+      SKIRT = { mat: 'copper', h: 0.12, t: 0.025 },
       C = { sym: false },
       deco = { solid: false };
     /** piece of wall between p and q on the running axis, offset across it */
@@ -126,9 +128,9 @@ export default {
       const c = (p + q) / 2;
       axis === 'x' ? box(c, y, at, q - p, h, t, m, { b: 0.015, ...o }) : box(at, y, c, t, h, q - p, m, { b: 0.015, ...o });
     };
-    /** wall with a different colour on each side: A faces the negative direction, B the positive one. Also builds the opposite wall in the opposite colours. */
-    const wall = (axis, at, a, b, y, h, doors, A, B) => {
-      const one = (at, a, b, doors, A, B) => {
+    /** wall with a different colour on each side: A faces the negative direction, B the positive one. Also builds the opposite wall in the opposite colours. only: the one side, 1 or -1, on which there is a floor */
+    const wall = (axis, at, a, b, y, h, doors, A, B, only) => {
+      const one = (at, a, b, doors, A, B, side) => {
         panel(
           axis,
           at,
@@ -138,15 +140,15 @@ export default {
           h,
           0.4,
           doors.map(([p, q, top]) => [p, q, 0, top]),
-          { mat: A, lining: [B, 1], ...C }
+          { mat: A, lining: [B, 1], foot: { ...SKIRT, side, ends: !side }, ...C }
         );
         for (const [d0, d1, dh] of doors) {
           for (const e of [d0 + 0.03, d1 - 0.03]) slab(axis, at, e - 0.06, e + 0.06, y, dh, 0.5, 'copper', { ...C, ...deco, seg: 3 });
           slab(axis, at, d0 - 0.03, d1 + 0.03, y + dh - 0.07, 0.14, 0.52, 'copper', { ...C, ...deco, seg: 3 });
         }
       };
-      one(at, a, b, doors, A, B);
-      one(-at, -b, -a, doors.map(([p, q, dh]) => [-q, -p, dh]).reverse(), OTHER[B] || B, OTHER[A] || A);
+      one(at, a, b, doors, A, B, only);
+      one(-at, -b, -a, doors.map(([p, q, dh]) => [-q, -p, dh]).reverse(), OTHER[B] || B, OTHER[A] || A, only && -only);
     };
     /** framed abstract picture on a wall; s = side of the wall it hangs on */
     const picture = (axis, at, s, c, y, w, h, [m0, m1, m2]) => {
@@ -185,8 +187,37 @@ export default {
     };
     // ---------- floors: concrete below, wood above
     box(0, -1, 0, 48.2, 1, 34.2, 'floor', { ...C, b: 0.01, seg: 1.2 }); // ends below the walls, so no daylight from outside bleeds in
-    flat(-8.8, 24, -17, -5.8, UP, 0.4, 'wood', { seg: 1.1 });
-    flat(-1.3, 1.3, -5.8, 5.8, UP, 0.3, 'copper', C);
+    edging(
+      deck([[-8.8, 24, -17, -5.8]], UP, {
+        th: 0.4,
+        mat: 'wood',
+        run: 'x',
+        seg: 1.1,
+        open: [
+          [-9, 25, -17.1, -16.9],
+          [-8.9, -8.7, -18, -5],
+          [23.9, 24.1, -18, -5]
+        ]
+      }),
+      {
+        mat: 'copper',
+        t: 0.04,
+        gaps: [
+          [-1.3, 1.3, -5.9, -5.7],
+          [21.4, 23.8, -5.9, -5.7]
+        ]
+      }
+    );
+    deck([[-1.3, 1.3, -5.8, 5.8]], UP, {
+      th: 0.3,
+      mat: 'copper',
+      open: [
+        [-2, 2, -5.9, -5.7],
+        [-2, 2, 5.7, 5.9]
+      ],
+      ...C
+    });
+    sill('x', -5.8, -1.3, 1.3, UP, { mat: 'trim', w: 0.16 });
     // ---------- outer walls
     const outer = (x0, x1, z, m, y, h) => slab('x', z, x0, x1, y, h, 0.4, m, { ...C });
     outer(-24, -9, -17.2, 'leaf', 0, TOP);
@@ -204,6 +235,11 @@ export default {
       [-24.2, 6, 17, 'paint3']
     ])
       slab('z', x, z0, z1, 0, TOP, 0.4, m, C);
+    const skirt = (axis, at, a, b, y) => board(axis, at, a, b, y, y + SKIRT.h, -Math.sign(at) * SKIRT.t, SKIRT.mat);
+    for (const y of [0, UP]) {
+      skirt('x', -17, y ? -8.8 : -24, 24, y);
+      skirt('z', 24, -17, y ? -5.8 : 17, y);
+    }
     // ---------- inner walls, lower floor
     wall('x', -6, -9, 9, 0, 3.4, [[2, 6, 2.7]], 'paint', 'stone');
     wall('x', -6, 9, 24, 0, 3.4, [[11.4, 15, 2.7]], 'rock', 'stone');
@@ -213,18 +249,16 @@ export default {
     wall('z', 9, -6, 6, 0, TOP, [[-4, 0.4, 3]], 'stone', 'stone');
     // upper floor
     wall('z', 9, -17, -6, UP, TOP - UP, [[-10.6, -7.4, 2.8]], 'paint', 'rock');
-    wall('z', -9, -17, -6, UP, TOP - UP, [[-14.6, -8.4, 4.1]], 'leaf', 'paint');
+    wall('z', -9, -17, -6, UP, TOP - UP, [[-14.6, -8.4, 4.1]], 'leaf', 'paint', 1);
     // white columns hide the wall junctions
-    for (const x of [-9, 9]) box(x, 0, -6, 0.75, TOP, 0.75, 'stone', { b: 0.03, seg: 1.2 });
+    for (const x of [-9, 9]) {
+      box(x, 0, -6, 0.75, TOP, 0.75, 'stone', { b: 0.03, seg: 1.2 });
+      box(x, 0, -6, 0.8, SKIRT.h, 0.8, SKIRT.mat, { ...deco, b: 0, seg: 3 });
+    }
     // ---------- balconies
     railing('x', -5.9, -8.6, -1.3, UP);
-    railing('x', -5.9, 1.3, 8.6, UP);
     railing('x', -5.9, 9.4, 21.1, UP);
-    for (const [a, b] of [
-      [-5.8, 3.4],
-      [5.7, 5.8]
-    ])
-      if (b - a > 1) railing('z', 1.2, a, b, UP);
+    rail([[8.6, -5.9], [1.2, -5.9], [1.2, 3.4]], UP); // prettier-ignore
     // ---------- stairs: atrium to bridge, side room to the upper floor
     ramp(7.2, 4.6, 0, 1.3, 4.6, UP, 2.1, 'stone');
     ramp(22.6, 2.2, 0, 22.6, -5.8, UP, 2.4, 'stone');

@@ -61,13 +61,25 @@ export default {
   },
   build(kit) {
     const { box, glow, water } = kit,
-      { mass, flat, cover, crate, pillar } = parts(kit),
+      { mass, flat, deck, board, cover, crate, pillar } = parts(kit),
       one = { sym: false },
       deco = { sym: false, solid: false };
     // ground in one piece, with a hole for the basin at the end of the material wall
-    flat(-W, W, END, 29.6, 0, 0.6, 'floor', { ...one, seg: 2 });
-    flat(-W, 10.4, 29.6, BACK, 0, 0.6, 'floor', { ...one, seg: 1.6 });
-    flat(10.4, W, 32.4, BACK, 0, 0.6, 'floor', { ...one, seg: 1.6 });
+    deck([[-W, W, END, BACK]], 0, {
+      th: 0.6,
+      mat: 'floor',
+      holes: [[10.4, W, 29.6, 32.4]],
+      open: [
+        [-W - 1, W + 1, END - 0.1, END + 0.1],
+        [-W - 1, W + 1, BACK - 0.1, BACK + 0.1],
+        [-W - 0.1, -W + 0.1, END, BACK],
+        [W - 0.1, W + 0.1, END, BACK]
+      ],
+      border: { mat: 'dark', w: 0.2 },
+      under: false,
+      seg: 1.8,
+      ...one
+    });
     flat(10.4, W, 29.6, 32.4, -0.45, 0.3, 'dark', one);
     water(10.4, W, 29.6, 32.4, -0.12, { sym: false });
     // walls along the lane, and behind it a bank of earth that nothing gets over
@@ -77,6 +89,9 @@ export default {
     }
     mass(-W, W, END - 1, END, -0.6, 6, 'rock', { ...one, seg: 2 });
     box(0, -0.4, END + 0.9, W * 2, 3.4, 2.4, 'rock', { ...one, seg: 1.5, rx: -0.5 });
+    // all of them on a dark foot, like the edge on top
+    for (const s of [-1, 1]) board('z', s * W, END, BACK, 0, 0.26, -s * 0.05, 'dark', one);
+    board('x', BACK, -W, W, 0, 0.26, -0.05, 'dark', one);
     // the hall: back wall, roof on pillars, warm light
     mass(-W, W, BACK, BACK + 0.6, -0.6, 4.2, 'stone', { ...one, seg: 2 });
     flat(-W - 0.6, W + 0.6, LINE - 1.4, BACK + 0.6, 4.6, 0.4, 'stone', { ...one, seg: 2 });
@@ -109,7 +124,9 @@ export default {
       box(W - 1.6, -0.5, z, 2.6, 0.53, 2.8, ground, { ...one, seg: 1 });
     });
     // things to throw grenades behind: a corner, a low wall in front of the one who ducks, a deck for the one above
-    mass(-W, -10.4, 17.4, 17.8, 0, 2.6, 'stone', one);
+    mass(-W, -10.4, 17.4, 17.8, 0, 2.6, 'stone', { ...one, b: 0.02 });
+    for (const s of [-1, 1]) board('x', 17.6 + s * 0.2, -W, -10.35, 0, 0.26, s * 0.05, 'dark', one);
+    board('z', -10.4, 17.4, 17.8, 0, 0.26, 0.05, 'dark', one);
     cover(-8.5, LINE - 14 + 1.1, 2.6, 0.5, 0.75, 0, one);
     mass(-6.4, -2.6, LINE - 26.6, LINE - 23.4, 0, 1.2, 'wood', one);
     for (const d of [35, 50, 70]) for (const s of [-1, 1]) crate(s * 8, 0, LINE - d + 2, 1.4, 1.3, 1.4, one);

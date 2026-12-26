@@ -20,7 +20,6 @@ Empty.
 | Package                                      | What it brings                                                                    | State                         |
 | -------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------- |
 | [2](#package-2-sounds)                       | every sound heard and sorted                                                      | **ordered**                   |
-| [3](#package-3-handcrafted-maps)             | tools for joints, edges and patterns, then every map in six rounds                | **ordered**                   |
 | [5](#package-5-accounts-levels-and-prestige) | account, 50 levels, prestige, player card with banner, friends, weapon levels     | planned, **ask Simon first**  |
 | [6](#package-6-more-content)                 | more streaks, weapons, maps and modes, each with its place on the way to level 50 | only after 5, **not ordered** |
 
@@ -38,39 +37,9 @@ A package that is done goes out of this file, row and section.
 
 ### Handover to the next package
 
-What there is: 9 modes, 6 grenades, 9 streaks, 17 weapons, 9 perks with a bonus for each of 3 colours, 3 wildcards, 20 maps, and [custom rules](docs/guide.md#custom-rules) for a room: 23 settings, 8 presets and a ban for every single part of a loadout. Simon has approved all of it as it is. Not built, because Simon did not want them yet: gadgets, the relay server.
+What there is: 9 modes, 6 grenades, 9 streaks, 17 weapons, 9 perks with a bonus for each of 3 colours, 3 wildcards, 20 maps, all of them built by the rules for [joints](docs/guide.md#joints), and [custom rules](docs/guide.md#custom-rules) for a room: 23 settings, 8 presets and a ban for every single part of a loadout. Simon has approved all of it as it is. Not built, because Simon did not want them yet: gadgets, the relay server.
 
 What one has to know to work on a part, and how to add a mode, grenade, streak, map or something for the hand, is in [docs/guide.md](docs/guide.md). Only what is open belongs here.
-
-### Package 3: Handcrafted maps
-
-Asked for by Simon: every map looks as if one person had built it by hand. The rules, the functions and the tests for it are in the guide under [Joints](docs/guide.md#joints). What is left is going through the maps.
-
-#### Map by map
-
-For every map, in this order:
-
-1. Take the "before" sheet with `test/closeup.mjs` and write down what is wrong, also what only the eye finds.
-2. Decide once per map what its border, its kerb, its foot of a wall and its edge of a deck are, from materials it already has.
-3. Floors and decks first, then edges and railings, then stairs, then walls and their feet, then furniture and small things.
-4. Go through it once more by eye: could one say of every piece why it is there and what holds it?
-5. `test/joints.mjs` and the checks from the [guide](docs/guide.md#11-maps), bake with 160, "after" sheet beside the "before".
-
-**What stays:** layout, cover, ways and lines of sight. Borders are flat or at most 2 cm high, so nobody stumbles and no bot goes another way. No new cover, no new decoration for its own sake.
-
-Funfair, Mill, Highvale, Library, Northwatch, Citadel, Quarry, Moonwell, Canals, Bazaar, Blossom, Suburb, Foundry, Terminal, Skyline and Ferry are done.
-
-| Round | Maps                                              | Why together, and what weighs most                                                                 |
-| ----- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| 6     | Gallery, Orbit, Overgrowth, Depot, shooting range | the least to do: corners of railings, stairs, single edges                                         |
-
-Every map goes live by itself. After each round Simon gets the sheets and says what still looks wrong; what he finds becomes a rule and, if a script can see it, a line in `test/joints.mjs`, also for the maps that are done.
-
-#### Done when
-
-- [ ] `test/joints.mjs` finds nothing on any map that is not marked with a reason
-- [ ] Simon has seen every map in a before and after
-- [ ] this section is gone
 
 ### Package 5: Accounts, levels and prestige
 
@@ -298,7 +267,7 @@ Entries with 🗺️ need larger maps. The small maps stay for duels and quick r
 
 #### Maps
 
-- [ ] **More maps** (20 so far), small to medium, rather medium: more nested, more cover, good level design. By the rules for joints from [package 3](#package-3-handcrafted-maps) from the start.
+- [ ] **More maps** (20 so far), small to medium, rather medium: more nested, more cover, good level design. By the rules for [joints](docs/guide.md#joints) from the start.
 - [ ] **More large maps like Highvale**
 - [ ] **More life on the maps:** for example a moving train on Terminal, breaking glass or explosive barrels
 - [ ] **Map events:** something happens once per match, for example the power fails on Terminal or the sea gets rough on Ferry
