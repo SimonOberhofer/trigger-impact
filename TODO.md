@@ -3,18 +3,32 @@
 Open work, ideas and the handover between packages. How the game is built and how to add something to it is in [docs/guide.md](docs/guide.md).
 
 - **New idea:** one line under "Inbox", a keyword is enough. Simon may write German, Claude files it in English.
-- **Open:** Simon asked for it. What stands higher up comes first.
+- **Packages:** what Simon has decided, in the order in which it is built.
+- **Outside the packages:** Simon asked for it, but it has no place in the order yet.
 - **Loose ideas:** collected, nothing decided.
-- **Proposals:** ideas by Claude that Simon has not confirmed. A yes moves them to "Open", a no deletes them.
-- **Done:** the entry goes out. What was done and when is in the git history, how it works now in the guide.
+- **Proposals:** ideas by Claude that Simon has not confirmed. A yes moves them up, a no deletes them.
+- **Done:** the entry goes out. What was done and when is in the git history, how it works in the guide.
 
-An entry in this list is not an order. It is built when Simon says so.
+An entry in this list is not an order. It is built when Simon says so; the table says for which packages he has.
 
 ## Inbox
 
 Empty.
 
-## Open
+## The packages
+
+| Package                                      | What it brings                                                                    | State                         |
+| -------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------- |
+| [1](#package-1-feel-edge-cases-and-balance)  | open edge cases, balance and speed secured by scripts                             | **ordered**                   |
+| [2](#package-2-animations-and-sounds)        | how weapons and the knife are held and thrown, every sound heard and sorted       | **ordered**                   |
+| [3](#package-3-handcrafted-maps)             | tools for joints, edges and patterns, then every map in six rounds                | **ordered**                   |
+| [4](#package-4-custom-match-rules)           | the host sets the rules of a match, in three steps                                | **ordered**                   |
+| [5](#package-5-accounts-levels-and-prestige) | account, 50 levels, prestige, player card with banner, friends, weapon levels     | planned, **ask Simon first**  |
+| [6](#package-6-more-content)                 | more streaks, weapons, maps and modes, each with its place on the way to level 50 | only after 5, **not ordered** |
+
+A package that is done goes out of this file, row and section.
+
+### Rules for all of them
 
 **Updates** may go live at any time, also while Simon plays with friends.
 
@@ -26,34 +40,22 @@ Empty.
 
 ### Handover to the next package
 
-What there is: 9 modes, 6 grenades, 9 streaks, 17 weapons, 9 perks with a bonus for each of 3 colours, 3 wildcards, 20 maps. Not built, because Simon did not want them yet: gadgets, the relay server. Planned and approved, not begun: [Accounts, levels and skins](#accounts-levels-and-skins).
+What there is: 9 modes, 6 grenades, 9 streaks, 17 weapons, 9 perks with a bonus for each of 3 colours, 3 wildcards, 20 maps. Simon has approved all of it as it is. Not built, because Simon did not want them yet: gadgets, the relay server.
 
 What one has to know to work on a part, and how to add a mode, grenade, streak, map or something for the hand, is in [docs/guide.md](docs/guide.md). Only what is open belongs here.
 
-**To try with friends (so far only checked with bots and scripts)**
+### Package 1: Feel, edge cases and balance
 
-- **Balance of the new things:** among bots the survivors win about 2 of 7 rounds of Infection. The knobs are `speed` and `tough` in `ROLES` (`src/game/roles.js`), for the Juggernaut `tough` and `traits`.
-- **Plates:** is the time for each right, and are two for a kill enough? The knobs are `PLATES` and `kill` and `help` in `TRAITS` (`src/weapons/data.js`).
-- **Perks:** among bots the three colours are even in full matches and with teams; in a small Free for All Bulwark is ahead of Bloodrush (`test/balance.mjs`). A mix without a bonus is about a tenth behind, more so with teams. If Bulwark is too strong: `pace`, it reacts to it the most. What bots do not show: what a player makes of seeing somebody through walls, and how much calmer the aim with Unshaken is. If Bloodrush is too strong: first shorten its speed (`RUSH`, `rush`), then `load`. Quickdraw also speeds up changing weapons, because the way out of a sprint alone is too short to feel.
-- **Molotov and Remington 870:** too strong? The 870 kills a full life with one shot only to the head and only within about five metres. The knobs are `r` and `dmg` of `fire` in `AREAS` and the line `r870` in `WEAPONS` (`src/weapons/data.js`).
-- **Sticky Bomb:** too strong? The knobs are `fuse`, `dmg`, `r` and `reach` (how close it has to pass to stick to somebody) of `sticky` in `BLAST` (`src/weapons/data.js`).
-- **Throwing back:** key G within just under three metres (`CATCH`), everything with `back: true` in `BLAST`: frag, flash and smoke. Too easy or too hard?
-- **Search and Destroy:** 3.5 s to plant, 5 s to defuse, 35 s to the explosion (top of `src/game/rules/bomb.js`).
-- **Leaves on High:** they cost 3 to 13 % of a frame in software, not yet measured on a graphics card. The knobs are `near` and `thin` of `SHOWN` in `src/flora.js`.
-- **Performance:** measured in software, smoke costs 1 %, standing in it 11 %, fire about 2 %, right in front of it.
-- **Furnished maps:** is cover missing somewhere, does something stand in the way?
-- **Twelve players:** Funfair, Foundry, Mill, Library, Northwatch and Highvale are made for up to 12, Terminal and Citadel for up to 10. Too crowded or too empty? The knob is `players` in the map. Matches too long or too short? `limits` in `MODES`.
-- **Frame rate with twelve:** not yet measured on a real laptop. After a match "Report a bug" says under `Pace` how it ran and whether the processor or the graphics card holds it up. The default stays at 5 bots.
+Asked for by Simon: short fixes that a script can check.
 
-**Open edge cases**
+- [ ] **Joining during the podium:** whoever does sees only the map until the next match.
+- [ ] **Intro of the Play of the Game:** the place that plays its sound. The sound itself is open, see [Sounds for ChatGPT](#sounds-for-chatgpt).
+- [ ] **Balance secured by scripts and bot matches:** Infection, plates, the strongest perks, Molotov and Remington 870, Sticky Bomb, throwing back, the times of Search and Destroy. The values are approved; the scripts say when one of them drifts away.
+- [ ] **Speed:** limits for leaves and smoke, and a report that says how a match ran.
 
-- Who joins during the podium sees only the map until the next match.
-- Picture and flow are checked with scripts and pictures, not yet by real players in a round with friends.
-- The intro of the Play of the Game has no sound of its own yet, see [Sounds for ChatGPT](#sounds-for-chatgpt).
+### Package 2: Animations and sounds
 
-### Animations and sounds
-
-Asked for by Simon. **Not begun.**
+Asked for by Simon.
 
 #### Animations: above all how weapons are held
 
@@ -68,15 +70,17 @@ Read [docs/animation.md](docs/animation.md) and chapter 9 of the [guide](docs/gu
 
 #### Sounds: find the bad ones and make them again
 
-`test/sounds.mjs` finds only technical faults (dull, clipped, clicking) and is green. Whether a sound is good has to be heard.
+`test/sounds.mjs` finds only technical faults (dull, clipped, clicking) and is green. Whether a sound is good has to be heard: Simon marks the bad ones on the page [All sounds](https://claude.ai/artifact/1wQfQeHLhayLAfkVbm9T3S), Claude reads the marks from its database (`marks`). How the page is built: [New sounds](docs/guide.md#new-sounds).
 
-- [ ] **A page to listen to every sound** in the game, grouped by where it is heard, so that Simon can mark the bad ones. `node test/sounds.mjs <dir>` writes all of them as WAV files.
-- [ ] **First suspects are the synthesised ones,** because CLAUDE.md does not want poor synthetic sounds. In `src/audio/effects.js`: `tinnitus`, `whoosh`, `whoosh2`, `thunk`, `hurtshield`, `slide`, `heal`, `superup`, `charge`, `heavy`, `start`, `beep`, `win`, `lose`, `wind`. In `src/audio/guns.js`: `fusion` and `boom`. The signals of hits and kills (`hit`, `crit`, `kill`, `critkill`, `confirm`) are among them: change those only if Simon marks them.
-- [ ] **Make them again** by the rules under "Sounds" in [CLAUDE.md](CLAUDE.md): free recordings first, else a line with a finished prompt under [Sounds for ChatGPT](#sounds-for-chatgpt). Loudness as in [New sounds](docs/guide.md#new-sounds).
+- [ ] **Simon marks the bad ones.** Everything synthesised carries a label there, in three groups:
+  - _Replace, prompt ready:_ `fusion`, `boom`, `charge`, `superup`, `heavy`, `beep`, `heal`. Electronic, or no good free recording. The prompts are under [Sounds for ChatGPT](#sounds-for-chatgpt).
+  - _Replace by a free recording:_ `slide`, `hurtshield`, `thunk`, `whoosh`. All of them are real movements and materials.
+  - _Leave unless marked:_ the signals of hits and kills (`hit`, `crit`, `kill`, `critkill`, `confirm`); `tinnitus`, a pure tone in real life too; `start`, `win`, `lose` and `wind`, which are heard only when the music or the background of the map is missing; `whoosh2`, which goes as soon as the Play of the Game has its own sound.
+- [ ] **Make them again** by the rules under "Sounds" in [CLAUDE.md](CLAUDE.md). Loudness as in [New sounds](docs/guide.md#new-sounds).
 
-### Handcrafted maps
+### Package 3: Handcrafted maps
 
-Asked for by Simon, the plan is by Claude. **Not begun, no map is changed yet.** Names of functions, options and tests that do not exist yet are proposals.
+Asked for by Simon, the plan is by Claude. Names of functions, options and tests that do not exist yet are proposals.
 
 **What it is for:** every map looks as if one person had built it by hand. Where two things meet, somebody has thought about it: an edge ends at a post, boards run the way a carpenter would lay them, stone meets grass at a kerb. [Furnishing](docs/guide.md#furnishing) says where things stand; this is about how they are joined.
 
@@ -148,9 +152,9 @@ Every map goes live by itself. After each round Simon gets the sheets and says w
 - [ ] Simon has seen every map in a before and after
 - [ ] "Joints" is in the guide, `docs/map-overhaul.md` asks for it for every map to come, and this section is gone
 
-### Custom match rules
+### Package 4: Custom match rules
 
-Asked for by Simon, the design is by Claude. **Not begun.** Names of files, tables and keys that do not exist yet are proposals, all values are starting values.
+Asked for by Simon, the design is by Claude. Names of files, tables and keys that do not exist yet are proposals, all values are starting values.
 
 **What it is for:** the host decides in the lobby how a match is played, for everybody in the room: Standard, or Custom with many settings. Whoever does not care never opens it, and a new room begins with Standard.
 
@@ -216,54 +220,65 @@ Asked for by Simon, the design is by Claude. **Not begun.** Names of files, tabl
 - [ ] **3. Banned things:** single weapons, grenades, perks and streaks that nobody may use, chosen on cards like those of the loadout ("no AWM"). In the loadout they are grey with the word Banned, and whoever has one gets the standard part in its place.
 - [ ] **Tests:** one script goes through every line of `CUSTOM` and checks that it does what it says, for a player, a bot and a guest who joins late, and that Standard is the same as without any rules. `test/lobby.mjs` and `test/layout.mjs` learn the row and the page.
 
-### Accounts, levels and skins
+### Package 5: Accounts, levels and prestige
 
-Approved by Simon, in this order. **Nothing of it is built until Simon says so.** Each package goes live by itself; 1 and 2 belong together. All numbers are starting values, to be set with real matches. Names of files, tables and functions that do not exist yet are proposals.
+Wanted by Simon, in this order. **Nothing of it is built before Claude has asked Simon and he has said yes, for each part again.** Each part goes live by itself; 5a and 5b belong together. All numbers are starting values, to be set with real matches. Names of files, tables and functions that do not exist yet are proposals.
 
 **What it is for:** a reason to come back, for those who want one. Whoever just wants a quick match notices nothing: no sign-in before playing, no message during a match, no extra click between two matches.
 
+| Part                                       | What it brings                                                       |
+| ------------------------------------------ | -------------------------------------------------------------------- |
+| [5a](#5a-account-and-saving)               | sign in with Google, settings and progress that follow the player    |
+| [5b](#5b-xp-levels-unlocking-and-prestige) | 50 levels that open up the loadout, prestige, statistics             |
+| [5c](#5c-ready-for-weapon-skins)           | **no skins**, only what makes them easy to add later                 |
+| [5d](#5d-soldier-and-player-card)          | profile banner, emblem and title, parts of the soldier               |
+| [5e](#5e-friends)                          | friend codes, and who is in a room one can join                      |
+| [5f](#5f-weapon-levels)                    | a level for every single weapon, to show off; attachments much later |
+
 **Settled by Simon**
 
-- **Levels open up the loadout, kills with a weapon earn its camos, prestige is for showing off.**
-  - A strong start: one good weapon of each kind, frag and flash, a streak for each step. One can win with that from the first match.
-  - Something new at almost every level, everything open by about level 20. It plays differently and is not stronger.
-  - Levels 20 to 50 and prestige give looks only: skins, emblems, poses.
-  - The host can switch on "Everything unlocked" in the lobby.
+- **Levels open up the loadout, all the way to level 50.** The best and hardest streak comes last, at 50. The order changes with every streak and weapon that is added, so that the way stays worth it.
+- **A strong start:** one good weapon of each kind, grenades, a streak for each step. One can win with that from the first match.
+- **Prestige:** after level 50 one can start again at level 1. Then everything has to be unlocked again, but the prestige level is one higher, and there are rewards that only prestige gives.
+- **Weapon levels** for every single weapon, at first only to show off. Attachments come later and are unlocked by them.
+- **Profile banners,** seen in the killcam and in the Play of the Game.
+- **No weapon skins for now,** they would go beyond the scope. The system is prepared for them.
 - Matches against bots give half the XP, the shooting range gives none.
-- After level 50 one can start again at level 1 with a prestige emblem and keeps everything, the open loadout too.
+- The host can switch on "Everything unlocked" in the lobby.
 - Level-up, unlocks and prestige get animations with great effort: they are the reward.
-- The account page is the one place for level, statistics, medals, skins, player card and friends.
+- The account page is the one place for level, statistics, medals, player card and friends.
 - Each prestige has an emblem of its own, more elaborate every time. It stands beside the name on the account page, in the lobby and on the scoreboard.
 - There is a friends list, but no leaderboard.
-- **Not wanted:** challenges, leaderboards, real money. Shop, loot boxes, currency and attachments are only [loose ideas](#loose-ideas), nothing here prepares for them.
+- **Not wanted:** challenges, leaderboards, real money. Shop, loot boxes and currency are only [loose ideas](#loose-ideas), nothing here prepares for them.
 
 **Guest and account,** settled by Simon
 
-| Guest                                                                                                                              | Needs an account                                          |
-| ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| every mode, map and room, XP and levels, unlocking the loadout, all of it saved in the browser and moved over at the first sign-in | friends, skins, the player card, all statistics, prestige |
+| Guest                                                                                                                              | Needs an account                                   |
+| ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| every mode, map and room, XP and levels, unlocking the loadout, all of it saved in the browser and moved over at the first sign-in | friends, the player card, all statistics, prestige |
 
-What is locked is seen in its place with a small lock and one line, and the button to sign in. No window asks for it by itself. Kills for camos are counted for a guest too, so the first sign-in gives them at once.
+What is locked is seen in its place with a small lock and one line, and the button to sign in. No window asks for it by itself. Kills with each weapon are counted for a guest too, so the first sign-in gives the weapon levels at once.
 
 **How it becomes one piece with the game**
 
-- It uses what is there: XP are the `POINTS` (`src/game/points.js`) and `MEDALS` (`src/game/medals.js`) of the match, no second system of points. Tables decide (ranks, skins, card parts), as everywhere else.
-- No menu of its own beside the others: skins are chosen on the weapon's page in the loadout, the soldier and the card where name and colour are chosen, XP appear beside the podium. The only new page is the account. All of them with `seg()`, `sound.ui()` and the look from the guide, chapter 16.
-- Skins and armour follow "Models" in [CLAUDE.md](CLAUDE.md). Own side blue, other side red, and the shape of a soldier stay as easy to read as without them.
+- It uses what is there: XP are the `POINTS` (`src/game/points.js`) and `MEDALS` (`src/game/medals.js`) of the match, no second system of points. Tables decide (levels, card parts), as everywhere else.
+- No menu of its own beside the others: the level of a weapon stands on its page in the loadout, the soldier and the card are chosen where name and colour are, XP appear beside the podium. The only new page is the account. All of them with `seg()`, `sound.ui()` and the look from the [guide](docs/guide.md#16-interface).
+- Whatever is worn follows "Models" in [CLAUDE.md](CLAUDE.md#models). Own side blue, other side red, and the shape of a soldier stay as easy to read as without it.
 - A match never waits for the database, and nothing is sent to it during one.
+- **A rule changes with 5b:** [CLAUDE.md](CLAUDE.md#what-the-game-is) says that nothing is ever taken away again. Prestige is the one exception, because everybody chooses it by themselves. Write it there in the same commit. "Never stronger" stays: the last streak is the hardest to earn or to use, and everybody has a streak of the same step from the start.
 
 #### Set up by Simon (Supabase, free plan)
 
 - Project `https://ovfshohdtigctkalrxnd.supabase.co`, region Ireland. Publishable key, public by design: `sb_publishable_Wf8hsxIzrmhQZN1GzEU-RQ_oj0Nlh03`.
 - Google is the only sign-in, e-mail is switched off.
 - **Never in the repository, which is public:** the client secret of Google, the database password, the `service_role` key. Simon has them; what a workflow needs is a secret of the repository.
-- **To check first in package 1:** a full sign-in from start to end, the Site URL and the list of allowed addresses (`https://simonoberhofer.github.io/trigger-impact/`), whether the Google app is published and not only open to test users, and whether the GitHub integration is active.
-- **A folder `supabase/` on `main` is live:** with the integration active, every push applies new files in `supabase/migrations/` to the real database. So the folder comes with package 1 and not before. A migration that has been pushed is never edited, a correction is a further one, and each is tried on a local database first.
+- **To check first in 5a:** a full sign-in from start to end, the Site URL and the list of allowed addresses (`https://simonoberhofer.github.io/trigger-impact/`), whether the Google app is published and not only open to test users, and whether the GitHub integration is active.
+- **A folder `supabase/` on `main` is live:** with the integration active, every push applies new files in `supabase/migrations/` to the real database. So the folder comes with 5a and not before. A migration that has been pushed is never edited, a correction is a further one, and each is tried on a local database first.
 - **Limits of the free plan:** 500 MB of data, 5 GB of traffic a month, no backups, and a pause after about a week with little use. Simon gets an e-mail before that and wakes it up in the dashboard, the data stays.
 
-#### Package 1: account and saving
+#### 5a: Account and saving
 
-- [ ] **Account button** on the front page: name, level and emblem, or "Sign in" for a guest. It leads to the account page, which has sign-in, sign-out and saving in this package and gets its other parts with the next ones.
+- [ ] **Account button** on the front page: name, level and emblem, or "Sign in" for a guest. It leads to the account page, which has sign-in, sign-out and saving in this part and gets the rest with the next ones.
 - [ ] **Sign in with Google** in the menu, never needed for playing.
   - Redirect with PKCE: it comes back with `?code=` in the address and leaves the part behind `#` to the room code (`src/room.js`). Two traps: the redirect reloads the page, so it is offered only outside a room, and an invitation in the address is noted before leaving (`tab` in `src/storage.js`) and used after coming back. `?code=` is read before anything calls `clearAddress()`, which removes it.
   - Only on the website. The file on a disk, the dev build and the tests have no button and never call the database; tests get an answer made up by the test.
@@ -273,12 +288,12 @@ What is locked is seen in its place with a small lock and one line, and the butt
 
   | Table      | Holds                                                                        |
   | ---------- | ---------------------------------------------------------------------------- |
-  | `profiles` | name, colour, settings, XP, prestige, chosen skins and card                  |
+  | `profiles` | name, colour, settings, XP, prestige, `looks` (what is worn, see 5c)         |
   | `weapons`  | per weapon: kills, headshots                                                 |
   | `modes`    | per mode: matches, wins, kills, deaths, time                                 |
   | `matches`  | the last 50 of each player: mode, map, result, own numbers. No other players |
 
-  Rights are given one by one, by default nobody has any. Players may write name, colour, settings and what they have chosen, all of it by functions that check it. XP and counts are only written by `report_match()`.
+  Rights are given one by one, by default nobody has any. Players may write name, colour, settings and what they wear, all of it by functions that check it. XP and counts are only written by `report_match()`, prestige only by `prestige()`.
 
 - [ ] **`report_match()`**: the browser sends what happened (points, kills, medals, result, seconds), never XP. The database works out the XP, with a limit per minute of play and no more play than time has passed. Each match has an id made by the browser, so one that is sent twice counts once.
   - Somebody can still invent plausible matches, because the match runs on the computers of the players. That is accepted: only choice and looks can be won with it, nothing stronger, and nobody is compared with anybody.
@@ -287,51 +302,82 @@ What is locked is seen in its place with a small lock and one line, and the butt
 - [ ] **Backup** once a week by a workflow, encrypted before it is stored, because anybody can load the files of a public repository's workflows. The key to open it is only with Simon. Try once whether it can be restored.
 - [ ] **Tests:** one player cannot read or write the rows of another, `report_match()` refuses what is impossible and counts nothing twice, and the game starts and plays with the database out of reach.
 
-#### Package 2: XP, levels, unlocking and statistics
+#### 5b: XP, levels, unlocking and prestige
 
 - [ ] **XP** = the points of the match, plus something for playing to the end and for winning. Half without another human in the match, none on the shooting range (`practice`). Whoever leaves early keeps the points without the bonus.
-- [ ] **50 levels**, quick at first, level 50 after roughly 150 matches. Measure first what a match gives in every mode, then draw the curve, so that no mode is the best one for collecting. Curve and bonus stand in one table in the code; the database has the same numbers, and a test compares the two.
-- [ ] **Unlocking the loadout:** a `level` for each entry that `PARTS` (`src/game/loadout.js`) offers. Menu, checks and the announcement after a match follow from it, and a new weapon only needs its number.
-  - Everybody starts with the parts of `DEFAULT_LOADOUT` (`src/weapons/data.js`): M4A1, Remington 870, frag, sticky bomb, UAV, Airstrike, Attack Drone, and the perks and the wildcard in it, a mix of all colours. The other 31 parts are spread over levels 2 to 20, so that weapon, grenade, streak and perk take turns and a different way to play comes early (a submachine gun, the sniper rifle).
-  - **Perks and wildcards are unlocked by the level too** (Simon). The last perk of a colour also opens its bonus, so space the three colours out: one is complete early, about level 6, the others by about 12 and 18. Everything stays open for everybody until this package is built.
-  - The five loadouts from `KITS` use weapons and perks that are locked at first. They get others, and a loadout with a locked part plays the starting one in its place until it is open. What the player had chosen is not deleted.
+- [ ] **50 levels**, quick at first, level 50 after roughly 150 matches. Measure first what a match gives in every mode, then draw the curve, so that no mode is the best one for collecting. Because prestige starts over, the way must also be fun the second time. Curve and bonus stand in one table in the code; the database has the same numbers, and a test compares the two.
+- [ ] **Unlocking the loadout:** a `level` for each entry that `PARTS` (`src/game/loadout.js`) offers. Menu, checks and the announcement after a match follow from it, and a new weapon or streak only needs its number. The order is [the way to level 50](#the-way-to-level-50).
+  - The five loadouts from `KITS` use weapons and perks that are locked at first. They get others, and a loadout with a locked part plays the starting one in its place until it is open. What the player had chosen is not deleted, so after a prestige every loadout comes back piece by piece.
   - In the loadout page a locked part stays visible, with its level. It can be looked at up close and tried on the shooting range.
-  - **"Everything unlocked"** is a switch in the lobby and part of `cfg`, so guests of the room see it. With the [custom match rules](#custom-match-rules) it is a line of their table. Gun Game, the shooting range, what lies on the map and the bots do not care about levels.
+  - **"Everything unlocked"** is a switch in the lobby and part of `cfg`, so guests of the room see it. With the [custom match rules](#package-4-custom-match-rules) it is a line of their table, and weapons those rules give to everybody ask for no level. Gun Game, the shooting range, what lies on the map and the bots do not care about levels either.
   - The host cannot check a level. It is a rule among friends and not a protection.
-  - Everybody who plays already starts at level 1 as well.
-- [ ] **Prestige:** a button on the account page at level 50, never by itself.
-- [ ] **Emblems of prestige:** one for each time, ten to begin with, each richer than the last, so that one sees from afar how far somebody has come. Drawn in code like the medals (`src/ui/emblems.js`), of the same metal, but a family of its own that nobody takes for a medal. Beside the name on the account button, the account page, in the lobby and on the scoreboard; it has to be clear at 16 px and beautiful at 300. Simon sees all of them in one picture before they go in.
-- [ ] **Counting:** every machine sees the events, so each counts for its own player: kills by weapon, headshots, medals, with one more listener beside `COUNT` in `src/game/awards.js`, which only runs on the host. Shots and hits for the accuracy are in `Player.shots` and `hits`, only on the machine of the player (`src/local/gunplay.js`). It has to survive a change of host and a reload.
+  - Everybody who plays already starts at level 1 as well. Until this part is live everything stays open for everybody.
+- [ ] **Prestige:** a button on the account page at level 50, never by itself, and it says before the second click what is locked again and what stays.
+  - **Starts over:** the level and with it every part of the loadout. `prestige()` in the database checks for level 50, sets the XP to 0 and counts one up.
+  - **Stays:** statistics, medals, weapon levels, card, soldier, friends, and all rewards of prestige.
+- [ ] **Rewards of prestige,** ten steps to begin with, each worth starting over for:
+  - An emblem for each, richer than the last, so that one sees from afar how far somebody has come. Drawn in code like the medals (`src/ui/emblems.js`), of the same metal, but a family of its own that nobody takes for a medal. Beside the name on the account button, the account page, in the lobby and on the scoreboard; it has to be clear at 16 px and beautiful at 300. Simon sees all of them in one picture before they go in.
+  - A banner for each, which nothing else gives, and at some steps a part of the soldier or a pose for the podium. They need 5d; whoever has the prestige by then gets them at once.
+  - Proposal by Claude: one part of the loadout of one's own choice stays open for good with each prestige. So the second way is not the first one again, and it is a choice more and not stronger.
+- [ ] **Counting:** every machine sees the events, so each counts for its own player: kills and headshots by weapon, medals, with one more listener beside `COUNT` in `src/game/awards.js`, which only runs on the host. Shots and hits for the accuracy are in `Player.shots` and `hits`, only on the machine of the player (`src/local/gunplay.js`). It has to survive a change of host and a reload. Weapons are counted from here on, so 5f loses nothing.
 - [ ] **After a match:** beside the podium (`src/ui/finish.js`) a bar fills up. It comes with the awards and never delays the next match. Nothing about XP during the match.
 - [ ] **Animations of level-up, unlock and prestige**, a piece of work of its own and not a line at the end:
-  - Three steps that grow: the bar fills and counts up by where the XP came from, a level-up strikes, prestige is the biggest moment outside a match and has the screen for itself.
+  - Three steps that grow: the bar fills and counts up by where the XP came from, a level-up strikes, prestige is the biggest moment outside a match and has the screen for itself. Level 50 with its streak stands between the last two.
   - From the language that is there: the badge comes down like a medal with a shine over the metal (`src/ui/medals.js`, `src/ui/emblems.js`), headlines break and form out of splinters (`src/ui/shards.js`), slanted cuts, the width of the font. Movement by the rules of [docs/animation.md](docs/animation.md): getting ready, the thing itself, following through, nothing stops dead.
-  - What was unlocked is shown as it is: the real weapon, later in its new skin, turns on the stage of the menu (`src/ui/stage.js`), with one button to put it into the loadout.
+  - What was unlocked is shown as it is: the real weapon turns on the stage of the menu (`src/ui/stage.js`), with one button to put it into the loadout.
   - Several level-ups in one match become one movement, any key skips it, and what was missed because the next match began waits on the account page.
   - Every step has a sound that lands with the picture. First free recordings, else a line under [Sounds for ChatGPT](#sounds-for-chatgpt).
-  - Pictures of every step for Simon before the package is called done.
-- [ ] **Account page:** everything about oneself in one place, with tabs like the loadout: overview (name, emblem, level, what comes next), statistics (K/D, wins, accuracy, favourite weapon, best match, by weapon and mode), medals. The collection of skins comes with package 3 (what one has, what is missing and how to get it; a click leads to the weapon in the loadout, where it is put on), the card with package 4, friends with package 5. A guest sees the overview, the rest is locked.
-- [ ] **Level in the lobby and on the scoreboard**, small beside the name; bots have none.
+  - Pictures of every step for Simon before the part is called done.
+- [ ] **Account page:** everything about oneself in one place, with tabs like the loadout: overview (name, emblem, level, what comes next), statistics (K/D, wins, accuracy, favourite weapon, best match, by weapon and mode), medals. The card comes with 5d, friends with 5e. A guest sees the overview, the rest is locked.
+- [ ] **Level in the lobby and on the scoreboard**, small beside the name, with the emblem of the prestige; bots have none.
 
-#### Package 3: weapon skins
+##### The way to level 50
 
-- [ ] **Earned with the weapon:** simple camos at 25, 75 and 150 kills, a special one for headshots, then Gold. The knife has tasks of its own. Gold on all weapons unlocks one moving top skin for every weapon.
-- [ ] **Earned by level,** between 20 and 50, when the loadout is open: about 12 more, for example carbon, worn steel, desert, neon.
-- [ ] **How a skin is made:** a line in a table `SKINS` (`src/weapons/skins.js`): colours, pattern, roughness, wear. It replaces only the main colour of a weapon (polymer, wood); `dark`, `steel`, brass, markings and glass stay, so the weapon remains the same thing in another finish, with the same worn edges.
-  - Pattern as one more kind of `wearMat()` (`src/weapons/materials.js`), its numbers as uniforms: all skins then share one shader, which `Stock` (`src/stock.js`) makes ready at the start like the others.
-  - `weaponModel(id, ownGlow)` (`src/weapons/models.js`) gives out copies that share geometry; a skin only changes the material of a copy. Each model says which of its materials is the main colour.
-  - A skin does not glow with a whole face (rule 4 under "Models"). The neon one has thin lines, the top skin moves its pattern and its shine, not its light.
-- [ ] **Everyone sees them:** first person, soldiers, killcam, Play of the Game, podium, lobby, loadout. The choice travels with the loadout in `hello` and `pub()`; whoever receives it checks that the skin exists, an unknown one is the plain weapon. Only the database knows whether it was earned.
-- [ ] **Bots** carry plain weapons, so a skin always means a person has earned it.
-- [ ] **Check:** every skin on every weapon in one picture, `test/solid.mjs`, frame time with twelve different skins.
+A draft by Claude, Simon decides. Everybody starts with the parts of `DEFAULT_LOADOUT` (`src/weapons/data.js`): M4A1, Remington 870, frag, Sticky Bomb, UAV, Airstrike, Attack Drone, Snap Aim, Sixth Sense, On the Move, Grenadier. The other 31 parts:
 
-#### Package 4: soldier and player card
+| Levels   | What opens, one per level named                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 2 to 10  | 2 Flashbang, 3 MP5, 4 Counter-UAV, 5 AWM, 6 Quickdraw, 7 AK-47, 8 Butcher (completes Bloodrush), 9 Supply Drop, 10 Spotter            |
+| 11 to 20 | 11 M16A4, 12 Molotov, 13 Blast Suit, 14 AA-12, 15 Gunrunner, 16 Smoke Grenade, 17 Colt Python, 18 Resupply, 19 Throwing Knife, 20 M79 |
+| 21 to 35 | 22 Supplier (completes Overwatch), 24 FN FAL, 27 Shockwave, 30 Unshaken (completes Bulwark), 32 KRISS Vector, 35 Sentry Gun           |
+| 36 to 50 | 38 M249, 41 Model 1894, 43 Phantom, 46 Beam Rifle, 48 Fusion Rifle, **50 Overdrive**, until a bigger streak takes its place           |
 
-- [ ] **Soldier:** helmets, visors, patterns of the armour, poses for the podium, unlocked by levels and medals. Parts are built with `Build` and fitted in `src/avatar/body.js`; the size of head and body for hits stays the same whatever is worn. No part in the blue or red of the sides (`SIDES`).
-- [ ] **Card:** emblem, title and level, for example "Headhunter" for 100 headshots. Emblems are drawn like the medals (`src/ui/emblems.js`).
-- [ ] **Where it shows:** lobby, killcam and Play of the Game (`src/ui/frame.js`), where the name stands already. Not during the fight.
+What the order keeps to, also when something is added:
 
-#### Package 5: friends
+- **Early what plays differently,** so that everybody soon finds their own way: a submachine gun at 3, the sniper rifle at 5. Weapon, grenade, streak and perk take turns.
+- **The best comes late:** the last ten levels are for what one looks forward to, and 50 always belongs to the biggest streak in the game.
+- **The three colours are spaced out,** because the last perk of a colour also opens its bonus. One is complete early: among bots a mix without a bonus is about a tenth behind (`test/balance.mjs`), and nobody who is new should be behind for long.
+- **Something for the tactical slot opens before the second wildcard,** because without Grenadier the slot needs a flash or smoke.
+- **The empty levels are for [package 6](#package-6-more-content).** Until then they give a banner or an emblem once 5d is there.
+- **A part that is live only ever moves to a lower level.** Otherwise somebody would lose what they have already earned.
+
+#### 5c: Ready for weapon skins
+
+**No skins are made, and nothing in the menu speaks of them** (Simon). This part only sees to it that adding them later is a table and a page, not a rebuild. It gives the banners and soldiers of 5d their way at the same time.
+
+- [ ] **One field for everything that is worn:** `looks`, a list of place and id (`banner`, `emblem`, `helmet`, later `skin.m4`). It lies in `profiles`, travels in `hello` and `pub()`, and whoever receives it checks each id against the table of its place. An unknown one is the plain thing, so an older or a changed game breaks nothing. A new place is one more line.
+- [ ] **One rule for how something is earned,** in the same tables: by level, prestige, medal, or level of a weapon. The check, the lock in the menu and the announcement after a match read it from there.
+- [ ] **Every weapon says which of its materials is the main colour** (polymer or wood), and `weaponModel()` (`src/weapons/models.js`) can give out a copy with another material there. `dark`, `steel`, brass, markings and glass never change. A test puts a plain test colour on all weapons and compares; players never see it.
+- [ ] **Kills and headshots by weapon** are counted from 5b on, so camos for them could be given at once.
+
+**When Simon wants skins,** this is the design so far:
+
+- Earned with the levels of the weapon from 5f, a special one for headshots, then Gold; Gold on all weapons unlocks one moving top skin for every weapon.
+- A skin is a line in `SKINS` (`src/weapons/skins.js`): colours, pattern, roughness, wear. The pattern is one more kind of `wearMat()` (`src/weapons/materials.js`) with its numbers as uniforms, so all skins share one shader, which `Stock` (`src/stock.js`) makes ready at the start.
+- No whole face glows (rule 4 under "Models"): a neon skin has thin lines, the top skin moves its pattern and its shine.
+- Chosen on the page of the weapon in the loadout, seen by everybody everywhere. Bots carry plain weapons, so a skin always means that a person has earned it.
+- To check then: every skin on every weapon in one picture, `test/solid.mjs`, frame time with twelve different skins.
+
+#### 5d: Soldier and player card
+
+- [ ] **Player card:** a profile banner as the background, on it emblem, name, title, level and prestige. A title is for example "Headhunter" for 100 headshots.
+  - **Banners** are drawn in code like the emblems (`src/ui/emblems.js`), in the look of the game: black, white and grey, slanted cuts, metal. The colour in it is the one of the player, in modes with teams the one of the side (`SIDES`). Unlocked by level, medals and level of a weapon, the best ones by prestige.
+  - Name and level have to be readable on every banner. A test draws all of them with the longest name (`NAME_LENGTH`).
+- [ ] **Where the card shows:** in the killcam, so that one sees who it was, and big in the intro of the Play of the Game (both in `src/ui/hud.js`, inside the bars of `src/ui/frame.js`), also in the lobby and on the podium. Not during the fight. Bots have a plain card without a level.
+- [ ] **Soldier:** helmets, visors, patterns of the armour, poses for the podium, unlocked the same way. Parts are built with `Build` and fitted in `src/avatar/body.js`; the size of head and body for hits stays the same whatever is worn, and no part makes a soldier harder to see or to recognise. None in the blue or red of the sides.
+- [ ] **Check:** every part and banner in one picture for Simon, both sides told apart at a distance with everything on, hits the same with and without.
+
+#### 5e: Friends
 
 - [ ] **Friends list** as a tab of the account page: name, card, level, and whether somebody is in a room one can join. One click joins, instead of sending a link. The link stays for everybody else.
 - [ ] **Adding:** by a short friend code on the account page, or from the lobby and the scoreboard for people one has just played with. The other side has to accept. Removing somebody works at once and for both.
@@ -339,41 +385,71 @@ What is locked is seen in its place with a small lock and one line, and the butt
 - [ ] **What friends see** comes from one function in the database and is only name, colour, card, level and an open room, nothing else from `profiles`. The code of a room is a way in, so only accepted friends get it, and a switch in the settings turns it off.
 - [ ] **Being there** is written when a room opens, fills up or closes, and runs out by itself if a browser just disappears. Not during a fight.
 
-#### Open questions, to be asked when the package begins
+#### 5f: Weapon levels
 
-- Package 1: volume and size of the minimap stay on the computer. Right for Simon?
-- Package 2: is "Everything unlocked" on or off when a room opens? Proposal: off, and the room remembers it.
-- Package 2: do matches with [custom rules](#custom-match-rules) give XP? Proposal: yes, like any other, the limit per minute holds there too.
-- Package 3: do kills of bots count fully for the camos, or half like the XP? Proposal: half.
-- Package 3: the RPG is only found in a match. Does "Gold on all weapons" include it? Proposal: no.
+- [ ] **Every weapon has a level of its own,** all 17, RPG-7 and knife included. It comes from the kills with it, a headshot counts more, kills of bots count half like the XP. It is worked out from the table `weapons`, so nothing further is stored, and one curve in the code holds for all of them, with a factor for weapons that kill rarely.
+- [ ] **For now only to show off** (Simon). It makes no weapon stronger or different and locks nothing. It ends at 30, quick at first; the highest level has a mark that others notice.
+- [ ] **Where it shows:** on the card and the page of the weapon in the loadout with a bar to the next level, beside the podium after a match for the weapons one has used, in the statistics, and on the card in the killcam beside the weapon that did it.
+- [ ] **It stays after a prestige.** What is unlocked starts over, what one can do with a weapon does not.
 
-### Larger maps
+**Later, attachments** (not before Simon asks): the levels of a weapon unlock them. So the curve leaves room for something every few levels. To settle then:
 
-- [ ] **More large maps like Highvale.** The first one is there. Before a second one Simon and his friends should have played on Highvale: are the ways too long, is cover missing somewhere?
+- An attachment makes a weapon different and not stronger: every gain has its price ([CLAUDE.md](CLAUDE.md#what-the-game-is)).
+- It changes numbers of the line in `WEAPONS`, the way `traitsOf()` lays perks over `TRAITS`, so that bots, killcam and HUD know it by themselves.
+- It is a real part on the model, and hands, sights and reloads have to fit it. That is most of the work.
+
+#### Open questions, to be asked when the part begins
+
+- 5a: volume and size of the minimap stay on the computer. Right for Simon?
+- 5b: is "Everything unlocked" on or off when a room opens? Proposal: off, and the room remembers it.
+- 5b: do matches with [custom rules](#package-4-custom-match-rules) give XP? Proposal: yes, like any other, the limit per minute holds there too.
+- 5b: is the order in [the way to level 50](#the-way-to-level-50) right, with Overdrive as the last one for now?
+- 5b: may one part of one's own choice stay open for good with each prestige? Proposal: yes.
+- 5b: what comes after the tenth prestige? Proposal: the number goes on, the emblem stays the richest one.
+- 5f: do weapon levels stay after a prestige? Proposal: yes.
+
+### Package 6: More content
+
+Wanted by Simon **after package 5, not ordered yet.** More streaks, weapons and what else is below, and each of them gets a good place on the way to level 50.
+
+**What belongs to every new part of the loadout,** in the same commit:
+
+- [ ] Its recipe in the [guide](docs/guide.md#18-recipes), so that model, hand, sound, bots and killcam are complete.
+- [ ] A `level` in [the way to level 50](#the-way-to-level-50): into an empty level where it fits by worth and by turns. A streak bigger than all others takes level 50, and the one that was there moves down.
+- [ ] A weapon has weapon levels and names its main colour (5c, 5f). Both come from its line, nothing is written by hand.
+- [ ] It can be banned in the [custom match rules](#package-4-custom-match-rules).
+- [ ] Bot matches with `test/balance.mjs`: a choice more, not stronger than what everybody starts with at the same step.
 
 Entries with 🗺️ need larger maps. The small maps stay for duels and quick rounds (added by Claude).
 
-### Maps
+#### Streaks
 
-- [ ] **More maps** (20 so far), small to medium, rather medium: more nested, more cover, good level design
-- [ ] **More life on the maps:** for example a moving train on Terminal, breaking glass or explosive barrels
-- [ ] **Map events:** something happens once per match, for example the power fails on Terminal or the sea gets rough on Ferry
-  - For this and "More life on the maps": only what is simple to build, like the moving train. Do not overdo it.
-
-### Weapons and equipment
-
-- [ ] **More weapons** (17 so far, with RPG-7 and knife)
-- [ ] **More perks and wildcards:** the nine there are were picked by Simon, more only when he asks for them.
 - [ ] 🗺️ **More streaks** (9 so far)
+  - One of them has to be the reward for level 50: the best streak and the hardest one, to earn or to use. The cruise missile fits best (Claude).
   - The steps at 3, 6 and 9 kills stay, humans reach the big ones too.
-  - Ideas by Simon, **only written down, not to be built yet:**
+  - Ideas by Simon, **only written down, not to be built before this package:**
     - **Heavy plates:** more plates than four until death. Nearly there: a streak that raises `plates` in `p.traits` for this life. Rules, health bar and bots go by that number; `pop` in `src/ui/vitals.js` has room for eight. A model on the vest should show it, so that others know why somebody stands so long. Fits 6 kills, two plates more that are on at once.
     - **Hand cannon:** a special weapon out of a streak that kills with one hit anywhere, with a single magazine of about five and no more. The weapon is a line in `WEAPONS` with a slot like the RPG-7, `STREAKS` puts it into the hand. It lives from its feeling: a line of its own in `FEEL` (slow, a hard kick, a long tail, smoke), a heavy recording for the shot, and a sound for others that says from afar what is coming. The Python must not look like its little brother. Fits 9 kills.
     - **Cruise missile:** steered by hand, the camera follows it into the map. **Realistic, about as much work as the drone:** the machine of the caller flies it like every projectile, position and direction go to the others about 20 times a second like those of a gadget, `FlightCam` already follows things in the air and `strikeSpot()` knows where the sky is open. To solve: the maps are only built to be seen from the ground, so it starts high and steep and is short (4 to 6 s); the own soldier stands there defenceless meanwhile, which is its price; maps with a roof need a way in or do not get it (`airspace()`); it can be shot down or at least be heard. It would be a fourth choice at 9 kills.
 
-### Modes
+#### Weapons, perks and wildcards
+
+- [ ] **More weapons** (17 so far, with RPG-7 and knife)
+- [ ] **More perks and wildcards:** the nine there are were picked by Simon, more only when he asks for them.
+
+#### Maps
+
+- [ ] **More maps** (20 so far), small to medium, rather medium: more nested, more cover, good level design. By the rules for joints from [package 3](#package-3-handcrafted-maps) from the start.
+- [ ] **More large maps like Highvale**
+- [ ] **More life on the maps:** for example a moving train on Terminal, breaking glass or explosive barrels
+- [ ] **Map events:** something happens once per match, for example the power fails on Terminal or the sea gets rough on Ferry
+  - For this and "More life on the maps": only what is simple to build, like the moving train. Do not overdo it.
+
+#### Modes
 
 - [ ] **1 against 1 tournament:** everybody in the lobby plays short duels, the others watch, until one is left
+
+## Outside the packages
 
 ### During the match
 
@@ -398,19 +474,28 @@ Entries with 🗺️ need larger maps. The small maps stay for duels and quick r
 
 Sounds without a good free recording. Each gets a line with purpose, length and finished prompt. Simon makes them, Claude builds them in.
 
-| Purpose                                                                                | Length | Prompt                                                                                                                                                                                                                                                                                     |
-| -------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Intro of the Play of the Game, the player stands in the picture. So far a deep whoosh. | 3.4 s  | An epic sports broadcast sting of exactly 3.4 seconds, one heavy low drum hit with a tight brass and synth stab, a second lighter hit after 1.6 seconds, then a rising airy swell that ends in a clean cut, powerful and confident, modern shooter game, no voice, no melody, no long tail |
+| Purpose                                                                                         | Length | Prompt                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ----------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Intro of the Play of the Game, the player stands in the picture. So far a deep whoosh.          | 3.4 s  | An epic sports broadcast sting of exactly 3.4 seconds, one heavy low drum hit with a tight brass and synth stab, a second lighter hit after 1.6 seconds, then a rising airy swell that ends in a clean cut, powerful and confident, modern shooter game, no voice, no melody, no long tail                                                                                                                                                 |
+| `fusion`: shot of the Fusion Rifle, seven bolts at once                                         | 1.3 s  | A single shot of a heavy prototype energy rifle, a hard dry electric crack like a high voltage discharge in the first 10 milliseconds, right behind it a deep physical punch in the chest like a large rifle, then a short crackle of cooling metal and a brief outdoor echo, heavy and real, powerful military hardware, not a toy laser, no pew, no falling whistle, no voice, no music, dry, mono, starts at once, no silence before it |
+| `charge`: the Fusion Rifle charges while the trigger is held. The game changes its speed to fit | 0.72 s | A prototype energy rifle charging up for exactly 0.7 seconds, large capacitors filling with a low electric hum and a faint coil whine, the pitch stays nearly the same while loudness and crackle grow steadily, ends abruptly at its loudest point, tense and mechanical, real electrical equipment, no melody, no rising siren, no voice, no music, dry, mono, starts at once, no silence before it                                      |
+| `boom`: rocket of the RPG-7 and grenade of the M79 go off                                       | 2.1 s  | A single close explosion of a 40 mm high explosive grenade outdoors, an extremely hard sharp crack first, then a deep short bass blow, then dirt and small stones raining down and a rolling echo that fades to silence within 2 seconds, recorded like a real field recording, punchy and dry, not a cinematic boom, no long rumble, no voice, no music, dry, mono, starts at once, no silence before it                                  |
+| `superup`: a streak is called in, by yourself or by others                                      | 0.8 s  | A soldier confirms a support call on a rugged military radio, one firm mechanical key press, a short burst of radio static and a low confident two-tone electronic confirmation, solid and serious, modern shooter game, no speech, no rising synth sweep, no voice, no music, dry, mono, starts at once, no silence before it                                                                                                             |
+| `heavy` at speed 1.5: a streak is ready                                                         | 0.9 s  | A short reward signal for a shooter game, a heavy steel latch locks into place, on top of it one clear warm low metallic note that rings for half a second, proud but restrained, stands out over gunfire, no melody, no arpeggio, no bells, no casino feeling, no voice, no music, dry, mono, starts at once, no silence before it                                                                                                        |
+| `heavy`: match point, the last one alive, a rocket launcher has appeared                        | 1.3 s  | A tense announcement hit for a shooter game, one deep muffled drum strike together with a low dark brass-like tone that swells briefly and fades within 1.3 seconds, serious warning, the end is near, no melody, no arpeggio, no voice, no music, dry, mono, starts at once, no silence before it                                                                                                                                         |
+| `beep`: the countdown 3, 2, 1                                                                   | 0.15 s | One short countdown tick for a shooter game, a tight wooden and metallic click with a small clear tone around 600 hertz inside it, like a precise mechanical timer in a hangar, clean, dry, exactly 0.15 seconds, not a plain computer beep, no voice, no music, dry, mono, starts at once, no silence before it                                                                                                                           |
+| `beep` at speed 0.75: an enemy calls in a streak                                                | 0.6 s  | A short military warning signal, two quick low buzzing alarm tones like in the cockpit of a helicopter, slightly distorted by a small speaker, urgent but not shrill, exactly 0.6 seconds, no voice, no music, dry, mono, starts at once, no silence before it                                                                                                                                                                             |
+| `beep` at speed 1.9: a sentry gun or attack drone has seen somebody                             | 0.3 s  | A sentry gun locks on to a target, a fast small servo motor twitch followed at once by two very quick high electronic chirps, threatening, precise machine, exactly 0.3 seconds, no voice, no music, dry, mono, starts at once, no silence before it                                                                                                                                                                                       |
+| `heal`: health comes back, many times in a row with rising speed                                | 0.2 s  | One very short soft healing tick for a shooter game, a gentle warm breath of air with a tiny muted glassy note in it, calm and pleasant when repeated ten times in a row at rising pitch, exactly 0.2 seconds, not a coin, not a bell, no voice, no music, dry, mono, starts at once, no silence before it                                                                                                                                 |
 
 ## Loose ideas
 
 Collected, nothing decided.
 
-- **Far at the back, only vague ideas by Simon** for some time after [accounts, levels and skins](#accounts-levels-and-skins), never with real money:
+- **Far at the back, only vague ideas by Simon** for some time after [package 5](#package-5-accounts-levels-and-prestige), never with real money:
   - A currency that one earns by playing
-  - A shop where it buys skins and other looks
+  - A shop where it buys banners and other looks
   - Loot boxes, opened with a big animation
-  - Attachments for weapons. To think about then: they may make a weapon different, but not stronger ([CLAUDE.md](CLAUDE.md#what-the-game-is))
 - 🗺️ **Special gadgets on a key of their own**, like in Call of Duty: one place in the loadout for a gadget that recharges after a while, the way the grenade does.
   - By Simon:
     - Mine: on doors or on the ground, beeps shortly before it goes off
@@ -427,7 +512,6 @@ Collected, nothing decided.
 
 ### Graphics, next steps
 
-- **Check on real machines:** frame rate on Overgrowth, Citadel, Northwatch, Highvale and Library for Simon and his friends (counter in the settings). If a map is too slow, fewer leaves first.
 - **Measured on Simon's machine (RTX 3090, 2560 × 1440, High):** a frame of the empty map takes 1.0 to 1.4 ms, thin ornaments cost nothing measurable, all plants together 13 % at most (Mill). Simon wants to keep every detail. If it stutters for friends: half the plants on Medium and Low, that gains roughly a tenth.
 - **Still open:** local reflections on metal and water, so far they only reflect the sky.
 - **Left out on purpose:** ray tracing, motion blur, strong depth of field, and TAA because it blurs enemies that move. SSAO neither, the contact shadows from `src/space.js` look similar and cost less.

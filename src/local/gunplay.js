@@ -32,10 +32,10 @@ export const Gunplay = {
       return true;
     }
   },
-  /** the magazine is full */
-  load() {
+  /** the magazine is full, or gets a share of what fits into it */
+  load(share = 1) {
     const i = this.it,
-      n = Math.min(this.w.mag - i.mag, i.res);
+      n = Math.min(this.w.mag - i.mag, i.res, Math.ceil(this.w.mag * share));
     i.mag += n;
     i.res -= n;
   },
@@ -468,8 +468,9 @@ export const Gunplay = {
     const { spare, load, rush } = this.me.traits;
     if (e.w === 'knife' && spare) this.bag.spare = spare;
     if (load && this.w.mode !== 'blade') {
-      if (!/^plate/.test(this.vm.busy)) this.cancelReload();
-      this.load();
+      this.load(load);
+      // a reload that has begun goes on as long as there is room
+      if (this.it.mag >= this.w.mag && !/^plate/.test(this.vm.busy)) this.cancelReload();
       this.sound.play('all.dry', { vol: 0.5, rate: 0.8 });
     }
     if (rush !== 1) this.fovK.kick(12);
