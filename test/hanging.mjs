@@ -37,13 +37,20 @@ const seen = ({ visual }) =>
     ).toNonIndexed(),
     {}
   );
-/** inside of something: the next face is seen from behind, or on the way out more faces are than from the front */
-const within = (all, q, y) => {
+/**
+ * Inside of something: on the way out, up or down, more faces are seen from behind than from the front at some point. Both ways and not the sum of all
+ * faces, because ground has no underside and a board on a wall no back
+ */
+const within = (all, q) => {
   ray.origin.copy(q);
-  ray.direction.set(0.003, y, 0.002).normalize();
-  const out = all.bvh.raycast(ray, THREE.DoubleSide).sort((a, b) => a.distance - b.distance);
-  const signs = out.map(h => Math.sign(h.face.normal.dot(ray.direction)));
-  return signs[0] > 0 || signs.reduce((n, s) => n + s, 0) > 0;
+  return [1, -1].some(y => {
+    ray.direction.set(0.003, y, 0.002).normalize();
+    let n = 0;
+    return all.bvh
+      .raycast(ray, THREE.DoubleSide)
+      .sort((a, b) => a.distance - b.distance)
+      .some(h => (n += Math.sign(h.face.normal.dot(ray.direction))) > 0);
+  });
 };
 for (const id of ids) {
   const def = await loadMap(id),
@@ -70,13 +77,12 @@ for (const id of ids) {
       for (const [a, b] of ENDS) {
         const from = at(a, b, end + s * 0.002),
           hit = all.ray(from, V(0, s, 0), MOST);
-        if (within(all, from, s)) gap = 0;
+        if (within(all, from)) gap = 0;
         else if (hit) gap = Math.min(gap, hit.dist);
       }
       if (gap < LEAST || gap > MOST) continue;
       // held from the side, like a lamp on a wall
-      if ([0.03, 0.15, 0.3].some(k => SIDES.some(([a, b]) => within(all, at(a * (1 + 0.02 / w), b * (1 + 0.02 / d), end - s * k * 2 * h), s))))
-        continue;
+      if ([0.03, 0.15, 0.3].some(k => SIDES.some(([a, b]) => within(all, at(a * (1 + 0.02 / w), b * (1 + 0.02 / d), end - s * k * 2 * h))))) continue;
       found.add(
         `${p.part || 'block'} in ${p.mat}, line ${p.call.split('<').pop()}, ${s > 0 ? 'ends' : 'starts'} ${gap.toFixed(2)} m ${s > 0 ? 'below' : 'above'} the next piece, at ${[p.c.x, end, p.c.z].map(v => v.toFixed(1))}`
       );
