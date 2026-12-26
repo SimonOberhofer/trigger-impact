@@ -448,8 +448,8 @@ export const parts = (kit, { seed = 11, facets = false, slab, foot } = {}) => {
     if (!own) return;
     for (const f of [own].flat()) course(axis, at, a, b, y, t, holes, typeof f === 'string' ? { mat: f } : f, o);
   };
-  /** the foot of a wall: strips along both sides, open where a door goes down to the floor, and around the ends of the wall */
-  const course = (axis, at, a, b, y, t, holes, { mat, h = 0.2, t: out = 0.03, side }, o) => {
+  /** the foot of a wall: strips along both sides, open where a door goes down to the floor, and around the ends of the wall unless `ends` is false: for a wall whose ends stand over the outside of a storey below */
+  const course = (axis, at, a, b, y, t, holes, { mat, h = 0.2, t: out = 0.03, side, ends = true }, o) => {
     const r = t / 2,
       cross = axis === 'x' ? 'z' : 'x',
       put = (u0, u1, w, d) => board(axis, at + w, u0, u1, y, y + h, d, mat, o),
@@ -461,8 +461,8 @@ export const parts = (kit, { seed = 11, facets = false, slab, foot } = {}) => {
       if (p - from > 0.1) {
         const [u0, u1] = [from === a ? a - e : from, p === b ? b + e : p];
         for (const s of [-1, 1]) if (!side || side === s) put(u0, u1, s * r, s * out);
-        if (from === a) cap(a, -e);
-        if (p === b) cap(b, e);
+        if (ends && from === a) cap(a, -e);
+        if (ends && p === b) cap(b, e);
       }
       from = Math.max(from, q);
     }
@@ -768,10 +768,10 @@ export const parts = (kit, { seed = 11, facets = false, slab, foot } = {}) => {
       y,
       o
     );
-  /** threshold in a doorway of a wall that runs along `axis` at `at`: a board over the joint of two floors, 1.5 cm high. y: of the higher floor */
-  const sill = (axis, at, a, b, y, { w = 0.34, mat = 'wood', up = 0.015, ...o } = {}) => {
+  /** threshold in a doorway of a wall that runs along `axis` at `at`: a board over the joint of two floors, 1.5 cm high. y: of the higher floor, down: how far it reaches below that */
+  const sill = (axis, at, a, b, y, { w = 0.34, mat = 'wood', up = 0.015, down = 0.02, ...o } = {}) => {
     const f = { b: 0.008, seg: 2.4, ...o, ...deco };
-    axis === 'x' ? box((a + b) / 2, y - 0.02, at, b - a, 0.02 + up, w, mat, f) : box(at, y - 0.02, (a + b) / 2, w, 0.02 + up, b - a, mat, f);
+    axis === 'x' ? box((a + b) / 2, y - down, at, b - a, down + up, w, mat, f) : box(at, y - down, (a + b) / 2, w, down + up, b - a, mat, f);
   };
   /** painted on a floor or a wall: a thin block between two corners that nobody bumps into */
   const paint = (x0, x1, y0, y1, z0, z1, mat = 'accent', o = {}) => mass(x0, x1, z0, z1, y0, y1, mat, { b: 0.005, seg: 2.4, ...o, ...deco });

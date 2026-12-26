@@ -138,7 +138,10 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, water, add, xf } = kit,
-      { mass, cover, crate, wall, railing, bush, creeper, rope } = parts(kit, { slab: { b: 0.05, seg: 1.1 } }),
+      { mass, deck, edging, sill, cover, crate, wall, railing, bush, creeper, rope } = parts(kit, {
+        slab: { b: 0.05, seg: 1.1 },
+        foot: { mat: 'rock', h: 0.34, t: 0.05 }
+      }),
       C = { sym: false },
       deco = { solid: false };
     // ---------- canal bed and water: a main canal along x, a side canal on each bank
@@ -146,19 +149,35 @@ export default {
     water(-25, 25, -3.51, 3.51, W, C);
     water(10, 14, -16, -3.51, W);
     // ---------- quays
-    const quay = (x0, x1) => {
-      mass(x0, x1, -16.5, -3.5, 0, Q - 0.25, 'rock', { seg: 1.2 });
-      mass(x0, x1, -16.5, -3.5, Q - 0.25, Q, 'floor', { seg: 1.1 });
-    };
-    quay(-25.5, 10);
-    quay(14, 25.5);
-    // bright kerb along the water
-    for (const [a, b] of [
-      [-25, -2.1],
-      [2.1, 10],
-      [14, 25]
+    for (const [x0, x1, z0, z1] of [
+      [-25.5, 10, -16.5, -3.5],
+      [14, 25.5, -16.5, -3.5],
+      [10, 14, -16.5, -14.6],
+      [2.6, 4, -3.5, -1.64]
     ])
-      mass(a, b, -3.62, -3.38, Q - 0.16, Q + 0.03, 'copper', { ...deco, b: 0.02, seg: 3 });
+      mass(x0, x1, z0, z1, 0, Q - 0.25, 'rock', { b: 0.005, seg: 1.2 });
+    // paved in one piece, with a bright kerb along all the water, open where steps come up
+    edging(
+      deck(
+        [
+          [-25.5, 25.5, -16.5, -3.5],
+          [2.6, 4, -3.5, -1.64]
+        ],
+        Q,
+        { th: 0.25, mat: 'floor', holes: [[10, 14, -14.6, -3.4]], under: false, open: [[-26, 26, -17, -16.4], [-26, -25.4, -17, -3], [25.4, 26, -17, -3]] } // prettier-ignore
+      ),
+      {
+        mat: 'copper',
+        up: 0.02,
+        down: 0.18,
+        t: 0.12,
+        gaps: [
+          [-2.17, 2.17, -3.6, -3.4],
+          [3.9, 4.1, -3.4, -1.6],
+          [10, 14, -14.7, -14.5]
+        ]
+      }
+    );
     // ---------- bridges: a stone bridge in the middle, wooden ones at the ends and over the side canals
     const top = Q + 0.72;
     ramp(0, -5, Q, 0, -2, top, 4, 'floor', { smooth: true, under: true });
@@ -170,29 +189,38 @@ export default {
       box(x, top - 0.4, z, w, 1.25, d, 'copper', { ...C, b: 0.05, seg: 1.4 });
     box(2, Q - 0.1, -3.4, 0.35, 1.1, 2.6, 'copper', { b: 0.05, seg: 1.4 });
     box(-2, Q - 0.1, -3.4, 0.35, 1.1, 2.6, 'copper', { b: 0.05, seg: 1.4 });
-    mass(17.4, 20, -3.9, 3.9, Q - 0.2, Q + 0.04, 'wood', { b: 0.03 });
+    mass(17.4, 20, -3.9, 3.9, Q - 0.2, Q + 0.04, 'wood', { b: 0 });
+    sill('x', -3.9, 17.3, 20.1, Q + 0.04, { mat: 'copper', w: 0.24, down: 0.06 });
     railing('z', 17.5, -3.4, 3.4, Q + 0.04);
     railing('z', 19.9, -3.4, 3.4, Q + 0.04);
-    mass(9.5, 14.5, -9.4, -6.8, Q - 0.2, Q + 0.04, 'wood', { b: 0.03 });
+    mass(9.5, 14.5, -9.4, -6.8, Q - 0.2, Q + 0.04, 'wood', { b: 0 });
+    for (const x of [9.5, 14.5]) sill('z', x, -9.5, -6.7, Q + 0.04, { mat: 'copper', w: 0.24, down: 0.06 });
     railing('x', -9.3, 9.9, 14.1, Q + 0.04);
     railing('x', -6.9, 9.9, 14.1, Q + 0.04);
     // ---------- steps into the water
     ramp(9.2, -2.54, 0, 4, -2.54, Q, 1.8, 'rock', { filled: true });
-    mass(2.6, 4, -3.45, -1.64, 0, Q - 0.01, 'rock');
     ramp(12, -10.2, 0, 12, -14.6, Q, 3.9, 'rock', { filled: true });
-    mass(10, 14, -16.5, -14.6, 0, Q, 'rock');
     // ---------- houses: open ground floor, roof terrace on top
     const G = 3.2,
-      house = (x0, x1, z0, z1, m, doors) => {
+      /** landing: of stairs, part of the roof: [rectangle, gap in the edge where they come up] */
+      house = (x0, x1, z0, z1, m, doors, landing = []) => {
         const o = { mat: m };
         wall('x', z0, x0, x1, Q, G + 0.1, 0.4, doors.n, o);
         wall('x', z1, x0, x1, Q, G + 0.1, 0.4, doors.s, o);
         wall('z', x0, z0 + 0.2, z1 - 0.2, Q, G + 0.1, 0.4, doors.w, o);
         wall('z', x1, z0 + 0.2, z1 - 0.2, Q, G + 0.1, 0.4, doors.e, o);
-        mass(x0 - 0.4, x1 + 0.4, z0 - 0.4, z1 + 0.4, Q + G, R, 'trim', { seg: 1.2 });
+        edging(deck([[x0 - 0.4, x1 + 0.4, z0 - 0.4, z1 + 0.4], ...landing.slice(0, 1)], R, { th: R - Q - G, mat: 'trim', seg: 1.2 }), {
+          mat: 'copper',
+          up: 0.02,
+          t: 0.08,
+          gaps: landing.slice(1)
+        });
         glow((x0 + x1) / 2, Q + G - 0.1, (z0 + z1) / 2, (x1 - x0) * 0.4, 0.08, 0.14);
       };
-    house(-7, 5, -12.4, -6.8, 'paint', { s: [[-1.3, 1.3, 2.5]], n: [[1.6, 4, 2.5]], e: [[-10.6, -8.4, 2.5]] });
+    house(-7, 5, -12.4, -6.8, 'paint', { s: [[-1.3, 1.3, 2.5]], n: [[1.6, 4, 2.5]], e: [[-10.6, -8.4, 2.5]] }, [
+      [-9.6, -7.4, -8.2, -6],
+      [-9.6, -7.42, -8.3, -8.1]
+    ]);
     house(-25, -13, -16, -9, 'paint2', { s: [[-20.6, -18, 2.5]], e: [[-13.4, -11, 2.5]] });
     house(17.4, 25, -16, -9.4, 'leaf', { w: [[-13.8, -11.4, 2.5]], s: [[19.4, 21.8, 2.5]] });
     // café by the bridge: the bar along the wall, round tables in a row in front of it
@@ -228,7 +256,6 @@ export default {
         box(24.55, Q + y, z, 0.36, 0.3, 0.62, y > 0.5 && y < 1 ? 'copper' : 'cloth', { ...deco, b: 0.03, seg: 2 });
     // stairs up to the roofs, planks from roof to roof
     ramp(-8.55, -14, Q, -8.55, -8.2, R, 2, 'stone');
-    mass(-9.6, -7.3, -8.2, -6, R - 0.4, R, 'stone');
     mass(-13, -9.8, -11.6, -10, R - 0.12, R + 0.06, 'wood', { b: 0.03 });
     // roof parapets and chimneys
     cover(-1, -6.8, 6, 0.4, 0.95, R, { mat: 'paint' });

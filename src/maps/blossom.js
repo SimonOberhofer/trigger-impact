@@ -128,7 +128,11 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, add, xf } = kit,
-      { flat, facade, tree, bush, rock, prism, pool } = parts(kit, { seed: 21, slab: { b: 0.04, seg: 1.1 } }),
+      { flat, deck, edging, sill, board, facade, tree, bush, rock, prism, pool } = parts(kit, {
+        seed: 21,
+        slab: { b: 0.04, seg: 1.1 },
+        foot: { mat: 'dark', h: 0.16, t: 0.03 }
+      }),
       C = { sym: false },
       deco = { solid: false };
     /** hipped roof with a wide edge, cut off at the top */
@@ -186,25 +190,43 @@ export default {
       C
     );
     rock(0, -7.3, 0, 29, 24, 21);
-    // lawn around the pond, laid as strips
-    flat(-25, 25, -17.4, -8.2, 0, 1, 'rock', { seg: 1.3 });
-    flat(12, 25, -8.2, 8.2, 0, 1, 'rock', { seg: 1.3 });
+    // lawn around the pond
+    deck([[-25, 25, -17.4, 17.4]], 0, { th: 1, mat: 'rock', holes: [[-12, 12, -8.2, 8.2]], under: false, seg: 1.3, ...C });
     pool(-12, 12, -8.2, 8.2, { mat: 'stone', ...C });
     // stones around the pond, low enough to step over
     for (let i = 0; i < 9; i++) box(-10.6 + i * 2.66, -0.3, -8.2, 2.4, 0.44, 0.7, 'stone', { b: 0.12, seg: 1.2, ry: (i % 3) * 0.06 - 0.06 });
     for (let i = 0; i < 6; i++)
       if (i !== 2 && i !== 3) box(12, -0.3, -6.8 + i * 2.72, 0.7, 0.44, 2.4, 'stone', { b: 0.12, seg: 1.2, ry: (i % 3) * 0.06 - 0.06 });
     // paths
-    flat(12, 25, -1.6, 1.6, 0.04, 0.3, 'floor');
-    flat(-25, 14, -9.9, -8.6, 0.03, 0.3, 'floor');
+    for (const r of [
+      [12, 25, -1.6, 1.6],
+      [-25, 14, -9.9, -8.6]
+    ])
+      deck([r], 0.02, { th: 0.3, mat: 'floor', border: { mat: 'stone', w: 0.2 }, under: false, b: 0 });
     // ---------- pavilion in the pond
     flat(-5.6, 5.6, -4.6, 4.6, F, 1.5, 'stone', { ...C, b: 0.08 });
-    flat(-5.3, 5.3, -4.3, 4.3, F + 0.05, 0.1, 'wood', { ...C, b: 0.02 });
+    edging(deck([[-5.3, 5.3, -4.3, 4.3]], F + 0.05, { th: 0.1, mat: 'wood', run: 'x', b: 0.02, ...C }), {
+      mat: 'dark',
+      down: 0.06,
+      t: 0.1,
+      gaps: [
+        [5.2, 5.4, -1.4, 1.4],
+        [-5.4, -5.2, -1.4, 1.4]
+      ]
+    });
+    sill('z', 5.3, -1.4, 1.4, F + 0.05, { mat: 'dark', w: 0.3, down: 0.06 });
     for (const x of [-4.6, -1.7, 1.7, 4.6]) {
       cyl(x, F, -3.6, 0.24, 0.22, U - F - 0.3, 12, 'paint');
       cyl(x, F, -3.6, 0.34, 0.34, 0.2, 12, 'dark', deco);
     }
-    flat(-5.4, 5.4, -4.4, 4.4, U, 0.3, 'wood', C);
+    edging(deck([[-5.4, 5.4, -4.4, 4.4]], U, { mat: 'wood', th: 0.3, run: 'x', ...C }), {
+      mat: 'dark',
+      t: 0.05,
+      gaps: [
+        [2.5, 4.7, -4.5, -4.3],
+        [-4.7, -2.5, 4.3, 4.5]
+      ]
+    });
     box(0, U - 0.46, -4.4, 10.8, 0.3, 0.24, 'paint', { b: 0.03, seg: 2 });
     box(5.4, U - 0.46, 0, 0.24, 0.3, 8.8, 'paint', { b: 0.03, seg: 2 });
     glow(3.2, U - 0.72, 0, 0.36, 0.36, 0.36);
@@ -236,27 +258,44 @@ export default {
     ramp(3.6, -10.8, 0, 3.6, -4.4, U, 2.2, 'stone');
     // arched bridge to the bank
     ramp(13.6, 0, 0.02, 10.4, 0, F + 0.5, 2.8, 'wood', { smooth: true });
-    flat(7.6, 10.42, -1.4, 1.4, F + 0.5, 0.3, 'wood');
+    flat(7.6, 10.42, -1.4, 1.4, F + 0.5, 0.3, 'wood', { b: 0 });
     ramp(5.2, 0, F, 7.62, 0, F + 0.5, 2.8, 'wood', { smooth: true });
     for (const s of [-1.45, 1.45]) {
       box(9, F + 0.5, s, 3, 0.8, 0.14, 'paint', { b: 0.03, seg: 1.4 });
       for (const x of [7.5, 10.5]) cyl(x, F + 0.1, s, 0.13, 0.13, 1.45, 10, 'paint');
     }
     // ---------- terrace behind a stone wall, with a row of gates on it
-    flat(-22, -4, -17.2, -11.4, T, T, 'stone', { b: 0.1, seg: 1.2 });
-    flat(-21.8, -4.2, -17, -11.6, T + 0.04, 0.1, 'cloth', { seg: 1.2 });
+    deck([[-24.6, -4, -17.2, -11.4]], T, {
+      th: T,
+      mat: 'stone',
+      under: false,
+      b: 0.1,
+      seg: 1.2,
+      open: [
+        [-4.1, -3.9, -15.8, -12.8],
+        [-24.2, -22, -11.5, -11.3]
+      ]
+    });
+    // raked sand in a frame of wood
+    deck([[-21.8, -4.6, -17, -11.8]], T + 0.02, { th: 0.1, mat: 'cloth', border: { mat: 'dark', w: 0.14 }, under: false, b: 0, seg: 1.2 });
     for (const x of [-19.8, -17, -14.2]) torii(x, -14.3, 'x', T, 3.2, 3.5);
     ramp(1.6, -14.3, 0, -4, -14.3, T, 3, 'stone', { filled: true });
     ramp(-23.1, -6.2, 0, -23.1, -11.4, T, 2.2, 'stone', { filled: true });
-    flat(-24.6, -21.9, -17.2, -11.4, T, T, 'stone', { b: 0.1 });
     // rock garden on the terrace
     box(-9.6, T - 0.3, -15.4, 2.2, 1.6, 1.4, 'stone', { b: 0.35, seg: 0.8, ry: 0.3 });
     box(-7.2, T - 0.3, -13, 1.2, 1.1, 1, 'stone', { b: 0.25, seg: 0.8, ry: 0.8 });
     box(-11.8, T - 0.3, -12.2, 1.5, 1.4, 0.8, 'stone', { b: 0.22, seg: 0.8, ry: 0.1 });
     // ---------- tea house on a wooden platform
-    flat(13, 23, -16.4, -7.4, F, F + 0.1, 'wood', { b: 0.03 });
-    ramp(11.4, -11.8, 0, 13.1, -11.8, F, 3, 'wood', { filled: true });
-    ramp(17.6, -5.8, 0, 17.6, -7.5, F, 3, 'wood', { filled: true });
+    edging(deck([[13, 23, -16.4, -7.4]], F, { th: F + 0.1, mat: 'wood', run: 'x', under: false, b: 0.03 }), {
+      mat: 'dark',
+      down: 0.2,
+      gaps: [
+        [12.9, 13.1, -13.3, -10.3],
+        [16.1, 19.1, -7.5, -7.3]
+      ]
+    });
+    ramp(11.4, -11.8, 0, 13, -11.8, F, 3, 'wood', { filled: true });
+    ramp(17.6, -5.8, 0, 17.6, -7.4, F, 3, 'wood', { filled: true });
     const paper = { mat: 'trim', frame: 'dark' };
     facade('z', 15, -14.8, -8.8, F, 2.9, 0.16, [[-13.4, -10.8, 0, 2.4]], paper);
     facade('x', -8.8, 15, 21.6, F, 2.9, 0.16, [[16.2, 19, 0, 2.4]], paper);
@@ -359,6 +398,7 @@ export default {
     box(-19, -0.3, -8.8, 1.8, 1.5, 1.3, 'stone', { b: 0.32, seg: 0.8, ry: 0.2 });
     // ---------- garden wall with a tiled cap along the edge
     const edge = (axis, at, a, b, y = 0) => {
+      board(axis, at - Math.sign(at) * 0.18, a, b, y, y + 0.26, -Math.sign(at) * 0.06, 'stone');
       const c = (a + b) / 2,
         L = b - a;
       axis === 'x'

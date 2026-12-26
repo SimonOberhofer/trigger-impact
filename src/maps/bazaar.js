@@ -115,9 +115,9 @@ export default {
       glow = (x, y, z, w, h, d, o) => raw.glow(x, y, z, w, h, d, { ...o, ...N }),
       ramp = (a, b, c, d, e, f, w, m = 'stone', o) => raw.ramp(a, b, c, d, e, f, w, m, { ...o, ...N }),
       add = (g, m, o) => raw.add(g, m, { ...o, ...N });
-    const { flat, cover, crate, pillar, wall, arch, dome, rock, palm, rope, bunting, creeper } = parts(
+    const { flat, deck, edging, sill, board, cover, crate, pillar, wall, arch, dome, rock, palm, rope, bunting, creeper } = parts(
         { ...raw, box, cyl, glow, add },
-        { slab: { b: 0.05, seg: 0.9 } }
+        { slab: { b: 0.05, seg: 0.9 }, foot: { mat: 'dark', h: 0.26, t: 0.04 } }
       ),
       deco = { solid: false };
     /** roof rim made of low blocks with gaps, so roofs give cover but stay easy to enter */
@@ -160,6 +160,12 @@ export default {
     // ---------- ground
     box(0, -2, 0, 46, 2, 37, 'floor', { b: 0.12, seg: 0.9 });
     box(0, -0.5, 18.45, 46.2, 0.7, 0.3, 'copper', { b: 0.05 });
+    // everything of plaster stands on a dark board, like the pillars
+    board('x', -18, -22, 22, 0, 0.26, 0.04, 'dark');
+    board('z', -22, -18, 18, 0, 0.26, 0.04, 'dark');
+    board('z', 22, -18, 18, 0, 0.26, -0.04, 'dark');
+    /** flat roof with a beam below its edge, open where stairs or a bridge join it */
+    const roof = (rects, top, gaps, o) => edging(deck(rects, top, { th: 0.42, ...o }), { mat: 'trim', up: -0.16, down: 0.5, t: 0.14, gaps });
     // ---------- town front around the map, too high to climb even from the roofs (+2.4 m)
     for (const [a, b, h0, dep, m] of [
       [-26, -15, 9.4, 4, 'stone'],
@@ -266,9 +272,17 @@ export default {
     wall('z', -16.75, -13, -5, 0, 3.3, 0.5);
     wall('x', -5.25, -16.52, -8.48, 0, 3.3, 0.5, [[-14.6, -12.2, 2.5]]);
     wall('x', -12.75, -16.52, -8.48, 0, 3.3, 0.5, [[-12, -9.6, 2.5]]);
-    flat(-17.1, -7.9, -13.1, -4.9, 3.6, 0.42);
-    box(-7.86, 3.1, -9, 0.2, 0.34, 8.4, 'trim', { b: 0.04, ...deco });
-    box(-12.5, 3.1, -4.86, 9.4, 0.34, 0.2, 'trim', { b: 0.04, ...deco });
+    roof(
+      [
+        [-17.1, -7.9, -13.1, -4.9],
+        [-19.3, -17.1, -13.1, -11.4]
+      ],
+      3.6,
+      [
+        [-19.4, -17.1, -11.5, -11.3],
+        [-15.6, -13.4, -5, -4.8]
+      ]
+    );
     // the counter stands in the middle of the room
     box(-12.5, 0, -9, 2.6, 1.0, 1.2, 'dark', { b: 0.06 });
     glow(-16.45, 2.2, -9, 0.06, 0.09, 5);
@@ -281,10 +295,21 @@ export default {
     cover(-12.5, -9, 1.5, 1.5, 1.25, 3.6);
     box(-15.4, 3.6, -9, 0.5, 2.3, 3, 'stone', { b: 0.06 });
     ramp(-18.2, -3.6, 0, -18.2, -11.4, 3.6, 1.9);
-    flat(-19.3, -17, -13.1, -11.3, 3.6, 0.45);
     // ---------- block with the minaret (north east)
-    box(11.5, 0, -10.5, 7, 4.2, 7, 'stone', { b: 0.1 });
-    box(11.5, 3.72, -10.5, 7.16, 0.3, 7.16, 'trim', { b: 0.05, seg: 1.4, ...deco });
+    box(11.5, 0, -10.5, 7, 3.78, 7, 'stone', { b: 0.02 });
+    roof(
+      [
+        [8, 15, -14, -7],
+        [14.2, 16.6, -16, -14], // where the stairs come up
+        [15, 16.6, -14, -12.6]
+      ],
+      4.2,
+      [[14.1, 14.3, -16.1, -14]]
+    );
+    for (const s of [-1, 1]) {
+      board('x', -10.5 + s * 3.5, 7.96, 15.04, 0, 0.26, s * 0.04, 'dark');
+      board('z', 11.5 + s * 3.5, -14, -7, 0, 0.26, s * 0.04, 'dark');
+    }
     windows('x', -6.97, 1, 1.5, [9.8, 13.2]);
     windows('z', 7.97, -1, 1.5, [-10.5]);
     cyl(13.3, 4.2, -12.3, 1.35, 1.15, 8.6, 8, 'stone');
@@ -301,7 +326,6 @@ export default {
     ]);
     rim('z', 8.2, 4.2, [[-13.8, -11.6]]);
     ramp(6.2, -15.05, 0, 14.2, -15.05, 4.2, 1.9);
-    flat(14.1, 16.6, -16, -12.6, 4.194, 0.45);
     pillar(16, -15.4, 0, 3.8, 0.8);
     // ---------- plaza with a domed pavilion, heavy weapon inside
     box(0, 0, 0, 7.4, 1.0, 7.4, 'stone', { b: 0.08 });
@@ -323,9 +347,10 @@ export default {
       glow(s * 3.72, 4.42, 0, 0.05, 0.07, 4.6);
     }
     // ---------- dyers' arcade (south west): open below, roof with cloth screens
-    flat(-16.2, -7, 6, 13, 3.6, 0.45);
-    box(-11.6, 3.12, 5.97, 9.4, 0.3, 0.2, 'trim', { b: 0.04, ...deco });
-    box(-6.97, 3.12, 9.5, 0.2, 0.3, 7.2, 'trim', { b: 0.04, ...deco });
+    roof([[-16.2, -7, 6, 13]], 3.6, [
+      [-7.1, -6.9, 10.4, 13],
+      [-15.6, -13.4, 5.9, 6.1]
+    ]);
     for (const x of [-15.6, -11.6, -7.6]) for (const z of [6.6, 12.4]) pillar(x, z, 0, 3.15, 0.8);
     // one vat at either end of the wall, both in line with it and with the middle pillars
     wall('x', 9.6, -13.7, -9.5, 0, 3.25, 0.5);
@@ -341,17 +366,23 @@ export default {
     box(-11.6, 3.6, 9.6, 3.6, 2.3, 0.16, 'cloth', { b: 0.03, seg: 0.7 });
     for (const x of [-13.5, -9.7]) box(x, 3.6, 9.6, 0.16, 2.7, 0.16, 'dark', { b: 0.03, seg: 2 });
     ramp(0.6, 11.7, 0, -7.05, 11.7, 3.6, 2.2);
-    flat(-15.6, -13.4, -5, 6.05, 3.6, 0.3, 'wood', { b: 0.04 });
-    for (const x of [-15.6, -13.4]) box(x, 3.5, 0.5, 0.14, 0.16, 10.9, 'trim', { b: 0.03, seg: 2, ...deco });
+    flat(-15.6, -13.4, -4.9, 6, 3.6, 0.3, 'wood', { b: 0 });
+    for (const z of [-4.9, 6]) sill('x', z, -15.67, -13.33, 3.6, { mat: 'dark', w: 0.3 });
+    for (const x of [-15.6, -13.4]) box(x, 3.28, 0.55, 0.14, 0.38, 10.6, 'trim', { b: 0.03, seg: 2, ...deco });
     arch(-14.5, 1.1, 1.5, Math.PI / 2, 0, 1.35, 0.3); // holds the roof bridge, the lane of the market goes through it
     // ---------- warehouse (south east): hollow, three doors, roof deck
     wall('z', 7.25, 4, 12, 0, 3.9, 0.5, [[7.2, 9.8, 2.6]]);
     wall('z', 16.75, 4, 12, 0, 3.9, 0.5, [[5.4, 7.8, 2.6]]);
     wall('x', 4.25, 7.48, 16.52, 0, 3.9, 0.5, [[10.4, 13, 2.6]]);
     wall('x', 11.75, 7.48, 16.52, 0, 3.9, 0.5, [[12.6, 15.2, 2.6]]);
-    flat(6.9, 17.1, 3.9, 12.1, 4.2, 0.42);
-    box(12, 3.7, 3.86, 10.4, 0.32, 0.2, 'trim', { b: 0.04, ...deco });
-    box(6.86, 3.7, 8, 0.2, 0.32, 8.4, 'trim', { b: 0.04, ...deco });
+    roof(
+      [
+        [6.9, 17.1, 3.9, 12.1],
+        [15, 17.1, 12.1, 14.4]
+      ],
+      4.2,
+      [[14.9, 15.1, 12.2, 14.5]]
+    );
     // goods in the middle of the hall, more of them in a row along the wall beside the doors
     crate(11.28, 0, 8, 1.4);
     crate(12.72, 0, 8, 1.4);
@@ -367,7 +398,6 @@ export default {
     cover(12, 8, 1.7, 1.4, 1.3, 4.2);
     box(15.2, 4.2, 8, 0.5, 2.2, 3.4, 'stone', { b: 0.06 });
     ramp(7.2, 13.35, 0, 15, 13.35, 4.2, 1.9);
-    flat(14.9, 17.1, 12, 14.4, 4.2, 0.45);
     pillar(16.5, 13.8, 0, 3.8, 0.8);
     // ---------- cloth roofs across the eastern street: stepping stones between the two roofs
     for (const [x, y, z] of [

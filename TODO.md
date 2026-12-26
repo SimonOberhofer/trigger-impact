@@ -59,11 +59,10 @@ For every map, in this order:
 
 **What stays:** layout, cover, ways and lines of sight. Borders are flat or at most 2 cm high, so nobody stumbles and no bot goes another way. No new cover, no new decoration for its own sake.
 
-Funfair, Mill, Highvale, Library, Northwatch, Citadel, Quarry and Moonwell are done.
+Funfair, Mill, Highvale, Library, Northwatch, Citadel, Quarry, Moonwell, Canals, Bazaar, Blossom and Suburb are done.
 
 | Round | Maps                                              | Why together, and what weighs most                                                                 |
 | ----- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| 4     | Canals, Bazaar, Blossom, Suburb                   | posts and stalls, feet of walls, kerbs                                                             |
 | 5     | Foundry, Terminal, Skyline, Ferry                 | metal walkways, stairs of stone, the change from one floor to the next, the ground of the car deck |
 | 6     | Gallery, Orbit, Overgrowth, Depot, shooting range | the least to do: corners of railings, stairs, single edges                                         |
 
