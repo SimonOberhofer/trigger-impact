@@ -146,7 +146,7 @@ export class Bot {
   }
   got(y) {
     if (THROWS[y]) this[this.p.kit.t1 === y ? 't1' : 't2'] = 0;
-    else if (y === 'heavy' || y === 'crate') this.heavy = 1;
+    else if (y === 'heavy' || y === 'crate') this.heavy = +this.G.allows(HEAVY);
     else if (y === 'brick') this.res = Math.min(8, this.res + 3);
     this.path = null;
   }
@@ -185,7 +185,10 @@ export class Bot {
   seekCover() {
     const { G, p, tgt: T, sk } = this,
       me = this.mv.pos;
-    if (this.hide && (G.time > this.hide.till || (!this.hide.nade && !this.hide.fire && p.hp > 70 && !(lacks(p) && p.sh < PLATES.hp * 2))))
+    if (
+      this.hide &&
+      (G.time > this.hide.till || (!this.hide.nade && !this.hide.fire && p.hp > p.traits.health * 0.7 && !(lacks(p) && p.sh < PLATES.hp * 2)))
+    )
       this.hide = this.path = null;
     if (this.hide && T?.alive && !this.path?.[this.pi]) {
       // found all the same: now it fights to the end
@@ -196,7 +199,7 @@ export class Bot {
     const calm = this.calm <= COVER.calm[SK.indexOf(sk)];
     if (!calm && !p.traits.spot) return;
     const near = q => BLAST[q.ty].fuse && q !== this.ducked && q.p.distanceTo(me) < BLAST[q.ty].r,
-      nade = G.projs.find(q => near(q) && (q.id === p.id ? q.fuse >= 0 : G.enemy(p, G.players.get(q.id) || p)));
+      nade = G.projs.find(q => near(q) && (q.id === p.id ? q.fuse >= 0 : G.harms(G.players.get(q.id) || p, p)));
     if (nade) {
       this.ducked = nade;
       this.runTo(n => n.distanceTo(nade.p) > BLAST[nade.ty].r, { till: G.time + 1.5, nade });
@@ -205,7 +208,7 @@ export class Bot {
       !this.hide &&
       T?.alive &&
       !T.gadget &&
-      p.hp < (lacks(p) && p.sh <= 0 ? COVER.bare : COVER.hp) &&
+      p.hp < ((lacks(p) && p.sh <= 0 ? COVER.bare : COVER.hp) * p.traits.health) / 100 &&
       T.hp + T.sh > p.hp + p.sh &&
       T.s.p.distanceTo(me) > 5
     ) {
@@ -216,7 +219,7 @@ export class Bot {
   /** does the ground at p burn for it? */
   hot(p) {
     const z = this.G.areas.length && this.G.burns(p);
-    return !!z && (z.by === this.p.id || this.G.enemy(this.p, this.G.players.get(z.by) || this.p));
+    return !!z && (z.by === this.p.id || this.G.harms(this.G.players.get(z.by) || this.p, this.p));
   }
   /** the nearest of a few places around here that will do */
   runTo(good, hide) {
@@ -306,7 +309,7 @@ export class Bot {
     this.p.s.ads = false;
   }
   get sk() {
-    return SK[this.G.cfg.skill];
+    return SK[this.G.skillOf(this.p)];
   }
   /** picks the enemy to deal with, or remembers where one was */
   perceive(eye) {
@@ -334,7 +337,7 @@ export class Bot {
       const e = sk.err * (1 + rnd(0.6));
       this.ex = rnd(-1, 1) * e;
       this.ey = rnd(-0.5, 0.7) * e;
-      this.aimHead = Math.random() < sk.head;
+      this.aimHead = !!G.custom('head') || Math.random() < sk.head;
       if (!best.gadget) G.tell(p, best);
     } else if (!best && this.tgt) {
       this.remember(this.tgt);
@@ -502,6 +505,7 @@ export class Bot {
   }
   /** uses one of the streaks it has earned, if this is a good moment for it; T is missing while nobody is in view */
   useStreak(T, d, fx, fz) {
+    if (this.G.custom('botuse') !== 'all') return;
     const u = this.p.got.find(u => u && this.wants(u, T, d));
     if (!u) return;
     const G = this.G,
@@ -605,7 +609,7 @@ export class Bot {
     const { p, G } = this;
     if (this.toss <= 0) this.putting = false;
     if (T) {
-      this.lone = PLATING[G.cfg.skill];
+      this.lone = PLATING[G.skillOf(p)];
       if (!this.putting) return;
       this.putting = false;
       this.toss = this.cd = 0;
@@ -641,6 +645,7 @@ export class Bot {
     inp.x = go.x * cs - go.z * sn;
     inp.z = go.x * sn + go.z * cs;
     inp.sprint &&= inp.z <= -0.5;
+    [mv.tempo, mv.pull] = [G.custom('speed'), G.custom('pull')];
     mv.speedMul = WEAPONS[this.w].move * (p.driveT > G.time ? STREAKS.drive.speed : 1) * (roleOf(p).speed || 1) * G.haste(p, this.w);
     const moved = mv.advance(inp, dt);
     if (mv.sprinting) this.low = readyIn(this.w, p.traits.raise);
@@ -679,7 +684,7 @@ export class Bot {
       // two primary weapons: the one for this distance, or the other one while that is empty
       const off = id => Math.abs(WEAPONS[id].bot[0] - d) + (this.ammo[id] > 0 ? 0 : 99) - (id === this.w ? 4 : 0);
       if (off(S) < off(pri)) w = S;
-    } else if (S && this.res > 0 && this.ammo[S] > 0) {
+    } else if (WEAPONS[S]?.botUse && this.res > 0 && this.ammo[S] > 0) {
       const [from, to] = WEAPONS[S].botUse;
       if (d > from && d < to && may(S)) w = S;
     }
@@ -706,6 +711,17 @@ export class Bot {
     if (this.charge) this.hum?.stop();
     this.charge = this.burst = 0;
   }
+  /** one of the own side stands in the line of fire, or so close to the target that a blast would get them too */
+  inWay(eye, dir, d) {
+    const { G, p } = this,
+      q = G.scan(p, eye, dir).hit?.p,
+      r = BLAST[WEAPONS[this.w].shot]?.r;
+    return (!!q && !G.enemy(p, q)) || (!!r && this.beside(eye.clone().addScaledVector(dir, d), r));
+  }
+  /** is a friend, or the bot itself, within r of a place */
+  beside(at, r) {
+    return this.G.roster.some(q => q.alive && !this.G.enemy(this.p, q) && q.s.p.distanceTo(at) < r);
+  }
   /** the way a shot that flies really takes: dir, but at a spot beside or short of the target */
   lob(dir, d, w) {
     return dir
@@ -724,6 +740,7 @@ export class Bot {
     // out of a sprint the weapon only comes up once it is wanted, as with a player
     if (this.low > 0) return void (this.low -= dt);
     if (d > w.r1 * 1.25) return this.letGo();
+    if (this.G.custom('friends') && this.inWay(eye, dir, d)) return this.letGo();
     if (w.mode === 'charge') {
       // once the trigger is down it stays down, as with a player: aim that slips for a moment does not start over
       if (!this.charge) this.hum = G.sound.play('charge', { pos: eye, vol: 0.3, quiet: 30 });

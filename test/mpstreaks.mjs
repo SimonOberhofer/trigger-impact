@@ -7,11 +7,13 @@ await enter(C, code);
 await C.waitForSelector('#lobby:not([hidden])', { timeout: 20000 });
 // clicked by script, the tiny window hides part of the lobby
 const click = s => H.evaluate(s => document.querySelector(s).click(), s);
-const lit = p => p.evaluate(() => document.querySelector('[data-k=streaks].on')?.textContent.trim());
-ok((await lit(H)) === 'On' && (await lit(C)) === 'On', 'streaks are on in a new room');
+const lit = p => p.evaluate(() => document.querySelector('#cfg [data-k=rules].on')?.textContent.trim());
+ok((await lit(H)) === 'Standard' && (await lit(C)) === 'Standard', 'a room begins with the rules of Standard');
+await click('[data-k=rules][data-v=own]');
 await click('[data-k=streaks][data-v="0"]');
-await C.waitForFunction(() => NG.game.cfg.streaks === false, null, { timeout: 5000 });
-ok((await lit(H)) === 'Off' && (await lit(C)) === 'Off', 'the host turns them off, the guest sees it');
+await click('#custom [data-back]');
+await C.waitForFunction(() => NG.game.custom('streaks') === 0, null, { timeout: 5000 });
+ok((await lit(H)) === 'Custom' && (await lit(C)) === 'Custom', 'the host turns streaks off, the guest sees it');
 await chooseMap(H, 'depot');
 await click('#bStart');
 const playing = p => p.waitForFunction(() => NG.game.phase === 'play' && !NG.game.wait && NG.game.me?.alive, null, { timeout: 25000 });
@@ -23,7 +25,7 @@ ok((await C.evaluate(() => NG.game.me.str.length)) === 0 && (await plates()) ===
 const id = await C.evaluate(() => NG.game.myId);
 await H.evaluate(id => {
   const G = NG.game;
-  G.cfg = { ...G.cfg, streaks: true };
+  G.cfg = { ...G.cfg, rules: {} };
   G.emit({ k: 'cfg', cfg: G.cfg });
   for (const q of G.players.values()) if (q.brain) q.brain.update = () => {};
   const c = G.players.get(id);

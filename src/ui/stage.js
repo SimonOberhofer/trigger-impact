@@ -194,7 +194,7 @@ export class Stage {
         a.dispose();
         this.soldiers.delete(k);
       }
-    const column = lobby ? $('rules').getBoundingClientRect().right : 0; // no names across the menu
+    const column = lobby ? $('rules').getBoundingClientRect().right : 0; // no names across the menu, nor across a page that lies over the lobby
     cast.forEach((c, i) => {
       const [sx, sz] = c.at,
         p = feet.clone().addScaledVector(r, sx).addScaledVector(f, -sz),
@@ -218,7 +218,7 @@ export class Stage {
         who.look = who.in + rnd(9, 15);
       }
       a.update(dt, s);
-      if (c.name) overlay.label(p.clone().add(V(0, 2.12, 0)), c.name, font(700, 15), column + 8);
+      if (c.name && !$('lobby').hidden) overlay.label(p.clone().add(V(0, 2.12, 0)), c.name, font(700, 15), column + 8);
     });
   }
   /** the camera of the hands as it was before the rack took it: a paused match does not set it again */

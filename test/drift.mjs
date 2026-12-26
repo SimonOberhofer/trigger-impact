@@ -63,7 +63,7 @@ const play = async (p, run) => {
       sound.play = () => null; // in fast motion they would pile up
       delete G.on;
       if (G.phase !== 'menu') G.clear();
-      G.cfg = { ...G.cfg, mode, anyMode: false, bots, skill: 1, map, rot: 0 };
+      G.cfg = { ...G.cfg, mode, anyMode: false, bots, rules: {}, map, rot: 0 };
       G.openLobby({ name: 'S', color: NG.S.color });
       G.start();
       // every colour as often as the others and as a mix; everything else by chance

@@ -59,7 +59,7 @@ const r = await p.evaluate(
     let n = 0;
     for (const map of maps) {
       __reseed(); // before and after loading, which takes a changing number from the dice: every object of three.js gets a random name
-      G.cfg = { mode, bots: 5, skill: n % 3, map, rot: 0 };
+      G.cfg = { mode, bots: 5, rules: NG.rules.cleanRules({ skill: n % 3 }), map, rot: 0 };
       G.openLobby({ name: 'Monkey', color: S.color, pri: 'm4', spe: 'r870' });
       G.start();
       G.wait = 0;

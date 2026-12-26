@@ -10,7 +10,13 @@ let bad = 0;
 const ok = (good, text) => (console.log(good ? 'ok  ' : 'FAIL', text), (bad += !good));
 const bot = skill => {
   const b = Object.create(Bot.prototype);
-  return Object.assign(b, { G: { cfg: { skill } }, tgt: { s: { p: V(0, 0, -15), v: V(5, 0, 0), crouch: 0 } }, toss: 0, sight: false, sightT: 0 });
+  return Object.assign(b, {
+    G: { skillOf: () => skill, custom: key => ({ botuse: 'all' })[key] },
+    tgt: { s: { p: V(0, 0, -15), v: V(5, 0, 0), crouch: 0 } },
+    toss: 0,
+    sight: false,
+    sightT: 0
+  });
 };
 BLAST.small = { r: 2, gravity: 0 };
 BLAST.big = { r: 8, gravity: 0 };

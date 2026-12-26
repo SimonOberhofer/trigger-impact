@@ -58,7 +58,7 @@ for (const map of maps.split(',')) {
       for (let k = 1; k <= matches; k++) {
         s = k * 7919;
         if (G.phase !== 'menu') G.clear();
-        G.cfg = { ...G.cfg, mode: 'tdm', bots: 11, skill: 1, map, rot: 0 };
+        G.cfg = { ...G.cfg, mode: 'tdm', bots: 11, rules: {}, map, rot: 0 };
         // the perks that draw most on the screen
         G.openLobby({ name: 'Me', color: NG.S.color, pri: 'm4', spe: 'r870', p1: 'sense', p2: 'spotter', p3: 'supplier' });
         G.start();

@@ -76,6 +76,7 @@ It also makes the MP3 files in `sound/`: the background of every map and the mus
 | `pictures.mjs`, `src/ui/mapcard.js`, `src/ui/maps.js`                   | the picture of every map, the card that shows it everywhere, and the map screen                                                                                                                                                                                                                                         |
 | `src/game/vote.js`, `src/ui/lobby.js`                                   | what is played next: drawing a mode and a map that suits it and everybody who is there, bots, the vote; the page that shows it                                                                                                                                                                                          |
 | `src/podium.js`, `src/plinths.js`, `src/spot.js`, `src/ui/finish.js`    | the best three after a match, what they stand on, where on each map, and the panels beside them                                                                                                                                                                                                                         |
+| `src/game/custom.js`, `src/ui/custom.js`                                | the custom rules of a match: the table of settings, presets and what can be banned, and what the match reads from it; the page in the lobby                                                                                                                                                                             |
 | `src/game/awards.js`                                                    | one title for everybody after a match: a new one is a line in `AWARDS`, what is counted is in `COUNT`                                                                                                                                                                                                                   |
 | `src/ui/emblems.js`, `src/ui/medals.js`                                 | the badges, drawn in code: a new medal is a line in `MEDALS` (`src/game/medals.js`) and one in `LOOK`; how they come and go on the screen                                                                                                                                                                               |
 | `src/ui/logo.js`                                                        | the name of the game and the logo, for the menu and the loading screen                                                                                                                                                                                                                                                  |
@@ -106,6 +107,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
 
     node test/rules.mjs              # healing, explosives, what kills are worth
     node test/perks.mjs              # plates by hand and by kills, every perk, bonus and wildcard
+    node test/custom.mjs             # custom rules: every setting for player and bot, every preset in a match, the page; one part alone with `rules`, `presets` or `lobby`
     node test/range.mjs              # the shooting range: targets, times, endless ammo
     node test/gunplay.mjs            # every weapon alone: flash, spent cases, the tilt of the view; `out.jpg` for a sheet of all flashes
     node test/medals.mjs             # bullets that go through enemies, every medal and its order; `out/` for pictures of a full screen
@@ -182,7 +184,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
 The monkey prints a fingerprint of everything that happened. The same seed gives the same one, so a clean-up
 that must not change the game can be checked against the version before it.
 
-`test/mp.mjs`, `test/mpfull.mjs`, `test/mpmodes.mjs`, `test/mpgoals.mjs`, `test/mpknife.mjs`, `test/mpstreaks.mjs`, `test/mpmaps.mjs`, `test/mpload.mjs`, `test/invite.mjs`, `test/dropin.mjs`, `test/latecomer.mjs` and `test/handover.mjs` connect real browser pages and need a local MQTT broker (9001),
+`test/mp.mjs`, `test/mpfull.mjs`, `test/mpmodes.mjs`, `test/mpgoals.mjs`, `test/mpknife.mjs`, `test/mpstreaks.mjs`, `test/mpcustom.mjs`, `test/mpmaps.mjs`, `test/mpload.mjs`, `test/invite.mjs`, `test/dropin.mjs`, `test/latecomer.mjs` and `test/handover.mjs` connect real browser pages and need a local MQTT broker (9001),
 a PeerServer (9002) and `dist/dev.html` served on port 9003.
 
 ## Credits

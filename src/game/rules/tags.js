@@ -6,7 +6,7 @@ const LASTS = 22;
 
 export const TAGS = {
   killed(v, by) {
-    if (!by || by === v) return;
+    if (!by || !this.enemy(by, v)) return;
     const p = this.dropSpot(v.s.p.clone().add(V(rnd(-0.3, 0.3), 0, rnd(-0.3, 0.3))));
     this.addPick('tag', p, LASTS, -1, { b: v.id, tm: v.team });
   },

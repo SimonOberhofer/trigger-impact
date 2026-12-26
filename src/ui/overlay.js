@@ -184,7 +184,7 @@ export class Overlay {
             x.fillStyle = c;
             x.fillRect(X, Y, W * clamp(k, 0, 1), h);
           };
-        bar(q[0] - w / 2, q[1], w, 3.5 * u, p.hp / 100, en ? RED : BLUE);
+        bar(q[0] - w / 2, q[1], w, 3.5 * u, p.hp / p.traits.health, en ? RED : BLUE);
         for (let i = 0; i < n; i++) bar(q[0] - w / 2 + i * (each + 2 * u), q[1] - 4.5 * u, each, 2.8 * u, p.sh / PLATES.hp - i, SHIELD);
       }
       x.globalAlpha = 1;

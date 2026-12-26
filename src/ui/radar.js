@@ -238,6 +238,8 @@ export class Radar {
         pt(g.s.p, BLUE, 2.6 * u, 0);
         x.globalAlpha = 1;
       }
+    const how = G.custom('radar'),
+      brisk = 6.8 * G.custom('speed');
     if (me.alive)
       for (const p of G.players.values()) {
         if (p === me || !p.alive) continue;
@@ -247,9 +249,10 @@ export class Radar {
           pt(p.s.p, BLUE, 3.6 * u, p.s.p.y - me.s.p.y);
           continue;
         }
-        if (seen === 'jam') continue;
+        if (seen === 'jam' || (how !== 'loud' && !roleOf(p).marked && (how === 'never' || !seen))) continue;
         // walking stays off the radar, sprinting, sliding, jumping and shooting do not
-        const loud = roleOf(p).marked || (!G.unseen(p) && (seen || Math.hypot(p.s.v.x, p.s.v.z) > 6.8 || Math.abs(p.s.v.y) > 3 || n - p.spotT < 900));
+        const loud =
+          roleOf(p).marked || (!G.unseen(p) && (seen || Math.hypot(p.s.v.x, p.s.v.z) > brisk || Math.abs(p.s.v.y) > 3 || n - p.spotT < 900));
         if (loud) p.rad = n;
         const a = 1 - (n - (p.rad || 0)) / 900;
         if (a > 0 && (seen || roleOf(p).marked || d < R)) {

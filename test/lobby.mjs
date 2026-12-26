@@ -113,7 +113,7 @@ const bots = await js(() => {
   document.querySelector('[data-add]').click();
   out.more = [count(), G.cfg.bots, NG.S.roomBots].join();
   press('bots', 0);
-  out.none = [count(), !!document.querySelector('#cfg [data-k=skill]')].join();
+  out.none = [count(), document.querySelector('#cfg [data-k=rules].on').textContent].join();
   return out;
 });
 ok(
@@ -122,7 +122,7 @@ ok(
 );
 ok(bots.three === 3 && bots.off === '8,9,10,11', 'no more bots than free seats');
 ok(bots.less === '2,2,false' && bots.more === '3,3,3', 'the host sends away the very bot, and calls another one');
-ok(bots.none === '0,false', 'without bots nobody asks how good they are');
+ok(bots.none === '0,Standard', 'no bots, and the rules are Standard');
 
 // ---------- teams
 const swap = await js(() => {

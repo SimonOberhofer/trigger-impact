@@ -142,7 +142,7 @@ export const Projectiles = {
       ow = this.players.get(q.id);
     let direct = null;
     for (const p of this.targets())
-      if (p.alive && ow && this.enemy(ow, p)) {
+      if (p.alive && ow && this.harms(ow, p)) {
         const c = raySeg(q.p, d, p.s.p.clone().add(V(0, 0.2, 0)), headOf(p.s, V()));
         if (c.dist < B.reach && c.t < L + 0.3 && (!h || c.t < h.dist)) direct = { p, at: c.p, t: c.t, dist: c.dist };
       }
@@ -291,7 +291,7 @@ export const Projectiles = {
     const up = c.clone().add(V(0, 0.25, 0));
     let n = 0;
     for (const v of [...this.targets()]) {
-      if (!v.alive || (v !== p && !this.enemy(p, v)) || (w === 'slam' && v === p)) continue;
+      if (!v.alive || (v !== p && !this.harms(p, v)) || (w === 'slam' && v === p)) continue;
       const t = chestOf(v.s),
         d = Math.max(0, Math.min(t.distanceTo(c), v.s.p.distanceTo(c)) - 0.4);
       if (d > R) continue;
