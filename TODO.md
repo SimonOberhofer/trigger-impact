@@ -395,7 +395,7 @@ What the order keeps to, also when something is added:
 #### Open questions, to be asked when the part begins
 
 - 5a: volume and size of the minimap stay on the computer. Right for Simon?
-- 5a: are matches of one person against bots saved for balancing too? Proposal: yes, marked as such, because most matches are played that way.
+- 5a: are matches of one person against bots saved for balancing too? Proposal: yes, marked as such, so that they can be left out.
 - 5b: is "Everything unlocked" on or off when a room opens? Proposal: off, and the room remembers it.
 - 5b: do matches with [custom rules](#package-4-custom-match-rules) give XP? Proposal: yes, like any other, the limit per minute holds there too.
 - 5b: is the order in [the way to level 50](#the-way-to-level-50) right, with Overdrive as the last one for now?
