@@ -196,7 +196,9 @@ const fuze = (b, y) =>
       0.013,
       0.0012
     ) // prettier-ignore
-    .tor('steel', 0.024, y + 0.014, 0.018, 0.0165, 0.0017, { rot: [0, 0.6, 0], seg: 28 });
+    .part('pin')
+    .tor('steel', 0.024, y + 0.014, 0.018, 0.0165, 0.0017, { rot: [0, 0.6, 0], seg: 28 })
+    .part('body');
 /** a steel tube with holes all around, where the light comes out */
 export function flashMesh() {
   const b = new Build(glowMat(3, 4, 6));

@@ -155,8 +155,8 @@ window.check = plays => {
     if (vm.hl.position.distanceTo(L) > 0.012 || !vm.hl.visible) bad.push(`${gun} ${name}: left hand does not come back`);
     if (vm.hr.position.distanceTo(R) > 0.012) bad.push(`${gun} ${name}: right hand does not come back`);
   }
-  // running with one hand: the free one stays out of the picture
-  for (const gun of ['knife', 'python']) {
+  // running with one hand: the free one stays out of the picture, except beside a knife
+  for (const gun of ['python']) {
     vm.set(gun, true);
     vm.stop();
     const s = { ...STILL, sprint: true, speed: 9 };

@@ -4,6 +4,7 @@ import { V, rnd, times } from '../util.js';
 import { BLAST, STREAKS, THROWS } from '../weapons/data.js';
 import { BOOMS } from '../weapons/feel.js';
 import { prop } from '../weapons/props.js';
+import { kindle } from '../weapons/clips.js';
 import { surfaceOf } from '../theme.js';
 import { chestOf, headOf, onBody, raySeg, r3 } from './player.js';
 /** how each kind sounds when it goes off, by its type in BLAST: name, volume, speed */
@@ -27,7 +28,11 @@ const SKIN = 0.2;
 const UP = V(0, 1, 0),
   LOOKS = { n: 'shell', r: 'rocket', a: 'strike', ...Object.fromEntries(Object.entries(THROWS).map(([id, t]) => [t.ty, id])) };
 /** the model of a projectile by its type */
-export const projMesh = ty => prop(LOOKS[ty]);
+export const projMesh = ty => {
+  const m = prop(LOOKS[ty]);
+  kindle(m); // whatever flies is lit, or without its pin
+  return m;
+};
 /** how it turns on its way; v: where it flies, t: for how long */
 export function tumble(m, ty, v, t) {
   const B = BLAST[ty];

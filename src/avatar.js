@@ -565,7 +565,7 @@ export class Avatar {
       breath = Math.sin(this.t * 1.7) * 0.8 + sway(this.t, this.seed) * 0.3,
       shift = sway(this.t * 0.6, this.seed + 2); // from one leg to the other
     const [ahead, aside] = this.tip.x;
-    const brace = S.body * (1 - S.sprint) * (1 - S.slide) * (1 - S.air) * (this.gun.hold.free ? 0 : 1); // behind the sight
+    const brace = (hold.free ? 1 - S.calm : S.body) * (1 - S.sprint) * (1 - S.slide) * (1 - S.air); // behind the sight, or on guard with a knife
     this.lean = 0.06 + 0.035 * brace + 0.16 * S.sprint + 0.1 * S.crouch - 0.5 * S.slide - (S.lz * 0.008 + ahead) * (1 - S.slide);
     // running throws the weight from one leg to the other, a bend is taken leaning in
     const roll = -S.lx * 0.016 - aside + S.turn * S.spd * 0.0016 * k - Math.sin(ph) * 0.03 * S.sprint * k,
@@ -602,6 +602,7 @@ export class Avatar {
   poseLegs(dt, s) {
     const S = this.st,
       P = this.b.pelvis,
+      { hold } = this.gun,
       moving = S.spd > 0.7;
     // run forwards or backwards with the hips turned, whichever is nearer to the way it goes
     if (moving) {
@@ -655,7 +656,7 @@ export class Avatar {
       // on the spot: the left foot in front, the right one turned out behind; one after the other when turning
       const step = F && F.t < 1 ? Math.sin(Math.PI * clamp(F.t * 2 - (right ? 1 : 0), 0, 1)) : 0,
         wide = 0.125 + 0.03 * cr,
-        t = put(w * wide, ANKLE + step * 0.07, right ? 0.13 : -0.13);
+        t = put(w * wide, ANKLE + step * 0.07, (right ? 1 : -1) * (hold.free ? lerp(0.2, 0.13, S.calm) : 0.13));
       let pitch = -step * 0.3,
         out = right ? -0.42 : 0.06;
       // down on one knee
@@ -862,7 +863,10 @@ export class Avatar {
     fistAt.applyQuaternion(C.quaternion);
     fistTo.applyQuaternion(C.quaternion);
     if (guard) {
-      const at = V(guard[0], guard[1] - 0.24 * S.calm, guard[2] + 0.18 * S.calm).applyQuaternion(this.trunk);
+      const [x, y, z] = A.ward,
+        at = V(guard[0] + x * 1.3, guard[1] + y * 1.3, guard[2] + z * 1.3)
+          .lerp(V(...this.gun.hold.loose), S.calm)
+          .applyQuaternion(this.trunk);
       fistTo.lerp(
         at
           .clone()
@@ -889,6 +893,7 @@ export class Avatar {
       const p = hand.p.clone().applyMatrix4(G.matrix),
         q = G.quaternion.clone().multiply(hand.q),
         elbow = V(w * (right ? 0.62 : 0.5), -1, right ? 0.12 : 0.05);
+      if (guard) elbow.lerp(V(w * 0.4, -0.3, 1), S.calm); // an arm that hangs bends to the back, not out to the side
       // standing around, the supporting hand lies around the weapon in another way than behind the sight
       const { lay, steep } = this.gun.hold,
         hold = (1 - A.work) * (1 - Math.min(1, A.arm.k)) * (1 - S.sprint),
@@ -988,7 +993,7 @@ export class Avatar {
       let P = at.fingers;
       if (!right) {
         const it = A.arm.held && carry(A.arm.held);
-        if (free > 0.5) P = POSES.fist;
+        if (free > 0.5) P = guard && run < 0.5 && S.calm < 0.5 ? POSES.ward : POSES.fist;
         if (A.arm.k > 0.3) P = it?.pose || (A.arm.fist ? POSES.fist : POSES.open);
         if (it?.above && P === it.pose) P = tapping(it, A.arm.thumb, this.t);
       }
