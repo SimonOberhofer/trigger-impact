@@ -40,7 +40,7 @@ export const FOUND = {
   // glass of 71947 and 88808, see `molotov`
   platein: [2, 0.46, 0.67],
   platebreak: [2, 0.42, 0.96],
-  brass: [3, 0.13, 0.06], // a spent case, one short tick (BigSoundBank 1367). It falls with every shot: longer or louder it gets on one's nerves
+  brass: [3, 0.13, 0.015], // a spent case, one short tick (BigSoundBank 1367). It falls with every shot: longer or louder it gets on one's nerves
   // boots and trousers over the ground: orginaljun (157832, freesound.org), CC BY 3.0, named in README.md and src/index.html
   slide: [2, 0.7, 0.28],
   // the knife: air (Ben Burnes), flesh (lmbubec 118792 and MrPokephile 155973, freesound.org) over a blow (Kenney), steel on something hard (Kenney)
