@@ -43,17 +43,6 @@ What there is: 9 modes, 6 grenades, 9 streaks, 17 weapons, 9 perks with a bonus 
 
 What one has to know to work on a part, and how to add a mode, grenade, streak, map or something for the hand, is in [docs/guide.md](docs/guide.md). Only what is open belongs here.
 
-### Package 2: Sounds
-
-Asked for by Simon.
-
-#### Sounds: listen again to what was replaced
-
-`test/sounds.mjs` finds only technical faults (dull, clipped, clicking) and is green. Whether a sound is good has to be heard: Simon marks the bad ones on the page [All sounds](https://claude.ai/artifact/1wQfQeHLhayLAfkVbm9T3S), Claude reads the marks from its database (`marks`) and deletes those that are done. How the page is built: [New sounds](docs/guide.md#new-sounds). What Simon has heard and not marked stays, also when it is synthesised.
-
-- [ ] **Simon listens to the filter "Replaced":** Frag Grenade and rocket, metal steps, bullet on earth, slide, jump pad, knife (`slash`, `cut`, `stab`, `clang`), brass cases, the call for a streak (`superup`) and the tone of a sentry gun or drone (`lock`).
-- [ ] **`heavy` and `beep`** (a streak is ready, an enemy calls in a streak, countdown, last one alive) were silent on the page when Simon went through it. He has not judged them yet. If he marks them: their prompts are under [Sounds for ChatGPT](#sounds-for-chatgpt).
-
 ### Package 3: Handcrafted maps
 
 Asked for by Simon, the plan is by Claude. Names of functions, options and tests that do not exist yet are proposals.
@@ -459,13 +448,9 @@ Entries with 🗺️ need larger maps. The small maps stay for duels and quick r
 
 Sounds without a good free recording. Each gets a line with purpose, length and finished prompt. Simon makes them, Claude builds them in.
 
-| Purpose                                                                                                                  | Length | Prompt                                                                                                                                                                                                                                                                                                                              |
-| ------------------------------------------------------------------------------------------------------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Intro of the Play of the Game, the player stands in the picture. Name it `hero` in `src/audio/designed.js` and it plays. | 3.4 s  | An epic sports broadcast sting of exactly 3.4 seconds, one heavy low drum hit with a tight brass and synth stab, a second lighter hit after 1.6 seconds, then a rising airy swell that ends in a clean cut, powerful and confident, modern shooter game, no voice, no melody, no long tail                                          |
-| `heavy` at speed 1.5: a streak is ready                                                                                  | 0.9 s  | A short reward signal for a shooter game, a heavy steel latch locks into place, on top of it one clear warm low metallic note that rings for half a second, proud but restrained, stands out over gunfire, no melody, no arpeggio, no bells, no casino feeling, no voice, no music, dry, mono, starts at once, no silence before it |
-| `heavy`: match point, the last one alive, a rocket launcher has appeared                                                 | 1.3 s  | A tense announcement hit for a shooter game, one deep muffled drum strike together with a low dark brass-like tone that swells briefly and fades within 1.3 seconds, serious warning, the end is near, no melody, no arpeggio, no voice, no music, dry, mono, starts at once, no silence before it                                  |
-| `beep`: the countdown 3, 2, 1                                                                                            | 0.15 s | One short countdown tick for a shooter game, a tight wooden and metallic click with a small clear tone around 600 hertz inside it, like a precise mechanical timer in a hangar, clean, dry, exactly 0.15 seconds, not a plain computer beep, no voice, no music, dry, mono, starts at once, no silence before it                    |
-| `beep` at speed 0.75: an enemy calls in a streak                                                                         | 0.6 s  | A short military warning signal, two quick low buzzing alarm tones like in the cockpit of a helicopter, slightly distorted by a small speaker, urgent but not shrill, exactly 0.6 seconds, no voice, no music, dry, mono, starts at once, no silence before it                                                                      |
+| Purpose                                                                                                                  | Length | Prompt                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Intro of the Play of the Game, the player stands in the picture. Name it `hero` in `src/audio/designed.js` and it plays. | 3.4 s  | An epic sports broadcast sting of exactly 3.4 seconds, one heavy low drum hit with a tight brass and synth stab, a second lighter hit after 1.6 seconds, then a rising airy swell that ends in a clean cut, powerful and confident, modern shooter game, no voice, no melody, no long tail |
 
 ## Loose ideas
 
