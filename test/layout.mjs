@@ -161,6 +161,8 @@ const PAGES = {
     me.got = ['jam', 'strike', null];
     NG.local.kit.spare = 'dagger';
     NG.local.bag.spare = 1;
+    me.sh = 40;
+    NG.local.bareT = -99; // the key for the plates
     me.run = 6;
     NG.hud.kill({ w: 'm4', c: 1, m: 6, st: 5, rv: 3 }, o);
     NG.hud.award('Captured', 'Zone A', 100);
