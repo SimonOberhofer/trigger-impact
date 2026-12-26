@@ -142,7 +142,7 @@ export class Bot {
     const { load, spare } = this.p.traits;
     if (w === 'knife' && spare) this.spare = spare;
     const { mode, mag } = WEAPONS[this.w];
-    if (load && mode !== 'blade') this.ammo[this.w] = Math.max(this.ammo[this.w], Math.min(mag, this.ammo[this.w] + Math.ceil(mag * load)));
+    if (load && mode !== 'blade') this.ammo[this.w] += Math.ceil(Math.max(0, mag - this.ammo[this.w]) * load);
   }
   got(y) {
     if (THROWS[y]) this[this.p.kit.t1 === y ? 't1' : 't2'] = 0;

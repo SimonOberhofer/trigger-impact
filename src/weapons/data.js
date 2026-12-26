@@ -252,7 +252,7 @@ export const PUNCH = 0.15;
  * plates       how many there is room for
  * kill, help   plates for a kill, and for an assist or something done for the goal of the match
  * hand         plates can be put in by hand, pace: how much of its time that takes, run: sprinting meanwhile
- * load         share of a magazine that a kill brings out of the reserve, rush: times the speed for RUSH seconds after a kill
+ * load         share of the bullets missing from the magazine that a kill brings out of the reserve, rush: times the speed for RUSH seconds after a kill
  * mark         seconds for which whoever was hit shows through walls, owed: plates for one of them who dies meanwhile, whoever did it
  * soak         seconds until the last plate can take the rest of a hit once more, 0: it never does
  * spare        throwing knives for a kill with the knife, blade: times the speed with the knife out
@@ -282,7 +282,7 @@ export const PERKS = {
   suit: { col: 'green', name: 'Blast Suit', desc: 'Explosions and fire do less damage to you.', does: { blast: 0.65 } }
 };
 export const BONUS = {
-  red: { name: 'Bloodrush', desc: 'A kill gives you all plates, half a magazine and a burst of speed. You cannot put plates in by hand.', does: { kill: Infinity, help: 0, hand: false, load: 0.5, rush: 1.12 } },
+  red: { name: 'Bloodrush', desc: 'A kill gives you all plates, half of your missing bullets and a burst of speed. You cannot put plates in by hand.', does: { kill: Infinity, help: 0, hand: false, load: 0.5, rush: 1.12 } },
   blue: { name: 'Overwatch', desc: 'Whoever you hit shows through walls for three seconds. If they die meanwhile, you get three plates.', does: { mark: 3, owed: 3 } },
   green: { name: 'Bulwark', desc: 'Your last plate takes the rest of the hit that breaks it. Plates go in a fifth faster.', does: { soak: 6, pace: 0.8 } }
 };

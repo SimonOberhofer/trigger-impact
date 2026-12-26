@@ -32,10 +32,10 @@ export const Gunplay = {
       return true;
     }
   },
-  /** the magazine is full, or gets a share of what fits into it */
+  /** the magazine is full, or gets a share of what is missing */
   load(share = 1) {
     const i = this.it,
-      n = Math.min(this.w.mag - i.mag, i.res, Math.ceil(this.w.mag * share));
+      n = Math.min(i.res, Math.ceil((this.w.mag - i.mag) * share));
     i.mag += n;
     i.res -= n;
   },

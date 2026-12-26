@@ -111,12 +111,12 @@ const out = await p.evaluate(() => {
   L.it.mag = 3;
   G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
   is(
-    me.sh === 100 && L.it.mag === 18 && G.haste(me, 'm4') > 1,
-    'a kill brings all plates, half a magazine and speed: ' + [me.sh, L.it.mag, G.haste(me, 'm4')]
+    me.sh === 100 && L.it.mag === 17 && G.haste(me, 'm4') > 1,
+    'a kill brings all plates, half of the missing bullets and speed: ' + [me.sh, L.it.mag, G.haste(me, 'm4')]
   );
   life(A);
   G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
-  is(L.it.mag === 30, 'and never more than fits in: ' + L.it.mag);
+  is(L.it.mag === 24, 'and the next one half of what is still missing: ' + L.it.mag);
   run(3.2);
   is(G.haste(me, 'm4') === 1, 'and the speed is over soon');
   life(A);
