@@ -327,9 +327,7 @@ async function boot() {
     },
     /** somebody else calls in a streak */
     called(p, what) {
-      const foe = game.me && game.enemy(game.me, p);
-      ui.note(`${foe ? 'Enemy' : 'Friendly'} ${what}`);
-      if (foe) sound.play('beep', { vol: 0.8, rate: 0.75, wet: 0.2 });
+      ui.note(`${game.me && game.enemy(game.me, p) ? 'Enemy' : 'Friendly'} ${what}`);
     },
     /** something about the goal of the match, in a line and with a sound */
     news(title, sub) {

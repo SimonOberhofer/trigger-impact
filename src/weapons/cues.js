@@ -16,7 +16,6 @@ const MOMENT = {
   cylopen: ['off', 'out'],
   ui: ['down'],
   uiok: ['down'],
-  link: ['down'],
   jammer: ['down']
 };
 /** further away from the written time than this share of the clip it is another movement */

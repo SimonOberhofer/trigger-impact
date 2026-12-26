@@ -381,7 +381,7 @@ export const EVENTS = {
     if (p.id === this.myId) return;
     if (e.u === 'strike') this.mark(V(...e.p));
     if (e.u === 'crate') this.throwFlare(this.handOf(p), V(...e.p));
-    this.sound.play(e.u === 'slam' ? 'leap' : 'superup', { pos: p.s.p, vol: 1, ref: 10 });
+    if (e.u === 'slam') this.sound.play('leap', { pos: p.s.p, vol: 1, ref: 10 });
     p.glowT = S.resist ? S.dur : 0.6;
     if (S.call) this.ui.called(p, S.call);
   },

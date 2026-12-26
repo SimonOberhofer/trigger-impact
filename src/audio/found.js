@@ -20,7 +20,6 @@ export const FOUND = {
   husk: [2, 0.5, 0.34], // an empty shotgun shell: chips of a casino (Kenney), far behind them a brass case (BigSoundBank 1367)
   rubble: [1, 1.6, 0.62], // grains out of steps on gravel (Ali_6868, freesound.org) and of digging (Minetest)
   torch: [1, 2.1, 0.22], // a flare burns, goes on without a seam: a fuse that catches fire (Minetest)
-  link: [1, 0.42, 0.39], // the UAV answers: a button (Kenney), a blip (Sonic Pi)
   jammer: [1, 0.75, 0.42], // a switch, then a buzz that breaks up (The Motion Monkey)
   slowdown: [1, 1.7, 0.65], // a swish backwards (Ben Burnes), after 0.36 seconds a bass that sinks (Wyzowl)
   plate: [1, 0.26, 0.26], // an award: a card slides, a latch shuts (Kenney)
@@ -47,8 +46,6 @@ export const FOUND = {
   slash: [3, 0.15, 0.27],
   cut: [3, 0.2, 0.77],
   stab: [2, 0.3, 0.77],
-  clang: [3, 0.24, 0.61],
-  superup: [1, 0.62, 0.23], // a call over the radio: a key, the open channel (Wyzowl), two tones of the beep of the bomb
-  lock: [1, 0.2, 0.13] // a sentry gun or drone has somebody: its motor jerks (Ben Burnes), one soft note like the signals in effects.js
+  clang: [3, 0.24, 0.61]
 };
 export const FOUNDS = bank(DATA, FOUND);

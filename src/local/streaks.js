@@ -85,11 +85,10 @@ export const LocalStreaks = {
     const { got } = this.me;
     return got[this.pick] ? this.pick : got.findLastIndex(Boolean);
   },
-  /** the host has counted enough kills for a streak */
+  /** the host has counted enough kills for a streak. No signal, like everywhere with streaks: Simon wants to hear only what they do */
   earned(tier) {
     const S = STREAKS[this.me.got[tier]];
     this.pick = tier;
-    this.sound.play('heavy', { vol: 0.5, rate: 1.5 });
     this.hud.toast(`${S.name} ready`, this.input.press(this.input.usingPad ? 'super' : CASTS[tier]));
   },
   /** the one the other button goes to, -1 unless several are ready */
@@ -144,7 +143,6 @@ export const LocalStreaks = {
   use(u, at) {
     const { got } = this.me,
       i = got.indexOf(u);
-    if (!['slam', 'ammo'].includes(u)) this.sound.play('superup', { vol: 0.8, vary: 0 });
     this.G.req({ k: 'sup', u, ...(at && { p: at.toArray(), y: this.yaw }) });
     if (i >= 0) got[i] = null;
     this.input.rumble(0.5, 0.8, 400);
