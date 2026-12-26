@@ -206,6 +206,12 @@ async function boot() {
     $('toast').className = '';
     replay($('big'), sign ? 'on long' : 'on');
   };
+  /** who has won, in a line: w is a team or a player of this name */
+  const outcome = (w, name) => {
+    if (!game.teamWin) return w === game.myId ? 'You win' : `${name || 'Nobody'} wins`;
+    const { names } = game.mode;
+    return w < 0 ? 'Nobody wins' : names ? `${names[w]} win` : `Your team ${w === game.me?.team ? 'wins' : 'loses'}`;
+  };
   Object.assign(ui, {
     /** the way into a match begins (see game/arrival.js) or is over (null) */
     onLoad(l) {
@@ -252,6 +258,12 @@ async function boot() {
         stage.clear();
         local.reset();
         fresh();
+        const end = game.winners.result;
+        if (end) {
+          // they come in at the podium and have not played, so they neither win nor lose
+          result = { text: 'MATCH OVER', sub: outcome(end.win, end.name) };
+          menu.announce(result.text);
+        }
         menu.show(null);
         $('click').hidden = false;
       } else {
@@ -277,17 +289,12 @@ async function boot() {
       big(world.def.name, `${game.mode.name}. ${game.mode.desc}`);
     },
     onEnd(w) {
-      const m = game.me,
-        team = game.teamWin,
-        won = team ? w === m?.team : w === game.myId;
-      const said = game.mode.names && team ? `${game.mode.names[w]} win` : '';
-      const winner = team ? '' : game.players.get(w)?.name || '';
-      result =
-        team && w < 0
-          ? { text: 'DRAW', sub: 'Nobody wins' }
-          : won
-            ? { text: 'VICTORY', sub: said || 'You win' }
-            : { text: 'DEFEAT', sub: said ? said : team ? 'Your team loses' : `${winner} wins` };
+      const team = game.teamWin,
+        won = team ? w === game.me?.team : w === game.myId;
+      result = {
+        text: team && w < 0 ? 'DRAW' : won ? 'VICTORY' : 'DEFEAT',
+        sub: won && !game.mode.names ? 'You win' : outcome(w, game.players.get(w)?.name)
+      };
       if (!sound.tune(won ? 'victory' : 'defeat')) sound.play(won ? 'win' : 'lose', { vol: 0.9 });
       $('dead').hidden = true;
       hud.hush();

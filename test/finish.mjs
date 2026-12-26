@@ -235,6 +235,20 @@ ok((await get(() => heard.filter(n => n === 'plate').length)) === panel.awards, 
 await finish(0);
 ok((await get(() => NG.game.replay.reel.join())) === 'best', 'a final kill that is the best one is shown once');
 await get(() => {
+  const S = NG.game.sound,
+    play = S.play;
+  S.buf.hero ||= S.buf.whoosh2; // a stand-in as long as there is no such sound
+  window.cut = heard.length = 0;
+  S.play = (n, o) => {
+    const v = play(n, o);
+    return n === 'hero' ? { stop: () => (window.cut++, v?.stop()) } : v;
+  };
+});
+await until('G.replay.hero', 3);
+ok(await get(() => heard.includes('hero') && !heard.includes('whoosh2') && !cut), 'the look at who did it has a sound of its own');
+await get(() => NG.game.replay.stop());
+ok(await get(() => cut === 1), 'which ends when it is skipped');
+await get(() => {
   NG.game.upNext.mode = 'ffa';
   NG.game.endAt = NG.game.time;
 });

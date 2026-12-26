@@ -16,18 +16,30 @@ export class Podium {
   constructor(ctx) {
     Object.assign(this, ctx); // game, world, fx, sound, cam, R
     this.on = false;
-    this.cast = null;
+    this.cast = this.result = null;
   }
-  /** the match is over; top: [player, weapon], awards: [player, title, number]. Names are kept, somebody may leave */
-  gather(top, awards) {
-    const G = this.game,
-      who = id => {
-        const p = G.players.get(id);
-        return p && { id, name: p.name, color: G.colorOf(p), score: p.score, pts: p.pts, me: id === G.myId };
+  /** the match is over; win: who or which team, top: [player, weapon], awards: [player, title, number]. Names are kept, somebody may leave */
+  gather(win, top, awards) {
+    const { players } = this.game,
+      who = (id, more) => {
+        const p = players.get(id);
+        return p ? [{ id, name: p.name, color: p.color, team: p.team, score: p.score, pts: p.pts, ...more }] : [];
       };
+    this.show({
+      win,
+      name: players.get(win)?.name || '',
+      top: (top || []).flatMap(([id, weapon]) => who(id, { weapon })),
+      awards: (awards || []).flatMap(([id, title, n]) => who(id, { title, n }))
+    });
+  }
+  /** result: from gather(), here or on the machine of the host for somebody who comes in while they stand there */
+  show(result) {
+    const G = this.game,
+      seen = c => ({ ...c, color: G.colorOf(c), me: c.id === G.myId }); // the sides have other colours on every screen
     this.clear();
-    this.cast = (top || []).map(([id, weapon]) => ({ ...who(id), weapon })).filter(c => c.name);
-    this.awards = (awards || []).map(([id, title, n]) => ({ ...who(id), title, n })).filter(a => a.name);
+    this.result = result;
+    this.cast = result.top.map(seen);
+    this.awards = result.awards.map(seen);
   }
   /** where they stand on this map */
   get spot() {
@@ -144,7 +156,7 @@ export class Podium {
   clear() {
     this.on = false;
     for (const c of this.cast || []) c.av?.dispose();
-    this.cast = null;
+    this.cast = this.result = null;
     this.awards = [];
     if (!this.g) return;
     this.world.scene.remove(this.g);

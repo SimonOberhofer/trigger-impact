@@ -155,7 +155,10 @@ export class Hud {
     this.overlay.wipe();
     this.frame.cut();
     if (r?.on) return $('cam').classList.remove('hero');
-    if (r) this.sound.play('whoosh2', { vol: 0.3, rate: 0.6, wet: 0.3 });
+    // `hero` lasts as long as the look at who did it, so it goes with it when that is skipped. As long as there is no such sound, the wind does
+    this.opening?.stop();
+    this.opening = r?.hero ? this.sound.play('hero', { vol: 0.8, vary: 0, wet: 0.1 }) : null;
+    if (r && !this.opening) this.sound.play('whoosh2', { vol: 0.3, rate: 0.6, wet: 0.3 });
     $('cam').hidden = !r;
     this.cls('dead', 'cam', r?.kind === 'cam');
     if (!r) return;
