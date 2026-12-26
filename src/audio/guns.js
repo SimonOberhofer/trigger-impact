@@ -54,5 +54,7 @@ export const GUNS = {
   ...bank(DATA, SHOTS),
   // thump: from, to, how fast it falls, decay, volume
   fusion: () => shot({ bands: [[250, 1100, 0.07, 0.8], [1000, 4000, 0.05, 0.9], [3500, 11000, 0.026, 0.65]], thump: [320, 58, 18, 0.13, 1.2], drive: 1.9, tail: 0.26, tailV: 0.144, zap: [3400, 130, 14, 0.15, 1.1], len: 1.3, loud: -8.8 }),
-  boom: () => shot({ bands: [[70, 450, 0.28, 1.7], [400, 1800, 0.17, 1.3], [1700, 6500, 0.075, 1.05], [6000, 16000, 0.018, 0.86]], rough: 0.9, thump: [125, 34, 9, 0.3, 1.9], drive: 2.6, tail: 0.5, tailV: 0.192, rubble: [46, 0.08], len: 2.1, loud: -10.2 })
+  boom: () => shot({ bands: [[70, 450, 0.28, 1.7], [400, 1800, 0.17, 1.3], [1700, 6500, 0.075, 1.05], [6000, 16000, 0.018, 0.86]], rough: 0.9, thump: [125, 34, 9, 0.3, 1.9], drive: 2.6, tail: 0.5, tailV: 0.192, len: 2.1, loud: -10.2 }),
+  // the same blast from a small case in the hand: shorter, harder, higher
+  frag: () => shot({ bands: [[90, 560, 0.19, 1.5], [500, 2300, 0.12, 1.4], [2000, 7500, 0.055, 1.25], [6000, 16000, 0.02, 1.1]], rough: 0.9, thump: [175, 46, 12, 0.19, 1.6], drive: 2.7, tail: 0.34, tailV: 0.2, len: 1.5, loud: -10.8 })
 };

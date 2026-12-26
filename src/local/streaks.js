@@ -144,7 +144,7 @@ export const LocalStreaks = {
   use(u, at) {
     const { got } = this.me,
       i = got.indexOf(u);
-    if (!['slam', 'ammo'].includes(u)) this.sound.play('superup', { vol: 0.8, rate: 1.4 });
+    if (!['slam', 'ammo'].includes(u)) this.sound.play('superup', { vol: 0.8, vary: 0 });
     this.G.req({ k: 'sup', u, ...(at && { p: at.toArray(), y: this.yaw }) });
     if (i >= 0) got[i] = null;
     this.input.rumble(0.5, 0.8, 400);

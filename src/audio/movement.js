@@ -9,14 +9,14 @@ export const MOVES = {
   stepstone: [4, 0.16, 0.78], // shoes on concrete
   stepwood: [4, 0.16, 0.95], // shoes on parquet
   stepsoft: [4, 0.2, 0.58], // grass
-  stepmetal: [4, 0.18, 0.4], // a metal sheet
+  stepmetal: [4, 0.17, 0.32], // boots on a metal floor
   onstone: [3, 0.18, 0.8], // breaking rock over a dull knock
   onmetal: [3, 0.24, 0.68],
   onwood: [3, 0.18, 0.82],
-  onsoft: [3, 0.18, 0.6], // sand over a dull knock
+  onsoft: [3, 0.14, 0.8], // one dull hit and the dirt it throws up
   onglass: [3, 0.22, 0.73],
   onwater: [3, 0.3, 0.79],
-  pad: [1, 0.42, 0.68], // compressed air and a blow on wood
+  pad: [1, 0.5, 0.52], // a valve opens and compressed air blows
   stepwater: [4, 0.34, 0.24] // shoes in shallow water, and whatever falls into it
 };
 export const MOVEMENT = bank(DATA, MOVES);

@@ -135,14 +135,6 @@ export function swish(b, at, len, path, v, { peak = 0.5, edge = 0.09 } = {}) {
     return (f1.band + f2.band * 0.6 + f3.band * edge * swell(k, peak)) * e * v;
   });
 }
-/** grit: `n` tiny taps spread over the length, thinning out as `thin` grows, each with a pitch between lo and hi */
-function grit(b, at, len, n, lo, hi, d, v, thin = 1) {
-  for (let i = 0; i < n; i++) {
-    const k = Math.pow(among(0, 1), thin),
-      f = lo * Math.pow(hi / lo, among(0, 1));
-    tone(b, at + k * len, f, f * 0.9, 60, d * among(0.6, 1.4), v * among(0.3, 1) * (1 - 0.7 * k));
-  }
-}
 
 // ---------- finishing
 /**
@@ -206,8 +198,8 @@ function echo(b, decay, v) {
 
 /**
  * A gunshot in layers: `bands` of noise as [from, to, decay, volume], where the high ones die first, a falling tone for
- * the punch, metal that cycles behind it and the echo off the walls. `rough` makes the bands tear, `rubble` drops debris
- * after a blast. `loud` is the level of the loudest 30 ms in dB as the ear weighs it.
+ * the punch, metal that cycles behind it and the echo off the walls. `rough` makes the bands tear. `loud` is
+ * the level of the loudest 30 ms in dB as the ear weighs it.
  */
 export function shot(o) {
   const b = buffer(o.len),
@@ -227,7 +219,6 @@ export function shot(o) {
   for (const [f, d, v, at = 0] of o.metal || []) tone(b, at, f, f, 0, d, v);
   for (let i = 0; i < b.length; i++) b[i] = Math.tanh(b[i] * o.drive);
   echo(b, o.tail, o.tailV);
-  if (o.rubble) grit(b, 0.12, o.len * 0.7, o.rubble[0], 400, 4200, 0.008, o.rubble[1], 1.6);
   const low = new Filter(30);
   for (let i = 0; i < b.length; i++) {
     low.go(b[i]);

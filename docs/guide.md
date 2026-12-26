@@ -421,15 +421,15 @@ Before and after any effect look at the frame rate: `node test/perf.mjs` says wh
 
 **Files:** `src/audio.js` (`Sound`), `src/audio/*.js` (what there is), `src/steps.js` (footsteps), `recordings.mjs`. Rules for choosing a sound are in CLAUDE.md under "Sounds".
 
-| File                       | Content                                                               | Kind                        |
-| -------------------------- | --------------------------------------------------------------------- | --------------------------- |
-| `guns.js`                  | several takes of the shot of every weapon, echoes, the bolt           | recordings, two synthesised |
-| `handling.js`              | every movement of a weapon: `m4.magin`, or `all.magin` if it has none | recordings, cut             |
-| `movement.js`              | steps and hits by ground                                              | recordings                  |
-| `designed.js`              | blasts, streaks, knife, body, menu                                    | made with ChatGPT           |
-| `found.js`                 | everything else that is free                                          | free recordings             |
-| `effects.js`, `synth.js`   | hit signals, chords, wind                                             | synthesised at start-up     |
-| `tracks.js`, `sound/*.mp3` | background of each map (recordings) and music (ChatGPT)               | loaded from the website     |
+| File                       | Content                                                                                    | Kind                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| `guns.js`                  | several takes of the shot of every weapon, echoes, the bolt; the blasts of rocket and frag | recordings, `fusion`, `boom` and `frag` synthesised |
+| `handling.js`              | every movement of a weapon: `m4.magin`, or `all.magin` if it has none                      | recordings, cut                                     |
+| `movement.js`              | steps and hits by ground                                                                   | recordings                                          |
+| `designed.js`              | airstrike, streaks, body, menu                                                             | made with ChatGPT                                   |
+| `found.js`                 | knife, slide, cases, bomb, Molotov, plates and everything else that is free                | free recordings                                     |
+| `effects.js`, `synth.js`   | hit signals, chords, wind                                                                  | synthesised at start-up                             |
+| `tracks.js`, `sound/*.mp3` | background of each map (recordings) and music (ChatGPT)                                    | loaded from the website                             |
 
 - All tables are merged into `BANK` and one name exists once. **A later table wins**, that is how a recording replaces a synthesised sound.
 - `play(name, {pos, vol, rate, delay, wet, front})`: with `pos` it is in the world (HRTF, quieter and duller with distance, `dull` through walls), without it belongs to the own head. `handle(weapon, name)` takes the own sound of a weapon or the common one, `step(ground)` the ground, `hold(who, name)` one that goes on as long as it is asked for again and again (beam, drone, fire).
