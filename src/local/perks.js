@@ -7,7 +7,7 @@ import { aimsAt, shieldOf } from '../game/perks.js';
 /** seconds for which a plate that is in waits for the host to say so */
 const WAIT = 0.6;
 /** seconds for which a plate is missing and none goes in, until the HUD shows the key for it */
-const REMIND = 4;
+const REMIND = 8;
 /** seconds between two looks, and for which the warning stays */
 const SENSE = { every: 0.1, lasts: 0.7 };
 
@@ -68,10 +68,7 @@ export const LocalPerks = {
       const till = this.t + SENSE.lasts,
         w = watched.get(p);
       if (w) w.till = till;
-      else {
-        if (!watched.size) this.sound.play('foe', { vol: 0.5, rate: 0.6, vary: 0, wet: 0, front: true });
-        watched.set(p, { t: 0, till });
-      }
+      else watched.set(p, { t: 0, till });
     }
   }
 };
