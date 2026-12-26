@@ -51,19 +51,9 @@ What one has to know to work on a part, and how to add a mode, grenade, streak, 
 - Picture and flow are checked with scripts and pictures, not yet by real players in a round with friends.
 - The intro of the Play of the Game has no sound of its own yet, see [Sounds for ChatGPT](#sounds-for-chatgpt).
 
-### Animations, sounds and team bars
+### Animations and sounds
 
-Asked for by Simon. **Not begun.** The bars are the smallest part and come first.
-
-#### Bars of the teams at the top
-
-A blue bar for the own team and a red one for the other show how close each is to winning; a full bar is a win. In every mode with a score to reach: Kill Confirmed, Team Deathmatch, Domination, Hardpoint, and Search and Destroy by rounds.
-
-`score()` in `src/ui/hud.js` already works out width and colour from `Game.mode.limit`, but **nobody sees the fill**: the general rule `.bar i` of the loading bar in `src/style.css` also hits `#top .bar i` and squeezes it to nothing (`transform: scaleX(0)`). `.bar::after` lets the glint of loading run over it as well.
-
-- [ ] Keep the rules of the loading bar away from `#top .bar`, so that the fill grows from the score outwards.
-- [ ] Look at the other modes: Free for All, Gun Game and Juggernaut show you against the best other player. In Infection the bars say how many are left on each side, a full one is not a win there.
-- [ ] `test/hud.mjs` checks that the fill on the screen is as wide as the score says. It has to measure the picture on the page, because the style `width` was right all along.
+Asked for by Simon. **Not begun.**
 
 #### Animations: above all how weapons are held
 

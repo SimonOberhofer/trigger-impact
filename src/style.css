@@ -3395,25 +3395,26 @@ input[type='range']::-moz-range-thumb {
   top: 24vh;
   width: var(--home);
 }
-.bar {
+/* the bar of the loading screen and the cover. The ones of the teams in the HUD are `#top .bar` and share nothing with it */
+.loadbar {
   height: calc(6 * var(--m));
   overflow: hidden;
   background: var(--line);
   transform: skewX(-14deg);
 }
-.bar i,
-.bar::after {
+.loadbar i,
+.loadbar::after {
   position: absolute;
   inset: 0;
   background: var(--white);
 }
-.bar i {
+.loadbar i {
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.9s cubic-bezier(0.2, 0.6, 0.2, 1);
 }
 /* a dark glint that keeps running while a step takes its time */
-.bar::after {
+.loadbar::after {
   content: '';
   background: linear-gradient(90deg, transparent, rgba(11, 11, 12, 0.55), transparent) 0 / 30% 100% no-repeat;
   animation: glint 1.3s linear infinite;
@@ -3489,11 +3490,11 @@ input[type='range']::-moz-range-thumb {
   font-weight: 900;
   line-height: 1;
 }
-#veil .bar {
+#veil .loadbar {
   position: relative;
   display: block;
 }
-#veil .bar i {
+#veil .loadbar i {
   transition-duration: 0.4s;
 }
 #veil p {
@@ -3502,7 +3503,7 @@ input[type='range']::-moz-range-thumb {
   color: var(--grey);
 }
 #veil:not(.err) button,
-#veil.err .bar,
+#veil.err .loadbar,
 #veil.err img {
   display: none;
 }

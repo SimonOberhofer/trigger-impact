@@ -30,6 +30,37 @@ const room = await p.evaluate(() => {
   return L;
 });
 ok(Math.min(...room) > 14, 'room beside the score of one, two and three digits: ' + room.map(x => x.toFixed(1)));
+// the bars beside the score grow from it outwards and are full at the limit. Measured on the page: a style can hide what `width` promises
+const bars = await p.evaluate(async () => {
+  const G = NG.game,
+    foe = [...G.players.values()].find(q => q !== G.me),
+    box = id => document.getElementById(id).getBoundingClientRect(),
+    L = [];
+  for (const id of ['ba', 'bb']) document.getElementById(id).style.transition = 'none';
+  for (const [a, b] of [
+    [0, 0],
+    [0.5, 0.25],
+    [1, 0.75]
+  ]) {
+    G.me.score = a * G.mode.limit;
+    foe.score = b * G.mode.limit;
+    NG.hud.score(G.me);
+    for (const [id, want, side] of [
+      ['ba', a, 'right'],
+      ['bb', b, 'left']
+    ]) {
+      const e = box(id),
+        all = document.getElementById(id).parentNode.getBoundingClientRect(),
+        slant = all.height * Math.tan((14 * Math.PI) / 180);
+      L.push(Math.abs((e.width - slant) / (all.width - slant) - want) < 0.03 && Math.abs(e[side] - all[side]) < 1.5 && e.height > 3);
+    }
+  }
+  G.me.score = foe.score = 0;
+  NG.hud.score(G.me);
+  for (const id of ['ba', 'bb']) document.getElementById(id).style.transition = '';
+  return L;
+});
+ok(bars.every(Boolean), 'the bars of both sides show how much of the limit is reached: ' + bars);
 // one marker at a time around a kill: the hit that did it, before or after, does not shine through, the next one does
 const marks = await p.evaluate(() => {
   const o = NG.hud.overlay,
