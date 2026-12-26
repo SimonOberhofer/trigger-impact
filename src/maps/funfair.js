@@ -59,7 +59,8 @@ export default {
       paint2: 'siding',
       paint3: 'siding',
       facade: 'shingle',
-      accent: 'board'
+      accent: 'board',
+      paint4: 'board'
     },
     metal: { copper: 0.3, dark: 0.1, trim: 0, paint: 0, paint2: 0, facade: 0 },
     pal: {
@@ -107,6 +108,11 @@ export default {
         [0.92, 0.6, 0.12],
         [0.82, 0.5, 0.1]
       ],
+      // frames, posts and sides of stairs of the haunted house
+      paint4: [
+        [0.27, 0.17, 0.32],
+        [0.22, 0.14, 0.27]
+      ],
       wood: [
         [0.5, 0.33, 0.2],
         [0.38, 0.25, 0.15]
@@ -125,6 +131,7 @@ export default {
       paint2: [0.35, 0.85, 0.9],
       paint3: [0.95, 0.7, 1.05],
       facade: [0.5, 0.36, 0.56],
+      paint4: [0.5, 0.36, 0.56],
       accent: [1.2, 0.85, 0.3],
       wood: [1.05, 0.78, 0.54]
     }
@@ -133,7 +140,10 @@ export default {
     // what is thin does without the chamfer, nobody sees it and it takes a quarter of the light data
     const box = (x, y, z, w, h, d, m, o = {}) => kit.box(x, y, z, w, h, d, m, { ...(Math.min(w, h, d) < 0.24 ? { b: 0 } : {}), ...o }),
       { cyl, ramp, add, xf } = kit,
-      { flat, mass, cover, crate, facade, railing, bunting, rope, bush, blob } = parts({ ...kit, box }, { slab: { b: 0.05, seg: 1.2, th: 0.3 } }),
+      { flat, deck, edging, rail, mass, cover, crate, facade, bunting, rope, bush, blob } = parts(
+        { ...kit, box },
+        { slab: { b: 0.05, seg: 1.2, th: 0.3 }, foot: { mat: 'wood', h: 0.22 } }
+      ),
       deco = { solid: false },
       TAU = Math.PI * 2;
     /** ring of `n` things around a point: f(x, z, angle, i) */
@@ -297,7 +307,7 @@ export default {
     ring(0, 0, 3.95, 8, (x, z, a, i) => i < 4 && horse(x, z, -a - Math.PI / 2, (i % 2) * 0.28, i % 2 ? 'cloth' : 'paint2'), Math.PI / 8);
 
     // ---------- bumper cars: a hall open to three sides, zone inside, terrace on its roof
-    box(19, -0.06, 12, 12.4, 0.1, 12.4, 'copper', { b: 0, seg: 1.4 });
+    deck([[12.8, 25.2, 5.8, 18.2]], 0.04, { th: 0.1, mat: 'copper', border: { mat: 'accent', w: 0.16 }, under: false, b: 0, seg: 1.4 });
     facade(
       'z',
       24.9,
@@ -337,13 +347,29 @@ export default {
       box(x, 0, z, 0.44, U - 0.3, 0.44, 'trim', { b: 0.04, seg: 1 });
       box(x, 0, z, 0.6, 0.5, 0.6, 'accent', { b: 0.04, seg: 1 });
     }
-    flat(12.8, 25.3, 5.8, 18.2, U, 0.3, 'wood', { seg: 1.3 });
-    for (const [a, b, z] of [[12.8, 25.3, 5.74]]) {
-      mass(a, b, z - 0.08, z + 0.02, U - 0.62, U + 0.02, 'cloth', { ...deco });
-      bulbs([a + 0.3, U - 0.36, z - 0.12], [b - 0.3, U - 0.36, z - 0.12], 0.7);
-    }
-    mass(12.66, 12.76, 5.7, 18.2, U - 0.62, U + 0.02, 'cloth', deco);
-    bulbs([12.62, U - 0.36, 6], [12.62, U - 0.36, 17.9], 0.7);
+    // the roof of the hall, the boardwalk to the haunted house and the landings of the stairs are one deck with one painted board around it
+    const terrace = deck(
+      [
+        [12.8, 25.3, 5.8, 18.2],
+        [14.4, 17.6, 18.2, 20.4],
+        [24.98, 27.5, -15, 15],
+        [27.5, 29.6, 9.4, 12]
+      ],
+      U,
+      {
+        mat: 'wood',
+        run: 'x',
+        seg: 1.4,
+        open: [
+          [14, 14.5, 18.1, 20.5],
+          [27.4, 29.7, 11.9, 12.2],
+          [24.9, 25.1, -15.2, -9]
+        ]
+      }
+    );
+    edging(terrace, { mat: 'cloth', up: 0.02, down: 0.5, t: 0.08 });
+    bulbs([13.1, U - 0.26, 5.66], [24.7, U - 0.26, 5.66], 0.7);
+    bulbs([12.66, U - 0.26, 6], [12.66, U - 0.26, 17.9], 0.7);
     // rubber edge with gaps to walk through, and the cars
     for (const [x0, x1, z0, z1] of [
       [13.2, 13.6, 7.6, 10.4],
@@ -369,9 +395,15 @@ export default {
     for (const z of [9, 15]) box(19, U - 0.42, z, 8, 0.1, 0.24, 'lamp', { ...deco, seg: 2 });
     // stairs up to the terrace from the south lane, cover on top
     ramp(6.6, 19.35, 0, 14.4, 19.35, U, 2, 'wood', { cheek: 'trim' });
-    flat(14.35, 17.6, 18.15, 20.4, U, 0.3, 'wood');
     box(17.2, 0, 20, 0.3, U - 0.3, 0.3, 'trim');
-    railing('x', 20.32, 14.5, 17.6, U, { cap: 'accent' });
+    rail(
+      [
+        [14.6, 20.31],
+        [17.51, 20.31]
+      ],
+      U,
+      { cap: 'accent' }
+    );
     for (const x of [15.6, 22.4]) cover(x, 12, 0.8, 2.8, 1.15, U, { mat: 'paint', cap: 'trim' });
     box(19, U, 12, 2.4, 1.75, 0.3, 'accent', { b: 0.05 });
     for (const [x, z, w, d] of [
@@ -382,16 +414,16 @@ export default {
       cover(x, z, w, d, 0.95, U, { mat: 'trim', cap: 'accent' });
 
     // ---------- haunted house: crooked rooms below, one large room above, a roof nobody can stand on
-    const H = { mat: 'paint3', frame: 'facade', seg: 1.3 },
+    const H = { mat: 'paint3', frame: 'paint4', seg: 1.3 },
       [hx0, hx1, hz0, hz1] = [12, 25, -18.5, -9];
-    facade('z', hx0 + 0.15, hz0, hz1, 0, U, 0.3, [[-15.4, -13, 0, 2.7]], H);
+    facade('z', hx0 + 0.15, hz0, hz1, 0, U - 0.02, 0.3, [[-15.4, -13, 0, 2.7]], H);
     facade(
       'z',
       hx1 - 0.15,
       hz0,
       hz1,
       0,
-      U,
+      U - 0.02,
       0.3,
       [
         [-12.6, -10.2, 0, 2.7],
@@ -405,7 +437,7 @@ export default {
       hx0 + 0.3,
       hx1 - 0.3,
       0,
-      U,
+      U - 0.02,
       0.3,
       [
         [14, 16.6, 0, 2.7],
@@ -413,14 +445,38 @@ export default {
       ],
       H
     );
-    facade('x', hz0 + 0.15, hx0 + 0.3, hx1 - 0.3, 0, U, 0.3, [[12.7, 14.9, 0, 2.7]], H);
+    facade('x', hz0 + 0.15, hx0 + 0.3, hx1 - 0.3, 0, U - 0.02, 0.3, [[12.7, 14.9, 0, 2.7]], H);
     // two walls inside, so that nobody looks from door to door
     facade('z', 17.6, -15.9, -9.3, 0, U - 0.3, 0.24, [[-11.9, -9.7, 0, 2.6]], { ...H, mat: 'stone' });
     facade('x', -13.4, 17.72, 24.7, 0, U - 0.3, 0.24, [[21.2, 23.6, 0, 2.6]], { ...H, mat: 'stone' });
-    flat(hx0 + 0.02, hx1 - 0.02, -16, hz1 - 0.02, U, 0.3, 'wood');
-    flat(hx0 + 0.02, 14.85, hz0 + 0.02, -16, U - 0.004, 0.3, 'wood');
-    ramp(22.7, -17.15, 0, 14.8, -17.15, U, 1.6, 'wood', { cheek: 'facade' });
-    railing('x', -15.94, 15.8, 24.7, U, { cap: 'facade' });
+    const upstairs = deck(
+      [
+        [hx0 + 0.02, hx1 - 0.02, -16, hz1 - 0.02],
+        [hx0 + 0.02, 14.8, hz0 + 0.02, -16]
+      ],
+      U,
+      {
+        mat: 'wood',
+        run: 'x',
+        open: [
+          [11.9, 12.1, -19, -8],
+          [24.9, 25.1, -17, -8],
+          [11, 26, -9.1, -8.9],
+          [11, 26, -18.6, -18.4],
+          [14.7, 14.9, -18.6, -15.9]
+        ]
+      }
+    );
+    edging(upstairs, { mat: 'paint4', up: 0.012 });
+    ramp(22.7, -17.15, 0, 14.8, -17.15, U, 1.6, 'wood', { cheek: 'paint4' });
+    rail(
+      [
+        [14.95, -15.92],
+        [24.65, -15.92]
+      ],
+      U,
+      { cap: 'paint4' }
+    );
     const E = 3.1;
     facade(
       'z',
@@ -486,13 +542,13 @@ export default {
     // round window in both gables, chimney, a lamp in every room
     for (const s of [-1, 1]) {
       const x = s < 0 ? hx0 - 0.03 : hx1 + 0.03;
-      cyl(x, 8.6, -13.75, 0.95, 0.95, 0.16, 20, 'facade', { ...deco, rz: Math.PI / 2 });
+      cyl(x, 8.6, -13.75, 0.95, 0.95, 0.16, 20, 'paint4', { ...deco, rz: Math.PI / 2 });
       cyl(x + s * 0.05, 8.6, -13.75, 0.76, 0.76, 0.14, 20, 'glow', { ...deco, rz: Math.PI / 2 });
-      box(x + s * 0.13, 8.0, -13.75, 0.05, 1.5, 0.1, 'facade', deco);
-      box(x + s * 0.13, 8.62, -13.75, 0.05, 0.1, 1.5, 'facade', deco);
+      box(x + s * 0.13, 8.0, -13.75, 0.05, 1.5, 0.1, 'paint4', deco);
+      box(x + s * 0.13, 8.62, -13.75, 0.05, 0.1, 1.5, 'paint4', deco);
     }
     box(21.8, 9.4, -16.4, 1.1, 4.4, 1.1, 'stone', { b: 0.06, rz: 0.07 });
-    box(21.64, 13.7, -16.4, 1.35, 0.3, 1.35, 'facade', { b: 0.05, rz: 0.07 });
+    box(21.64, 13.7, -16.4, 1.35, 0.3, 1.35, 'paint4', { b: 0.05, rz: 0.07 });
     for (const [x, y, z, w, d] of [
       [14.8, U - 0.36, -12.6, 2.6, 0.2],
       [21, U - 0.36, -11.2, 2.6, 0.2],
@@ -508,32 +564,60 @@ export default {
       [18.6, U + 0.85, -0.12],
       [21.8, U + 0.85, 0.14]
     ])
-      box(x, y, hz1 + 0.05, 0.5, 1.6, 0.08, 'facade', { ...deco, rz: r });
+      box(x, y, hz1 + 0.05, 0.5, 1.6, 0.08, 'paint4', { ...deco, rz: r });
     // porch with a balcony, stairs to it along the front
-    flat(12, 17.6, -9.02, -6.5, U, 0.3, 'wood');
-    for (const x of [12.3, 17.3]) box(x, 0, -6.8, 0.34, U - 0.3, 0.34, 'facade', { b: 0.03 });
-    railing('x', -6.58, 12.1, 17.5, U, { cap: 'facade' });
-    railing('z', 12.08, -9, -6.6, U, { cap: 'facade' });
-    ramp(25.3, -7.7, 0, 17.55, -7.7, U, 2, 'wood', { cheek: 'facade' });
-    box(14.8, U + 0.05, -6.5, 3.6, 0.8, 0.1, 'facade', { ...deco });
+    // its boards lie across the way from the stairs to the door, with a threshold where they meet those of the room
+    const porch = deck([[12, 17.6, -9.02, -6.5]], U, {
+      mat: 'wood',
+      run: 'z',
+      border: { inner: true },
+      open: [
+        [11, 26, -9.1, -8.9],
+        [17.5, 17.7, -9.1, -6.4]
+      ]
+    });
+    edging(porch, { mat: 'paint4', up: 0.012 });
+    for (const x of [12.3, 17.3]) box(x, 0, -6.8, 0.34, U - 0.3, 0.34, 'paint4', { b: 0.03 });
+    rail(
+      [
+        [17.5, -6.59],
+        [12.09, -6.59],
+        [12.09, -8.94]
+      ],
+      U,
+      { cap: 'paint4' }
+    );
+    ramp(25.3, -7.7, 0, 17.55, -7.7, U, 2, 'wood', { cheek: 'paint4' });
+    box(14.8, U + 0.05, -6.5, 3.6, 0.8, 0.1, 'paint4', { ...deco });
     for (const x of [13.8, 15.8]) cyl(x, U + 0.45, -6.42, 0.24, 0.24, 0.06, 14, 'glow', { ...deco, rx: Math.PI / 2 });
 
     // ---------- boardwalk between the two houses, wagons below it hide the yard where people start
-    flat(25.02, 27.5, -15, 6.6, U, 0.28, 'wood', { seg: 1.4 });
-    flat(25.02, 27.5, 6.6, 15, U - 0.004, 0.28, 'wood', { seg: 1.4 });
-    for (const z of [-14.6, -9.2, -3.6, 2.4, 6.9, 14.6]) box(27.2, 0, z, 0.3, U - 0.28, 0.3, 'trim', { b: 0.03 });
-    for (const z of [-3.6, 2.4]) box(25.3, 0, z, 0.3, U - 0.28, 0.3, 'trim', { b: 0.03 });
+    for (const z of [-14.6, -9.2, -3.6, 2.4, 6.9, 14.6]) box(27.2, 0, z, 0.3, U - 0.3, 0.3, 'trim', { b: 0.03 });
+    for (const z of [-3.6, 2.4]) box(25.3, 0, z, 0.3, U - 0.3, 0.3, 'trim', { b: 0.03 });
     for (const [a, b] of [
-      [-15, -10],
+      [-14.92, -10],
       [-7.4, -2.6],
       [1, 6.2],
-      [9, 15]
+      [9.1, 14.92]
     ])
-      railing('z', 27.42, a, b, U, { cap: 'accent' });
-    railing('z', 25.1, -5.6, 0, U, { cap: 'accent' });
+      rail(
+        [
+          [27.41, a],
+          [27.41, b]
+        ],
+        U,
+        { cap: 'accent' }
+      );
+    rail(
+      [
+        [25.09, -5.6],
+        [25.09, 0]
+      ],
+      U,
+      { cap: 'accent' }
+    );
     ramp(28.6, 19.4, 0, 28.6, 12, U, 1.9, 'wood', { cheek: 'trim' });
-    flat(27.45, 29.6, 9.4, 12.05, U - 0.008, 0.28, 'wood');
-    box(29.3, 0, 9.7, 0.3, U - 0.28, 0.3, 'trim');
+    box(29.3, 0, 9.7, 0.3, U - 0.3, 0.3, 'trim');
     /** showman's wagon on wheels */
     const wagon = (x, z, len, m, o = {}) => {
       box(x, 0.62, z, 2.2, 2.2, len, m, { b: 0.06, seg: 1.1, ...o });

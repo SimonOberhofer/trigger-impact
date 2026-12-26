@@ -83,21 +83,30 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, fall } = kit,
-      { cover, pillar, wall, rock, arch, sconce, creeper } = parts(kit),
+      { deck, edging, sill, board, cover, pillar, wall, rock, arch, sconce, creeper } = parts(kit, { foot: { mat: 'dark', h: 0.3, t: 0.05 } }),
       C = { sym: false },
       H = 3.4;
-    // floor around the shaft
-    box(9.75, -2, 0, 10.5, 2, 27, 'floor', { b: 0.1, seg: 0.8 });
-    box(0, -2, -9, 9, 2, 9, 'floor', { b: 0.1, seg: 0.8 });
-    box(4.42, -0.42, 0, 0.3, 0.5, 9.3, 'copper', { b: 0.05 });
-    box(0, -0.42, -4.42, 8.9, 0.5, 0.3, 'copper', { b: 0.05 });
+    // one floor around the shaft, whose rim is copper except where the bridges begin
+    edging(
+      deck([[-15, 15, -13.5, 13.5]], 0, {
+        th: 2,
+        mat: 'floor',
+        holes: [[-4.5, 4.5, -4.5, 4.5]],
+        open: [[-1.25, 1.25, -4.6, 4.6]],
+        b: 0.05,
+        seg: 0.8,
+        ...C
+      }),
+      { mat: 'copper', up: 0.02, down: 0.42, t: 0.2 }
+    );
     glow(4.24, -0.3, 0, 0.06, 0.09, 7.6);
     glow(-2.9, -0.3, -4.24, 2.6, 0.09, 0.06);
     glow(2.9, -0.3, -4.24, 2.6, 0.09, 0.06);
     // island and narrow bridges across the shaft
     cyl(0, -1.4, 0, 1.3, 2.35, 1.45, 8, 'dark', { ...C, ry: Math.PI / 8 });
     cyl(0, 0.05, 0, 1.2, 1.2, 0.04, 32, 'trim', { ...C, solid: false });
-    box(0, -0.55, -3.25, 2.5, 0.55, 3.0, 'stone', { b: 0.06, seg: 0.5 });
+    box(0, -0.55, -3.125, 2.5, 0.55, 2.75, 'stone', { b: 0, seg: 0.5 });
+    sill('x', -4.5, -1.25, 1.25, 0, { mat: 'copper', w: 0.4, up: 0.02 });
     for (const s of [-1, 1]) glow(s * 1.27, -0.3, -3.3, 0.05, 0.08, 2.2);
     // outer walls: solid base, slit windows above the gallery
     box(15, -2, 0, 2, 6.7, 28, 'stone', { b: 0.1, seg: 1 });
@@ -114,13 +123,30 @@ export default {
     box(0, 9.4, -13, 28, 1.1, 2.1, 'stone', { b: 0.1, seg: 1 });
     box(13.93, 9.2, 0, 0.3, 0.4, 24, 'copper', { b: 0.05, solid: false });
     box(0, 9.2, -11.93, 27.6, 0.4, 0.3, 'copper', { b: 0.05, solid: false });
+    board('z', 14, -12, 12, 0, 0.28, -0.05, 'dark');
+    board('x', -12, -14, 14, 0, 0.28, 0.05, 'dark');
     glow(13.96, 4.35, 0, 0.06, 0.08, 22);
     glow(0, 4.35, -11.96, 26, 0.08, 0.06);
     // gallery ring: long east deck, north arm, and a ramp that closes the loop
-    box(11.75, H - 0.45, 0, 4.5, 0.45, 24, 'stone', { b: 0.06, seg: 0.7 });
-    box(3.5, H - 0.45, -10.5, 12, 0.45, 3, 'stone', { b: 0.06, seg: 0.7 });
-    box(9.46, H - 0.5, 0.2, 0.24, 0.42, 17, 'copper', { b: 0.05, solid: false });
-    box(3.4, H - 0.5, -8.97, 11.7, 0.42, 0.24, 'copper', { b: 0.05, solid: false });
+    edging(
+      deck(
+        [
+          [9.5, 14, -12, 12],
+          [-2.5, 9.5, -12, -9]
+        ],
+        H,
+        {
+          th: 0.45,
+          seg: 0.8,
+          open: [
+            [-3, 14.1, -12.1, -11.9],
+            [13.9, 14.1, -13, 13],
+            [9, 14.1, 11.9, 12.1]
+          ]
+        }
+      ),
+      { mat: 'copper', up: -0.08, down: 0.5, t: 0.16, gaps: [[9.4, 9.6, 9.1, 12.1]] }
+    );
     glow(9.32, H - 0.3, 0, 0.05, 0.07, 15);
     glow(3.4, H - 0.3, -8.83, 10, 0.07, 0.05);
     ramp(3.2, 10.5, 0, 9.55, 10.5, H, 2.7);

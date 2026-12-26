@@ -154,7 +154,10 @@ await p.waitForTimeout(700);
 await picture('pause');
 const { body, title } = await report();
 ok(title === 'Gallery: ' && /Map: Gallery/.test(body) && /Mode: Free for All/.test(body), 'map and mode are filled in');
-ok(/Version: \S+/.test(body) && /Browser: Mozilla/.test(body) && /2 bots\n/.test(body) && /Rules: Standard/.test(body), 'so are version, browser, bots and rules');
+ok(
+  /Version: \S+/.test(body) && /Browser: Mozilla/.test(body) && /2 bots\n/.test(body) && /Rules: Standard/.test(body),
+  'so are version, browser, bots and rules'
+);
 ok(/Error: broken in/.test(body) && !/Users|Simon/.test(body), 'errors come along, names and paths do not');
 
 // ---------- glow

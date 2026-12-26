@@ -154,19 +154,25 @@ export default {
     // what is thin does without the chamfer, nobody sees it and it takes a quarter of the light data
     const box = (x, y, z, w, h, d, m, o = {}) => kit.box(x, y, z, w, h, d, m, { ...(Math.min(w, h, d) < 0.26 ? { b: 0 } : {}), ...o }),
       { cyl, ramp, add, xf, fall } = kit,
-      { flat, mass, crate, facade, pool, tree, bush, blob, gable, bluff, spruce, sconce } = parts(
+      { flat, mass, deck, edging, rails, sill, crate, facade, pool, tree, bush, blob, gable, bluff, spruce, sconce } = parts(
         { ...kit, box },
-        { slab: { b: 0.05, seg: 1.25, th: 0.3 }, seed: 23 }
+        { slab: { b: 0.05, seg: 1.25, th: 0.3 }, seed: 23, foot: { mat: 'wood', h: 0.18 } }
       ),
       deco = { solid: false },
       N = { sym: false };
-    /** fence of posts and two rails, stops people and shots like any railing */
-    const fence = (axis, at, a, b, y = 0, o = {}) => {
-      const n = Math.max(1, Math.round((b - a) / 1.9)),
-        f = (p, yy, l, h, t, e) =>
-          axis === 'x' ? box(p, yy, at, l, h, t, 'wood', { seg: 2, ...o, ...e }) : box(at, yy, p, t, h, l, 'wood', { seg: 2, ...o, ...e });
-      for (let i = 0; i <= n; i++) f(a + ((b - a) * i) / n, y, 0.13, 1.12, 0.13);
-      for (const h of [0.34, 0.8]) f((a + b) / 2, y + h, b - a, 0.17, 0.07);
+    /** fence of posts and two rails from point to point [[x, z], ...], one post in every corner. Stops people and shots like any railing */
+    const fence = (points, y = 0, o = {}) => {
+      const f = (x, z, yy, w, h, d, e) => box(x, yy, z, w, h, d, 'wood', { seg: 2, ...o, ...e });
+      points.forEach(([x, z], i) => {
+        f(x, z, y, 0.13, 1.12, 0.13, { run: 'y' });
+        if (!i) return;
+        const [px, pz] = points[i - 1],
+          ax = Math.abs(x - px) > Math.abs(z - pz),
+          L = Math.hypot(x - px, z - pz),
+          n = Math.max(1, Math.round(L / 1.9));
+        for (let k = 1; k < n; k++) f(px + ((x - px) * k) / n, pz + ((z - pz) * k) / n, y, 0.13, 1.12, 0.13, { run: 'y' });
+        for (const h of [0.34, 0.8]) f((x + px) / 2, (z + pz) / 2, y + h, ax ? L : 0.07, 0.17, ax ? 0.07 : L);
+      });
     };
     /** wall of field stones with a rounded cap */
     const dry = (axis, x, z, len, h = 1.2, y = 0, o = {}) => {
@@ -179,11 +185,11 @@ export default {
     const log = (x, z, len, r, ry, y = 0, o = {}) => {
       cyl(x, y + r - len / 2, z, r, r * 0.88, len, 10, 'dark', { ry, rz: Math.PI / 2, ...o });
       for (const s of [-1, 1])
-        cyl(x + Math.cos(ry) * s * (len / 2 + 0.01), y + r - 0.02, z - Math.sin(ry) * s * (len / 2 + 0.01), r * 0.8, r * 0.8, 0.04, 10, 'wood', {
-          ry,
-          rz: Math.PI / 2,
-          ...deco
-        });
+        add(
+          xf(new THREE.CircleGeometry(r * 0.8, 10).rotateY((s * Math.PI) / 2).translate(s * (len / 2 + 0.012), 0, 0), x, y + r, z, ry),
+          'wood',
+          deco
+        );
     };
     /** stack of logs between posts, `rows` high */
     const stack = (axis, x, z, len, rows = 4, y = 0) => {
@@ -239,18 +245,30 @@ export default {
     // ---------- ground on both sides of the brook, paved ways from ramp to stairs to gate
     mass(3.2, 34, -24, 24, -1.2, 0, 'floor', { b: 0, seg: 1.25 });
     pool(-3.2, 3.2, -24, 24, { deep: 0.55, bank: 1.1, banks: ['x0', 'x1'], seg: 0.65, sym: false });
-    // Pieces of one height that touch and never overlap, or grass shows between them. Each ends as wide as what it leads to
-    const path = (x0, x1, z0, z1, y = 0) => mass(x0, x1, z0, z1, y - 0.06, y + 0.014, 'cloth', { ...deco, b: 0, seg: 1.6 });
-    path(8.4, 25.4, 0.4, 4.2); // the road, from the steps of the mill
-    path(25.4, 28.6, -4.22, 20.6);
-    path(28.6, 31.2, -4.22, -2.2); // foot of the wide ramp
-    path(13.4, 18.1, -4.62, -3.1); // foot of the other one
-    path(13.4, 15.9, -3.1, 0.4);
-    path(20.4, 23.2, 4.2, 7.02); // the gates of the barn
-    path(24.58, 25.4, 12.2, 15.2);
-    path(11, 13.63, 9.4, 14.3);
-    path(8.4, 11, 4.2, 12.1);
-    path(5.7, 11, 12.1, 14.3); // to the footbridge
+    // paved in one piece with a kerb of stone, each way as wide at its end as what it leads to
+    const paved = (rects, y, open) =>
+      deck(rects, y + 0.014, { th: 0.075, mat: 'cloth', border: { mat: 'stone', w: 0.2 }, open, under: false, b: 0, seg: 1.6, ...deco });
+    paved(
+      [
+        [8.4, 25.4, 0.4, 4.2], // the road, from the steps of the mill
+        [25.4, 28.6, -4.22, 20.6],
+        [28.6, 31.2, -4.22, -2.2], // foot of the wide ramp
+        [13.4, 18.1, -4.62, -3.1], // foot of the other one
+        [13.4, 15.9, -3.1, 0.4],
+        [20.4, 23.2, 4.2, 7.02], // the gates of the barn
+        [24.58, 25.4, 12.2, 15.2],
+        [11, 13.63, 9.4, 14.3],
+        [8.4, 11, 4.2, 12.1],
+        [5.7, 11, 12.1, 14.3] // to the footbridge
+      ],
+      0,
+      [
+        [27.6, 31.2, -4.5, -4],
+        [15.1, 18.1, -4.9, -4.5],
+        [13.5, 24.7, 6.9, 16],
+        [5.5, 5.8, 12, 14.4]
+      ]
+    );
     for (const [x, z, r] of [
       [3.5, -20.5, 0.8],
       [3.7, -14.6, 0.6],
@@ -267,7 +285,30 @@ export default {
       M = { mat: 'trim', frame: 'wood', seg: 1.4 };
     mass(3.2, X, -Z, Z, -0.4, T - 0.3, 'stone', { b: 0.06, seg: 1 });
     mass(3.0, 3.5, -Z - 0.12, Z + 0.12, -0.7, T - 0.3, 'rock', { b: 0.08, seg: 1 });
-    flat(-X, X, -Z, Z, T, 0.3, 'wood', { ...N, seg: 1.2 });
+    // its floor and the decks to both terraces are one, with boards along the way over the brook
+    const mill = deck(
+      [
+        [-X, X, -Z, Z],
+        [3.4, 6.8, -8.7, -Z],
+        [3.4, 12.4, -11.2, -8.7],
+        [-6.8, -3.4, Z, 8.7],
+        [-12.4, -3.4, 8.7, 11.2]
+      ],
+      T,
+      {
+        mat: 'wood',
+        run: 'x',
+        seg: 1.2,
+        open: [
+          [-X - 0.1, X + 0.1, -Z - 0.01, Z + 0.01],
+          [12.3, 12.5, -11.3, -8.6],
+          [-12.5, -12.3, 8.6, 11.3]
+        ],
+        ...N
+      }
+    );
+    edging(mill, { mat: 'wood', up: 0.02 });
+    sill('z', X - 0.17, 0.4, 3, T);
     for (const z of [-4.4, -1.5, 1.5, 4.4]) if (z > 0) box(0, T - 0.62, z, 6.2, 0.34, 0.34, 'dark', { seg: 1.5 });
     // the shell stands 0.9 m on stone, the rest is plaster between beams
     const wallE = [
@@ -320,11 +361,37 @@ export default {
     for (const z of [-Z + 0.12, -0.7, 3.9, Z - 0.12]) box(X + 0.02, T, z, 0.12, L - T - 0.3, 0.3, 'wood', { ...deco, seg: 2 });
     for (const x of [-X + 0.12, -2.4, 2.4, X - 0.12]) box(x, T, -Z - 0.02, 0.3, L - T - 0.3, 0.12, 'wood', { ...deco, seg: 2 });
     // loft and the two flights up to it
-    flat(-X + 0.1, X - 0.1, -3.35, 3.35, L, 0.3, 'wood', { ...N, seg: 1.2 });
-    flat(2.4, X - 0.1, -Z + 0.1, -3.35, L, 0.3, 'wood');
-    flat(-X + 0.1, -5.15, -Z + 0.1, -3.35, L, 0.3, 'wood');
+    const loft = deck([[-X + 0.1, X - 0.1, -Z + 0.1, Z - 0.1]], L, {
+      mat: 'wood',
+      run: 'x',
+      seg: 1.2,
+      holes: [
+        [-5.15, 2.4, -Z, -3.35],
+        [-2.4, 5.15, 3.35, Z]
+      ],
+      open: [
+        [-X, X, -Z, -Z + 0.2],
+        [-X, X, Z - 0.2, Z],
+        [-X, -X + 0.2, -Z, Z],
+        [X - 0.2, X, -Z, Z]
+      ],
+      ...N
+    });
+    edging(loft, {
+      mat: 'wood',
+      gaps: [
+        [-5.3, -5, -5.3, -3.5],
+        [5, 5.3, 3.5, 5.3]
+      ]
+    });
     ramp(2.3, -4.35, T, -5.2, -4.35, L, 1.5, 'wood', { cheek: 'dark' });
-    fence('x', -3.42, -5, 1.6, L);
+    fence(
+      [
+        [-5, -3.42],
+        [1.6, -3.42]
+      ],
+      L
+    );
     gable(-X, X, -Z, Z, EAVES, 4.1, { over: 0.7, ends: 0.8, end: 'copper', cap: 'wood', sym: false });
     // hoist over the big doors of the loft
     box(X + 0.9, L + 3.05, -0.1, 2.2, 0.24, 0.24, 'wood', { b: 0.02 });
@@ -362,9 +429,7 @@ export default {
     sconce('z', X + 0.0, 1.7, T + 3.0, 1, 0.8);
     // stairs of stone to the door, deck and bridge to the terrace
     ramp(11.4, 1.7, 0, 7.6, 1.7, T, 2.6, 'stone', { cheek: 'rock', filled: true });
-    mass(X - 0.02, 7.7, 0.18, 3.22, -0.2, T, 'stone', { b: 0.04 });
-    flat(3.4, 6.8, -8.7, -Z + 0.02, T, 0.24, 'wood');
-    flat(3.4, 12.6, -11.2, -8.7, T - 0.004, 0.24, 'wood');
+    mass(X, 7.7, 0.18, 3.22, -0.2, T, 'stone', { b: 0.04 });
     for (const [x, z] of [
       [3.7, -8.4],
       [3.7, -10.9],
@@ -373,9 +438,11 @@ export default {
       [9.6, -8.95]
     ])
       box(x, -0.5, z, 0.3, T + 0.26, 0.3, 'dark');
-    fence('z', 3.5, -11.1, -5.6, T);
-    fence('x', -11.1, 3.6, 12.2, T);
-    fence('x', -8.8, 8.8, 12.2, T);
+    rails(mill, {
+      make: fence,
+      seg: 2,
+      gaps: [[6.7, 8.75, -8.8, -Z], [-8.75, -6.7, Z, 8.8]] // prettier-ignore
+    });
     // the wheel in the brook
     const [wx, wy, wz, wr] = [1.1, 1.75, 8.6, 2.55];
     for (const s of [-0.62, 0.62]) {
@@ -417,13 +484,23 @@ export default {
     ])
       blob(x, 0.2, z, 0.7, 0.9, 1.2, 'rock', 0.25, { fine: 2, solid: true });
     // they reach a little over the ramps
-    path(12.55, 30, -13.2, -11.4, T);
-    path(17.8, 20.2, -14, -13.2, T); // to the door of the cottage
-    path(12.55, 15.1, -11.4, -9.5, T); // from the deck of the mill
-    path(15.1, 18.1, -11.4, -8.95, T);
-    path(27.6, 31.2, -11.4, -8.95, T);
+    paved(
+      [
+        [12.9, 30, -13.2, -11.4],
+        [17.8, 20.2, -14, -13.2], // to the door of the cottage
+        [12.36, 15.1, -11.4, -9.2], // from the deck of the mill
+        [15.1, 18.1, -11.4, -8.95],
+        [27.6, 31.2, -11.4, -8.95]
+      ],
+      T,
+      [
+        [17.8, 20.2, -14.1, -13.9],
+        [15.1, 18.1, -9, -8.9],
+        [27.6, 31.2, -9, -8.9]
+      ]
+    );
     const [cx0, cx1, cz0, cz1] = [16.6, 24.4, -20, -14],
-      C = { mat: 'stone', frame: 'trim', seg: 1.4 };
+      C = { mat: 'stone', frame: 'trim', seg: 1.4, foot: { mat: 'rock', h: 0.3, t: 0.05 } };
     facade(
       'x',
       cz1 - 0.17,
@@ -442,6 +519,8 @@ export default {
     facade('z', cx0 + 0.17, cz0 + 0.34, cz1 - 0.34, T, 3, 0.34, [[-18, -16, 1.05, 2.3]], C);
     facade('z', cx1 - 0.17, cz0 + 0.34, cz1 - 0.34, T, 3, 0.34, [[-18.4, -16, 0, 2.6]], C);
     flat(cx0 + 0.05, cx1 - 0.05, cz0 + 0.05, cz1 - 0.05, T + 0.02, 0.1, 'wood', { b: 0 });
+    sill('x', cz1 - 0.17, 17.8, 20.2, T + 0.02);
+    sill('z', cx1 - 0.17, -18.4, -16, T + 0.02);
     flat(cx0, cx1, cz0, cz1, T + 3.2, 0.2, 'wood');
     gable(cx0, cx1, cz0, cz1, T + 3.2, 3.4, { over: 0.6, end: 'copper', cap: 'wood' });
     box(cx0 + 1.2, T, -17, 1.1, 8.1, 1.3, 'stone', { b: 0.05, seg: 1.2 });
@@ -465,7 +544,13 @@ export default {
       [29.7, -17.4, 0.44]
     ])
       pumpkin(x, T, z, r, a);
-    fence('x', -15.6, 25.6, 31, T);
+    fence(
+      [
+        [25.6, -15.6],
+        [31, -15.6]
+      ],
+      T
+    );
     box(28.2, T, -19.2, 0.14, 1.9, 0.14, 'wood');
     box(28.2, T + 1.25, -19.2, 1.7, 0.12, 0.12, 'wood');
     box(28.2, T + 0.8, -19.2, 0.62, 0.75, 0.34, 'copper', { b: 0.08 });
@@ -479,7 +564,7 @@ export default {
 
     // ---------- barn with the zone: gates at both ends, a loft over half of it
     const [bx0, bx1, bz0, bz1] = [13.6, 24.6, 7, 16],
-      B = { mat: 'copper', frame: 'trim', seg: 1.4 },
+      B = { mat: 'copper', frame: 'trim', seg: 1.4, foot: { mat: 'stone', h: 0.34, t: 0.05 } },
       BH = 5.8,
       LOFT = 3.4;
     facade('z', bx0 + 0.15, bz0, bz1, 0, BH, 0.3, [[9.6, 13.4, 0, 3.4]], B);
@@ -529,7 +614,18 @@ export default {
     flat(bx0 + 0.02, bx1 - 0.02, bz0 + 0.02, bz1 - 0.02, 0.03, 0.2, 'cloth', { b: 0, seg: 1.2 });
     flat(19.2, bx1 - 0.3, bz0 + 0.3, bz1 - 0.3, LOFT, 0.26, 'wood');
     ramp(19.8 - 7.6 + 2.4, 14.7, 0, 19.25, 14.7, LOFT, 1.0 + 0.5, 'wood', { cheek: 'dark' });
-    fence('z', 19.3, 7.5, 13.7, LOFT);
+    fence(
+      [
+        [19.3, 7.5],
+        [19.3, 13.7]
+      ],
+      LOFT
+    );
+    box(19.17, LOFT - 0.28, 10.62, 0.06, 0.3, 6.64, 'wood', deco);
+    sill('z', bx0 + 0.15, 9.6, 13.4, 0.03, { mat: 'stone', w: 0.3 });
+    sill('z', bx1 - 0.15, 12.4, 15, 0.03, { mat: 'stone', w: 0.3 });
+    sill('x', bz0 + 0.15, 20.6, 23, 0.03, { mat: 'stone', w: 0.3 });
+    sill('x', bz1 - 0.15, 16.4, 18.6, 0.03, { mat: 'stone', w: 0.3 });
     for (const z of [8.2, 11.2]) box(19.4, 0, z, 0.3, LOFT - 0.26, 0.3, 'dark');
     gable(bx0, bx1, bz0, bz1, BH, 3.6, { over: 0.7, end: 'copper', cap: 'wood' });
     for (const x of [16.4, 19.4, 22.4]) box(x, BH - 0.24, 11.5, 0.24, 0.24, 8.6, 'dark', { seg: 2 });
@@ -635,7 +731,13 @@ export default {
     ramp(5.8, 13.2, 0, 3.9, 13.2, 0.7, 2.2, 'wood', { cheek: 'dark' });
     ramp(-5.8, 13.2, 0, -3.9, 13.2, 0.7, 2.2, 'wood', { cheek: 'dark' });
     flat(-3.95, 3.95, 12.1, 14.3, 0.7, 0.2, 'wood');
-    fence('x', 14.25, -3.9, 3.9, 0.7);
+    fence(
+      [
+        [-3.9, 14.25],
+        [3.9, 14.25]
+      ],
+      0.7
+    );
     for (const s of [-1, 1]) box(s * 2, -0.6, 13.2, 0.24, 1.1, 2, 'dark');
     for (const [x, z, r] of [
       [4.6, -12.8, 0.7],

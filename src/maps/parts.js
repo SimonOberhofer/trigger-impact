@@ -51,8 +51,12 @@ export const shell = (g, t = 0, back = true) => {
   s.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   return s.setIndex(idx);
 };
-/** seed and facets only change the shape of rocks and leaves; slab: bevel, light grid and thickness of `flat` and `mass` on this map */
-export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
+/**
+ * seed and facets only change the shape of rocks and leaves; slab: bevel, light grid and thickness of `flat` and `mass` on this map.
+ * foot: material of the board or course every wall of this map stands on, or { mat, h, t, side }: height, how far it stands out, one side only;
+ * or a list of two, one for each side
+ */
+export const parts = (kit, { seed = 11, facets = false, slab, foot } = {}) => {
   const { box, ramp, cyl, water, add, xf } = kit,
     deco = { solid: false };
   const { th: THICK, ...SLAB } = { b: 0.05, seg: 1.1, th: 0.4, ...slab };
@@ -62,14 +66,311 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
   /** floor, deck or roof whose upper side is at `top` */
   const flat = (x0, x1, z0, z1, top, th = THICK, mat = 'stone', o = {}) =>
     box((x0 + x1) / 2, top - th, (z0 + z1) / 2, x1 - x0, th, z1 - z0, mat, { ...SLAB, ...o });
+  /**
+   * Board flat against a wall or the edge of a floor that runs along `axis` at `at`: from a to b, y0 to y1, `out` how far it stands out and to which side.
+   * Without the back that nobody sees, except for the `lip` metres it stands higher than what it lies against, and without its underside unless `low`: how much
+   * deeper it goes
+   */
+  const board = (axis, at, a, b, y0, y1, out, mat, { seg = 2.6, low = -1, lip = 0, ...o } = {}) => {
+    const n = Math.max(1, Math.round((b - a) / (seg * kit.detail))),
+      pos = [],
+      nor = [],
+      idx = [],
+      put = (u, y, w) => pos.push(...(axis === 'x' ? [u, y, at + w] : [at + w, y, u])),
+      // corners in pairs along the face, wound so that it looks towards its normal
+      face = (list, [u, v, w]) => {
+        const i0 = pos.length / 3,
+          n = V(...(axis === 'x' ? [u, v, w] : [w, v, u])),
+          at = q => V(...(axis === 'x' ? q : [q[2], q[1], q[0]]));
+        for (const q of list) (put(...q), nor.push(n.x, n.y, n.z));
+        const away =
+          at(list[1])
+            .sub(at(list[0]))
+            .cross(at(list[2]).sub(at(list[0])))
+            .dot(n) < 0;
+        for (let i = 0; i < list.length - 2; i += 2)
+          idx.push(...(away ? [i, i + 2, i + 1, i + 1, i + 2, i + 3] : [i, i + 1, i + 2, i + 1, i + 3, i + 2]).map(k => k + i0));
+      },
+      along = f => [...Array(n + 1).keys()].flatMap(i => f(a + ((b - a) * i) / n));
+    face(along(u => [[u, y0, out], [u, y1, out]]), [0, 0, Math.sign(out)]); // prettier-ignore
+    face(along(u => [[u, y1, out], [u, y1, 0]]), [0, 1, 0]); // prettier-ignore
+    if (lip) face(along(u => [[u, y1 - lip, 0], [u, y1, 0]]), [0, 0, -Math.sign(out)]); // prettier-ignore
+    if (low > 0.03) face(along(u => [[u, y0, 0], [u, y0 + low, 0]]), [0, 0, -Math.sign(out)]); // prettier-ignore
+    if (low >= 0) face(along(u => [[u, y0, 0], [u, y0, out]]), [0, -1, 0]); // prettier-ignore
+    face([[a, y0, 0], [a, y1, 0], [a, y0, out], [a, y1, out]], [-1, 0, 0]); // prettier-ignore
+    face([[b, y0, out], [b, y1, out], [b, y0, 0], [b, y1, 0]], [1, 0, 0]); // prettier-ignore
+    const g = new THREE.BufferGeometry(),
+      mid = (u, v) => (axis === 'x' ? [u, v, at + out / 2] : [at + out / 2, v, u]),
+      half = (u, v, w) => (axis === 'x' ? [u, v, w] : [w, v, u]);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setIndex(idx);
+    add(g, mat, { ...o, ...deco, run: axis, blocks: [[mid((a + b) / 2, (y0 + y1) / 2), half((b - a) / 2, (y1 - y0) / 2, Math.abs(out) / 2)]] });
+  };
+  /**
+   * One floor in one piece out of several rectangles [x0, x1, z0, z1] that touch or overlap, its upper side at `top`. Only its outer edge has a bevel,
+   * and boards or slabs run over all of it in whole ones.
+   * holes: rectangles left out. open: rectangles where something joins it (another floor, stairs, a wall), so that its edge is plain there.
+   * run: which way boards lie, 'x' or 'z'. border: { mat, w } a board or kerb let into its edge all around, and `inner`, the same around open edges.
+   * side: material of its sides, ceiling: of what is seen from below. under: false for ground, nobody sees it from below.
+   * Returns its edges for edging() and rails().
+   */
+  const deck = (
+    rects,
+    top,
+    { th = THICK, mat = 'stone', holes = [], open = [], run, border, side, ceiling, under = true, b = SLAB.b, seg = SLAB.seg, ...o } = {}
+  ) => {
+    const E = 1e-4,
+      sorted = L => [...L].sort((p, q) => p - q).filter((v, i, A) => !i || v - A[i - 1] > E),
+      within = (R, x, z) => R.some(r => x > r[0] && x < r[1] && z > r[2] && z < r[3]),
+      here = (x, z) => within(rects, x, z) && !within(holes, x, z),
+      cutsOf = (k, more = []) => sorted([...rects, ...holes, ...open].flatMap(r => [r[k], r[k + 1]]).concat(more)),
+      [X, Z] = [cutsOf(0), cutsOf(2)],
+      [lo, hi] = [
+        [Math.min(...rects.map(r => r[0])), Math.min(...rects.map(r => r[2]))],
+        [Math.max(...rects.map(r => r[1])), Math.max(...rects.map(r => r[3]))]
+      ],
+      edges = [];
+    // the outline, in straight pieces: `s` is the side the floor lies on
+    for (const axis of ['x', 'z']) {
+      const [along, across] = axis === 'x' ? [X, Z] : [Z, X],
+        at = (u, w) => (axis === 'x' ? [u, w] : [w, u]);
+      for (const w of across)
+        for (let i = 1; i < along.length; i++) {
+          const u = (along[i - 1] + along[i]) / 2,
+            [p, q] = [here(...at(u, w - 2 * E)), here(...at(u, w + 2 * E))];
+          if (p === q) continue;
+          const s = q ? 1 : -1,
+            free = !within(open, ...at(u, w + 2 * E)) && !within(open, ...at(u, w - 2 * E)),
+            last = edges[edges.length - 1];
+          if (last && last.axis === axis && last.at === w && last.s === s && last.free === free && Math.abs(last.b - along[i - 1]) < E)
+            last.b = along[i];
+          else edges.push({ axis, at: w, a: along[i - 1], b: along[i], s, free });
+        }
+    }
+    // how each end goes on: 1 around an outer corner, -1 around an inner one, 0 where an open edge begins
+    for (const e of edges)
+      for (const k of ['a', 'b']) {
+        const u = e[k],
+          next = edges.find(
+            f => f !== e && f.free && f.axis !== e.axis && Math.abs(f.at - u) < E && (Math.abs(f.a - e.at) < E || Math.abs(f.b - e.at) < E)
+          );
+        e[k + 'End'] = !next ? 0 : next.s === (k === 'a' ? 1 : -1) ? 1 : -1;
+      }
+    const free = edges.filter(e => e.free),
+      // boards of the border: those along x keep the corners
+      strips = !border
+        ? []
+        : (border.inner ? edges : free).map(e => {
+            const w = border.w ?? 0.22,
+              grow = q => (e.axis === 'x' ? (q < 0 ? w : 0) : q > 0 ? -w : 0),
+              [a0, b0] = [e.a - grow(e.aEnd), e.b + grow(e.bEnd)],
+              [p, q] = [Math.min(e.at, e.at + e.s * w), Math.max(e.at, e.at + e.s * w)];
+            return { r: e.axis === 'x' ? [a0, b0, p, q] : [p, q, a0, b0], mat: border.mat || mat, run: e.axis };
+          }),
+      bodies = [...strips, { r: [lo[0], hi[0], lo[1], hi[1]], mat, run, main: true }],
+      grid = k => {
+        const L = [...(k ? Z : X), ...strips.flatMap(({ r }) => [r[k * 2], r[k * 2 + 1]])];
+        if (b > 0.004)
+          for (const e of free) {
+            if ((e.axis === 'x') === !!k) L.push(e.at + e.s * b);
+            else for (const q of ['a', 'b']) if (e[q + 'End'] < 0) L.push(e[q] + (q === 'a' ? -b : b));
+          }
+        const C = sorted(L.filter(v => v > lo[k] - E && v < hi[k] + E));
+        return C.flatMap((v, i) => {
+          if (!i) return [v];
+          const L = v - C[i - 1],
+            n = Math.max(1, Math.round(L / (seg * kit.detail)));
+          return [...Array(n).keys()].map(j => C[i - 1] + (L * (j + 1)) / n);
+        });
+      },
+      [U, W] = [grid(0), grid(1)],
+      onEdge = (x, z) =>
+        b > 0.004 &&
+        free.some(e => {
+          const [u, w] = e.axis === 'x' ? [x, z] : [z, x];
+          return Math.abs(w - e.at) < E && u > e.a - E && u < e.b + E;
+        }),
+      high = (x, z) => (onEdge(x, z) ? top - b : top),
+      out = bodies.map(() => []),
+      sides = [],
+      tri = (into, ...q) => q.forEach(v => into.push(v.x, v.y, v.z)),
+      /** two triangles that look towards n */
+      quad = (into, n, p, q, r, s) => {
+        for (const t of [
+          [p, q, r],
+          [p, r, s]
+        ]) {
+          const way = V().subVectors(t[1], t[0]).cross(V().subVectors(t[2], t[0]));
+          if (way.lengthSq() < 1e-14) continue;
+          tri(into, ...(way.dot(n) < 0 ? [t[0], t[2], t[1]] : t));
+        }
+      };
+    for (let i = 1; i < U.length; i++)
+      for (let j = 1; j < W.length; j++) {
+        const [x0, x1, z0, z1] = [U[i - 1], U[i], W[j - 1], W[j]],
+          [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2];
+        if (!here(cx, cz)) continue;
+        const k = bodies.findIndex(({ r }) => cx > r[0] && cx < r[1] && cz > r[2] && cz < r[3]),
+          P = [
+            [x0, z0],
+            [x1, z0],
+            [x1, z1],
+            [x0, z1]
+          ].map(([x, z]) => V(x, high(x, z), z)),
+          low = P.map(p => p.y < top - E),
+          n = low.filter(Boolean).length,
+          // a corner is folded along the line that leads to it
+          turn = n === 1 ? low.indexOf(true) : n === 3 ? low.indexOf(false) : 0;
+        quad(out[k], V(0, 1), ...P.slice(turn), ...P.slice(0, turn));
+      }
+    const foot = top - th,
+      rows = Math.max(1, Math.round(th / (seg * kit.detail)));
+    for (const e of edges) {
+      const L = (e.axis === 'x' ? U : W).filter(u => u > e.a - E && u < e.b + E),
+        at = (u, y) => (e.axis === 'x' ? V(u, y, e.at) : V(e.at, y, u)),
+        n = e.axis === 'x' ? V(0, 0, -e.s) : V(-e.s);
+      for (let i = 1; i < L.length; i++) {
+        const [h0, h1] = [L[i - 1], L[i]].map(u => high(...(e.axis === 'x' ? [u, e.at] : [e.at, u])));
+        for (let r = 0; r < rows; r++) {
+          const y = (h, q) => foot + ((h - foot) * q) / rows;
+          quad(sides, n, at(L[i - 1], y(h0, r)), at(L[i], y(h1, r)), at(L[i], y(h1, r + 1)), at(L[i - 1], y(h0, r + 1)));
+        }
+      }
+    }
+    const blocks = [],
+      hard = [],
+      below = [];
+    const [BX, BZ] = [0, 2].map(k => sorted([...rects, ...holes].flatMap(r => [r[k], r[k + 1]])));
+    for (let i = 1; i < BX.length; i++)
+      for (let j = 1; j < BZ.length; j++) {
+        const [x0, x1, z0, z1] = [BX[i - 1], BX[i], BZ[j - 1], BZ[j]];
+        if (!here((x0 + x1) / 2, (z0 + z1) / 2)) continue;
+        blocks.push([
+          [(x0 + x1) / 2, top - th / 2, (z0 + z1) / 2],
+          [(x1 - x0) / 2, th / 2, (z1 - z0) / 2]
+        ]);
+        const c = y => [V(x0, y, z0), V(x1, y, z0), V(x1, y, z1), V(x0, y, z1)];
+        quad(hard, V(0, 1), ...c(top));
+        quad(hard, V(0, -1), ...c(foot));
+        if (!under) continue;
+        const [n, m] = [x1 - x0, z1 - z0].map(l => Math.max(1, Math.round(l / (seg * 1.4 * kit.detail))));
+        for (let p = 0; p < n; p++)
+          for (let q = 0; q < m; q++) {
+            const [a, c0] = [x0 + ((x1 - x0) * p) / n, x0 + ((x1 - x0) * (p + 1)) / n],
+              [d, f] = [z0 + ((z1 - z0) * q) / m, z0 + ((z1 - z0) * (q + 1)) / m];
+            quad(below, V(0, -1), V(a, foot, d), V(c0, foot, d), V(c0, foot, f), V(a, foot, f));
+          }
+      }
+    for (const e of edges) {
+      const at = (u, y) => (e.axis === 'x' ? V(u, y, e.at) : V(e.at, y, u));
+      quad(hard, e.axis === 'x' ? V(0, 0, -e.s) : V(-e.s), at(e.a, foot), at(e.b, foot), at(e.b, top), at(e.a, top));
+    }
+    const shape = list => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(list, 3));
+        return g;
+      },
+      put = (list, m, e) => {
+        if (!list.length) return;
+        const g = shape(list);
+        g.computeVertexNormals();
+        add(mergeVertices(g), m, { fit: true, row: 0, ...o, ...e });
+      };
+    put([...out[bodies.length - 1], ...(ceiling ? [] : below), ...(side ? [] : sides)], mat, {
+      run: run || (hi[0] - lo[0] > hi[1] - lo[1] ? 'x' : 'z'),
+      blocks,
+      collide: shape(hard)
+    });
+    if (side) put(sides, side, { ...deco, fit: false });
+    if (ceiling) put(below, ceiling, { ...deco, fit: false, blocks: [] });
+    strips.forEach(({ r: [x0, x1, z0, z1], ...s }, i) =>
+      put(out[i], s.mat, {
+        ...deco,
+        run: s.run,
+        row: i,
+        blocks: [
+          [
+            [(x0 + x1) / 2, top - 0.02, (z0 + z1) / 2],
+            [(x1 - x0) / 2, 0.02, (z1 - z0) / 2]
+          ]
+        ]
+      })
+    );
+    return { edges, free, top, th, b, rects, o };
+  };
+  /**
+   * What closes the edge of a deck all around, corners included: a strip outside of it from `up` above the floor to `down` below, `t` thick.
+   * Where the deck is open it stays away, and also within the rectangles of `gaps`.
+   */
+  const edging = (d, { mat = 'trim', up = 0.015, down = d.th + 0.02, t = 0.06, gaps = [], ...o } = {}) => {
+    for (const e of d.free)
+      for (const [a, b, A, B] of cutOut(e, gaps)) {
+        const over = q => (e.axis === 'x' ? (q > 0 ? t : 0) : q < 0 ? -t : 0),
+          [p, q] = [a - (A ? over(e.aEnd) : 0), b + (B ? over(e.bEnd) : 0)],
+          w = -e.s * t;
+        board(e.axis, e.at, p, q, d.top - down, d.top + up, w, mat, { ...d.o, ...o, low: Math.max(0, down - d.th), lip: Math.max(0, up + d.b) });
+      }
+  };
+  /** the parts of an edge outside of all gaps: [from, to, does it reach its first end, its last] */
+  const cutOut = (e, gaps) => {
+    let L = [[e.a, e.b]];
+    for (const [x0, x1, z0, z1] of gaps) {
+      const [p, q, r, s] = e.axis === 'x' ? [x0, x1, z0, z1] : [z0, z1, x0, x1];
+      if (e.at > r - 0.01 && e.at < s + 0.01)
+        L = L.flatMap(([a, b]) =>
+          q <= a || p >= b
+            ? [[a, b]]
+            : [
+                [a, p],
+                [q, b]
+              ].filter(([c, f]) => f - c > 0.05)
+        );
+    }
+    return L.map(([a, b]) => [a, b, a === e.a, b === e.b]);
+  };
+  /** railing around a deck, `inset` metres from its edge. It goes around the corners with one post in each and leaves out the rectangles of `gaps` */
+  const rails = (d, { gaps = [], inset = 0.09, make = rail, ...o } = {}) => {
+    const runs = d.free.flatMap(e =>
+        cutOut(e, gaps).map(([a, b, A, B]) => {
+          // an outer corner lies further in, an inner one further out; a free end stands clear of what is there
+          const p = a + (A && e.aEnd ? e.aEnd * inset : 0.05),
+            q = b - (B && e.bEnd ? e.bEnd * inset : 0.05),
+            w = e.at + e.s * inset;
+          return { p: e.axis === 'x' ? [p, w] : [w, p], q: e.axis === 'x' ? [q, w] : [w, q] };
+        })
+      ),
+      same = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.02;
+    while (runs.length) {
+      const r = runs.pop(),
+        line = [r.p, r.q];
+      for (let more = true; more;) {
+        more = false;
+        for (let i = 0; i < runs.length; i++) {
+          const { p, q } = runs[i],
+            [first, last] = [line[0], line[line.length - 1]];
+          if (same(p, last)) line.push(q);
+          else if (same(q, last)) line.push(p);
+          else if (same(p, first)) line.unshift(q);
+          else if (same(q, first)) line.unshift(p);
+          else continue;
+          runs.splice(i, 1);
+          more = true;
+          break;
+        }
+      }
+      if (line.length > 3 && same(line[0], line[line.length - 1])) line[line.length - 1] = line[0];
+      if (Math.hypot(line[0][0] - line[1][0], line[0][1] - line[1][1]) > 0.3 || line.length > 2) make(line, d.top, { ...d.o, ...o });
+    }
+  };
   /** waist-high cover with a metal cap, h is the total height. It reaches a little into the floor, which hides the bevel at its foot */
   const cover = (x, z, w, d, h = 1.15, y = 0, o = {}) => {
-    box(x, y - 0.08, z, w, h - 0.02, d, o.mat || 'stone', { b: 0.07, seg: 0.6, ...o });
+    box(x, y - 0.08, z, w, h - 0.02, d, o.mat || 'stone', { b: 0.07, seg: 0.6, fit: true, ...o });
     box(x, y + h - 0.12, z, w + 0.1, 0.12, d + 0.1, o.cap || 'copper', { b: 0.03, seg: 0.8, ...o });
   };
   /** square pillar with foot and head */
   const pillar = (x, z, y, h, w = 0.9, o = {}) => {
-    box(x, y, z, w, h, w, o.mat || 'stone', { b: 0.09, seg: 0.7, ...o });
+    box(x, y, z, w, h, w, o.mat || 'stone', { b: 0.09, seg: 0.7, fit: true, run: 'y', ...o });
     box(x, y - 0.06, z, w + 0.35, 0.36, w + 0.35, 'dark', { b: 0.05, seg: 1, ...o, ...deco });
     box(x, y + h - 0.34, z, w + 0.3, 0.26, w + 0.3, 'copper', { b: 0.05, seg: 1, ...o, ...deco });
   };
@@ -77,7 +378,7 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
    * Flat wall in one piece: a grid with cuts at every edge of every hole, so that light runs across it without a seam.
    * holes = [[from, to, bottom, top]], heights above y. lining = [material, side] covers the face towards that side (1 or -1).
    */
-  const panel = (axis, at, a, b, y, h, t, holes, { mat = 'stone', lining, seg = 1.1, ...o }) => {
+  const panel = (axis, at, a, b, y, h, t, holes, { mat = 'stone', lining, seg = 1.1, foot: own = foot, ...o }) => {
     const cuts = (from, to, edges) => {
         const E = [...new Set([from, to, ...edges.filter(e => e > from + 0.02 && e < to - 0.02)])].sort((p, q) => p - q);
         return E.flatMap((e, i) => {
@@ -142,7 +443,28 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
       if (!list.length) continue;
       const g = shape(list);
       g.computeVertexNormals();
-      add(mergeVertices(g), m, { ...o, ...e });
+      add(mergeVertices(g), m, { fit: true, ...o, ...e });
+    }
+    if (!own) return;
+    for (const f of [own].flat()) course(axis, at, a, b, y, t, holes, typeof f === 'string' ? { mat: f } : f, o);
+  };
+  /** the foot of a wall: strips along both sides, open where a door goes down to the floor, and around the ends of the wall */
+  const course = (axis, at, a, b, y, t, holes, { mat, h = 0.2, t: out = 0.03, side }, o) => {
+    const r = t / 2,
+      cross = axis === 'x' ? 'z' : 'x',
+      put = (u0, u1, w, d) => board(axis, at + w, u0, u1, y, y + h, d, mat, o),
+      cap = (u, d) => board(cross, u, at - r, at + r, y, y + h, d, mat, o),
+      // a hair less around the corner than the foot of the wall that joins there, so that the two never lie in one plane
+      e = out - 0.002;
+    let from = a;
+    for (const [p, q] of [...holes.filter(q => q[2] < h).sort((p, q) => p[0] - q[0]), [b, b]]) {
+      if (p - from > 0.1) {
+        const [u0, u1] = [from === a ? a - e : from, p === b ? b + e : p];
+        for (const s of [-1, 1]) if (!side || side === s) put(u0, u1, s * r, s * out);
+        if (from === a) cap(a, -e);
+        if (p === b) cap(b, e);
+      }
+      from = Math.max(from, q);
     }
   };
   /** straight wall along x or z with openings: doors = [[from, to, height]] in world coordinates of the running axis */
@@ -167,8 +489,8 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
       trim((d0 + d1) / 2, y + dh - 0.05, d1 - d0 + 0.44, 0.24, t + 0.18);
     }
   };
-  /** wall with doors and windows, see `panel`. Frames in the `frame` material. */
-  const facade = (axis, at, a, b, y, h, t, holes = [], { frame = 'trim', ...o } = {}) => {
+  /** wall with doors and windows, see `panel`. Frames in the `frame` material. sill: { y, mat } threshold in every door, y: how far the higher floor lies above the wall's foot */
+  const facade = (axis, at, a, b, y, h, t, holes = [], { frame = 'trim', sill: low, ...o } = {}) => {
     panel(axis, at, a, b, y, h, t, holes, o);
     const { lining, mat, ...rest } = o,
       put = (p, q, y0, y1, th) =>
@@ -179,6 +501,7 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
       for (const s of [l + 0.03, r - 0.03]) put(s - 0.07, s + 0.07, lo, hi, t + 0.1);
       put(l - 0.08, r + 0.08, hi - 0.05, hi + 0.1, t + 0.14);
       if (lo) put(l - 0.08, r + 0.08, lo - 0.08, lo + 0.04, t + 0.2);
+      else if (low) sill(axis, at, l + 0.08, r - 0.08, y + (low.y || 0), { mat: low.mat || frame, w: t + 0.04, ...rest });
     }
   };
   /** bars of a window with its middle at u and its sill at y: light, shots and grenades go through between them, people do not */
@@ -408,15 +731,47 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
     f(len, 0.7, y, 0.4);
     f(len - 0.04, 0.4, y + 0.34, h - 0.34);
   };
-  /** railing with posts, solid as one thin panel. cap: material of the handrail */
-  const railing = (axis, at, a, b, y, { cap = 'copper', ...o } = {}) => {
-    const c = (a + b) / 2,
-      L = b - a,
-      f = (p, y0, l, hh, t, m, e) =>
-        axis === 'x' ? box(p, y0, at, l, hh, t, m, { b: 0.02, seg: 3, ...o, ...e }) : box(at, y0, p, t, hh, l, m, { b: 0.02, seg: 3, ...o, ...e });
-    f(c, y + 0.95, L, 0.09, 0.12, cap);
-    f(c, y + 0.12, L, 0.62, 0.05, 'copper');
-    for (let i = 0, n = Math.max(1, Math.round(L / 2)); i <= n; i++) f(a + (L * i) / n, y, 0.09, 0.98, 0.09, 'copper', deco);
+  /**
+   * Railing from point to point [[x, z], ...] at right angles, one post in each corner and about every two metres between them, solid as thin panels.
+   * cap: material of the handrail, mat: of the rest
+   */
+  const rail = (points, y, { cap = 'copper', mat = 'copper', ...o } = {}) => {
+    const e = { b: 0.02, seg: 3, ...o },
+      closed = points.length > 3 && points[0].every((v, i) => v === points[points.length - 1][i]);
+    points.forEach(([x, z], i) => {
+      if (!i || !closed || i < points.length - 1) box(x, y, z, 0.1, 0.98, 0.1, mat, { ...e, ...deco, run: 'y' });
+      if (!i) return;
+      const [px, pz] = points[i - 1],
+        ax = Math.abs(x - px) > Math.abs(z - pz),
+        L = ax ? Math.abs(x - px) : Math.abs(z - pz),
+        n = Math.max(1, Math.round(L / 2)),
+        // the handrail closes the corner: the one along x runs on over the post
+        over = 0.06,
+        f = (y0, l, hh, t, m) => (ax ? box((x + px) / 2, y0, z, l, hh, t, m, e) : box(x, y0, (z + pz) / 2, t, hh, l, m, e));
+      f(y + 0.95, L + (ax ? over : -over) * 2, 0.09, 0.12, cap);
+      f(y + 0.12, L - 0.08, 0.62, 0.05, mat);
+      for (let k = 1; k < n; k++) box(px + ((x - px) * k) / n, y, pz + ((z - pz) * k) / n, 0.09, 0.98, 0.09, mat, { ...e, ...deco, run: 'y' });
+    });
+  };
+  /** one straight railing */
+  const railing = (axis, at, a, b, y, o) =>
+    rail(
+      axis === 'x'
+        ? [
+            [a, at],
+            [b, at]
+          ]
+        : [
+            [at, a],
+            [at, b]
+          ],
+      y,
+      o
+    );
+  /** threshold in a doorway of a wall that runs along `axis` at `at`: a board over the joint of two floors, 1.5 cm high. y: of the higher floor */
+  const sill = (axis, at, a, b, y, { w = 0.34, mat = 'wood', up = 0.015, ...o } = {}) => {
+    const f = { b: 0.008, seg: 2.4, ...o, ...deco };
+    axis === 'x' ? box((a + b) / 2, y - 0.02, at, b - a, 0.02 + up, w, mat, f) : box(at, y - 0.02, (a + b) / 2, w, 0.02 + up, b - a, mat, f);
   };
   /** painted on a floor or a wall: a thin block between two corners that nobody bumps into */
   const paint = (x0, x1, y0, y1, z0, z1, mat = 'accent', o = {}) => mass(x0, x1, z0, z1, y0, y1, mat, { b: 0.005, seg: 2.4, ...o, ...deco });
@@ -704,6 +1059,12 @@ export const parts = (kit, { seed = 11, facets = false, slab } = {}) => {
   };
   return {
     flat,
+    deck,
+    board,
+    sill,
+    edging,
+    rails,
+    rail,
     mass,
     cover,
     crate,

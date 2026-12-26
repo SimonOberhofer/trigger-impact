@@ -122,11 +122,11 @@ export const MODES = {
     limits: { 2: 2, 12: 12 }, // only for the bars at the top: everybody is still there
     sides: true,
     names: ['Survivors', 'Infected'],
-    times: { 4: 90, 5: 120, 6: 180 }, // with four, nobody was ever left after three minutes
+    times: { 8: 90, 12: 135 }, // among bots somebody is left in about a third of the rounds, any longer and hardly ever
     back: 4.5,
     unit: 'Players',
     get desc() {
-      return `Whoever goes down turns. Survive for ${this.time / 60} minutes.`;
+      return `Whoever goes down turns. Survive for ${this.time} seconds.`;
     }
   },
   juggernaut: {

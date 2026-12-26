@@ -47,6 +47,7 @@ Contacts are safe: a hand on the weapon is worked out from where the weapon is a
   | A blow                               | 0.45, hits at a third                                   |
   | A throw after letting go of the key  | 0.15 until it flies, 0.5 in all                         |
   | Getting a grenade ready              | 0.85                                                    |
+  | A throwing knife                     | 0.5 until it is ready, 0.09 until it flies              |
   | Calling a streak with a device       | 2 to 2.5, the call at 60 %                              |
   | Something put down, thrown or poured | 1.4 to 1.6                                              |
   | A plate for the vest                 | `PLATES.time`, sticks halfway, clicks at 80 %           |

@@ -1,4 +1,4 @@
-// node test/zfight.mjs <map id>   finds visible faces that lie in the same plane and overlap (they flicker on screen)
+// node test/zfight.mjs <map id> [how many]   finds visible faces that lie in the same plane and overlap (they flicker on screen)
 import { buildMap, MATS } from '../src/mapkit.js';
 import { Collider } from '../src/physics.js';
 import { V } from '../src/util.js';
@@ -76,7 +76,7 @@ console.log(
   diff.length,
   '\n ',
   diff
-    .slice(0, 14)
+    .slice(0, +process.argv[3] || 14)
     .map(([k, v]) => k + ' ' + v.toFixed(2) + 'm2')
     .join('\n  '),
   '\n  same material:',

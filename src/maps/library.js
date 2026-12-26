@@ -140,7 +140,10 @@ export default {
     // what is thin does without the chamfer, nobody sees it and it takes a quarter of the light data
     const box = (x, y, z, w, h, d, m, o = {}) => kit.box(x, y, z, w, h, d, m, { ...(Math.min(w, h, d) < 0.26 ? { b: 0 } : {}), ...o }),
       { cyl, ramp, add, xf } = kit,
-      { flat, mass, facade, railing, bars, bush, tree } = parts({ ...kit, box }, { slab: { b: 0.05, seg: 1.25, th: 0.3 } }),
+      { mass, deck, edging, rails, board, facade, bars, bush, tree } = parts(
+        { ...kit, box },
+        { slab: { b: 0.05, seg: 1.25, th: 0.3 }, foot: { mat: 'dark', h: 0.24 } }
+      ),
       deco = { solid: false },
       N = { sym: false };
     /** the same call along x or z: u runs along the axis, d across it */
@@ -200,7 +203,7 @@ export default {
     box(0, -1, 0, 57.6, 1, 39.6, 'floor', { ...N, b: 0, seg: 1.2 });
     const sill = [1.2, 3.4],
       tall = [U + 1, U + 4.6],
-      W = { mat: 'stone', frame: 'trim', seg: 1.7 },
+      W = { mat: 'stone', frame: 'trim', seg: 1.7, foot: null },
       holes = (list, [lo, hi], w) => list.map(u => [u - w / 2, u + w / 2, lo, hi]);
     const south = [-24.8, -15.6, -5.6, 0, 5.6, 15.6, 24.8],
       east = [-13, -6.4, 6.4, 13];
@@ -266,52 +269,53 @@ export default {
     }
 
     // ---------- upper floor: a gallery around the hall, over the shelves with a well in it, over the rooms at the sides
-    const storey = (x0, x1, z0, z1, i = 0) => {
-      flat(x0, x1, z0, z1, U - 0.03 - i * 0.003, 0.27, 'stone', { b: 0.02, seg: 1.4 });
-      flat(x0, x1, z0, z1, U - i * 0.003, 0.028, 'wood', { b: 0, seg: 1.3 });
-    };
-    storey(G, 12.6, -12, 12);
-    storey(12.6, 17.2, -12, -3.6);
-    storey(12.6, 17.2, 3.6, 12);
-    storey(17.2, 19.5, -12, 12);
-    storey(19.5, 21.7, -12, -0.1);
-    storey(19.5, 21.7, 9.2, 12);
-    storey(-G, G, G, 9.7);
-    storey(-G, -2.3, 9.7, 12);
-    storey(-G, 21.7, 12, 18.98, 1);
-    storey(-21.7, -G, 12, 18.98, 1);
-    // brass edge along everything that looks into the hall and the well
-    for (const [axis, at, a, b] of [
-      ['x', G - 0.02, -G, G],
-      ['z', G - 0.02, -G, G],
-      ['z', 12.62, -3.6, 3.6],
-      ['z', 17.18, -3.6, 3.6],
-      ['x', -3.62, 12.6, 17.2],
-      ['x', 3.62, 12.6, 17.2]
-    ])
-      axis === 'x'
-        ? box((a + b) / 2, U - 0.26, at, b - a, 0.2, 0.08, 'copper', { ...deco, seg: 2 })
-        : box(at, U - 0.26, (a + b) / 2, 0.08, 0.2, b - a, 'copper', { ...deco, seg: 2 });
-    const R = { cap: 'dark', b: 0 }; // thin: without the chamfer, like everything thin here
-    for (const [axis, at, a, b] of [
-      ['z', G + 0.1, -6.6, -2.4],
-      ['z', G + 0.1, 0.2, 6.6],
-      ['x', G + 0.1, -6.6, -1],
-      ['x', G + 0.1, 1.8, 6.6],
-      ['z', 12.5, -3.6, 0.6],
-      ['z', 17.3, -1, 3.6],
-      ['x', -3.7, 12.6, 17.2],
-      ['x', 3.7, 12.6, 17.2],
-      ['z', 19.42, 0.2, 9.2],
-      ['x', 9.28, 19.5, 21.6],
-      ['x', 9.62, -1.6, 6.5]
-    ])
-      railing(axis, at, a, b, U, R);
+    // One floor of boards with a ceiling of plaster below, all openings in it have an edge of brass and a railing around them
+    const turned = list => [...list, ...list.map(([x0, x1, z0, z1]) => [-x1, -x0, -z1, -z0])],
+      upper = deck([[-21.7, 21.7, -18.98, 18.98]], U, {
+        th: 0.3,
+        mat: 'wood',
+        ceiling: 'stone',
+        run: 'x',
+        seg: 1.4,
+        holes: [
+          [-G, G, -G, G],
+          ...turned([
+            [12.6, 17.2, -3.6, 3.6], // the well among the shelves
+            [19.5, 21.71, -0.1, 9.2],
+            [-2.3, G, 9.7, 11.85]
+          ])
+        ],
+        // the walls
+        open: [[-22, 22, -19, -18.9], [-22, 22, 18.9, 19], [-22, -21.6, -19, 19], [21.6, 22, -19, 19], ...turned([[-2.4, G + 0.1, 11.8, 11.9]])],
+        ...N
+      }),
+      // where the stairs come up
+      tops = turned([
+        [19.7, 21.5, -0.2, 0],
+        [-2.4, -2.2, 9.86, 11.7]
+      ]);
+    edging(upper, { mat: 'copper', t: 0.05, gaps: tops });
+    rails(upper, {
+      inset: 0.1,
+      cap: 'dark',
+      b: 0, // thin: without the chamfer, like everything thin here
+      gaps: [
+        ...tops,
+        ...turned([
+          [G - 0.1, G + 0.1, -2.4, 0.2],
+          [-1, 1.8, G - 0.1, G + 0.1],
+          [12.5, 12.7, 0.6, 3.6],
+          [17.1, 17.3, -3.6, -1],
+          [19.4, 21.8, -0.2, 0.1],
+          [-2.4, -1.7, 9.6, 11.9],
+          [G - 0.1, G + 0.1, 9.6, 11.9]
+        ])
+      ]
+    });
+    board('x', 19, -21.7, 21.7, U, U + 0.24, -0.03, 'dark');
     // grand stairs beside the hall, narrow ones among the shelves
     // the cheek stands in front of the wall: inside it the two would flicker
     ramp(6.2, 10.75, 0, -2.25, 10.75, U, 1.78, 'wood', { cheek: 'dark' });
-    // where no floor meets the wall over the stairs, the gap between the walls of the two storeys
-    mass(-2.3, G, 11.85, 12, U - 0.3, U, 'stone', { b: 0, seg: 1.5 });
     ramp(20.55, 8.9, 0, 20.55, -0.05, U, 1.7, 'wood', { cheek: 'dark' });
 
     // ---------- walls inside: entrance halls at both ends, a row of rooms along the long sides

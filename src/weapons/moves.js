@@ -32,7 +32,7 @@ export const magReload = (dur, T, m, extra) => ({ dur, ...extra,
   lh: [[0, 'L'], [.05, 'L', -.004, -.006, .004], [.145, 'M', -.03, -.04, .02], [.19, 'M'], [.205, 'M'], [.245, 'M', m[0] * .18, m[1] * .2, m[2] * .18, 0, 0, 0, 'i'], [.34, 'M', m[0], m[1], m[2]], [.40, 'M', m[0] * 2.2, m[1] * 2.1, m[2] * 2, 0, 0, 0, 'i'], [.45, 'M', m[0] * 2.4, m[1] * 2, m[2] * 1.2], [.55, 'M', m[0] * .7, m[1] * .52, m[2] * .5, 0, 0, 0, 'o'], [.605, 'M', m[0] * .1, m[1] * .15, m[2] * .1], [.655, 'M', 0, 0, 0, 0, 0, 0, 'i3'], [.71, 'M'], [.79, 'L', -.05, -.05, .03], [.88, 'L', 0, -.012, 0], [.93, 'L']],
   ev: [[.02, 's', 'cloth'], [.22, 's', 'magout'], [.645, 's', 'magin'], [.65, 'ammo'], [.655, 'k', .5]] });
 /** taking the weapon up; during the first part the old one is still being put away, see ViewModel.set */
-export const drawClip = { gun: [[0, .04, -.34, .1, -46, -22, 40], [.2, .04, -.34, .1, -46, -22, 40], [.6, -.012, .02, -.012, 8, 5, -9, 'o'], [.8, .003, -.007, .004, -2, -1, 2], [1, ...Z]], lh: [[0, 'L', -.1, -.12, .1], [.4, 'L', -.07, -.06, .06], [.64, 'L', 0, 0, 0, 0, 0, 0, 'i']], ev: [[.02, 's', 'cloth'], [.6, 's', 'thunk', .5], [.64, 'k', .3]] };
+export const drawClip = { gun: [[0, .04, -.34, .1, -46, -22, 40], [.2, .04, -.34, .1, -46, -22, 40], [.6, -.012, .02, -.012, 8, 5, -9, 'o'], [.8, .003, -.007, .004, -2, -1, 2], [1, ...Z]], lh: [[0, 'L', -.1, -.12, .1], [.4, 'L', -.07, -.06, .06], [.64, 'L', 0, 0, 0, 0, 0, 0, 'i']], ev: [[.02, 's', 'cloth'], [.64, 'k', .3]] };
 /**
  * Empty reload: the spent magazine is flicked out and falls, a fresh one is slammed in, then the action is closed.
  * finish: 'rack' pulls the handle back and lets go, 'slap' knocks a locked handle forward from above,

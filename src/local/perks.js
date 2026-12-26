@@ -37,11 +37,9 @@ export const LocalPerks = {
   },
   /** it has clicked into place */
   plated() {
-    const { me } = this,
-      last = me.sh + PLATES.hp > shieldOf(me) - 0.5;
+    const { me } = this;
     this.putSh = me.sh;
     this.putT = this.t + WAIT;
-    if (last) this.sound.play('shieldup', { vol: 0.5, vary: 0, wet: 0.1 }); // all of them are in
     this.input.rumble(0.3, 0.3, 60);
     this.req({ k: 'plate' });
   },

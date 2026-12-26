@@ -24,14 +24,18 @@ const D = Math.PI / 180,
   MOUTH = 0.2,
   /** seconds until it hangs down on the run; up again it takes readyIn() */
   LOWER = 0.24,
-  /** how the weapon is carried on the run, as an offset like in the clips; `one` hand is enough for a revolver */
+  /** how the weapon is carried on the run, as an offset like in the clips; `one` hand is enough for a revolver, swing: metres its arm goes up and down */
   RUN = {
     std: { at: [-0.012, -0.05, 0.03, 13, 40, 12] },
     awm: { at: [-0.05, -0.08, 0.02, 12, 38, 8] },
     rpg: { at: [0.0, -0.075, 0.05, 22, 24, -6] },
+    m79: { at: [-0.012, -0.05, 0.03, 12, 36, 11] }, // as short as it is, the hand in front has less room to turn
     python: { at: [0.0, -0.05, 0.05, 28, 14, 10], one: true },
-    knife: { at: [0.0, -0.02, 0.05, 0, 12, 14], one: true }
+    knife: { at: [0.02, -0.04, 0.025, 4, 6, 8], one: true, swing: 0.032 }
   },
+  /** the free fist while the other hand runs with the weapon: the top and the bottom of its swing, as [x, y, z, rx, ry, rz] */
+  UP = [-0.15, -0.15, -0.36, 44, -34, 16],
+  DOWN = [-0.27, -0.44, -0.14, 10, -10, 0],
   /** which of the six numbers of a track are degrees */
   TURNS = [0, 0, 0, 1, 1, 1],
   /** both shoulders below the eyes, and the chest the arms stay out of */
@@ -127,6 +131,7 @@ export class ViewModel {
     this.mv = new Spring3(2.8, 0.48);
     // the clips say where weapon and hands go, these give them their weight, see motion.js
     this.heft = new Follow(6);
+    this.ward = new Follow(6, 4.5, 0.7); // the free hand beside a knife
     this.lift = new Follow(6, 5, 0.62); // what the free hand holds
     this.chest = new Follow(6, 6, 0.62); // the vest
     this.lifted = false;
@@ -449,6 +454,7 @@ export class ViewModel {
       if (c.vest) pose.vest = track(c.vest, t, [...Z]);
       if (c.view) pose.roll = track(c.view, t, [...Z])[0];
       if (c.lh) pose.lh = [c.lh, t];
+      if (c.ward) pose.ward = track(c.ward, t, [...Z]);
       if (c.rh) pose.rh = [c.rh, t];
       if (c.cam) {
         // the hand is gone from the weapon until `back`; first it has to get to where the clip begins
@@ -518,7 +524,7 @@ export class ViewModel {
       if (!this.lifted) L.set(c); // the way from one thing to the next is up to the blend, see placeHands()
       this.lifted = true;
       const x = L.step(c, dt),
-        v = L.v,
+        v = L.v.map(n => clamp(n, -2, 2)), // a throw is so fast that the weapon would fly out of the other hand
         // whatever hangs behind the wrist comes last: up with the hand means the thing still points down
         w = this.wrist.step([clamp(v[1] * -11, -16, 16), clamp(v[0] * 9, -14, 14), clamp(v[0] * -13, -18, 18)], dt);
       pose.cam = x.map((n, i) => n + (i > 2 ? w[i - 3] : 0));
@@ -602,7 +608,7 @@ export class ViewModel {
       late = Math.sin(ph - 1.1) * k,
       foot = Math.cos(ph * 2 - 0.5) * k;
     x += R[0] * S + st * 0.017 - 0.03 * sl;
-    y += R[1] * S + (Math.abs(st) - 0.6 * k) * 0.012 + foot * 0.005 + 0.016 * sl;
+    y += R[1] * S + (Math.abs(st) - 0.6 * k) * 0.012 + foot * 0.005 + st * (run.swing || 0) + 0.016 * sl;
     z += R[2] * S + (run.one ? st * 0.024 : drag * 0.008) + 0.02 * sl;
     rx += R[3] * S + foot * 1.3 + (run.one ? drag * 7 : 0) + 4 * sl;
     ry += R[4] * S + drag * 4.5 + 8 * sl;
@@ -669,8 +675,11 @@ export class ViewModel {
     this.placeHand(left, pose.lh, 'L');
     if (this.m.guard) {
       // nothing to hold on to: the free fist stays up in front of the body
-      const [x, y, z, ...r] = this.m.guard;
-      this.freeHand(left, [x + this.gun.position.x * 0.12, y + (this.gun.position.y - this.m.hip[1]) * 0.35, z, ...r]);
+      const c = this.ward.step(pose.ward || Z, s.dt).map((v, i) => v + this.m.guard[i]);
+      c[0] += (this.gun.position.x - this.m.hip[0]) * 0.12 + this.bob[0];
+      c[1] += (this.gun.position.y - this.m.hip[1]) * 0.12 + this.bob[1];
+      c[3] += this.bob[3];
+      this.freeHand(left, c);
     }
     if (cam) {
       this.bob.forEach((v, i) => (cam[i] += v));
@@ -683,9 +692,15 @@ export class ViewModel {
     if (pose.hold !== this.shown && pose.hold && !this.main?.on && this.goL.off > 0.12) pose.hold = '';
     this.shown = pose.hold;
     if (this.pump > 0.01) {
-      // running with one hand: the other one swings below the picture, where it does not get in the way
-      const out = smooth(this.pump);
-      this.freeHand(left, [-0.3, -0.62, -0.12, 20, 0, 0], out);
+      // running with one hand: the other one swings below the picture, where it does not get in the way. With a knife, which needs little
+      // room, both arms pump, and the fist comes into view at the top of its swing
+      const out = smooth(this.pump),
+        up = (RUN[this.id]?.swing ? 0.5 : 0) * (1 - Math.sin(this.phase - 0.2));
+      this.freeHand(
+        left,
+        DOWN.map((v, i) => lerp(v, UP[i], up)),
+        out
+      );
       [-0.36, -0.9, 0.3].forEach((v, i) => (elbow[i] = lerp(elbow[i], v, out)));
     }
     aimArm(this.hr, free || V(...grip));
@@ -783,7 +798,7 @@ export class ViewModel {
       },
       R = to(this.hr, pose.rh, 'R');
     let L = to(this.hl, pose.lh, 'L');
-    if (m.guard) L = [...POSES.fist];
+    if (m.guard || this.pump > 0.01) L = (m.guard ? POSES.ward : L).map((v, i) => lerp(v, POSES.fist[i], smooth(this.pump) * 0.8));
     if (pose.cam) {
       const it = pose.hold ? carry(pose.hold) : null,
         P = it?.above ? tapping(it, pose.tap, this.t) : it ? it.pose : pose.fist ? POSES.fist : POSES.open,

@@ -53,7 +53,7 @@ export const Arrival = {
     if (this.late) this.catchUp();
     else if (!l.said) {
       l.said = true;
-      this.req({ k: 'ready' });
+      this.req({ k: 'ready', m: l.map });
     }
     if (this.loading === l && this.isHost && (!this.awaited.size || performance.now() > l.till)) this.start();
   },
@@ -114,6 +114,13 @@ export const Arrival = {
     if (this.isHost || !this.patient) return false;
     if (e.k === 'keep') return false; // for whoever has to take over, see handover.js
     const away = (e.k === 'start' || (e.k === 'init' && e.ph !== 'lobby')) && e.cfg.map !== this.world.id;
+    if (this.late?.[0].ph === 'end' && e.k === 'load') {
+      // the podium is over before its map was there: past it, straight to the next match
+      const [init, ...rest] = this.late;
+      this.late = null;
+      for (const x of [{ ...init, ph: 'lobby' }, ...rest]) this.on(x);
+      return false;
+    }
     if (this.late && e.k !== 'init') return !!this.late.push(e);
     this.late = away ? [e] : null;
     if (away && this.loading?.map !== e.cfg.map) this.expect(e.cfg);

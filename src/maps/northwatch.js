@@ -93,30 +93,60 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, add, xf } = kit,
-      { flat, cover, pillar, wall, arch, rock, sconce, fir } = parts(kit, { slab: { b: 0.06, seg: 1, th: 0.45 } }),
+      { deck, edging, sill, cover, pillar, wall, arch, rock, sconce, fir } = parts(kit, {
+        slab: { b: 0.06, seg: 1, th: 0.45 },
+        foot: { mat: 'stone', h: 0.3, t: 0.06 }
+      }),
       C = { sym: false },
       deco = { solid: false };
     const D = 4.6,
       R = 3.6;
     /** faceted ice column, h tall, flat top to stand on */
     const ice = (x, z, r, h, ry = 0, y = -0.1) => cyl(x, y, z, r * 1.12, r * 0.9, h - y, 6, 'rock', { ry });
-    // ---------- ground plates with a crevasse on each side of the keep
-    box(0, -2, 0, 60, 2, 24, 'floor', { ...C, b: 0.12, seg: 1.05 });
-    box(0, -2, -19, 60, 2, 8, 'floor', { b: 0.12, seg: 1.05 });
-    box(-17.5, -2, -13.5, 25, 2, 3.04, 'floor', { b: 0.1, seg: 1 });
-    box(22, -2, -13.5, 16, 2, 3.04, 'floor', { b: 0.1, seg: 1 });
-    box(5, -0.6, -13.5, 2.6, 0.6, 3.3, 'stone', { b: 0.06, seg: 0.6 });
+    // ---------- one field of snow with a crevasse on each side of the keep, a slab of stone across each
+    deck([[-30, 30, -23, 23]], 0, {
+      th: 2,
+      mat: 'floor',
+      holes: [
+        [-5, 14, -15.02, -11.98],
+        [-14, 5, 11.98, 15.02]
+      ],
+      under: false,
+      b: 0.12,
+      seg: 1.05,
+      ...C
+    });
+    box(5, -0.6, -13.5, 2.6, 0.6, 3.04, 'stone', { b: 0, seg: 0.6 });
+    for (const z of [-15.02, -11.98]) sill('x', z, 3.7, 6.3, 0, { mat: 'copper', w: 0.3 });
     glow(4.5, -0.42, -12.06, 17, 0.1, 0.05, { ry: 0 });
     glow(4.5, -0.42, -14.94, 17, 0.1, 0.05);
-    box(30.1, -0.6, 0, 0.35, 0.8, 46.2, 'copper', { b: 0.06 });
-    box(0, -0.6, -23.1, 60, 0.8, 0.35, 'copper', { b: 0.06 });
+    box(30.1, -0.6, 0, 0.35, 0.8, 45.85, 'copper', { b: 0.06 });
+    box(0, -0.6, -23.1, 60.55, 0.8, 0.35, 'copper', { b: 0.06 });
     // ---------- keep: hall with four gates, open roof hole, roof deck
     wall('z', 8.6, -7, 7, 0, D - 0.35, 0.8, [[0.6, 3.6, 2.9]]);
     wall('x', -6.6, -8.22, 8.22, 0, D - 0.35, 0.8, [[-6, -3, 2.9]]);
-    flat(-9, 9, -7, -2.6, D);
-    flat(2.8, 9, -2.6, 2.6, D);
-    box(9.02, D - 0.5, 0, 0.24, 0.4, 14.2, 'copper', { b: 0.05, ...deco });
-    box(0, D - 0.5, -7.02, 18, 0.4, 0.24, 'copper', { b: 0.05, ...deco });
+    const roof = deck(
+      [
+        [-9, 9, -7, 7],
+        [7.5, 11, -9.95, -7], // where the ramp comes up
+        [9, 11, -7, -6.05],
+        [-11, -7.5, 7, 9.95],
+        [-11, -9, 6.05, 7]
+      ],
+      D,
+      { mat: 'stone', holes: [[-2.8, 2.8, -2.6, 2.6]], ...C }
+    );
+    // a band of copper below its edge
+    edging(roof, {
+      mat: 'copper',
+      up: -0.1,
+      down: 0.5,
+      t: 0.14,
+      gaps: [
+        [7.4, 7.6, -9.9, -7.3],
+        [-7.6, -7.4, 7.3, 9.9]
+      ]
+    });
     glow(9.16, D - 0.3, 0, 0.05, 0.08, 12);
     glow(-5, D - 0.3, -7.16, 6, 0.08, 0.05);
     glow(2.72, D - 0.3, 0, 0.05, 0.08, 4.6);
@@ -157,8 +187,6 @@ export default {
     }
     // ramp up along the keep
     ramp(-1.3, -8.6, 0, 7.6, -8.6, D, 2.6);
-    flat(7.5, 11, -9.95, -7, D);
-    flat(9, 11, -7, -6.05, D);
     pillar(10.4, -9.3, 0, D - 0.45, 0.9);
     // ---------- courtyard (east; west is the rotated copy)
     const guard = [17.8, 0];
@@ -179,8 +207,17 @@ export default {
     screen(22.2, 7.2, 0.8, 4.4);
     screen(20.4, -9.0, 4.4, 0.8);
     // ---------- rampart along the outer edge, arcade below
-    flat(26.4, 30, -12.2, 9.4, R);
-    box(26.38, R - 0.5, -1.4, 0.24, 0.4, 21.6, 'copper', { b: 0.05, ...deco });
+    edging(
+      deck(
+        [
+          [26.4, 30, -12.2, 9.4],
+          [20, 30, -20.4, -12.2] // terrace of the corner tower
+        ],
+        R,
+        { mat: 'stone' }
+      ),
+      { mat: 'copper', up: -0.1, down: 0.5, t: 0.14, gaps: [[26.9, 29.5, 9.3, 9.5]] }
+    );
     glow(26.24, R - 0.3, -1.4, 0.05, 0.08, 19);
     for (const z of [-9.6, -5.4, -1.2, 3, 7.2]) pillar(26.95, z, 0, R - 0.45, 0.9);
     wall('z', 29.7, -12.2, 9.4, 0, R - 0.35, 0.6);
@@ -203,9 +240,6 @@ export default {
     wall('x', -20.05, 20.7, 29.4, 0, R - 0.35, 0.7);
     wall('x', -13, 20.7, 29.4, 0, R - 0.35, 0.7, [[23.6, 26.2, 2.7]]);
     wall('z', 29.7, -20.4, -12.2, 0, R - 0.35, 0.6);
-    flat(20, 30, -20.4, -12.2, R);
-    box(25, R - 0.5, -20.42, 10, 0.4, 0.24, 'copper', { b: 0.05, ...deco });
-    box(19.98, R - 0.5, -16.3, 0.24, 0.4, 8.2, 'copper', { b: 0.05, ...deco });
     glow(20.72, 2.7, -14.4, 0.05, 0.1, 2);
     glow(25, 2.5, -19.66, 4, 0.1, 0.05);
     cover(25, -16.9, 1.4, 1.4, 1.2);

@@ -89,7 +89,7 @@ export default {
   },
   build(kit) {
     const { box, ramp, glow } = kit,
-      { mass, rock, railing, pool, paint, slash, sconce } = parts(kit, { slab: { b: 0.07, seg: 1.3 } }),
+      { mass, deck, sill, rock, railing, pool, paint, slash, sconce } = parts(kit, { slab: { b: 0.07, seg: 1.3 } }),
       C = { sym: false },
       deco = { solid: false },
       steps = { filled: true, cheek: 'paint' };
@@ -100,18 +100,55 @@ export default {
       [-26, 26, -3, 3, C]
     ])
       mass(x0, x1, z0, z1, -2, 0, 'floor', { seg: 1.3, b: 0.005, ...o });
-    // ---------- upper terrace. The north side has a hall cut into it, open to the lower terrace.
-    mass(-25, -5, -19, -14, 0, T2);
-    mass(-5, 17, -19, -14, 0, T1);
-    mass(-5, 17, -19, -14, T2 - 0.6, T2);
-    mass(17, 25, -19, -14, 0, T2);
-    mass(18, 25, -14, 14, 0, T2);
+    // ---------- Two terraces run around the pit, each paved in one piece on top of the rock it was cut from
+    const turned = list => [...list, ...list.map(([x0, x1, z0, z1]) => [-x1, -x0, -z1, -z0])],
+      SLAB = 0.6,
+      cut = (x0, x1, z0, z1, top) => mass(x0, x1, z0, z1, 0, top - SLAB, 'stone', { b: 0.005 }),
+      // where the rock of the upper terrace stands
+      high = [
+        [-25, -5, -19, -14],
+        [17, 25, -19, -14],
+        [18, 25, -14, 14]
+      ],
+      paved = (rects, top, open) => deck(turned(rects), top, { th: SLAB, open: turned(open), ...C });
+    paved(
+      [
+        [-25, 25, -19, -14],
+        [18, 25, -14, 14],
+        [-10, -7.4, -14, -11.4], // landings of the stairs
+        [15.6, 18, -4.6, -2.2]
+      ],
+      T2,
+      [
+        [-26, 26, -19.1, -18.9],
+        [24.9, 25.1, -20, 20],
+        [-10.1, -9.9, -13.85, -11.45],
+        [15.65, 17.85, -2.3, -2.1]
+      ]
+    );
+    // the lower one goes on into a hall in the north, cut into the upper one, and in the east it stands on pillars over a hall at pit level
+    paved(
+      [
+        [-5, 17, -19, -14],
+        [-18, 12, -14, -9],
+        [15, 18, -14, -9],
+        [12, 18, -9, 9]
+      ],
+      T1,
+      [
+        ...high.map(([x0, x1, z0, z1]) => [x0 - 0.02, x1 + 0.02, z0, z1 + 0.02]),
+        [-6, 18, -19.1, -18.9],
+        [12, 15, -14.1, -13.9],
+        [-8.4, -5.6, -9.1, -8.9]
+      ]
+    );
+    for (const r of high) cut(...r, T2);
+    cut(-5, 17, -19, -14, T1);
     for (const x of [-0.6, 3.4, 7.4, 11.2]) box(x, T1, -14.9, 1.3, T2 - T1 - 0.6, 1.3, 'stone', { b: 0.06, seg: 0.9 });
     for (const x of [1.6, 10.4]) glow(x, T2 - 0.7, -17, 3, 0.1, 0.14);
-    // ---------- lower terrace. The east side stands on pillars over a hall at pit level, a cut with stairs links both halls.
-    mass(-18, 12, -14, -9, 0, T1);
-    mass(15, 18, -14, -9, 0, T1);
-    mass(12, 18, -9, 9, T1 - 0.6, T1);
+    // a cut with stairs links both halls
+    cut(-18, 12, -14, -9, T1);
+    cut(15, 18, -14, -9, T1);
     ramp(13.5, -8.6, 0, 13.5, -14, T1, 2.55, 'stone', steps);
     for (const z of [-5.4, -1.8, 1.8, 5.4]) box(12.75, 0, z, 1.3, T1 - 0.6, 1.3, 'stone', { b: 0.06, seg: 0.9 });
     for (const z of [-5.4, 0, 5.4]) glow(15.6, T1 - 0.7, z, 0.14, 0.1, 3);
@@ -120,14 +157,15 @@ export default {
     // ---------- stairs between the levels
     ramp(-7, -2.4, 0, -7, -9, T1, 2.8, 'stone', steps);
     ramp(-16.4, -12.65, T1, -10, -12.65, T2, 2.4, 'stone', steps);
-    mass(-10, -7.4, -14, -11.4, T1, T2);
+    mass(-10, -7.4, -14, -11.4, T1, T2 - SLAB, 'stone', { b: 0.005 });
     ramp(16.75, 4.2, T1, 16.75, -2.2, T2, 2.2, 'stone', steps);
-    mass(15.6, 18, -4.6, -2.2, T1, T2);
+    mass(15.6, 18, -4.6, -2.2, T1, T2 - SLAB, 'stone', { b: 0.005 });
     // ---------- centre block with a passage below and a bridge on each side
     mass(1.3, 3.4, -2.6, 2.6, 0, T1 - 0.5);
     mass(-3.4, 3.4, -2.6, 2.6, T1 - 0.5, T1, 'stone', C);
     glow(0, T1 - 0.58, 0, 0.14, 0.06, 3, C);
-    mass(3.3, 12.1, -1.1, 1.1, T1 - 0.2, T1 + 0.02, 'wood', { b: 0.03, seg: 0.9 });
+    mass(3.3, 12.1, -1.1, 1.1, T1 - 0.2, T1 + 0.02, 'wood', { b: 0, seg: 0.9 });
+    for (const x of [3.3, 12.1]) sill('z', x, -1.1, 1.1, T1 + 0.02, { mat: 'trim', w: 0.24 });
     for (const s of [-1, 1]) box(7.7, T1 - 0.45, s * 0.9, 8.7, 0.26, 0.16, 'trim', { ...deco, b: 0.02, seg: 3 });
     box(2.4, T1, 1.6, 1.4, 1.1, 1.4, 'stone', { b: 0.05 });
     // ---------- cut blocks, all on the saw grid. They wait in rows for the crane: on every terrace on its middle line and with the same

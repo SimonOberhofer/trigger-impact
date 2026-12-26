@@ -72,8 +72,12 @@ export const EVENTS = {
     this.setModeState(e.md);
     this.recolor();
     if (same) this.ui.onResume();
-    else this.ui.onInit();
-    this.req({ k: 'ready' });
+    else {
+      if (e.fin) this.winners.show(e.fin);
+      this.ui.onInit();
+    }
+    this.ahead(this.vote ? this.elected : this.upNext?.map);
+    this.req({ k: 'ready', m: e.cfg.map });
   },
   /** goes to guests only, see handover.js */
   keep(e) {
@@ -176,7 +180,7 @@ export const EVENTS = {
     }
     this.recolor();
     this.ui.onStart();
-    this.req({ k: 'ready' }); // whoever took too long is only waited for until here
+    this.req({ k: 'ready', m: e.cfg.map }); // whoever took too long is only waited for until here
   },
   wait(e) {
     this.wait = e.s;
@@ -408,7 +412,7 @@ export const EVENTS = {
     this.nextIn = e.s;
     this.wait = 0;
     this.replay.finale(e.fk);
-    this.winners.gather(e.top, e.aw);
+    this.winners.gather(e.win, e.top, e.aw);
     if (!this.teamWin && this.players.has(e.win)) this.players.get(e.win).w++;
     this.ui.onEnd(e.win);
   },

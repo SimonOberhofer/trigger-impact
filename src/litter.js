@@ -29,7 +29,7 @@ const BRASS = [0.95, 0.66, 0.24],
         [2.6, 38]
       ],
       col: BRASS,
-      ring: ['all.casing', 1]
+      ring: ['brass', 1]
     },
     pistol: {
       line: [
@@ -42,7 +42,7 @@ const BRASS = [0.95, 0.66, 0.24],
         [4.2, 6]
       ],
       col: BRASS,
-      ring: ['all.casing', 1.18]
+      ring: ['brass', 1.18]
     },
     hull: {
       line: [

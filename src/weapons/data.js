@@ -155,14 +155,14 @@ export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', t1: 'grenade', t2: 'sti
 /**
  * What a hand throws. slot: 0 kills, 1 helps; everybody carries one of each, or two different ones that kill, see WILDS. ty: its type in BLAST, which says what it does.
  * cd        seconds until there is a new one, speed: metres a second out of the hand, lift: what it gets upwards on top
- * pace      how long the throw takes compared with a grenade, ready: the sound of getting it ready
+ * ready     the sound of getting it ready
  * bot       distances at which a bot throws it: from, to
  */
 export const THROWS = {
   grenade: { ty: 'g', slot: 0, name: 'Frag Grenade', type: 'Explosive', cd: 16, speed: 20, lift: 3.2, ready: 'pin', bot: [7, 26], desc: 'Bounces round corners and goes off soon after it lands.' },
   sticky: { ty: 'sticky', slot: 0, name: 'Sticky Bomb', type: 'Explosive', cd: 17, speed: 19, lift: 2.6, ready: 'pin', bot: [6, 18], desc: 'A frag grenade smeared with glue. It stays on whatever it hits, and on somebody it is over.' },
   fire: { ty: 'fire', slot: 0, name: 'Molotov', type: 'Fire', cd: 18, speed: 17, lift: 3, ready: 'lighter', bot: [8, 20], desc: 'Bursts where it lands and keeps the ground burning.' },
-  dagger: { ty: 'dagger', slot: 0, name: 'Throwing Knife', type: 'Blade', cd: 16, speed: 38, lift: 0.9, pace: 0.6, ready: 'unsheath', bot: [4, 18], desc: 'One hit, one kill. Pick it up again and throw it once more.' },
+  dagger: { ty: 'dagger', slot: 0, name: 'Throwing Knife', type: 'Blade', cd: 16, speed: 38, lift: 0.9, ready: 'unsheath', bot: [4, 18], desc: 'One hit, one kill. Pick it up again and throw it once more.' },
   flash: { ty: 'flash', slot: 1, name: 'Flashbang', type: 'Tactical', cd: 16, speed: 21, lift: 3, ready: 'pin', bot: [7, 22], desc: 'Blinds and deafens whoever looks at it, you too.' },
   smoke: { ty: 'smoke', slot: 1, name: 'Smoke Grenade', type: 'Tactical', cd: 20, speed: 18, lift: 3, ready: 'pin', bot: [4, 30], desc: 'A thick cloud. Nobody sees through it, bots and sentries neither.' }
 };
@@ -207,11 +207,12 @@ export const PLATES = { n: 4, hp: 25, time: 1.4 };
 export const CAUSE = { ...Object.fromEntries(Object.entries(THROWS).filter(([, t]) => !t.slot).map(([id, t]) => [id, t.name])), slam: 'Shockwave', strike: 'Airstrike', crate: 'Supply Drop', sentry: 'Sentry Gun', drone: 'Attack Drone', bomb: 'Bomb', fall: 'Fall' };
 /**
  * What lies in the match for a while and does something to whoever is in it. dur: seconds, r: metres;
- * dmg: every `every` seconds, hides: nobody sees through it
+ * dmg: every `every` seconds, hides: nobody sees through it;
+ * most: so many of them at once. For one more the oldest goes out, for everybody: what hurts or hides must always be drawn (haze.js, blaze.js)
  */
 export const AREAS = {
-  fire: { dur: 6, r: 4.7, dmg: 23, every: 0.25, cause: 'fire' },
-  smoke: { dur: 12, r: 4.4, grow: 1.1, hides: true }
+  fire: { dur: 6, r: 4.7, dmg: 23, every: 0.25, cause: 'fire', most: 8 },
+  smoke: { dur: 12, r: 4.4, grow: 1.1, hides: true, most: 8 }
 };
 const MACHINES = ['crate', 'sentry', 'drone'];
 /** nobody pulls the trigger here: no killcam, no hit is foretold on the side of the owner */

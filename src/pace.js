@@ -75,19 +75,25 @@ export class Tally {
   constructor() {
     this.stay = new Uint32Array(BOXES);
     this.work = new Uint32Array(BOXES);
+    this.of = {}; // the pictures in which something was going on: { what: [how many, milliseconds] }
     this.clear();
   }
   clear() {
     this.stay.fill(0);
     this.work.fill(0);
-    this.time = this.hitches = this.longest = 0;
+    this.of = {};
+    this.time = this.hitches = this.longest = this.when = 0;
   }
-  /** milliseconds since the picture before, and spent on this one */
-  add(stay, work) {
+  /** milliseconds since the picture before, and spent on this one; what: { name: is it going on? }, so that one sees what makes it slow */
+  add(stay, work, what = {}) {
     this.stay[Math.min(BOXES - 1, Math.round(stay))]++;
     this.work[Math.min(BOXES - 1, Math.round(work))]++;
     this.time += stay;
-    this.longest = Math.max(this.longest, stay);
+    if (stay > this.longest) [this.longest, this.when] = [stay, this.time];
+    for (const k in what) {
+      const s = (this.of[k] ||= [0, 0]);
+      if (what[k]) (s[0]++, (s[1] += stay));
+    }
     if (stay > 100) this.hitches++;
   }
   /** in words, or nothing if there is too little to tell */
@@ -95,7 +101,12 @@ export class Tally {
     if (this.time < 5000) return '';
     const { stay, work } = this,
       of = b => `${within(b, 0.5)} ms, 1 in 20 over ${within(b, 0.95)}, 1 in 100 over ${within(b, 0.99)}`,
-      n = stay.reduce((a, b) => a + b, 0);
-    return `${Math.round((n * 1000) / this.time)} FPS for ${Math.round(this.time / 1000)} s. A picture stays ${of(stay)}. Processor ${of(work)}. ${this.hitches} over 100 ms, the longest ${Math.round(this.longest)}`;
+      n = stay.reduce((a, b) => a + b, 0),
+      fps = (n, ms) => Math.round((n * 1000) / ms),
+      // less than half a second of it says nothing
+      parts = Object.entries(this.of).flatMap(([k, [m, ms]]) =>
+        ms > 500 && this.time - ms > 500 ? [`${k} ${fps(m, ms)} FPS, else ${fps(n - m, this.time - ms)}`] : []
+      );
+    return `${Math.round((n * 1000) / this.time)} FPS for ${Math.round(this.time / 1000)} s. A picture stays ${of(stay)}. Processor ${of(work)}. ${this.hitches} over 100 ms, the longest ${Math.round(this.longest)} after ${Math.round(this.when / 1000)} s${parts.map(p => `. ${p}`).join('')}`;
   }
 }

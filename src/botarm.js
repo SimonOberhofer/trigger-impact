@@ -4,7 +4,7 @@ import { V, rnd } from './util.js';
 import { AREAS, BLAST, THROWS } from './weapons/data.js';
 import { chestOf } from './game/player.js';
 import { setAct } from './game/acts.js';
-import { callTime, clipOf, clipTime } from './weapons/clips.js';
+import { callTime, clipOf, clipTime, primeOf } from './weapons/clips.js';
 
 /**
  * How a bot misses with anything that flies, by skill:
@@ -98,21 +98,19 @@ export const BotArm = {
         at = this.aimFor(T, BLAST[T.ty]);
       if (at) {
         this.spare--;
-        return this.throws(from => this.hurl(from, T, this.aimFor(T, BLAST[T.ty]) || at), 'prime3', T.pace);
+        return this.throws(from => this.hurl(from, T, this.aimFor(T, BLAST[T.ty]) || at), primeOf('spare', 'dagger'));
       }
     }
     if (!this.keen()) return;
-    for (const [key, clip] of [
-      ['t2', 'prime2'],
-      ['t1', 'prime']
-    ]) {
-      const T = THROWS[this.p.kit[key]];
+    for (const key of ['t2', 't1']) {
+      const id = this.p.kit[key],
+        T = THROWS[id];
       if (!T || this[key] > 0) continue;
       const at = this.aimFor(T, BLAST[T.ty]);
       if (!at || (this.G.custom('friends') && this.beside(at.p, BLAST[T.ty].r || 5))) continue;
       this[key] = (rnd(...AGAIN) + T.cd) / this.p.traits.toss; // for ever if they never come back
       this.spent();
-      return this.throws(from => this.hurl(from, T, this.aimFor(T, BLAST[T.ty]) || at), clip, T.pace);
+      return this.throws(from => this.hurl(from, T, this.aimFor(T, BLAST[T.ty]) || at), primeOf(key, id));
     }
   },
   /** { p, v }: what to throw it at now, and how that moves; nothing if this is not the moment for it */
