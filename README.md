@@ -159,6 +159,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/effort.mjs             # resolution and quality follow what the machine can take, without going back and forth
     node test/arrival.mjs            # the way into a match: covered, in small steps, and the next map is ready before the podium is over
     node test/perf.mjs depot,mill    # what a picture costs in a match with twelve: processor, draw calls, corners, uploads, rubbish
+    node test/cost.mjs               # what plants, smoke and fire add to a picture, as much of it as there may be at once
     node test/shade.mjs depot        # shadows out of view are left out, and the picture stays the same to the pixel
     node test/stalls.mjs depot tdm   # nothing is compiled or built once a match runs: every weapon, streak, death, the films and the podium
     node test/browse.mjs             # looking through the maps: nothing stands still while one is worked out

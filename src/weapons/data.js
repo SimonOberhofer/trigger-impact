@@ -207,11 +207,12 @@ export const PLATES = { n: 4, hp: 25, time: 1.4 };
 export const CAUSE = { ...Object.fromEntries(Object.entries(THROWS).filter(([, t]) => !t.slot).map(([id, t]) => [id, t.name])), slam: 'Shockwave', strike: 'Airstrike', crate: 'Supply Drop', sentry: 'Sentry Gun', drone: 'Attack Drone', bomb: 'Bomb', fall: 'Fall' };
 /**
  * What lies in the match for a while and does something to whoever is in it. dur: seconds, r: metres;
- * dmg: every `every` seconds, hides: nobody sees through it
+ * dmg: every `every` seconds, hides: nobody sees through it;
+ * most: so many of them at once. For one more the oldest goes out, for everybody: what hurts or hides must always be drawn (haze.js, blaze.js)
  */
 export const AREAS = {
-  fire: { dur: 6, r: 4.7, dmg: 23, every: 0.25, cause: 'fire' },
-  smoke: { dur: 12, r: 4.4, grow: 1.1, hides: true }
+  fire: { dur: 6, r: 4.7, dmg: 23, every: 0.25, cause: 'fire', most: 8 },
+  smoke: { dur: 12, r: 4.4, grow: 1.1, hides: true, most: 8 }
 };
 const MACHINES = ['crate', 'sentry', 'drone'];
 /** nobody pulls the trigger here: no killcam, no hit is foretold on the side of the owner */

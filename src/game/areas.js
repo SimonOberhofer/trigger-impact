@@ -10,6 +10,8 @@ const DOWN = V(0, -1, 0),
   RISE = 1.2,
   /** so many metres of smoke hide what is behind them */
   THICK = 1.5,
+  /** seconds in which the oldest goes out when there are too many, see `most` */
+  OUT = 2,
   /** places at which the ground burns for every square metre, so that a wide fire has no gaps, and how close one has to be to such a place */
   FLAMES = 0.37,
   HOT = { r: 1, h: 1.5 };
@@ -55,6 +57,9 @@ export const Areas = {
     if (!z) return;
     // smoke smothers what burns there
     if (z.A.hides) for (const f of this.areas) if (f.A.dmg && f.p.distanceTo(p) < z.A.r) f.t = Math.max(f.t, f.A.dur - 0.4);
+    const lasting = this.areas.filter(q => q.a === a && q.t < q.A.dur - OUT),
+      old = lasting.reduce((p, q) => (q.t > p.t ? q : p), lasting[0]);
+    if (lasting.length >= z.A.most) old.t = old.A.dur - OUT;
     if (z.A.dmg) z.hum = this.sound.play('burning', { pos: p, vol: 0.8, ref: 4 });
     this.areas.push(z);
   },

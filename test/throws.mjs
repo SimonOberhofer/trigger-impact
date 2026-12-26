@@ -205,6 +205,18 @@ const r = await p.evaluate(() => {
   G.clearAreas();
   step(40); // whoever stood in it burns a moment longer
   out.out = G.blaze.n;
+  // more of them at once than there may be
+  for (const [a, { most, dur }] of Object.entries(NG.rules.AREAS)) {
+    G.clearAreas();
+    for (let i = 0; i < most + 2; i++) G.addArea(a, foe.clone(), G.myId, 1.5 - i * 0.05);
+    G.haze.update(0.01, G.areas, z => G.sizeOf(z));
+    G.blaze.update(0.01, G.areas, []);
+    out['many ' + a] = {
+      stay: G.areas.filter(z => z.t < dur - 2).map(z => +z.t.toFixed(2)),
+      drawn: a === 'fire' ? G.blaze.n >= G.areas.reduce((n, z) => n + z.tongues.length, 0) : G.haze.g.instanceCount >= G.areas.length * 26
+    };
+  }
+  G.clearAreas();
   return out;
 });
 ok(r.g.life < 60, `a frag at the body leaves hardly anything of a full life (${Math.round(r.g.life)} of 200)`);
@@ -217,6 +229,13 @@ ok(r.fire.wide > AREAS.fire.r - 0.5, `it burns without a gap out to its edge (${
 ok(r.film.on && r.film.flames > 20 && r.film.areas === 1, 'also in the killcam');
 ok(!r.flash.kill && r.flash.blind > 0.5, `the flash blinds for a while (${r.flash.blind.toFixed(1)} s left)`);
 ok(!r.smoke.kill && r.smoke.areas === 'smoke' && !r.smoke.sees, 'nobody sees through the smoke');
+for (const a in AREAS) {
+  const { stay, drawn } = r['many ' + a];
+  ok(
+    stay.length === AREAS[a].most && Math.max(...stay) < 1.41 && drawn,
+    `no more than ${stay.length} of ${a} at once, the oldest goes out for one more and every one is drawn`
+  );
+}
 for (const [ty, { off, back, after }] of Object.entries(r.bump))
   ok(
     off < 2 && back && Math.abs(after - BLAST[ty].fuse) < 0.05,

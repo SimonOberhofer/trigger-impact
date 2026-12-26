@@ -500,6 +500,7 @@ async function boot() {
     $('board').hidden = !board;
     finish.draw(!!result && play && menu.screen === null && !game.replay.busy, board, result);
   };
+  const goingOn = {}; // for the report on how a match ran
   const frame = now => {
     requestAnimationFrame(frame);
     if (!pace.tick(now)) return;
@@ -527,7 +528,10 @@ async function boot() {
     hud.txt('fps', S.showFps ? `${pace.fps} FPS` : '');
     if (play && menu.screen === null && document.hasFocus()) {
       effort.tick(real);
-      tally.add(real * 1000, performance.now() - simLast);
+      goingOn['With smoke or fire'] = game.areas.length > 0;
+      goingOn['In smoke'] = haze.inside > 0;
+      goingOn['Films and podium'] = game.replay.busy || game.winners.on;
+      tally.add(real * 1000, performance.now() - simLast, goingOn);
     } else effort.clear();
   };
   // the driver has thrown everything away, and what was drawn once on the card is gone for good
