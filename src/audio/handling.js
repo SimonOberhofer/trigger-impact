@@ -100,7 +100,7 @@ const TRIM = {
   all: { dry: 6 }
 };
 /** a light magazine that clicks in, a bolt that snaps shut by itself */
-const stanag = speed => ({ magout: [speed, 'stanagOut'], magin: [speed, 'stanagIn'], boltback: [speed, 'rifleBack'], boltfwd: [speed, 'rifleShut'] });
+const stanag = speed => ({ magout: [speed, 'stanagOut'], magin: [speed, 'stanagIn'], boltfwd: [speed, 'rifleShut'] });
 /** a steel magazine: hooked in at the front, then swung back until it locks */
 const rocked = speed => ({
   magout: [speed, 'rockOut'],
@@ -111,7 +111,7 @@ const rocked = speed => ({
 /** weapon: { movement: [speed, cut or [cut, start, volume], ...] }, slower is bigger and heavier; `all` is for every weapon without its own */
 const WEAPON = {
   m4: stanag(1),
-  m16: stanag(0.93),
+  m16: { ...stanag(0.93), boltback: [0.93, 'rifleBack'] },
   ak: rocked(0.95),
   fal: rocked(0.86),
   mp5: { magout: [1.05, 'smallOut'], magin: [0.95, 'smallIn'], boltback: [1, 'smallBack'], boltfwd: [0.95, 'smallShut'] },
@@ -132,8 +132,7 @@ const WEAPON = {
     cylopen: [1.05, 'leverUp'],
     boltback: [0.95, 'boltPull'],
     boltfwd: [0.95, 'boltPush'],
-    cylclose: [0.9, 'leverUp'],
-    casing: [0.9, 'brassBig']
+    cylclose: [0.9, 'leverUp']
   },
   r870: { shell: [0.95, 'shell'], pump1: [1, 'pumpBack'], pump2: [0.96, 'pumpShut'] },
   lever: { shell: [1, 'bullet'], levershut: [0.88, 'clack'] },

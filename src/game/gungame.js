@@ -36,7 +36,10 @@ export const GunGame = {
     return this.gunAt(p.score);
   },
   /** host: hands out the next weapon after a kill */
-  climb(by) {
+  climb(by, e) {
+    // A previous weapon can still hit, and a single bullet can pass through several players.
+    if (e.w !== this.rung(by) || e.co || by.score >= this.mode.limit) return;
+    by.score++;
     if (by.alive && by.score < this.mode.limit) this.emit({ k: 'gun', id: by.id, w: this.rung(by) });
   }
 };

@@ -159,7 +159,7 @@ for (const [f, list] of [
 for (const w in WEAPONS)
   for (const clip of ['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'fire', 'inspect', 'draw', ...ABLE])
     for (const [, kind, n] of clipOf(w, clip)?.ev || []) {
-      const name = kind === 's' ? n : { case: 'casing', dropmag: 'magdrop' }[kind];
+      const name = kind === 's' ? n : { dropmag: 'magdrop' }[kind];
       if (name) asked.add([`${w}.${name}`, `all.${name}`].find(x => BANK[x]) || name);
     }
 // `hero` waits for its recording, see "Sounds for ChatGPT" in TODO.md

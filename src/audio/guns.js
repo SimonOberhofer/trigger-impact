@@ -1,7 +1,7 @@
-// The shots of every weapon, keyed by weapon id, and what follows them; plus two blasts. Real weapons are recordings, the rest is synthesised.
+// The shots of every weapon, keyed by weapon id, and what follows them; plus two blasts. The Fusion Rifle mixes a Sound discharge with rifle, actuator and beam recordings.
 // A shot is put together while it is fired (`Sound.layers()` in ../audio.js), or one hears the same recording again and again:
 // one of several takes of the shot itself, an echo of its class and the bolt, each a little different every time.
-// The recordings are in the public domain (CC0): The Free Firearm Sound Library (Ben Jaszczak and others) and the firecrackers
+// The firearm recordings are in the public domain (CC0): The Free Firearm Sound Library (Ben Jaszczak and others) and the firecrackers
 // by rubberduck, both from opengameart.org, .357 and Winchester Magnum from BigSoundBank and a 12 gauge by duesto (freesound.org 156904).
 import DATA from './shots.bake.js';
 import { bank } from './recorded.js';
@@ -26,6 +26,7 @@ export const SHOTS = {
   'echo.small': [5, 0.7, 0.29, 2], // pistols
   'echo.rifle': [6, 1, 0.32, 2], // AR-15, AK-47 and SKS
   'echo.heavy': [5, 1.5, 0.29, 2], // Mosin-Nagant, Model 1894 and the shotguns
+  fusion: [4, 0.78, 0.94],
   action: [4, 0.12, 0.43] // the bolt runs back and forth (SpringySpringo)
 };
 /**
@@ -34,6 +35,7 @@ export const SHOTS = {
  * bolt   how loud the bolt is, for the hands that fire. Weapons cocked by hand have a movement of their own for it
  */
 export const LAYERS = {
+  fusion: { echo: ['rifle', 0.62] },
   m4: { echo: ['rifle', 0.5], bolt: 1 },
   m16: { echo: ['rifle', 0.38], bolt: 0.9 },
   ak: { echo: ['rifle', 0.8], bolt: 1.1 },
@@ -53,7 +55,6 @@ export const LAYERS = {
 export const GUNS = {
   ...bank(DATA, SHOTS),
   // thump: from, to, how fast it falls, decay, volume
-  fusion: () => shot({ bands: [[250, 1100, 0.07, 0.8], [1000, 4000, 0.05, 0.9], [3500, 11000, 0.026, 0.65]], thump: [320, 58, 18, 0.13, 1.2], drive: 1.9, tail: 0.26, tailV: 0.144, zap: [3400, 130, 14, 0.15, 1.1], len: 1.3, loud: -8.8 }),
   boom: () => shot({ bands: [[70, 450, 0.28, 1.7], [400, 1800, 0.17, 1.3], [1700, 6500, 0.075, 1.05], [6000, 16000, 0.018, 0.86]], rough: 0.9, thump: [125, 34, 9, 0.3, 1.9], drive: 2.6, tail: 0.5, tailV: 0.192, len: 2.1, loud: -10.2 }),
   // the same blast from a small case in the hand: shorter, harder, higher
   frag: () => shot({ bands: [[90, 560, 0.19, 1.5], [500, 2300, 0.12, 1.4], [2000, 7500, 0.055, 1.25], [6000, 16000, 0.02, 1.1]], rough: 0.9, thump: [175, 46, 12, 0.19, 1.6], drive: 2.7, tail: 0.34, tailV: 0.2, len: 1.5, loud: -10.8 })

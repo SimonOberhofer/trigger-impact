@@ -73,7 +73,10 @@ const gun = async () => {
     G.players.delete(7);
     me.score = 15;
     G.spawn(A);
-    G.kill(A, me, 'python', false);
+    const before = me.k;
+    G.spawn(B);
+    for (const victim of [A, B]) G.kill(victim, me, 'python', false, undefined, { s: 7 });
+    check(me.k === before + 2 && me.score === 16 && G.phase === 'play', 'a double kill counts twice but cannot skip the knife');
     run(0.6);
     G.spawn(A);
     check(L.id === 'knife', 'the last weapon is the knife');
@@ -233,6 +236,11 @@ const few = async () => {
       G.cfg = { ...G.cfg, mode: 'infection', heads: n };
       return [G.mode.time, G.mode.limit, G.mode.desc.match(/\d[\d.]*/)[0]].join();
     };
+    time(4);
+    G.teamScore = [3, 2];
+    NG.hud.score({ team: 0 });
+    const width = id => document.getElementById(id).style.width;
+    check(width('ba') === '60%' && width('bb') === '40%', 'Infection bars count a fifth player joining four');
     check(time(8) === '90,8,90' && time(12) === '135,12,135', `Infection is longer in a full room: ${time(8)} ${time(12)}`);
   });
   await done(o);

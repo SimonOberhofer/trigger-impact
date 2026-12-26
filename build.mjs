@@ -1,5 +1,6 @@
 // node build.mjs          dist/impact.html, the release: code and baked light packed into one compressed block
 // node build.mjs --dev    dist/dev.html, readable and with window.NG for the tests
+// node build.mjs --offline    dist/impact-offline.html, including all music and ambience
 import esbuild from 'esbuild';
 import fs from 'fs';
 import zlib from 'zlib';
@@ -7,7 +8,8 @@ import { createHash } from 'crypto';
 import { execSync } from 'child_process';
 import { LOGO } from './src/ui/logo.js';
 import { pictures } from './pictures.mjs';
-const dev = process.argv.includes('--dev');
+const dev = process.argv.includes('--dev'),
+  offline = process.argv.includes('--offline');
 
 /** what the code imports as 'map-pictures': the picture of every map under its id */
 const files = await pictures(dev),
@@ -152,5 +154,13 @@ const html = fs
   .replace('<!--PARTS-->', () => parts)
   .replace('/*JS*/', () => js.replace(/<\/script/g, '<\\/script'));
 fs.mkdirSync('dist', { recursive: true });
-fs.writeFileSync(dev ? 'dist/dev.html' : 'dist/impact.html', html);
-console.log(((html.length / 1024) | 0) + ' KB');
+let page = html;
+if (offline) {
+  const tracks = {};
+  for (const name of fs.readdirSync('sound')) {
+    if (name.endsWith('.mp3')) tracks[name.slice(0, -4)] = fs.readFileSync('sound/' + name).toString('base64');
+  }
+  page = page.replace('<body>', () => `<body><script>globalThis.IMPACT_TRACKS=${JSON.stringify(tracks)}</script>`);
+}
+fs.writeFileSync(offline ? 'dist/impact-offline.html' : dev ? 'dist/dev.html' : 'dist/impact.html', page);
+console.log(((page.length / 1024) | 0) + ' KB');

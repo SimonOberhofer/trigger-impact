@@ -43,6 +43,7 @@ export const DESIGNS = {
   uiok: [1, 0.17, 0.38],
   page: [1, 0.24, 0.25],
   captured: [1, 0.63, 0.96],
-  lost: [1, 0.63, 0.96] // the same notes, downwards
+  lost: [1, 0.63, 0.96], // the same notes, downwards
+  hero: [1, 3.4, 0.62] // camera, weapon at 0.85 s and slow motion at 1.25 s
 };
 export const DESIGNED = bank(DATA, DESIGNS);

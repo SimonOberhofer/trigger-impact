@@ -43,7 +43,7 @@ export const MODES = {
     time: 540,
     back: 3.5,
     unit: 'Weapon',
-    desc: 'Every kill brings a new weapon.'
+    desc: 'Get a kill with each weapon. Finish with the knife.'
   },
   tdm: {
     name: 'Team Deathmatch',

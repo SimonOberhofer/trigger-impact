@@ -155,7 +155,7 @@ export class Hud {
     this.overlay.wipe();
     this.frame.cut();
     if (r?.on) return $('cam').classList.remove('hero');
-    // `hero` lasts as long as the look at who did it, so it goes with it when that is skipped. As long as there is no such sound, the wind does
+    // `hero` lasts as long as the look at who did it, so it goes with it when that is skipped.
     this.opening?.stop();
     this.opening = r?.hero ? this.sound.play('hero', { vol: 0.8, vary: 0, wet: 0.1 }) : null;
     if (r && !this.opening) this.sound.play('whoosh2', { vol: 0.3, rate: 0.6, wet: 0.3 });
@@ -190,7 +190,7 @@ export class Hud {
     $('count').textContent = n || 'Go';
     replay($('count'), n ? 'on' : 'on go');
     // the music swells for a second and a half and is loudest at the start
-    if (n === 2) this.swell = this.sound.tune('start', this.game.wait - 1.47);
+    if (n === 2) this.swell = this.game.wait >= 1.47 && this.sound.tune('start', this.game.wait - 1.47);
     if (n || !this.swell) this.sound.play(n ? 'beep' : 'start', { vol: n ? 0.8 : 0.6, vary: 0, wet: 0.1 });
     if (!n) this.swell = false;
   }
@@ -276,13 +276,14 @@ export class Hud {
       L = { n: 'You', v: me.score, c: me.color };
       R = { n: o?.name || '', v: o?.score || 0, c: o?.color || '#888' };
     }
+    const full = G.cfg.mode === 'infection' ? Math.max(1, L.v + R.v) : G.mode.limit;
     for (const [k, q] of [
       ['a', L],
       ['b', R]
     ]) {
       this.txt('s' + k, String(q.v));
       this.txt('n' + k, q.n);
-      this.sty('b' + k, 'width', Math.min(100, (q.v / G.mode.limit) * 100) + '%');
+      this.sty('b' + k, 'width', Math.min(100, (q.v / full) * 100) + '%');
       this.sty('b' + k, 'background', q.c);
     }
     this.cls('top', 'lead', L.v > R.v);

@@ -303,9 +303,7 @@ Entries with 🗺️ need larger maps. The small maps stay for duels and quick r
 
 Sounds without a good free recording. Each gets a line with purpose, length and finished prompt. Simon makes them, Claude builds them in.
 
-| Purpose                                                                                                                  | Length | Prompt                                                                                                                                                                                                                                                                                     |
-| ------------------------------------------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Intro of the Play of the Game, the player stands in the picture. Name it `hero` in `src/audio/designed.js` and it plays. | 3.4 s  | An epic sports broadcast sting of exactly 3.4 seconds, one heavy low drum hit with a tight brass and synth stab, a second lighter hit after 1.6 seconds, then a rising airy swell that ends in a clean cut, powerful and confident, modern shooter game, no voice, no melody, no long tail |
+None pending.
 
 ## Loose ideas
 

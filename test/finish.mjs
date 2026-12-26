@@ -15,6 +15,7 @@ const music = async () => {
   await get(() => {
     const { ctx, tunes } = NG.sound;
     tunes.ready.menu ||= ctx.createBuffer(1, ctx.sampleRate * 97, ctx.sampleRate);
+    tunes.ready.replay ||= ctx.createBuffer(1, ctx.sampleRate * 20, ctx.sampleRate);
     NG.R.render = () => {}; // drawing in software would keep the page busy for a long time afterwards
     window.__raf = true;
     window.__f && requestAnimationFrame(window.__f);
@@ -180,7 +181,7 @@ ok(
   'and stands before the camera'
 );
 await shot('hero');
-ok((await music())?.startsWith('menu'), 'and the music begins');
+ok((await music())?.startsWith('replay'), 'the best play has its own score');
 await until('!G.replay.hero', 3);
 await until('G.replay.t > G.replay.clip.kill - 0.02', 12);
 await run(p, 0.15);
@@ -237,7 +238,7 @@ ok((await get(() => NG.game.replay.reel.join())) === 'best', 'a final kill that 
 await get(() => {
   const S = NG.game.sound,
     play = S.play;
-  S.buf.hero ||= S.buf.whoosh2; // a stand-in as long as there is no such sound
+  if (!S.buf.hero) throw Error('Missing replay intro');
   window.cut = heard.length = 0;
   S.play = (n, o) => {
     const v = play(n, o);

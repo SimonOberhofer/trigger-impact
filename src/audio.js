@@ -10,14 +10,14 @@ import { FOUNDS } from './audio/found.js';
 import { Tracks } from './audio/tracks.js';
 const BANK = { ...GUNS, ...EFFECTS, ...HANDLING, ...MOVEMENT, ...DESIGNED, ...FOUNDS };
 /** sounds that come in quick succession exist in several takes and never repeat the one before */
-const TAKES = { fusion: 3, boom: 2, frag: 3 },
+const TAKES = { boom: 2, frag: 3 },
   takesOf = n => MOVES[n]?.[0] || SHOTS[n]?.[0] || TAKES[n] || 1,
   dB = v => Math.pow(10, v / 20);
 /** the interface: [sound, volume]. All of it is about as loud as a click; `equip` is the only one that sounds like a weapon */
 const UI = { move: ['ui', 0.8], press: ['uiok', 0.8], equip: ['all.magin', 0.45], page: ['page', 1.4] };
 const WIND = 0.22,
   /** the music of a match; that of the menu comes back at its end */
-  MATCH = ['menu', 'start', 'point', 'final', 'victory', 'defeat'];
+  MATCH = ['menu', 'start', 'point', 'final', 'victory', 'defeat', 'replay'];
 
 export class Sound {
   constructor() {
@@ -102,7 +102,11 @@ export class Sound {
     this.music = v;
     if (!this.tunes) return;
     this.tunes.out.gain.setTargetAtTime(v, this.ctx.currentTime, 0.1);
-    if (!this.padOn) return;
+    if (!this.padOn) {
+      if (v) this.preloadMusic();
+      else this.tunes.stop();
+      return;
+    }
     this.tunes.loop(v ? 'menu' : null);
     this.tunes.swell(1);
   }
@@ -351,6 +355,9 @@ export class Sound {
     this.back = new Tracks(this.ctx, this.bed);
     this.tunes = new Tracks(this.ctx, bus(this.music));
   }
+  preloadMusic() {
+    for (const n of MATCH) this.tunes.load(n);
+  }
   /** what is heard behind everything, called with every picture: the menu with its music, or the map that is played */
   setScene(map) {
     if (!this.tunes || this.map === map) return;
@@ -363,19 +370,27 @@ export class Sound {
     if (this.padOn) this.setMusic(this.music);
     else {
       this.tunes.loop(null);
-      if (this.music) for (const n of MATCH) this.tunes.load(n);
+      if (this.music) this.preloadMusic();
     }
   }
-  /** the music of the menu under the end of a match, called with every picture: from the best kill to the next match without a gap.
-   *  vol: 0 to 1; now: it does not wait until the victory or defeat is over */
-  setEnding(vol, now) {
+  /** Start the reveal once, on its first frame. Never start it late over the action. */
+  setEnding(vol, film) {
     const { tunes } = this;
     if (!tunes) return;
-    this.hush(tunes.name === 'menu' && tunes.now ? (this.padOn ? 1 : vol) : 0);
-    if (this.padOn) return;
-    if (!vol) return void (tunes.name === 'menu' && tunes.loop(null));
-    if (this.music && (now || !tunes.name)) tunes.loop('menu');
-    if (tunes.name === 'menu') tunes.swell(vol);
+    const reveal = film && vol > 0;
+    if (reveal && !this.revealing && this.music) {
+      tunes.swell(vol);
+      if (!tunes.once('replay')) tunes.loop('menu');
+    }
+    this.revealing = reveal;
+    if (this.padOn) return this.hush(tunes.now ? 1 : 0);
+    if (!vol) {
+      if (tunes.name === 'menu' || tunes.name === 'replay') tunes.stop();
+    } else if (this.music) {
+      if (!tunes.name || (!film && tunes.name === 'replay')) tunes.loop('menu');
+      if (tunes.name === 'menu' || tunes.name === 'replay') tunes.swell(vol);
+    }
+    this.hush(tunes.now && (tunes.name === 'menu' || tunes.name === 'replay') ? vol : 0);
   }
   /** the music of the menu plays alone: as it comes, the wind and the background of the map go. 0 to 1 */
   hush(v) {

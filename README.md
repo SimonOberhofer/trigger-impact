@@ -30,6 +30,7 @@ Very strict routers can refuse it, there is no fallback server.
 
     npm install
     npm run build    # dist/impact.html
+    npm run build -- --offline  # dist/impact-offline.html with all music and ambience included
     npm run dev      # dist/dev.html, readable, with window.NG for the tests
 
 The build also takes a picture of every map for the map screen, the lobby and the vote (`pictures.mjs`). It needs the browser of Playwright
@@ -40,7 +41,7 @@ After changing a map, bake its light again: `node bake.mjs <map id> 160`.
 How a map gets its look, from the screenshot to the finished map: [docs/map-overhaul.md](docs/map-overhaul.md).
 After changing a weapon, one of its hand anchors or the shape of the hand, work out the grips again: `node grips.mjs [weapon ...]`. It closes the fingers around the model and writes `src/weapons/grips.js`. The same goes for everything the free hand holds: one line in `src/weapons/carry.js`, then `node grips.mjs <name>`; elbow and wrist follow by themselves (`src/rig.js`).
 After changing a cut in `src/audio/handling.js` or a finished sound in `src/audio/guns.js`, `src/audio/movement.js`, `src/audio/designed.js` or `src/audio/found.js`, pack the sounds again: `node recordings.mjs <folder>`.
-It also makes the MP3 files in `sound/`: the background of every map and the music, which the website loads while you play. Without a connection the file falls back on its wind and chords.
+It also makes the MP3 files in `sound/`: the background of every map and the music, which the website loads while you play. Without a connection the small release uses wind and local cues. The offline build includes the MP3s as well.
 
 ## Where things are
 
@@ -150,6 +151,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/hanging.mjs            # columns, posts and rods that end just short of what they carry or stand on
     node test/overlap.mjs            # blocks that lie inside each other, things in the way on stairs
     node test/water.mjs              # wading, splashes, airstrikes and supply drops through an open roof
+    node test/music.mjs              # MP3 decoding, cue timing, music transitions and missing tracks
     node test/sounds.mjs out         # no sound is dull, clips or clicks; writes them all to out/ as WAV files
     node test/shots.mjs [out]        # no two shots alike, bursts do not get louder, the echo fits the place; writes a burst of every weapon to out/
     node test/timing.mjs [list]      # every sound of a clip lands when the weapon shuts, snaps back or comes apart

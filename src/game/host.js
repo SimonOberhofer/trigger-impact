@@ -335,7 +335,7 @@ export const Host = {
       if (how.on) e.on = 1; // it stuck to them
       if (v.blindT > this.time) e.bl = 1;
       this.credit(v, by, e, how.s);
-      if (this.gunGame) this.climb(by);
+      if (this.gunGame) this.climb(by, e);
     } else if (!this.teamWin) v.score = Math.max(0, v.score - 1);
     v.dry = v.streak || v.run ? 0 : v.dry + 1;
     v.streak = 0;
@@ -365,7 +365,7 @@ export const Host = {
     if (this.sided && this.time - v.lastKill < 4) e.av = 1; // that one was one of us, or it was me
     by.dry = 0;
     by.k++;
-    by.score++;
+    if (!this.gunGame) by.score++;
     if (this.mode.kills) this.teamScore[by.team]++;
     by.streak++;
     if (this.counts(by, e.w)) this.advance(by);

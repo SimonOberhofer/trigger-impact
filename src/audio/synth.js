@@ -202,20 +202,9 @@ function echo(b, decay, v) {
  * the level of the loudest 30 ms in dB as the ear weighs it.
  */
 export function shot(o) {
-  const b = buffer(o.len),
-    zap = o.zap;
+  const b = buffer(o.len);
   for (const [lo, hi, d, v] of o.bands) burst(b, 0, lo, hi, d, v * 2, d > 0.02 ? (o.rough ?? 0.5) : 0, 0.0001);
   tone(b, 0, ...o.thump);
-  if (zap) {
-    let ph = 0,
-      fm = 0;
-    each(b, 0, zap[3] * 9, (i, t) => {
-      const z = zap[1] + (zap[0] - zap[1]) * Math.exp(-t * zap[2]);
-      fm += (z * 1.51) / SR;
-      ph += (z * (1 + 0.8 * Math.sin(fm * TAU))) / SR;
-      return Math.sin(ph * TAU) * Math.exp(-t / zap[3]) * zap[4];
-    });
-  }
   for (const [f, d, v, at = 0] of o.metal || []) tone(b, at, f, f, 0, d, v);
   for (let i = 0; i < b.length; i++) b[i] = Math.tanh(b[i] * o.drive);
   echo(b, o.tail, o.tailV);

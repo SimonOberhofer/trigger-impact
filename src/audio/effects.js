@@ -1,12 +1,16 @@
 // Everything that is not a gunshot: handling noises, hit feedback, movement, interface.
-import { SR, Filter, Soft, burst, fadeOut, knock, loop, make, noise, ping, sound, swish, tone } from './synth.js';
+import { SR, Filter, Soft, burst, knock, loop, make, noise, ping, sound, swish, tone } from './synth.js';
 
-/** notes as [frequency, start], each with the same overtones as [multiple, decay, volume] */
-const chord = (len, gain, notes, overtones) => {
-  const b = make(len, () => 0);
-  for (const [f, at] of notes) for (const [k, d, v] of overtones) tone(b, at, f * k, f * k, 0, d, v * gain);
-  return fadeOut(b);
-};
+/** A latch and a damped metallic ring. Shared by the countdown, notices and offline result cues. */
+const signal = (len, loud, strikes) =>
+  sound(len, loud, b => {
+    for (const [at, f, decay, gain = 1] of strikes) {
+      burst(b, at, 1200, 8300, 0.006, 0.57 * gain);
+      tone(b, at, f, f, 0, decay, gain);
+      tone(b, at, f * 2.013, f * 2.013, 0, decay * 0.36, gain * 0.23);
+      tone(b, at, 172, 82, 44, 0.048, gain * 0.55);
+    }
+  });
 /** through the helmet: steel rings, then the bullet is out on the other side. How long it rings, how hard it goes through, how heavy the blow is */
 const head = (len, loud, { ring, through, blow }) =>
   sound(
@@ -30,9 +34,9 @@ const head = (len, loud, { ring, through, blow }) =>
   );
 
 export const EFFECTS = {
-  // the ears after a blast right beside them: this one is a pure tone also in real life, two of them that beat a little
+  // The mix is already muffled after a blast. Keep the ringing brief, with a soft air tail.
   tinnitus: () =>
-    make(3, t => (Math.sin(t * 24800) + 0.6 * Math.sin(t * 24836) + 0.25 * Math.sin(t * 34100)) * Math.min(1, t / 0.12) * Math.exp(-t / 0.95), 0.3),
+    make(1.55, t => (Math.sin(t * 17300) + 0.24 * Math.sin(t * 17328) + 0.1 * noise()) * Math.min(1, t / 0.07) * Math.exp(-t / 0.46), 0.135),
   // something swings past
   whoosh2: () => sound(0.3, -17, b => swish(b, 0, 0.29, [280, 1150, 420], 1, { peak: 0.5, edge: 0.1 })),
   // hits and kills belong together: a hit is the small version of its kill, and its pitch climbs until it meets it (see predict)
@@ -85,85 +89,51 @@ export const EFFECTS = {
     );
   },
   /** one step of the healing after a kill */
-  heal: () => make(0.22, t => ping(t, 523, 0.05, 0.5) + ping(t, 784, 0.07, 0.4) + ping(t - 0.03, 1046, 0.06, 0.25), 0.34),
-  /** a weapon charging: the pitch stays put, strength and pulse grow */
-  charge: () =>
-    make(
-      0.72,
-      t => {
-        const w = 6.2832 * t,
-          k = t / 0.7,
-          pulse = 0.775 - 0.225 * Math.cos(w * (14 + 26 * t));
-        return (Math.sin(w * 110) * 0.6 + Math.sin(w * 220 + 1.6 * k * Math.sin(w * 110)) * 0.5 + Math.sin(w * 1100) * 0.14 * k) * k * pulse;
-      },
-      0.55
-    ),
+  heal: () =>
+    signal(0.16, -26, [
+      [0, 740, 0.034],
+      [0.038, 880, 0.026, 0.4]
+    ]),
+  // The coil tightens, the relay closes just before release.
+  charge: () => {
+    const b = make(0.72, t => {
+      const w = Math.PI * 2 * t,
+        k = t / 0.72,
+        pulse = 0.7 - 0.3 * Math.cos(w * (10 + 22 * t));
+      return k * pulse * (Math.sin(w * 110) * 0.28 + Math.sin(w * 330 + k * Math.sin(w * 110)) * 0.22 + 0.04 * noise());
+    });
+    burst(b, 0, 800, 6400, 0.018, 0.17);
+    burst(b, 0.654, 1500, 9200, 0.012, 0.27);
+    return b;
+  },
   heavy: () =>
-    chord(
-      1.3,
-      0.36,
-      [
-        [196, 0],
-        [294, 0.11],
-        [392, 0.22],
-        [588, 0.33]
-      ],
-      [
-        [1, 0.35, 0.4],
-        [2.01, 0.15, 0.16]
-      ]
-    ),
+    signal(0.46, -22, [
+      [0, 294, 0.07],
+      [0.105, 440, 0.085, 0.8]
+    ]),
+  matchpoint: () =>
+    signal(0.48, -21, [
+      [0, 440, 0.05],
+      [0.095, 440, 0.05],
+      [0.19, 587, 0.08]
+    ]),
   start: () =>
-    chord(
-      1.6,
-      0.7,
-      [
-        [98, 0],
-        [147, 0],
-        [196, 0],
-        [294, 0.22],
-        [392, 0.22]
-      ],
-      [
-        [1, 0.6, 0.32],
-        [2, 0.3, 0.14]
-      ]
-    ),
-  beep: () => make(0.14, t => ping(t, 587, 0.06, 0.7), 0.4),
+    signal(0.53, -19, [
+      [0, 294, 0.105],
+      [0, 880, 0.083, 0.6]
+    ]),
+  beep: () => signal(0.145, -21, [[0, 587, 0.037]]),
   win: () =>
-    chord(
-      3,
-      0.45,
-      [
-        [196, 0],
-        [247, 0.14],
-        [294, 0.28],
-        [392, 0.42],
-        [494, 0.42],
-        [588, 0.42]
-      ],
-      [
-        [1, 0.9, 0.26],
-        [2, 0.5, 0.1]
-      ]
-    ),
+    signal(0.85, -21, [
+      [0, 294, 0.12],
+      [0.125, 440, 0.085],
+      [0.25, 587, 0.15]
+    ]),
   lose: () =>
-    chord(
-      3,
-      0.8,
-      [
-        [196, 0],
-        [233, 0],
-        [174, 0.4],
-        [220, 0.4],
-        [147, 0.8],
-        [175, 0.8]
-      ],
-      [
-        [1, 0.9, 0.26],
-        [2, 0.4, 0.08]
-      ]
-    ),
+    signal(0.85, -21, [
+      [0, 440, 0.105],
+      [0.185, 294, 0.16]
+    ]),
   // open wind that comes and goes. It runs all the time, so it stays far behind everything else and leaves pauses
   wind: () =>
     loop(10, b => {

@@ -125,7 +125,7 @@ async function boot() {
     menu.show('pause');
   };
   const quickLoadout = () => {
-    if (game.gunGame) return hud.toast('Gun Game', 'Every kill brings the next weapon');
+    if (game.gunGame) return hud.toast('Gun Game', 'One kill per weapon. Finish with the knife');
     capture.release();
     $('click').hidden = true;
     menu.quickLoadout();
@@ -317,7 +317,7 @@ async function boot() {
       if (!who) return;
       matchPoint = true;
       hud.toast('Match point', who);
-      if (lastCall || !sound.tune('point')) sound.play('heavy', { vol: 0.5 });
+      if (lastCall || !sound.tune('point')) sound.play('matchpoint', { vol: 0.5, vary: 0 });
     },
     note(t) {
       const d = document.createElement('div');
