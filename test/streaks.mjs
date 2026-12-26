@@ -466,7 +466,7 @@ await p.evaluate(() => {
     { ok } = T;
   const need = cfg => {
     G.emit({ k: 'lobby' });
-    G.cfg = { ...G.cfg, streaks: true, bots: 3, ...cfg };
+    G.cfg = { ...G.cfg, rules: {}, bots: 3, ...cfg };
     G.start();
     G.wait = 0;
     T.run(0.5);
@@ -475,7 +475,7 @@ await p.evaluate(() => {
   ok(need({ mode: 'ffa' }) === '3 on', 'free for all: three');
   ok(need({ mode: 'ffa', bots: 1 }) === '1 on', 'a duel: only the first');
   ok(need({ mode: 'gun' })[0] === '0', 'Gun Game: none');
-  ok(need({ mode: 'tdm', streaks: false }) === '0 none', 'turned off: none');
+  ok(need({ mode: 'tdm', rules: { streaks: 0 } }) === '0 none', 'turned off: none');
   G.advance(G.me);
   ok(G.me.run === 0, 'and nothing is counted');
   const [a, c] = G.roster.filter(q => q.bot);

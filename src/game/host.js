@@ -1,10 +1,10 @@
 // The rules. Only the host runs this: roster, requests, damage, kills, spawns and the clock.
 import { V, clamp, rnd, pick } from '../util.js';
-import { WEAPONS, BLADE_CLIPS, BLAST, CAUSE, LATE, REGEN, STREAKS, TIERS } from '../weapons/data.js';
+import { WEAPONS, BLADE_CLIPS, BLAST, CAUSE, HEAVY, LATE, REGEN, STREAKS, TIERS } from '../weapons/data.js';
 import { Bot, botName } from '../bots.js';
 import { camTime } from '../replay.js';
 import { MAPS } from '../maps/index.js';
-import { cleanLoadout, lifeOf, randomLoadout } from './loadout.js';
+import { cleanLoadout, randomLoadout } from './loadout.js';
 import { Target } from './range.js';
 import { CATCH } from './projectiles.js';
 import { ranking } from './points.js';
@@ -278,10 +278,10 @@ export const Host = {
   /** how: `ns` without the scope, `ai` in the middle of a jump, `p` where it hit, from the feet, `s` which bullet if it hit several. Only whoever fired knows that for certain */
   damage(v, by, d, crit, w, q, how) {
     if (v?.gadget) return this.wear(v, by, d, w);
-    if (!v || !v.alive || this.wait || (by !== v && !this.enemy(by, v)) || !(by.alive || LATE.includes(w) || this.time - (by.diedAt || 0) < 0.35))
+    if (!v || !v.alive || this.wait || (by !== v && !this.harms(by, v)) || !(by.alive || LATE.includes(w) || this.time - (by.diedAt || 0) < 0.35))
       return;
     if (this.time < (v.safe || 0) && by !== v) d *= 0.2;
-    const left = this.worn(v, d, w);
+    const left = this.worn(v, d, w, crit);
     d = left.d;
     if (d <= 0) return;
     const at = how?.p && vec(how.p) ? onBody(how.p) : null,
@@ -290,7 +290,7 @@ export const Host = {
     v.sh = left.sh;
     v.hp = left.hp;
     v.lastHit = this.time;
-    if (by !== v) {
+    if (this.enemy(by, v)) {
       const e = v.dmgBy.get(by.id) || { d: 0 };
       e.d += d;
       e.t = this.time;
@@ -322,7 +322,12 @@ export const Host = {
     if (!by || by === v) by = this.lastHitter(v, 9) || by;
     const e = { k: 'kill', v: v.id, b: by ? by.id : v.id, w, c: crit ? 1 : 0, q: q.map(r2), rs: this.mode.back };
     if (how.p) e.p = how.p;
-    if (by && by !== v) {
+    if (by && by !== v && !this.enemy(by, v)) {
+      // one of the own side: that costs what an enemy would have brought
+      e.tk = 1;
+      by.score = Math.max(0, by.score - 1);
+      if (this.mode.kills) this.teamScore[by.team] = Math.max(0, this.teamScore[by.team] - 1);
+    } else if (by && by !== v) {
       if (how.ns && WEAPONS[w]?.fullScope) e.ns = 1;
       if (how.ai) e.ai = 1;
       if (how.bk) e.bk = 1; // thrown back
@@ -336,7 +341,7 @@ export const Host = {
     v.dmgBy.clear();
     v.readyAt = this.time + e.rs;
     // people get the time to watch the killcam to its end, whoever skips it is back at `readyAt`
-    v.respawnAt = v.bot || !by || by === v ? v.readyAt : Math.max(v.readyAt, this.time + camTime(w) + 0.6);
+    v.respawnAt = v.bot || !by || by === v || !this.custom('killcam') ? v.readyAt : Math.max(v.readyAt, this.time + camTime(w) + 0.6);
     this.emit(e);
     this.ask('killed', v, by, e);
     this.scores();
@@ -380,7 +385,7 @@ export const Host = {
       if (same) e.co = by.pierced.n;
     }
     if (!by.alive) e.gh = 1;
-    else if (by.hp <= 25) e.lo = 1;
+    else if (by.hp <= by.traits.health / 4) e.lo = 1;
     // the reward: plates, right for the next one, and the health begins to come back at once
     by.lastHit = -99;
     const had = this.owed(v);
@@ -425,7 +430,7 @@ export const Host = {
   gear(p) {
     const { gear } = roleOf(p);
     if (gear) return { ...gear };
-    return this.gunGame ? { pri: this.rung(p) } : { ...lifeOf(p), ...this.streakGear(p) };
+    return this.gunGame ? { pri: this.rung(p) } : { ...this.issue(p), ...this.streakGear(p) };
   },
   /** the place somebody has by the rules, if there is one; everybody else gets one from spawns.js */
   postFor(p) {
@@ -447,14 +452,14 @@ export const Host = {
   },
   /** health first, what is left goes into the plates */
   mend(p, n) {
-    const h = Math.min(n, 100 - p.hp);
+    const h = Math.min(n, p.traits.health - p.hp);
     p.hp += h;
     p.sh = Math.min(shieldOf(p), p.sh + n - h);
   },
   /** healing during Overdrive and after a while without a hit */
   recover(p, dt) {
     if (p.driveT > this.time) this.mend(p, STREAKS.drive.heal * dt);
-    if (roleOf(p).regen !== false && this.time - p.lastHit > REGEN.after) p.hp = Math.min(100, p.hp + REGEN.rate * dt);
+    if (roleOf(p).regen !== false && this.time - p.lastHit > REGEN.after) p.hp = Math.min(p.traits.health, p.hp + REGEN.rate * p.traits.heal * dt);
   },
   tickHost(dt) {
     if (this.phase === 'end') {
@@ -491,7 +496,7 @@ export const Host = {
     this.tickZones(dt);
     if (this.heavyAt && this.matchT > this.heavyAt) {
       this.heavyAt = 0;
-      if (this.world.map.heavy) this.addPick('heavy', this.world.map.heavy);
+      if (this.world.map.heavy && this.allows(HEAVY)) this.addPick('heavy', this.world.map.heavy);
     }
     this.ammoAt.forEach((t, i) => {
       if (t && this.matchT > t) {

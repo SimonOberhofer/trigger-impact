@@ -391,7 +391,8 @@ export const Gunplay = {
     if (!this.awaits(p)) p.pend = 0;
     const due = p.pend || 0;
     // what is on its way to the host has come off already
-    d = p.gadget ? Math.round(d) : G.worn(p, d, w, { hp: p.hp - Math.max(0, due - p.sh), sh: Math.max(0, p.sh - due) }).d;
+    d = p.gadget ? Math.round(d) : G.worn(p, d, w, crit, { hp: p.hp - Math.max(0, due - p.sh), sh: Math.max(0, p.sh - due) }).d;
+    if (d <= 0) return;
     const hp = p.hp + p.sh - due - d;
     if (!G.isHost) {
       p.pend = (p.pend || 0) + d;
@@ -404,7 +405,7 @@ export const Gunplay = {
     p.av?.hit(sh, crit, v, d, at);
     this.fx.blood(at, v, crit, sh);
     // on a client the kill is certain once the damage adds up, so react now instead of one round trip later
-    if (hp <= 0 && !p.gadget && !G.isHost && !(n - (p.preK || 0) < 900)) {
+    if (hp <= 0 && !p.gadget && G.enemy(this.me, p) && !G.isHost && !(n - (p.preK || 0) < 900)) {
       p.preK = n;
       this.killFeel(crit, this.G.time - (this.lastK ?? -9) < 4.2 ? (this.runK || 0) + 1 : 0);
     }
@@ -459,6 +460,7 @@ export const Gunplay = {
     this.input.rumble(0.6, c ? 0.8 : 0.4, 110);
   },
   killed(e, v) {
+    if (e.tk) return this.hud.toast('Friendly fire', `${v.name} was on your side`);
     this.runK = (e.m || 1) - 1;
     this.lastK = this.G.time;
     if (!(this.G.now() - (v.preK || 0) < 900)) this.killFeel(e.c, this.runK);

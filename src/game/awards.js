@@ -55,7 +55,7 @@ const COUNT = {
     const v = this.players.get(e.v),
       b = this.players.get(e.b);
     if (e.w === 'fall') add(v, 'falls');
-    if (!b || b === v) return;
+    if (!b || b === v || e.tk) return;
     add(b, `with.${e.w}`); // the weapon that is carried on the podium
     if (e.c && e.w !== 'knife') add(b, 'head');
     if (e.w !== 'fall') most(b, 'far', e.ds);

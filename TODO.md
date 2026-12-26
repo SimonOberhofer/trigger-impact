@@ -22,7 +22,6 @@ Empty.
 | [1](#package-1-feel-edge-cases-and-balance)  | open edge cases, balance and speed secured by scripts                             | **ordered**                   |
 | [2](#package-2-animations-and-sounds)        | how weapons and the knife are held and thrown, every sound heard and sorted       | **ordered**                   |
 | [3](#package-3-handcrafted-maps)             | tools for joints, edges and patterns, then every map in six rounds                | **ordered**                   |
-| [4](#package-4-custom-match-rules)           | the host sets the rules of a match, in three steps                                | **ordered**                   |
 | [5](#package-5-accounts-levels-and-prestige) | account, 50 levels, prestige, player card with banner, friends, weapon levels     | planned, **ask Simon first**  |
 | [6](#package-6-more-content)                 | more streaks, weapons, maps and modes, each with its place on the way to level 50 | only after 5, **not ordered** |
 
@@ -40,7 +39,7 @@ A package that is done goes out of this file, row and section.
 
 ### Handover to the next package
 
-What there is: 9 modes, 6 grenades, 9 streaks, 17 weapons, 9 perks with a bonus for each of 3 colours, 3 wildcards, 20 maps. Simon has approved all of it as it is. Not built, because Simon did not want them yet: gadgets, the relay server.
+What there is: 9 modes, 6 grenades, 9 streaks, 17 weapons, 9 perks with a bonus for each of 3 colours, 3 wildcards, 20 maps, and [custom rules](docs/guide.md#custom-rules) for a room: 23 settings, 8 presets and a ban for every single part of a loadout. Simon has approved all of it as it is. Not built, because Simon did not want them yet: gadgets, the relay server.
 
 What one has to know to work on a part, and how to add a mode, grenade, streak, map or something for the hand, is in [docs/guide.md](docs/guide.md). Only what is open belongs here.
 
@@ -152,74 +151,6 @@ Every map goes live by itself. After each round Simon gets the sheets and says w
 - [ ] Simon has seen every map in a before and after
 - [ ] "Joints" is in the guide, `docs/map-overhaul.md` asks for it for every map to come, and this section is gone
 
-### Package 4: Custom match rules
-
-Asked for by Simon, the design is by Claude. Names of files, tables and keys that do not exist yet are proposals, all values are starting values.
-
-**What it is for:** the host decides in the lobby how a match is played, for everybody in the room: Standard, or Custom with many settings. Whoever does not care never opens it, and a new room begins with Standard.
-
-#### In the lobby
-
-- One row **Rules** with `Standard` and `Custom` takes the place of the rows Streaks and Difficulty, so the lobby gets shorter. Mode, map and number of bots stay where they are and are not on the custom page (Simon).
-- `Custom` brings back the custom rules of last time and opens their page, the way `Choose` opens the maps. `Standard` is one click back and forgets nothing.
-- Below the row stands what differs from Standard, in a few words: "Snipers only · No streaks · Hard bots", after four of them "+3 more". Guests read the same line and can open the page, but not change anything (`seg()` with `may` false).
-- The same line stands on the loading screen (`src/ui/veil.js`) and the scoreboard, so whoever joins late knows what is played.
-- With nothing changed Custom is Standard, and the row says so.
-
-#### The page
-
-- **Everything on one screen,** no tabs and no sliders: four blocks in two columns, each setting one row with `seg()`. Only in a small window it scrolls.
-- **Presets** on top, one click fills in the rows: Guns only (no grenades, perks, streaks), Tactical (less health, no minimap, no streaks), Snipers, Revolvers, Low gravity, Headshots. One is lit as long as the rows are exactly its own. These are the "crazy rounds" Simon wanted.
-- What differs from Standard is marked at its name, and a click on the mark puts this one row back. **Reset** puts back all of them, **Done** leads to the lobby. Every click counts at once, there is nothing to save.
-- What the mode does not use is grey and says why, for example the loadout in Gun Game. With a random mode everything can be set, and what does not fit is left out in that match.
-- The rules stay for all matches of the room until the host changes them in the lobby, never in the middle of a match.
-
-| Block   | Setting            | Choices, Standard in bold                                                               |
-| ------- | ------------------ | --------------------------------------------------------------------------------------- |
-| Loadout | Weapons            | **Own loadout**, Random every life, Snipers, Shotguns, Revolvers, Knives                |
-|         | Grenades           | **All**, Lethal only, Tactical only, Off                                                |
-|         | Grenades come back | Slow, **Normal**, Fast, Once a life                                                     |
-|         | Perks              | **On**, Off                                                                             |
-|         | Wildcards          | **On**, Off                                                                             |
-|         | Streaks            | **On**, Off                                                                             |
-|         | Kills for streaks  | 2 4 6, **3 6 9**, 5 10 15                                                               |
-|         | RPG on the map     | **On**, Off                                                                             |
-| Players | Health             | 1, 50, **100**, 150, 200                                                                |
-|         | Health comes back  | Off, Slow, **Normal**, Fast                                                             |
-|         | Plates             | Off, 2, **4**, 6                                                                        |
-|         | Plates come back   | **By hand and kills**, Kills only, Off                                                  |
-|         | Headshots only     | On, **Off**                                                                             |
-|         | Speed              | Slow, **Normal**, Fast, Double                                                          |
-|         | Gravity            | Low, **Normal**                                                                         |
-| Match   | Score to win       | half, **normal**, one and a half, double; the buttons show the real numbers of the mode |
-|         | Time               | half, **normal**, double; shown in minutes                                              |
-|         | Respawn            | Fast, **Normal**, Slow                                                                  |
-|         | Friendly fire      | On, **Off**; only in modes with teams                                                   |
-|         | Enemies on minimap | **When they are loud**, Only with a UAV, Never                                          |
-|         | Killcam            | **On**, Off; off for everybody, on still leaves it to the setting of each player        |
-| Bots    | Difficulty         | Easy, **Normal**, Hard, Mixed (each bot its own)                                        |
-|         | Bots use           | **Everything**, No streaks, Guns only                                                   |
-
-#### How it is built
-
-- **One table** `CUSTOM` (`src/game/custom.js`): key, block, name, choices, the standard value, the words for the summary, and in which modes it counts. Page, summary, presets, storage and checks all come from it; another setting is one more line and the place that reads it.
-- **`cfg.rules` holds only what differs,** so Standard is `{}`. It travels with `cfg` in `cfg`, `start` and `init`, so latecomers and the next host have it. `cleanRules()` lets only known keys and values through, from storage and from the network. `cfg.streaks` and `cfg.skill` go into it, `streaks` in `DEFAULTS` (`src/settings.js`) becomes the saved custom rules.
-- **No question for a setting in the middle of the code,** the numbers that are read anyway change:
-  - Plates, health and what brings them back are one more layer in `traitsOf()` (`src/game/perks.js`), below the role, which keeps the last word. The most health becomes a number in `TRAITS`: 100 is written out in `mend()`, `recover()`, `src/game/events.js`, `player.js`, `roles.js`, `pickups.js`, `streaks.js`, `src/ui/vitals.js` and `overlay.js`.
-  - Score, time and `back` in `Game.mode`, which already lays the limit over the line in `MODES`.
-  - Weapons, grenades, perks and wildcards in `gear()` on the host, after `cleanLoadout()`, which would fill the gaps again. The loadout a player has chosen stays as it is. Without wildcards the slot that Gunrunner or Grenadier opened gets something that belongs there.
-  - Kills for streaks in `streakGear()`, friendly fire in `enemy()` or `damage()`: bots, pings and name tags must still know who is a friend.
-  - Speed beside `haste()`, gravity in `MOVE` as a number of the `Mover`, for players and bots alike.
-- **To check while building:** with low gravity and more speed nobody may get out of a map or onto a roof that was not meant for it, and the paths of `Nav` still have to work; Headshots only needs a word for grenades, streaks and the knife (proposal: they do nothing, so the preset turns them off).
-- A match against bots from the front page is always Standard and keeps its Difficulty there. The row of the front page for a room shows Rules in place of Difficulty.
-
-#### In this order, each step goes live by itself
-
-- [ ] **1. Row, page, summary and table,** with what is only a switch or a number today: streaks, difficulty, grenades, perks, wildcards, RPG, score, time, respawn, plates, and the presets that need no more than that.
-- [ ] **2. What needs changes in the match:** health, headshots only, weapons for everybody, speed, gravity, friendly fire, minimap, killcam, the rest of the bots.
-- [ ] **3. Banned things:** single weapons, grenades, perks and streaks that nobody may use, chosen on cards like those of the loadout ("no AWM"). In the loadout they are grey with the word Banned, and whoever has one gets the standard part in its place.
-- [ ] **Tests:** one script goes through every line of `CUSTOM` and checks that it does what it says, for a player, a bot and a guest who joins late, and that Standard is the same as without any rules. `test/lobby.mjs` and `test/layout.mjs` learn the row and the page.
-
 ### Package 5: Accounts, levels and prestige
 
 Wanted by Simon, in this order. **Nothing of it is built before Claude has asked Simon and he has said yes, for each part again.** Each part goes live by itself; 5a and 5b belong together. All numbers are starting values, to be set with real matches. Names of files, tables and functions that do not exist yet are proposals.
@@ -309,7 +240,7 @@ What is locked is seen in its place with a small lock and one line, and the butt
 - [ ] **Unlocking the loadout:** a `level` for each entry that `PARTS` (`src/game/loadout.js`) offers. Menu, checks and the announcement after a match follow from it, and a new weapon or streak only needs its number. The order is [the way to level 50](#the-way-to-level-50).
   - The five loadouts from `KITS` use weapons and perks that are locked at first. They get others, and a loadout with a locked part plays the starting one in its place until it is open. What the player had chosen is not deleted, so after a prestige every loadout comes back piece by piece.
   - In the loadout page a locked part stays visible, with its level. It can be looked at up close and tried on the shooting range.
-  - **"Everything unlocked"** is a switch in the lobby and part of `cfg`, so guests of the room see it. With the [custom match rules](#package-4-custom-match-rules) it is a line of their table, and weapons those rules give to everybody ask for no level. Gun Game, the shooting range, what lies on the map and the bots do not care about levels either.
+  - **"Everything unlocked"** is a switch in the lobby and part of `cfg`, so guests of the room see it. It is a line in the table of the [custom rules](docs/guide.md#custom-rules), and weapons those rules give to everybody ask for no level. Gun Game, the shooting range, what lies on the map and the bots do not care about levels either.
   - The host cannot check a level. It is a rule among friends and not a protection.
   - Everybody who plays already starts at level 1 as well. Until this part is live everything stays open for everybody.
 - [ ] **Prestige:** a button on the account page at level 50, never by itself, and it says before the second click what is locked again and what stays.
@@ -402,7 +333,7 @@ What the order keeps to, also when something is added:
 
 - 5a: volume and size of the minimap stay on the computer. Right for Simon?
 - 5b: is "Everything unlocked" on or off when a room opens? Proposal: off, and the room remembers it.
-- 5b: do matches with [custom rules](#package-4-custom-match-rules) give XP? Proposal: yes, like any other, the limit per minute holds there too.
+- 5b: do matches with [custom rules](docs/guide.md#custom-rules) give XP? Proposal: yes, like any other, the limit per minute holds there too.
 - 5b: is the order in [the way to level 50](#the-way-to-level-50) right, with Overdrive as the last one for now?
 - 5b: may one part of one's own choice stay open for good with each prestige? Proposal: yes.
 - 5b: what comes after the tenth prestige? Proposal: the number goes on, the emblem stays the richest one.
@@ -417,7 +348,6 @@ Wanted by Simon **after package 5, not ordered yet.** More streaks, weapons and 
 - [ ] Its recipe in the [guide](docs/guide.md#18-recipes), so that model, hand, sound, bots and killcam are complete.
 - [ ] A `level` in [the way to level 50](#the-way-to-level-50): into an empty level where it fits by worth and by turns. A streak bigger than all others takes level 50, and the one that was there moves down.
 - [ ] A weapon has weapon levels and names its main colour (5c, 5f). Both come from its line, nothing is written by hand.
-- [ ] It can be banned in the [custom match rules](#package-4-custom-match-rules).
 - [ ] Bot matches with `test/balance.mjs`: a choice more, not stronger than what everybody starts with at the same step.
 
 Entries with 🗺️ need larger maps. The small maps stay for duels and quick rounds (added by Claude).

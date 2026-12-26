@@ -4,9 +4,10 @@ import { esc } from '../util.js';
 import { SEATS } from '../game/player.js';
 import { EVEN } from '../game/vote.js';
 import { mapOf } from '../maps/index.js';
-import { $, ON_OFF, fill, seg as choices, swatch } from './dom.js';
+import { cleanRules, summary } from '../game/custom.js';
+import { $, fill, seg as choices, swatch } from './dom.js';
 import { icon } from './icons.js';
-import { BOTS, MODE_LIST, SKILLS } from './menu.js';
+import { BOTS, MODE_LIST } from './menu.js';
 import { mapCard } from './mapcard.js';
 import { OPEN } from './maps.js';
 import { voteHtml } from './vote.js';
@@ -111,7 +112,8 @@ export class Lobby {
       C = game.cfg,
       host = game.isHost,
       bots = game.botsIn(C.mode),
-      room = SEATS - game.humans;
+      room = SEATS - game.humans,
+      own = summary(C.rules, '', 3); // empty: nothing is different from Standard
     const seg = (k, now, list) => choices(k, now, list, host),
       row = (name, what) => `<div class="row"><h2>${name}</h2>${what}</div>`,
       /** pressed once more it draws again */
@@ -125,7 +127,6 @@ export class Lobby {
       ) +
       row('Map', seg('msel', how, [random(!how), [OPEN[1][0], OPEN[1][1]], ['pick', 'Choose']])) +
       `<div class="vote">${game.vote ? voteHtml(game) : map ? `${mapCard(map, 'data-go="maps"')}<p>${esc(map.desc)}</p>` : ''}</div>` +
-      row('Streaks', seg('streaks', +(C.streaks !== false), ON_OFF)) +
       row(
         'Bots',
         seg('bots', C.bots > 0 ? bots : C.bots, [
@@ -134,7 +135,7 @@ export class Lobby {
           ...BOTS.map(n => [n, n, n > room ? 'disabled' : ''])
         ])
       ) +
-      (C.bots ? row('Difficulty', seg('skill', C.skill, SKILLS.map((n, i) => [i, n]))) : ''); // prettier-ignore
+      row('Rules', `<div class="own">${seg('rules', own ? 'own' : '', [['', 'Standard'], ['own', 'Custom']])}${own ? `<button data-go="custom" title="${esc(summary(C.rules, C.anyMode ? '' : C.mode, 99))}">${esc(own)}</button>` : ''}</div>`); // prettier-ignore
     fill($('cfg'), html);
   }
   choose(k, v) {
@@ -145,15 +146,19 @@ export class Lobby {
       if (v || C.rot !== 1) return menu.maps.choose(v);
       return game.setRules({ map: game.draw(C).map });
     }
+    if (k === 'rules') {
+      // the page opens with the rules of last time already on
+      if (!v || !Object.keys(C.rules).length) game.setRules({ rules: v ? cleanRules(set.custom) : {} });
+      if (v) menu.go('custom');
+      return;
+    }
     let change;
     if (k === 'mode') {
       set.mode = v;
       change = v ? { mode: v, anyMode: false } : { mode: game.drawMode(C.mode), anyMode: true };
     } else {
-      const own = k === 'bots' ? 'roomBots' : k,
-        val = typeof set[own] === 'boolean' ? v === '1' : +v;
-      set[own] = val;
-      change = { [k]: val };
+      set.roomBots = +v;
+      change = { bots: +v };
     }
     this.save();
     game.setRules(change);

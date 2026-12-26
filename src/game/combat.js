@@ -78,7 +78,7 @@ export const Combat = {
       L = wall ? wall.dist : max;
     let best = null;
     for (const p of this.players.values()) {
-      if (!p.alive || p === from || past?.has(p) || !this.enemy(from, p)) continue;
+      if (!p.alive || p === from || past?.has(p) || !this.harms(from, p)) continue;
       const h = headOf(p.s, a1.clone()),
         hh = raySeg(o, d, h, h.clone().add(V(0, 0.02, 0)));
       if (hh.t > 0 && hh.dist < 0.19 * (p.s.big || 1) && hh.t - 0.19 < L && (!best || hh.t < best.t || best.near)) {
@@ -92,7 +92,7 @@ export const Combat = {
         if (!best || b.t < best.t || best.near) best = { p, t: b.t - 0.2, crit: false, pt: o.clone().addScaledVector(d, b.t - 0.2) };
         continue;
       }
-      if (magnet && (!best || best.near)) {
+      if (magnet && (!best || best.near) && this.enemy(from, p)) {
         const lim = Math.tan((magnet * Math.PI) / 180) * b.t + 0.29,
           hl = Math.tan((magnet * 0.42 * Math.PI) / 180) * hh.t + 0.19;
         let c = null;

@@ -180,7 +180,7 @@ export class Local {
     if (all) this.inv[HEAVY] = { mag: WEAPONS[HEAVY].mag, res: Infinity };
     this.inv.knife = { mag: 1, res: Infinity };
     this.heat = this.stabT = 0;
-    this.slots = [pri, spe || null, spe ? 'knife' : null, all ? HEAVY : null];
+    this.slots = [pri, spe === 'knife' ? null : spe || null, spe ? 'knife' : null, all ? HEAVY : null];
     this.id = pri;
     this.vm.set(pri);
     this.lastId = spe || pri;
@@ -227,9 +227,11 @@ export class Local {
       i.res = Math.min(w.reserveMax, i.res + w.brick);
       this.hud.toast('Ammo', `${w.name} +${w.brick}`);
     } else {
-      this.inv[HEAVY] = { mag: WEAPONS[HEAVY].mag, res: WEAPONS[HEAVY].reserve };
-      this.slots[3] = HEAVY;
-      this.hud.toast(WEAPONS[HEAVY].name, this.input.press('heavy'));
+      if (this.G.allows(HEAVY)) {
+        this.inv[HEAVY] = { mag: WEAPONS[HEAVY].mag, res: WEAPONS[HEAVY].reserve };
+        this.slots[3] = HEAVY;
+        this.hud.toast(WEAPONS[HEAVY].name, this.input.press('heavy'));
+      }
       if (k.y === 'crate') {
         for (const s of this.slots.slice(0, 2)) if (s) this.refill(s);
         this.stock(this.bag.spare);
@@ -357,7 +359,7 @@ export class Local {
     this.hurtV = damp(this.hurtV, 0, 3.5, dt);
     this.killV = damp(this.killV, 0, 5.5, dt);
     this.flash = damp(this.flash, 0, 9, dt);
-    this.lowV = damp(this.lowV, me?.alive && me.sh <= 0 && me.hp < 60 ? 1 - me.hp / 75 : 0, 5, dt);
+    this.lowV = damp(this.lowV, me?.alive && me.sh <= 0 && me.hp < me.traits.health * 0.6 ? 1 - me.hp / (me.traits.health * 0.75) : 0, 5, dt);
     u.kill.value = this.killV;
     u.hurt.value = this.hurtV;
     u.low.value = this.lowV;
@@ -413,6 +415,7 @@ export class Local {
   walk(dt, inp) {
     const mv = this.mv,
       map = this.world.map;
+    [mv.tempo, mv.pull] = [this.G.custom('speed'), this.G.custom('pull')];
     mv.speedMul = this.w.move * (this.driveT > this.t ? STREAKS.drive.speed : 1) * (roleOf(this.me).speed || 1) * this.G.haste(this.me, this.id);
     const moved = mv.advance(inp, dt, h => {
       if (this.superT <= 0) return;
@@ -469,7 +472,7 @@ export class Local {
   /** grenades and streaks; the grenades charge only while the match runs */
   abilities(charge, I, act) {
     if (this.G.practice) charge *= PRACTICE.charge;
-    for (const k of ['t1', 't2']) if (this.kit[k]) this.bag[k] = Math.min(1, this.bag[k] + charge / THROWS[this.kit[k]].cd);
+    for (const k of ['t1', 't2']) if (this.kit[k]) this.bag[k] = Math.min(1, this.bag[k] + (charge * this.me.traits.toss) / THROWS[this.kit[k]].cd);
     // a grenade stays in the hand as long as the key is down, and so it does after the match
     if (this.calling?.u === 'strike') this.point(charge, I);
     else if (this.vm.waiting && charge && !I[HANDS.find(h => h[1] === this.vm.busy)?.[2]]) this.vm.play(this.vm.main.c.next, this.vm.main.pace);
@@ -649,7 +652,7 @@ export class Local {
       dir = this.dir();
     this.dead = { t: 0, e, at: this.G.time, by: b && b.id !== this.G.myId ? b : null, p, dir, look: p.clone().addScaledVector(dir, 6) };
     this.sound.play(e.c ? 'critkill' : 'kill', { vol: 0.5, rate: 0.6 });
-    if (!this.dead.by || !this.set.killcam || UNMANNED.includes(e.w)) this.dead.cam = 'over';
+    if (!this.dead.by || !this.set.killcam || !this.G.custom('killcam') || UNMANNED.includes(e.w)) this.dead.cam = 'over';
     this.hud.died(e, b);
     this.bolts = 0;
     this.superT = 0;

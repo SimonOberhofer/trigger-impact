@@ -89,6 +89,13 @@ export class Loadout {
   get rows() {
     return PARTS[this.slot]?.info === PERKS;
   }
+  /** why nobody has it in the match of this room, see game/custom.js; empty if they may */
+  banned(id) {
+    const G = this.game;
+    if (G.phase === 'menu') return '';
+    if (WEAPONS[id] && G.custom('guns') === 'random') return 'Random';
+    return G.allows(id) ? '' : 'Banned';
+  }
   partOf(id) {
     return this.parts.find(p => this.shown(p).includes(id));
   }
@@ -192,7 +199,7 @@ export class Loadout {
   }
   equip(id) {
     const { key } = this.partOf(id);
-    if (!key || this.kit[key] === id || barOf(id, this.kit)) return;
+    if (!key || this.kit[key] === id || barOf(id, this.kit) || this.banned(id)) return;
     Object.assign(this.kit, withPart(this.kit, key, id));
     this.changed();
   }
@@ -231,10 +238,11 @@ export class Loadout {
         const i = PARTS.findIndex(p => p.key === key),
           { info, name, more: extra, moreName } = PARTS[i],
           id = kit[key],
-          say = !solid(info);
-        return `<button class="slot ${say ? 'say' : ''}" style="grid-area:${key}" data-slot="${i}"${own[key].col ? ` data-col="${own[key].col}"` : ''}>${
+          say = !solid(info),
+          ban = this.banned(id);
+        return `<button class="slot${say ? ' say' : ''}${ban ? ' out' : ''}" style="grid-area:${key}" data-slot="${i}"${own[key].col ? ` data-col="${own[key].col}"` : ''}>${
           key === 'pri' ? '<i id="sumG"></i>' : picture(id, this.hud.icons)
-        }<small>${extra?.includes(id) ? moreName : name}</small><b>${esc(own[key].name)}</b>${say ? `<span>${esc(own[key].desc)}</span>` : more}</button>`;
+        }<small>${ban || (extra?.includes(id) ? moreName : name)}</small><b>${esc(own[key].name)}</b>${say ? `<span>${ban || esc(own[key].desc)}</span>` : more}</button>`;
       },
       // the three colours: the one that is complete says what it brings, the others only how far they are
       bonus = Object.keys(BONUS)
@@ -281,9 +289,11 @@ export class Loadout {
       name = esc(info[id].name),
       // it is in another slot already, and the two would change places
       other = !on && alike && PARTS.find(p => p.alike === alike && this.kit[p.key] === id),
+      ban = !!key && this.banned(id),
       bar = !!key && barOf(id, this.kit),
-      say = on ? icon('check') : other ? other.name : bar ? 'Not with ' + bar : '';
-    return `<div class="card${on ? ' on' : other ? ' too' : bar ? ' off' : ''}${solid(info) ? '' : ' say'}"><button class="look" data-id="${id}"${key ? ` aria-pressed="${on}"` : ''}${bar ? ' aria-disabled="true"' : ''}>${picture(id, this.hud.icons)}<span>${name}</span>${solid(info) ? '' : `<small>${esc(info[id].desc)}</small>`}</button>${say ? `<i class="eq">${say}</i>` : ''}${solid(info) ? `<button class="insp" data-id="${id}" aria-label="Inspect ${name}">Inspect</button>` : ''}</div>`;
+      no = ban || bar,
+      say = ban || (on ? icon('check') : other ? other.name : bar ? 'Not with ' + bar : '');
+    return `<div class="card${on ? ' on' : ban ? ' off' : other ? ' too' : bar ? ' off' : ''}${solid(info) ? '' : ' say'}"><button class="look" data-id="${id}"${key ? ` aria-pressed="${on}"` : ''}${no ? ' aria-disabled="true"' : ''}>${picture(id, this.hud.icons)}<span>${name}</span>${solid(info) ? '' : `<small>${esc(info[id].desc)}</small>`}</button>${say ? `<i class="eq">${say}</i>` : ''}${solid(info) ? `<button class="insp" data-id="${id}" aria-label="Inspect ${name}">Inspect</button>` : ''}</div>`;
   }
   kits() {
     const guns = PARTS.filter(p => p.info === WEAPONS);
@@ -338,7 +348,7 @@ export class Loadout {
     $('shC').textContent = rival ? `${part.info[own].name}, equipped` : '';
     const { ids } = this;
     $('vN').textContent = `${ids.indexOf(id) + 1} / ${ids.length}`;
-    $('vEq').hidden = !part.key || !!barOf(id, this.kit);
+    $('vEq').hidden = !part.key || !!barOf(id, this.kit) || !!this.banned(id);
     $('vEq').disabled = own === id;
     $('vEq').textContent = own === id ? 'Equipped' : 'Equip';
   }

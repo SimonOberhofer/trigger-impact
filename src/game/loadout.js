@@ -101,16 +101,17 @@ const opened = ({ key, more }, m) => !!more && WILDS[m?.wild]?.opens === key,
 export const barOf = (id, m) => PERKS[RULES.map(({ key }) => m?.[key]).find(k => PERKS[k]?.bars?.includes(id))]?.name;
 /** what there is to choose from for a part of m: with the wildcard that opens it also its `more`, without what a perk bars */
 export const idsOf = (part, m) => (opened(part, m) ? [...part.ids, ...part.more] : part.ids).filter(id => !barOf(id, m));
-/** only the parts of a loadout, unknown ones and whatever is there twice replaced; for everything from the network or from storage */
-export function cleanLoadout(m) {
+/** only the parts of a loadout, unknown ones and whatever is there twice replaced; for everything from the network or from storage.
+    may: what is allowed at all (see custom.js); a part for which nothing is left stays empty */
+export function cleanLoadout(m, may = () => true) {
   const kit = {};
   for (const part of new Set([...RULES, ...PARTS])) {
     const alike = PARTS.filter(q => part.alike && q.alike === part.alike && q !== part),
-      ids = idsOf(part, kit).filter(id => !alike.some(q => kit[q.key] === id)),
+      ids = idsOf(part, kit).filter(id => may(id) && !alike.some(q => kit[q.key] === id)),
       own = m?.[part.key],
       // something of the same sort comes in its place, and rather nothing that another part asks for
       rest = [DEFAULT_LOADOUT[part.key], ...(part.more?.includes(own) ? part.more : []), ...ids];
-    kit[part.key] = [own, ...rest.filter(id => !alike.some(q => m?.[q.key] === id)), ...rest].find(id => ids.includes(id));
+    kit[part.key] = [own, ...rest.filter(id => !alike.some(q => m?.[q.key] === id)), ...rest].find(id => ids.includes(id)) ?? '';
   }
   return kit;
 }

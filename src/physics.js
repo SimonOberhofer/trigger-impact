@@ -256,6 +256,8 @@ export class Mover {
     this.ev = [];
     this.wishX = this.wishZ = 0;
     this.speedMul = 1;
+    this.tempo = 1; // how fast everybody is in this match, and the share of gravity that is left, see custom.js
+    this.pull = 1;
   }
   get height() {
     return MOVE.height + (MOVE.crouchH - MOVE.height) * this.crouch;
@@ -326,7 +328,7 @@ export class Mover {
     const h = top.point.y - p.y;
     tmp.y = top.point.y + 0.05;
     if (h <= EDGE.min || h >= EDGE.max || w.ray(tmp, tmp2.set(0, 1, 0), 1.2)) return;
-    this.vel.y = Math.max(this.vel.y, Math.sqrt(2 * MOVE.g * (h + EDGE.over)));
+    this.vel.y = Math.max(this.vel.y, Math.sqrt(2 * MOVE.g * this.pull * (h + EDGE.over)));
     this.edgeCd = EDGE.again;
     this.pullT = EDGE.pull;
   }
@@ -380,10 +382,10 @@ export class Mover {
       !this.sliding &&
       this.slideCd <= 0 &&
       this.depth < WADE.swim &&
-      hs > 6.6 &&
+      hs > 6.6 * this.tempo &&
       (inp.crouchEdge || this.airT > 0.2 || this.wantSlide)
     ) {
-      const s = clamp(hs + SLIDE.boost, SLIDE.min, SLIDE.max) / hs;
+      const s = clamp(hs + SLIDE.boost, SLIDE.min * this.tempo, SLIDE.max * this.tempo) / hs;
       v.x *= s;
       v.z *= s;
       this.sliding = true;
@@ -467,7 +469,7 @@ export class Mover {
           v.z = (nz / nl) * hs;
         }
       }
-      v.y -= (v.y > 0 || this.launched ? MOVE.g : MOVE.gFall) * dt;
+      v.y -= (this.launched ? MOVE.g : (v.y > 0 ? MOVE.g : MOVE.gFall) * this.pull) * dt; // a launch pad is aimed with all of it
       if (v.y < -38) v.y = -38;
     }
     // jump, and a second time in the air

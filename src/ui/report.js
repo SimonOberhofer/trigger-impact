@@ -2,7 +2,7 @@
 // Nothing is sent by that, the player reads it and presses the button there. No names, no room code, no file paths.
 import { $ } from './dom.js';
 import { icon } from './icons.js';
-import { SKILLS } from './menu.js';
+import { summary } from '../game/custom.js';
 
 const errors = [];
 addEventListener('error', e => note(e.message));
@@ -21,7 +21,8 @@ export function remember({ game, world, net }) {
   last = [
     ['Map', world.def.name],
     ['Mode', game.mode.name],
-    ['Players', `${roster.length - bots}, and ${bots} bots${bots ? ` (${SKILLS[cfg.skill]})` : ''}`],
+    ['Players', `${roster.length - bots}, and ${bots} bots`],
+    ['Rules', summary(cfg.rules, cfg.mode, 99) || 'Standard'],
     ['Connection', net.alone ? 'Alone against bots' : game.isHost ? 'Room, as the host' : 'Room, as a guest']
   ];
 }

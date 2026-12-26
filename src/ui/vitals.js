@@ -5,8 +5,7 @@
 import { angDiff, clamp, damp, smooth } from '../util.js';
 import { PLATES } from '../weapons/data.js';
 import { RED, SHIELD, WHITE, font } from './dom.js';
-const HEALTH = 100,
-  WIDTH = 340,
+const WIDTH = 340,
   /** height of the bar and of the strokes, and the gaps between them, in units of the view */
   BAR = 14,
   STROKE = 8,
@@ -24,6 +23,7 @@ export class Vitals {
   }
   reset() {
     this.hp = this.sh = 0;
+    this.most = 100; // health
     this.trail = [0, 0]; // health and shield, following a loss with a delay
     this.shown = 0; // the number, counting along
     this.pop = new Float32Array(8);
@@ -51,8 +51,9 @@ export class Vitals {
   }
   step({ hp, sh, traits }, going, dt, box) {
     const now = hp + sh,
-      full = HEALTH + traits.plates * PLATES.hp,
+      full = traits.health + traits.plates * PLATES.hp,
       won = sh - this.sh;
+    this.most = traits.health;
     this.byHand = going > 0 ? 0.6 : this.byHand - dt;
     if (this.fresh) {
       this.trail = [hp, sh];
@@ -71,7 +72,7 @@ export class Vitals {
       const lost = this.hp - hp;
       if (lost >= 1) {
         const [x, y, w, h] = this.bar(box);
-        this.crack([x + (w * hp) / HEALTH, y, (w * lost) / HEALTH, h], RED, Math.min(14, Math.ceil(lost / CHIP) * 2));
+        this.crack([x + (w * hp) / this.most, y, (w * lost) / this.most, h], RED, Math.min(14, Math.ceil(lost / CHIP) * 2));
       }
       if (now < this.hp + this.sh - 1) this.hold = 0.22;
     }
@@ -85,7 +86,7 @@ export class Vitals {
     this.rest = damp(this.rest, now > full - 1 ? 0.6 : 1, now > full - 1 ? 2 : 20, dt);
   }
   get low() {
-    return this.hp <= HEALTH / 2;
+    return this.hp <= this.most / 2;
   }
   /** left edge, top, width and height of the bar, and of stroke i above it */
   bar({ x, y, w, u }) {
@@ -142,9 +143,9 @@ export class Vitals {
     x.globalAlpha = this.rest;
     const [bx, by, bw, bh] = this.bar(box);
     slab(bx, by, bw, bh, 'rgba(0,0,0,.5)');
-    slab(bx, by, (bw * this.trail[0]) / HEALTH, bh, this.low ? WHITE : RED); // what was just lost stands out from the rest
+    slab(bx, by, (bw * this.trail[0]) / this.most, bh, this.low ? WHITE : RED); // what was just lost stands out from the rest
     x.globalAlpha = this.rest * pulse;
-    slab(bx, by, (bw * this.hp) / HEALTH, bh, colour);
+    slab(bx, by, (bw * this.hp) / this.most, bh, colour);
     x.globalAlpha = this.rest;
     x.lineWidth = 1.5 * u;
     for (let i = 0; i < box.n; i++) {

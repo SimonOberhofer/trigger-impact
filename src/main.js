@@ -17,6 +17,7 @@ import { MAPS, RANGE } from './maps/index.js';
 import { LETTERS } from './game/zones.js';
 import * as loadouts from './game/loadout.js';
 import { cleanName } from './game/player.js';
+import * as custom from './game/custom.js';
 import { POINTS, ranking } from './game/points.js';
 import { Hud } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
@@ -151,10 +152,9 @@ async function boot() {
     mode: S.mode || 'ffa',
     anyMode: !S.mode,
     bots: S.roomBots,
-    skill: S.skill,
     map: S.map || pick(MAPS).id,
     rot: S.mapVote ? 2 : S.map ? 0 : 1,
-    streaks: S.streaks
+    rules: {}
   });
   const begin = async () => {
     stage.clear();
@@ -166,13 +166,13 @@ async function boot() {
   const alone = cfg => {
     if (room.busy) return;
     net.close();
-    game.cfg = { ...config(), rot: S.map ? 0 : 1, streaks: true, ...cfg };
+    game.cfg = { ...config(), rot: S.map ? 0 : 1, ...cfg };
     game.openLobby(me());
     // friends can come in at any time; the range stays private
     if (!game.practice) room.announce();
     begin();
   };
-  $('bSolo').onclick = () => alone({ bots: S.bots });
+  $('bSolo').onclick = () => alone({ bots: S.bots, rules: custom.cleanRules({ skill: S.skill }) });
   $('bRange').onclick = () => alone({ mode: 'range', anyMode: false, map: RANGE.id, rot: 0, bots: 7 });
   $('bStart').onclick = begin;
   $('bHost').onclick = () => room.busy || room.open();
@@ -219,6 +219,7 @@ async function boot() {
     lobby() {
       lobby.draw();
       if (menu.screen === 'maps') menu.maps.draw();
+      if (menu.screen === 'custom') menu.custom.draw();
     },
     toLobby() {
       capture.release();
@@ -268,7 +269,7 @@ async function boot() {
       $('top').hidden = false;
       $('feed').innerHTML = '';
       menu.begun();
-      if (menu.screen === 'lobby' || menu.screen === 'maps') {
+      if (['lobby', 'maps', 'custom'].includes(menu.screen)) {
         menu.show(null);
         capture.take();
       }
@@ -561,7 +562,7 @@ async function boot() {
       stage,
       pace,
       stock,
-      rules: { ...data, ...loadouts, ...perks },
+      rules: { ...data, ...loadouts, ...perks, ...custom },
       step,
       resume,
       capture,

@@ -43,9 +43,10 @@ export function arc(from, to, speed, gravity) {
 export const BotArm = {
   /** is this a fight for something that flies? Made up once and kept for a while, or every new glance at somebody would be another chance */
   keen() {
-    const { time, cfg } = this.G;
+    const { time } = this.G;
+    if (this.G.custom('head') || this.G.custom('botuse') === 'guns') return false;
     if (time > this.mindTill) {
-      this.mind = Math.random() < KEEN.will[cfg.skill];
+      this.mind = Math.random() < KEEN.will[this.G.skillOf(this.p)];
       this.mindTill = time + rnd(...KEEN.mind);
     }
     return this.mind;
@@ -57,7 +58,7 @@ export const BotArm = {
   },
   /** how far off it is after t seconds in the air towards somebody who runs with v; r: how big the blast is */
   miss(t, v, { r, gravity }) {
-    const { skill } = this.G.cfg;
+    const skill = this.G.skillOf(this.p);
     return around(MISS.loose[skill] * r + MISS.guess[skill] * (Math.hypot(v.x, v.z) * t + (gravity * t * t) / 2));
   },
   /** the hands are busy with clip `name` for `all` seconds: no shot, no reload and no other weapon meanwhile, as for a player */
@@ -108,8 +109,8 @@ export const BotArm = {
       const T = THROWS[this.p.kit[key]];
       if (!T || this[key] > 0) continue;
       const at = this.aimFor(T, BLAST[T.ty]);
-      if (!at) continue;
-      this[key] = rnd(...AGAIN) + T.cd;
+      if (!at || (this.G.custom('friends') && this.beside(at.p, BLAST[T.ty].r || 5))) continue;
+      this[key] = (rnd(...AGAIN) + T.cd) / this.p.traits.toss; // for ever if they never come back
       this.spent();
       return this.throws(from => this.hurl(from, T, this.aimFor(T, BLAST[T.ty]) || at), clip, T.pace);
     }
@@ -151,7 +152,7 @@ export const BotArm = {
     const q = this.toss <= 0 && this.G.catchable(this.p);
     if (!q || this.tried === q) return;
     this.tried = q;
-    if (Math.random() < ALERT.back[this.G.cfg.skill]) this.G.handle(this.p.id, { k: 'grab', o: q.id, n: q.n });
+    if (Math.random() < ALERT.back[this.G.skillOf(this.p)]) this.G.handle(this.p.id, { k: 'grab', o: q.id, n: q.n });
   },
   /** it has it, see `grab` in events.js: back to where it came from */
   caught(ty, from) {
@@ -161,7 +162,7 @@ export const BotArm = {
   },
   /** its grenades are ready sooner by that share */
   recharge(n) {
-    for (const key of ['t1', 't2']) this[key] -= n * (THROWS[this.p.kit[key]]?.cd || 0);
+    for (const key of ['t1', 't2']) this[key] -= n * this.p.traits.toss * (THROWS[this.p.kit[key]]?.cd || 0);
   },
   /** where to look so that a flash about to go off does not blind it; the own one it knows about */
   flare(eye) {
@@ -172,13 +173,13 @@ export const BotArm = {
           B.dazzle &&
           (q.fuse >= 0 || q.t > B.last - 0.6) &&
           q.p.distanceTo(eye) < B.dazzle.r &&
-          (q.id === p.id || G.enemy(p, G.players.get(q.id) || p))
+          (q.id === p.id || G.harms(G.players.get(q.id) || p, p))
         );
       });
     if (!q) return null;
     if (this.glint !== q) {
       this.glint = q;
-      this.shy = q.id === p.id || Math.random() < ALERT.shy[G.cfg.skill];
+      this.shy = q.id === p.id || Math.random() < ALERT.shy[G.skillOf(p)];
     }
     return this.shy ? { yaw: Math.atan2(q.p.x - eye.x, q.p.z - eye.z), pitch: 0 } : null;
   }

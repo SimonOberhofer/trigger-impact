@@ -1,6 +1,7 @@
 // Scoreboard, held open with Tab and shown after a match.
 import { clamp, esc } from '../util.js';
 import { SOURCES, bestPlayer, ranking } from '../game/points.js';
+import { summary } from '../game/custom.js';
 import { icon } from './icons.js';
 import { swatch } from './dom.js';
 
@@ -31,7 +32,7 @@ function columns(G, online) {
 }
 
 /** where the own points came from, and how many shots hit */
-function summary({ me }) {
+function sources({ me }) {
   const { from = {}, shots, hits } = me || {},
     parts = Object.entries(SOURCES).filter(([k]) => from[k]),
     acc = shots ? Math.min(100, Math.round((hits / shots) * 100)) : null;
@@ -60,6 +61,7 @@ export function boardHtml(G, net, result) {
         .join('')
     : L.map(row).join('');
   const side = result && G.nextIn > 0 ? `Next match in ${Math.ceil(G.nextIn)}` : '',
-    foot = summary(G);
-  return `<h2>${esc(result ? result.sub : G.mode.name)}<small>${esc(result ? '' : G.mode.desc)}</small><em>${esc(side)}</em></h2><table><tr><th>${esc(G.world.def.name)}</th>${C.map(c => `<th>${c[0]}</th>`).join('')}</tr>${body}</table>${foot ? `<p>${foot}</p>` : ''}`;
+    foot = sources(G),
+    own = result ? '' : summary(G.cfg.rules, G.cfg.mode, 6);
+  return `<h2>${esc(result ? result.sub : G.mode.name)}<small>${esc(result ? '' : G.mode.desc)}</small><em>${esc(side)}</em></h2>${own ? `<p>${esc(own)}</p>` : ''}<table><tr><th>${esc(G.world.def.name)}</th>${C.map(c => `<th>${c[0]}</th>`).join('')}</tr>${body}</table>${foot ? `<p>${foot}</p>` : ''}`;
 }

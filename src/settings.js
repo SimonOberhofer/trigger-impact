@@ -1,6 +1,7 @@
 // Player settings, kept in localStorage.
 import { COLORS, MODES, cleanName } from './game/player.js';
 import { readKits } from './game/loadout.js';
+import { cleanRules } from './game/custom.js';
 import { mapOf } from './maps/index.js';
 import { ACTIONS, KEYSET, RESERVED, moveKeys } from './keys.js';
 import { kept } from './storage.js';
@@ -36,8 +37,8 @@ const DEFAULTS = {
   mode: 'ffa', // empty: a different one every round
   bots: 5, // against the computer
   roomBots: 0, // in a room with friends
-  skill: 1,
-  streaks: true, // in a room; always on against the computer
+  skill: 1, // against the computer
+  custom: {}, // the last rules of one's own for a room, see game/custom.js; a new room begins with Standard
   mapVote: true, // in a room: everybody chooses the next map (called `vote` while it was off by default)
   map: '', // empty: a different one every round
   keys: {}, // see keys.js
@@ -50,6 +51,7 @@ export function settingsFrom(raw) {
   const S = { ...DEFAULTS };
   for (const k in DEFAULTS) if (typeof raw[k] === typeof DEFAULTS[k]) S[k] = raw[k];
   if (typeof raw.scopeSens !== 'number') S.scopeSens = S.adsSens; // the two used to be one
+  S.custom = cleanRules(raw.custom);
   S.kits = readKits(raw);
   if (!S.kits[S.kit]) S.kit = 0;
   if (![1, 2, 3, 4].includes(S.pace)) S.pace = 1;

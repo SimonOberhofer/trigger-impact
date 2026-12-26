@@ -4,6 +4,7 @@ import { WEAPONS, HEAVY, LATE, LAUNCHER, STREAKS, THROWS, UNMANNED } from '../we
 import { POINTS, extra } from './points.js';
 import { Player, chestOf, spotOf } from './player.js';
 import { cleanLoadout } from './loadout.js';
+import { cleanCfg } from './custom.js';
 import { GADGET_EVENTS } from './gadgets.js';
 import { AREA_EVENTS } from './areas.js';
 import { PING_EVENTS } from './pings.js';
@@ -30,7 +31,7 @@ export const EVENTS = {
   ...PERK_EVENTS,
   /** everybody gets ready for the next match, see arrival.js */
   load(e) {
-    this.expect(e.cfg);
+    this.expect(cleanCfg(e.cfg));
   },
   init(e) {
     this.arrived();
@@ -38,7 +39,7 @@ export const EVENTS = {
     const same = this.hold && e.you === this.myId && e.ph === this.phase && e.cfg.map === this.world.id;
     if (same) for (const p of this.roster) e.pl.some(q => q.id === p.id) || EVENTS.leave.call(this, { id: p.id });
     else this.clear();
-    this.cfg = e.cfg;
+    this.cfg = cleanCfg(e.cfg);
     this.setMap(e.cfg.map, e.ph === 'lobby');
     this.phase = e.ph;
     this.left = e.left;
@@ -100,7 +101,7 @@ export const EVENTS = {
     if (!p.bot) this.ui.note(`${p.name} left`);
   },
   cfg(e) {
-    this.cfg = e.cfg;
+    this.cfg = cleanCfg(e.cfg);
     if (e.cfg.rot !== 2) this.setMap(e.cfg.map, this.phase === 'lobby'); // the lobby stands on the map that will be played
     if (e.cfg.rot !== 2) this.vote = null;
     else if (this.isHost && !this.vote) this.openVote();
@@ -144,7 +145,7 @@ export const EVENTS = {
   start(e) {
     this.setMap(e.cfg.map);
     this.arrived();
-    this.cfg = e.cfg;
+    this.cfg = cleanCfg(e.cfg);
     this.left = e.left;
     this.vote = this.upNext = null;
     this.phase = 'play';
@@ -197,7 +198,7 @@ export const EVENTS = {
     p.blindT = p.soakT = p.rushT = 0;
     p.tags.clear();
     this.equipped(p, e);
-    p.hp = 100;
+    p.hp = p.traits.health;
     p.sh = shieldOf(p);
     p.run = 0;
     p.s.p.set(...e.p);
@@ -282,7 +283,7 @@ export const EVENTS = {
     if (!v) return;
     v.alive = false;
     v.hp = 0;
-    if (b && b !== v) {
+    if (b && b !== v && !e.tk) {
       // everybody keeps the same tally of who owes whom
       const mine = b.against(v.id),
         his = v.against(b.id);

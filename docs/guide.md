@@ -122,7 +122,7 @@ Nobody stands on a map while somebody else still builds it, and nothing is left 
 
 ### State and flow
 
-`phase` goes `menu` → `lobby` → `play` → `end`. Beside it `wait` is the countdown (the match stands still, one can look around) and `hold` the pause while the room changes hands. `cfg` is what the lobby sets: mode, map, bots, skill, streaks, limit, and with `anyMode` and `rot` whether chance or a vote picks the next one (`src/game/vote.js`).
+`phase` goes `menu` → `lobby` → `play` → `end`. Beside it `wait` is the countdown (the match stands still, one can look around) and `hold` the pause while the room changes hands. `cfg` is what the lobby sets: mode, map, bots, `rules` (see [Custom rules](#custom-rules)), and with `anyMode` and `rot` whether chance or a vote picks the next one (`src/game/vote.js`).
 
 - **Requests** are what a player asks for: `req(m)` on any machine → `handle()` on the host → `REQUESTS` in `src/game/host.js`. Everything in `m` comes from a stranger: check numbers with `num`, vectors with `vec`, keys with `hasOwn`, the name of a player with `cleanName()`, a loadout with `cleanLoadout()`, and clamp them.
 - **Events** are what has happened: `emit(e)` on the host → `EVENTS` in `src/game/events.js` on every machine, the host included. State changes in the handler of the event, never beside it, otherwise guests drift away from the host.
@@ -131,7 +131,7 @@ Nobody stands on a map while somebody else still builds it, and nothing is left 
 
 ### Damage, kills, healing
 
-`damage()` in `src/game/host.js` is the only place where health goes down. It knows spawn protection, own side, resistance during Overdrive, perks and roles that are hard to bring down; the arithmetic is `worn()` in `src/game/perks.js`, which the shooter's own machine uses to foretell the hit too. A player has 100 health and four plates of 25 in front of it (`PLATES`, both in `src/weapons/data.js`); `p.sh` is what the plates still hold together. `kill()` ends a life, `credit()` works out score, streak, assists and medals and writes them into the `kill` event, so that everybody shows the same.
+`damage()` in `src/game/host.js` is the only place where health goes down. It knows spawn protection, own side (`harms()`), resistance during Overdrive, perks and roles that are hard to bring down; the arithmetic is `worn()` in `src/game/perks.js`, which the shooter's own machine uses to foretell the hit too. A player has 100 health (`TRAITS.health`) and four plates of 25 in front of it (`PLATES`, both in `src/weapons/data.js`); `p.sh` is what the plates still hold together. `kill()` ends a life, `credit()` works out score, streak, assists and medals and writes them into the `kill` event, so that everybody shows the same.
 
 - **Plates never come back by themselves.** They come from kills, assists and goals (`credit()`, `helped()`), or by hand: hold the key `plate`, one after the other goes in, each counts when it clicks. A shot or anything else for the hands breaks it off. Reason: whoever wins can take the next fight at once, whoever hides has to do something for it and is heard.
 - Health heals after a while without a hit (`REGEN`), after a kill at once.
@@ -144,7 +144,7 @@ Nobody stands on a map while somebody else still builds it, and nothing is left 
 
 **Files:** `src/game/perks.js` (rules on every machine), `src/local/perks.js` (hands and senses of the own player), tables `TRAITS`, `PERKS`, `BONUS`, `WILDS` in `src/weapons/data.js`.
 
-- **Everything is a number in `TRAITS`.** `traitsOf()` lays the three perks, the bonus of their colour if all three share one, the wildcard and the role of a player over it and gives `p.traits`, set by `outfit()` at the start of a life. All other code asks `p.traits` and never for the id of a perk, so bots, killcam and HUD know a new one by themselves.
+- **Everything is a number in `TRAITS`.** `traitsOf()` lays the three perks, the bonus of their colour if all three share one, the wildcard, the custom rules of the match and the role of a player over it and gives `p.traits`, set by `outfit()` at the start of a life. All other code asks `p.traits` and never for the id of a perk, so bots, killcam and HUD know a new one by themselves.
 - Red is for whoever attacks, blue for whoever knows more, green for whoever holds out. A bonus changes how one plays and has a price or a condition: with Bloodrush no hand puts in plates.
 - Everybody has to know the loadout of a life, because it changes damage and sight on every machine: `lifeOf()` travels in `sp` and `init`.
 - Who shows through walls for whom is `tagged()`, whom radar and machines miss is `unseen()`, whether somebody aims at somebody is `aimsAt()`. Soldiers show through walls as themselves, in red: `Avatar.through()` draws a twin of every piece only where something is in front of it. Grenades and machines are icons (`behind()` in `src/ui/overlay.js`), whoever aims at us is an orange wedge like the red one of a hit (`direction()`).
@@ -153,6 +153,20 @@ Nobody stands on a map while somebody else still builds it, and nothing is left 
 - What a kill brings into the hand (`bag.spare`, the knife of Butcher) is thrown before the grenade and pulses above it in the HUD, while the grenade is greyed out.
 - Roles and Gun Game have no perks: whoever plays there has what the mode gives.
 - **Balance:** `test/balance.mjs` lets bots with every colour and mixes play each other and prints kills per death. Look at a full match and a small one, they favour different things.
+
+### Custom rules
+
+**File:** `src/game/custom.js`, the page is `src/ui/custom.js`.
+
+- **One table** `CUSTOM`: a line per setting with its key, its choices, the one of Standard and the words of the summary. The page, the summary, the presets (`PRESETS`), storage and checks come from it. `BANNABLE` lists what can be banned one by one.
+- **`cfg.rules` holds only what differs from Standard,** so Standard is `{}`. It travels with `cfg`, so latecomers and the next host have it. Whatever comes from the network or from storage goes through `cleanRules()`.
+- **`custom(key)` is what counts:** the value of Standard if nothing is set or the mode has rules of its own for it (`not`, `teams`; `unused()` says why on the page). Do not read `cfg.rules` in a match.
+- **Numbers of a life are `TRAITS`:** the fourth entry of a choice goes into `altered`, a layer of `traitsOf()` below the role, which has the last word. Health is therefore `p.traits.health` everywhere, never 100. Limit, time and respawn are laid over the line of the mode in `Game.mode`; `plain` keeps the numbers without custom rules for the page.
+- **What a life carries:** `issue()` takes out of the loadout what `allows()` refuses and puts something allowed in its place, or nothing. The loadout a player has chosen stays as it is. The knife is always there; with only one weapon that one is the first. `ladder()` gives the streaks and their kills.
+- **Friendly fire:** `enemy()` still says who is on which side, for bots, pings and names; only `harms()` says who can be hurt. A kill among friends has `tk` in its event: it costs a point and gives nothing, no medal, no tag, no replay. Machines never fire at their own side, and bots hold their fire when a friend stands in the way (`inWay()`, `beside()`).
+- **Headshots only** is decided in `worn()`: any other hit takes nothing, also grenades, streaks and the knife. A fall still kills.
+- **Speed and gravity** are `tempo` and `pull` of the `Mover`, for players and bots alike. A launch pad keeps the whole gravity, because it is aimed with it. With low gravity roofs are in reach that were not meant for it; who leaves the map from there falls and dies (`test/climb.mjs` takes both numbers).
+- They count for every match of the room and only change in the lobby. A match against bots from the front page is Standard with a difficulty.
 
 ### Modes
 
@@ -218,7 +232,7 @@ Test everything here with `test/mp.mjs`, `test/handover.mjs` and the other `mp*`
 - It works in fixed steps of `STEP`, whatever the frame rate is, and the picture shows the place between two steps. Otherwise jumps would be higher on a fast monitor.
 - All speeds are in `MOVE`, what the feet do in `FEET` (starting, stopping, turning), `SLIDE`, `WADE`, `EDGE` (a jump that just misses a ledge is pulled up) and `KERB` (small steps are climbed without jumping). `eyeHeight()` is the height of the eyes for a crouch from 0 to 1, for everybody.
 - Events of the body (landing, sliding, second jump) are collected in `mv.ev` and turned into sound and camera by whoever owns the body.
-- Weapons and roles change speed by a factor, never the constants.
+- Weapons and roles change speed by a factor, never the constants. `tempo` and `pull` are the speed and the gravity of the [custom rules](#custom-rules).
 
 ## 6 The player at this machine
 
@@ -340,7 +354,7 @@ Tests: `test/live.mjs` (running matches, where walking, hits, clips and weapon c
 - **Thinking is rare, moving is not:** six to eight times a second it looks around (`perceive`), considers cover, its free hand and its weapon. In every frame it follows its path, aims and shoots.
 - **It only knows what a player would:** `inSight()`, the direction it looks in, shots that show somebody on the radar, and pings. What it does not see it remembers as a place with an error (`VAGUE`).
 - **Sprint and sights cost a bot what they cost a player:** the weapon comes up only once the bot wants to fire (`low`, from `readyIn()`), and a sight that takes longer than `SIGHT.usual` makes it shoot later, a quicker one sooner.
-- **Skill** is one line of `SK` per level: time to react, speed of turning, error, how quickly it settles, how often it aims at the head. The error of the aim shrinks while it keeps looking at the same enemy.
+- **Skill** is one line of `SK` per level, `skillOf()` says which one a bot has: time to react, speed of turning, error, how quickly it settles, how often it aims at the head. The error of the aim shrinks while it keeps looking at the same enemy.
 - **Busy hands:** whatever takes the hands of a player takes those of a bot for as long (`tie()` in `src/botarm.js`): grenades and every streak. Meanwhile it does not shoot, reload or change weapons. When it is done the act in its state is cleared, because killcams and soldiers play what stands there.
 - **Plates and perks:** a bot thinks of its plates a moment after nobody is in view any more (`PLATING`), walks on meanwhile and breaks off when somebody comes; without a plate it looks for cover earlier (`COVER`). What a perk tells a player it knows too: somebody it has hit, or that it is aimed at.
 - **Grenades and launchers:** `KEEN` says how often a bot thinks of anything that flies at all, `MISS` how far off it is. Without that limit bots were nothing but explosions.
@@ -484,7 +498,8 @@ Before and after any effect look at the frame rate: `node test/perf.mjs` says wh
 - **One look:** whatever offers a choice is `seg()` from `src/ui/dom.js`, in the lobby as in the settings, `ON_OFF` for a switch; no native lists and checkboxes. White means chosen or the main action, grey the rest. Text in front of the running map needs a dark ground (`--panel` or a strip like `.set`), because some maps are almost white. Everything is cut at the same slant.
 - **The same for everybody:** nothing asks for a preference of the system or the browser (reduced motion, high contrast, dark mode); only the settings of the game change how it looks. `:root` turns off colours forced from outside.
 - **Buttons:** `.btn` is one gradient from `--over` to `--base`, moved by `--wipe`. Another colour means setting these two, never `background`: a second layer above the first leaves a thin outline at the cut edges. `test/looks.mjs` checks both.
-- **Lobby:** the headline is the mode that comes next, below it the rules, at the bottom the seats, at the top right the code and the link. The code is covered until its eye is clicked, and `Lobby.cover()` covers it again at every pause, because somebody may be streaming. The page is drawn again for every small thing (the code, each broker that answers, a vote), so it is written with `fill()` (`src/ui/dom.js`), which leaves alone what has not changed, and only somebody new slides into a seat. It stands still from its first picture on, without the bounce of the other pages. Chance draws the mode first and then a map that suits it and the head count, and team modes only when the teams come out even (`src/game/vote.js`). Bots are a fixed number, none, or as many as even teams need (`EVEN`). Only the host has buttons, guests see what is chosen.
+- **Lobby:** the headline is the mode that comes next, below it the rules, at the bottom the seats, at the top right the code and the link. The code is covered until its eye is clicked, and `Lobby.cover()` covers it again at every pause, because somebody may be streaming. The page is drawn again for every small thing (the code, each broker that answers, a vote), so it is written with `fill()` (`src/ui/dom.js`), which leaves alone what has not changed, and only somebody new slides into a seat. It stands still from its first picture on, without the bounce of the other pages. Chance draws the mode first and then a map that suits it and the head count, and team modes only when the teams come out even (`src/game/vote.js`). Bots are a fixed number, none, or as many as even teams need (`EVEN`). Only the host has buttons, guests see what is chosen. The row Rules says beside `Custom` what differs from Standard (`summary()`); the same words stand on the loading screen and the scoreboard.
+- **Page of the custom rules** (`CustomPage` in `src/ui/custom.js`): every setting is a row, all of them on one screen in two columns. A name in bold with the turning arrows is not Standard, a click on it puts it back. A row the mode does not use is grey and says why. The presets light up as long as the rows are exactly theirs. `Banned` leads to a card for everything in `BANNABLE`, `up()` leads back. Every click counts at once and is kept in `S.custom`, which is what `Custom` in the lobby brings back. The loadout page asks `banned()` and shows such a part grey.
 - **Medals** (`src/ui/medals.js`) come one after the other at the top of the screen, half a second after the kill, the best one last. `MOST` may wait, further ones go straight into the row of small ones.
 - **Sounds:** `sound.ui()` with `move`, `press`, `equip` or `page`. `Menu` plays `move` and `press` for every button by itself, a page only adds what is special.
 - **Behind the menu** is the game itself: `Stage` puts soldiers and the weapon on display into the real map.
@@ -536,6 +551,13 @@ Before and after any effect look at the frame rate: `node test/perf.mjs` says wh
 - **Soldier from outside:** it takes the same clip as the first person. A line in `ARM` (`src/avatar/action.js`) is only needed for what moves the whole body, like throwing and striking.
 - **Rules for the keys** and the usual lengths: [animation.md](animation.md).
 - **Tests:** `test/motion.mjs` reports what jumps, freezes or pops up, `test/hands.mjs` clips no arm can do, `test/avatar.mjs` every joint of the soldier that goes too far.
+
+### A new custom rule
+
+- **A line** in `CUSTOM` (`src/game/custom.js`): the words of the summary for every choice but the one of Standard. If a number in `TRAITS` says it, put it there as the fourth entry and nothing else is needed. Otherwise read `custom(key)` in the one place that decides it, on every machine that has to know.
+- Bots play by it too: what they weigh against health or speed goes by the share, not by a fixed number.
+- A check in `test/custom.mjs`. It fails if nothing reads a setting.
+- A new weapon, grenade, perk, wildcard or streak can be banned by itself. A new kind of weapon for everybody is an entry in `KINDS`.
 
 ### A new perk or wildcard
 

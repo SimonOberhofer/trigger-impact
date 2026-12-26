@@ -261,10 +261,11 @@ export const PUNCH = 0.15;
  * jolt, dazzle how much of a hit the hands and of a flash the eyes feel, as long as there is a plate
  * blast        how much damage explosions and fire do
  * ghost        out of sight for radar and machines while moving
+ * health       how much there is of it, heal: times the usual pace at which it comes back, toss: the same for the grenades
  */
 export const TRAITS = {
   plates: PLATES.n, kill: 2, help: 1, hand: true, pace: 1, run: false, load: 0, rush: 1, mark: 0, owed: 0, soak: 0, spare: 0, blade: 1, raise: 1, ads: 1,
-  sense: false, spot: false, supply: 0, jolt: 1, dazzle: 1, blast: 1, ghost: false
+  sense: false, spot: false, supply: 0, jolt: 1, dazzle: 1, blast: 1, ghost: false, health: 100, heal: 1, toss: 1
 };
 /** three of them in a loadout; all three of one colour bring its bonus on top, see BONUS. does: what changes in TRAITS, bars: what
     the loadout may not hold beside it */
@@ -280,7 +281,7 @@ export const PERKS = {
   suit: { col: 'green', name: 'Blast Suit', desc: 'Explosions and fire do less damage to you.', does: { blast: 0.65 } }
 };
 export const BONUS = {
-  red: { name: 'Bloodrush', desc: 'A kill gives you all plates, half a magazine and a burst of speed. You cannot put plates in by hand.', does: { kill: PLATES.n, help: 0, hand: false, load: 0.5, rush: 1.12 } },
+  red: { name: 'Bloodrush', desc: 'A kill gives you all plates, half a magazine and a burst of speed. You cannot put plates in by hand.', does: { kill: Infinity, help: 0, hand: false, load: 0.5, rush: 1.12 } },
   blue: { name: 'Overwatch', desc: 'Whoever you hit shows through walls for three seconds. If they die meanwhile, you get three plates.', does: { mark: 3, owed: 3 } },
   green: { name: 'Bulwark', desc: 'Your last plate takes the rest of the hit that breaks it. Plates go in a fifth faster.', does: { soak: 6, pace: 0.8 } }
 };

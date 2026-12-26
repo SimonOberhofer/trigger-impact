@@ -47,7 +47,7 @@ export const LocalPerks = {
   },
   /** recharges the grenades by that share of one; a throwing knife out of a kill is no grenade */
   recharge(n) {
-    for (const key of ['t1', 't2']) if (this.kit[key]) this.bag[key] = Math.min(1, this.bag[key] + n);
+    for (const key of ['t1', 't2']) if (this.kit[key]) this.bag[key] = Math.min(1, this.bag[key] + n * this.me.traits.toss);
   },
   /** who aims at us from where we cannot see them? */
   feelAim(dt) {

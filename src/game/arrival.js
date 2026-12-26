@@ -28,7 +28,7 @@ export const Arrival = {
   /** begins to get ready for a match with these rules */
   expect(cfg) {
     const now = performance.now(),
-      l = (this.loading = { map: cfg.map, mode: cfg.mode, at: 0, since: now, till: now + PATIENCE, done: false });
+      l = (this.loading = { map: cfg.map, mode: cfg.mode, rules: cfg.rules, at: 0, since: now, till: now + PATIENCE, done: false });
     l.job = this.readying(l);
     this.ui.onLoad(l);
   },

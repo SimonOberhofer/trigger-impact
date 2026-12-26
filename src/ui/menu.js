@@ -10,18 +10,19 @@ import { Shards } from './shards.js';
 import { HEADING, Loadout, picture } from './loadout.js';
 import { WEAPONS } from '../weapons/data.js';
 import { Maps } from './maps.js';
+import { CustomPage } from './custom.js';
 import { Settings, settingOf } from './options.js';
 import { pictureOf } from './mapcard.js';
 import { esc } from '../util.js';
 import { reportButton } from './report.js';
 
 /** the one of the lobby is the mode that comes next, see lobby.js */
-const TITLES = { home: NAME, lobby: '', loadout: HEADING, maps: 'MAPS', pause: 'PAUSED', sett: 'SETTINGS' };
+const TITLES = { home: NAME, lobby: '', loadout: HEADING, maps: 'MAPS', custom: 'CUSTOM', pause: 'PAUSED', sett: 'SETTINGS' };
 /** [id, name] of every mode, for the pickers */
 export const MODE_LIST = Object.entries(MODES).map(([k, m]) => [k, m.short || m.name]);
 /** how many bots one can ask for */
 export const BOTS = Array.from({ length: SEATS - 1 }, (_, i) => i + 1);
-export const SKILLS = ['Easy', 'Normal', 'Hard'];
+const SKILLS = ['Easy', 'Normal', 'Hard'];
 
 /** home rows: [key, label, icon, details]. The first button in the details is the action of the row */
 const ROWS = [
@@ -57,6 +58,7 @@ export class Menu {
     this.settings = new Settings(this);
     this.loadout = new Loadout(this);
     this.maps = new Maps(this);
+    this.custom = new CustomPage(this);
     for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => this.back();
     document.body.addEventListener('click', e => {
       this.sound.init();
@@ -79,7 +81,7 @@ export class Menu {
   }
   /** where the page was opened from: another page, or the running match (null) */
   back() {
-    if (this.loadout.up()) return; // first out of the pages within the page
+    if (this.loadout.up() || this.custom.up()) return; // first out of the pages within the page
     const to = this.from[this.screen];
     if (to === null) this.resume();
     else this.show(to || 'home');
@@ -114,6 +116,7 @@ export class Menu {
       if (s === 'loadout') this.loadout.enter(quick);
       if (s === 'maps') this.maps.enter();
       if (s === 'sett') this.settings.enter();
+      if (s === 'custom') this.custom.enter();
     } else if (this.banner) this.title.set(this.banner); // back to the result of the match
     if (was !== s && !quick && !(was === 'loadout' && this.loadout.quick && !s)) {
       replay($('wipe'), s ? 'go' : 'go out');
@@ -188,7 +191,7 @@ export class Menu {
       ['Mode', MODE_LIST.find(([k]) => k === S.mode)?.[1] || 'Random'],
       ['Bots', S.roomBots === EVEN ? 'Even teams' : S.roomBots || 'Off'],
       ['Map', S.mapVote ? 'Vote' : mapOf(S.map)?.name || 'Random'],
-      ['Difficulty', SKILLS[S.skill]]
+      ['Rules', 'Standard']
     ]);
     $('now').innerHTML = facts(['sens', 'quality', 'vol', 'fov'].map(k => settingOf(k, S)));
     this.some ??= Math.floor(Math.random() * MAPS.length); // others at every start, the same while one goes through the menu

@@ -9,15 +9,15 @@ const UP = V(0, 1, 0);
 export const Streaks = {
   /** how many tiers this match has: all three, only the first in a duel, none in Gun Game or when the host has turned them off */
   get tiers() {
-    if (this.cfg.streaks === false || this.gunGame) return 0;
+    if (!this.custom('streaks') || this.gunGame) return 0;
     return this.mode.duel ? 1 : TIERS.length;
   },
   /** what the next life of a player starts with: the streaks to earn and the kills they take */
   streakGear(p) {
-    const n = this.tiers,
-      need = TIERS.slice(0, n);
-    if (n && p.dry >= MERCY.lives) need[0] = MERCY.kills;
-    return { st: [p.s1, p.s2, p.s3].slice(0, n), nd: need };
+    const L = this.ladder(p);
+    if (L.length && p.dry >= MERCY.lives) L[0][1] = Math.min(L[0][1], MERCY.kills);
+    const own = L.filter(([id]) => id); // nothing is left of a step whose streaks are all banned
+    return { st: own.map(([id]) => id), nd: own.map(([, kills]) => kills) };
   },
   /** everybody: the streaks of a life, out of a `sp` or `kit` event; none in Gun Game */
   setStreaks(p, e) {
@@ -46,7 +46,7 @@ export const Streaks = {
       p.resistT = this.time + S.dur;
     }
     if (u === 'drive') p.driveT = p.resistT;
-    if (u === 'ammo') [p.hp, p.sh] = [100, shieldOf(p)];
+    if (u === 'ammo') [p.hp, p.sh] = [p.traits.health, shieldOf(p)];
     this.emit({ k: 'sup', id: p.id, u, p: at && r3(at) });
     if (u === 'crate') this.addPick('crate', at, S.stay + S.fall, -1, { b: p.id, f: S.fall });
     else if (GADGETS[u]) this.addGadget(u, p, at, yaw);
