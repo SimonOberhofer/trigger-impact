@@ -16,7 +16,7 @@ const came = await C.evaluate(
           g = { net, id: 0, states: 0, bytes: 0, most: 0 };
         net.onMsg = (_, m) => {
           if (m.k === 'init') g.id = m.you;
-          if (m.k === 'load' || m.k === 'start') net.send(0, { k: 'ready' }); // nobody gets a life who has not said so
+          if (m.k === 'load' || m.k === 'start') net.send(0, { k: 'ready', m: m.cfg.map }); // nobody gets a life who has not said so
         };
         net.onState = (_, b) => (g.states++, (g.bytes += b.byteLength), (g.most = Math.max(g.most, new DataView(b).getUint8(3))));
         net.onLeave = () => (g.left = 1);
