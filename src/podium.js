@@ -112,7 +112,7 @@ export class Podium {
     this.R.setFov(1.42);
     cam.lookAt(feet.x, feet.y + 1.16, feet.z);
     cam.updateMatrixWorld();
-    this.R.final.u.scope.value = this.R.final.u.low.value = this.R.final.u.hurt.value = 0;
+    this.R.final.u.scope.value = this.R.final.u.low.value = this.R.final.u.hurt.value = this.R.final.u.serum.value = 0;
     this.sound.listener(cam.position, way.negate());
     const { rgb } = this.cast[0];
     fx.lamp(0, this.spot, [-2.4, 3.2, 3.2], [1, 0.96, 0.9], 20, 10);

@@ -112,7 +112,32 @@ const out = await p.evaluate(() => {
   place(A, 9);
   place(B, 60);
   ok(L.quick < 1 && L.driveT > L.t, 'overdrive runs');
-  L.driveT = 0;
+  // the serum: a surge with the needle, then steady, gone at the end, and one heart even when badly hurt
+  const u = NG.R.final.u,
+    voice = NG.sound.play,
+    beats = [];
+  NG.sound.play = function (n, o) {
+    if (n === 'heart') beats.push(L.t);
+    return voice.call(this, n, o);
+  };
+  run(0.3);
+  ok(!u.serum.value, 'no gold before the needle is in');
+  run(0.4);
+  const surge = u.serum.value;
+  run(4);
+  const steady = u.serum.value;
+  ok(surge > steady + 0.1 && steady > 0.4, 'a surge, then steady: ' + [surge, steady].map(v => v.toFixed(2)));
+  for (let i = 0; i < 60; i++) {
+    me.sh = 0;
+    me.hp = 20;
+    run(1 / 60);
+  }
+  ok(L.lowV > 0.4 && beats.every((t, i) => !i || t - beats[i - 1] > 0.5), 'one heart for low health and the serum: ' + beats.length + ' beats');
+  L.driveT = L.t + 0.3;
+  run(1);
+  ok(!u.serum.value, 'the gold is gone when it wears off');
+  NG.sound.play = voice;
+  me.hp = 100;
   const o = L.cam.position;
   L.pitch = Math.atan2(-1.6, 9);
   cast('strike');

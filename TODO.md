@@ -453,9 +453,6 @@ Entries with 🗺️ need larger maps. The small maps stay for duels and quick r
 
 - [ ] **Better bots**, for example with character: one camps, one rushes, one keeps throwing grenades
 - [ ] **Dynamic music:** when it gets close at the end, the music picks up
-- [ ] **Overdrive that feels like an experimental serum:** better effects around the edges of the screen and a heartbeat, when it is injected and for as long as it runs. Something yellow that fits a serum and somebody who is more than human.
-  - Proposal by Claude, not confirmed: a golden glow at the edges that pulses with the heartbeat. A strong surge at the injection, steady while it runs, fading as the serum wears off. The middle stays clear for aiming.
-  - Where it goes: `drive` in `src/local/streaks.js` starts it, `driveT` in `src/local.js` says how long it runs. The edges are drawn in the final pass of `src/render.js` (`hurt`, `low`, `kill`), so it costs no extra pass. The heartbeat for low health (`pain` in `src/local.js`, sound `heart`) is already there: with both at once there must be one beat, and low health has to stay readable in red.
 
 ### Balancing
 

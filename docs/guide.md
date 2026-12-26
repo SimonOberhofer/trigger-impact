@@ -376,7 +376,9 @@ Tests after changing a map: `test/solid.mjs`, `test/nav.mjs`, `test/spawns.mjs`,
 
 **Files:** `src/render.js`, `src/world.js`, `src/surfaces.js`, `src/space.js`, `src/shade.js`, `src/backdrop.js`, `src/flora.js`, `src/drift.js`.
 
-Passes of `Renderer`: the scene and over it the hands with a cleared depth (`ScenePass`) → bloom, not on low → `FinalPass`: tone mapping, colours of the map (`grade`), being hurt, flash, scope, grey for a replay → smoothing of edges and grain. The whole chain works in linear light and half floats.
+Passes of `Renderer`: the scene and over it the hands with a cleared depth (`ScenePass`) → bloom, not on low → `FinalPass`: tone mapping, colours of the map (`grade`), being hurt, the serum of the Overdrive, flash, scope, grey for a replay → smoothing of edges and grain. The whole chain works in linear light and half floats.
+
+**Overdrive in the picture:** gold with fine veins seeps in from the edges (`serum`), the middle stays clear for aiming. `dose()` in `src/local/streaks.js` says how strong it is: a surge as the needle of the clip `boost` goes in, then steady, ebbing away over the last seconds (`EBB`). `pain()` in `src/local.js` has the one heart of the player: low health and serum share its beat in sound (`heart`) and picture (`beat`). The gold lies under the red and gives way to it, so low health stays readable.
 
 What one pixel of a wall is made of (`Surfaces.material()`, a patched `MeshStandardMaterial`):
 
