@@ -49,6 +49,6 @@ export const FOUND = {
   stab: [2, 0.3, 0.77],
   clang: [3, 0.24, 0.61],
   superup: [1, 0.62, 0.23], // a call over the radio: a key, the open channel (Wyzowl), two tones of the beep of the bomb
-  lock: [1, 0.34, 0.45] // a sentry gun or drone has somebody: its motor jerks (Ben Burnes), one tone of an alarm (Wyzowl)
+  lock: [1, 0.2, 0.13] // a sentry gun or drone has somebody: its motor jerks (Ben Burnes), one soft note like the signals in effects.js
 };
 export const FOUNDS = bank(DATA, FOUND);

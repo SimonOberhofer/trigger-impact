@@ -12,7 +12,8 @@ const FIRST = 200, // ids stay clear of those of the players and fit into a byte
   LAST = 250,
   TURN = 6.283,
   UNFOLD = 0.75, // seconds a sentry takes to climb out of its case, less than it needs for its first shot
-  HEAR = 34; // metres at which the rotors are heard
+  HEAR = 34, // metres at which the rotors are heard
+  CALM = 5; // seconds without a target after which the next one is announced with a sound; in a fight it would come every other second
 
 class Gadget {
   constructor({ i, y, p, yaw, hp, left }, owner, mesh) {
@@ -30,6 +31,7 @@ class Gadget {
     this.tgt = null;
     this.t = rnd(9);
     this.cd = this.lock = this.look = this.route = this.tell = 0;
+    this.calm = CALM; // seconds without a target
   }
   get team() {
     return this.owner.team;
@@ -148,6 +150,7 @@ export const Gadgets = {
       T = g.tgt?.alive ? g.tgt : null,
       eye = g.eye(),
       { head, gun } = g;
+    g.calm = T ? 0 : g.calm + dt;
     let yaw = g.home + Math.sin(g.t * 0.8) * 0.9,
       pitch = -0.04;
     if (T) {
@@ -298,7 +301,7 @@ export const GADGET_EVENTS = {
     const g = this.gadgets.get(e.i);
     if (!g) return;
     g.tgt = this.players.get(e.t) || null;
-    if (g.tgt) this.sound.play('lock', { pos: g.s.p, vol: 1, vary: 0, quiet: 40, ref: 10 });
+    if (g.tgt && g.calm >= CALM) this.sound.play('lock', { pos: g.s.p, vol: 1, vary: 0, quiet: 40, ref: 10 });
   },
   gf(e) {
     const g = this.gadgets.get(e.i);

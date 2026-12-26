@@ -356,6 +356,9 @@ await p.evaluate(() => {
   const g = (T.g = [...G.gadgets.values()][0]);
   ok(g?.y === 'sentry' && g.owner === me, 'it stands');
   if (!g) return;
+  const play = G.sound.play,
+    heard = [];
+  G.sound.play = (n, o) => (heard.push(n), play.call(G.sound, n, o));
   place(bots[0], 14);
   T.t = 0;
   while (bots[0].alive && T.t < 12) (run(0.1), (T.t += 0.1));
@@ -363,6 +366,8 @@ await p.evaluate(() => {
   ok(me.dead === undefined && me.alive, 'and spares its owner');
   place(bots[0], 12);
   run(0.9);
+  G.sound.play = play;
+  ok(g.tgt && heard.filter(n => n === 'lock').length === 1, 'it announces the first one it sees and not the next right after');
 });
 await shot('sentry');
 await p.evaluate(() => {
