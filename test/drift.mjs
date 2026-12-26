@@ -7,14 +7,14 @@ const args = process.argv.slice(2),
   ALL = args.includes('all'),
   want = args.filter(a => a !== 'all' && !/^minutes=/.test(a)),
   MIN = +(args.find(a => /^minutes=/.test(a)) || 'minutes=6').slice(8),
-  /** every part on more than one map, or the map decides */
+  /** every part on more than one map, or the map decides. times: so many times the minutes, because a round gives only one number */
   RUNS = [
     { part: 'fight', mode: 'ffa', bots: 7, map: 'depot' },
     { part: 'fight', mode: 'ffa', bots: 7, map: 'bazaar' },
     { part: 'team', mode: 'tdm', bots: 11, map: 'foundry' },
     { part: 'team', mode: 'tdm', bots: 11, map: 'citadel' },
-    { part: 'infection', mode: 'infection', bots: 7, map: 'depot' },
-    { part: 'infection', mode: 'infection', bots: 7, map: 'skyline' },
+    { part: 'infection', mode: 'infection', bots: 7, map: 'depot', times: 2 },
+    { part: 'infection', mode: 'infection', bots: 7, map: 'skyline', times: 2 },
     { part: 'bomb', mode: 'bomb', bots: 9, map: 'depot' },
     { part: 'bomb', mode: 'bomb', bots: 9, map: 'suburb' }
   ].filter(r => !want.length || want.includes(r.part));
@@ -140,7 +140,7 @@ const play = async (p, run) => {
       }
       return st;
     },
-    [MIN, run]
+    [MIN * (run.times || 1), run]
   );
   return { ...run, st };
 };
