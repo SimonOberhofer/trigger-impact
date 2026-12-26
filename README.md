@@ -137,6 +137,8 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/bots.mjs ffa 3 1 depot # bots alone, simulated minutes
     node test/balance.mjs 30 1 5 ffa # how strong each perk colour and wildcard is among bots
     node test/fit.mjs suburb         # cracks, lips, edges that miss each other and floating pieces on a map; `zfight.mjs`, `nav.mjs` and `climb.mjs` work the same way
+    node test/joints.mjs mill        # where two things on a map meet carelessly: grooves, missing borders, double posts, boards that run across
+    node test/closeup.mjs mill out.jpg views.json # sixteen pictures of the joints at eye height, a second run takes the same ones for a before and after
     node test/plan.mjs library 2.3 6.3 # floor plans from above, cut at each height: shows at a glance whether a room has an order
     node test/world.mjs depot view   # screenshots of a map; `compare.mjs` puts pictures side by side
     node test/flights.mjs            # walks up and down every flight of stairs on every map

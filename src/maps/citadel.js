@@ -80,13 +80,26 @@ export default {
   },
   build(kit) {
     const { add, xf, box, ramp, cyl, glow } = kit,
-      { cover, wall, rock, paint, creeper } = parts(kit, { seed: 7, facets: true }),
+      { deck, edging, sill, cover, wall, rock, paint, creeper } = parts(kit, { seed: 7, facets: true, foot: { mat: 'dark', h: 0.3, t: 0.05 } }),
       C = { sym: false };
-    // ---------- floor plates
-    box(0, -2, 0, 64, 2, 32, 'floor', { ...C, b: 0.12, seg: 0.8 });
-    box(-14, -2, -20.04, 20, 2, 8.1, 'floor', { b: 0.12, seg: 0.8 });
-    box(14, -2, -20.04, 20, 2, 8.1, 'floor', { b: 0.12, seg: 0.8 });
-    box(0, -0.7, -17, 8.2, 0.7, 2.1, 'stone', { b: 0.06 }); // narrow bridge over the gap
+    // ---------- one floor of slabs
+    deck(
+      [
+        [-32, 32, -16, 16],
+        [-24, -4, -24.09, -16],
+        [4, 24, -24.09, -16],
+        [4, 24, 16, 24.09],
+        [-24, -4, 16, 24.09],
+        [25, 32, 16, 22.4],
+        [-32, -25, -22.4, -16]
+      ],
+      0,
+      { th: 2, mat: 'floor', under: false, b: 0.12, seg: 0.8, ...C }
+    );
+    // narrow bridge over the gap, set in gold like the lines in the floor
+    box(0, -0.7, -17.02, 8, 0.7, 2.04, 'stone', { b: 0 });
+    sill('x', -16, -4.1, 4.1, 0, { mat: 'trim', w: 0.2 });
+    for (const x of [-4, 4]) sill('z', x, -18.04, -16.1, 0, { mat: 'trim', w: 0.2 });
     // edge trims
     box(-14, -0.55, -24.2, 20.4, 0.75, 0.35, 'copper', { b: 0.06 });
     box(14, -0.55, -24.2, 20.4, 0.75, 0.35, 'copper', { b: 0.06 });
@@ -213,9 +226,16 @@ export default {
       add(xf(g, 31.0, 4.95, 0, Math.PI / 2), 'trim', { solid: false });
     }
     // ---------- gallery over the lane (x+ team's left: z+ side)
-    box(19.5, 4.0, 19.6, 15, 0.5, 5, 'stone', { b: 0.08, seg: 0.7 });
-    box(19.5, 3.86, 17.05, 15.1, 0.4, 0.3, 'copper', { b: 0.05 });
-    box(19.5, 3.86, 22.15, 15.1, 0.4, 0.3, 'copper', { b: 0.05 });
+    edging(deck([[12, 29.7, 17.1, 22.1]], 4.5, { th: 0.5, mat: 'stone', b: 0.08, seg: 0.8 }), {
+      mat: 'copper',
+      up: -0.24,
+      down: 0.64,
+      t: 0.2,
+      gaps: [
+        [11.9, 12.1, 17.2, 20],
+        [26.8, 29.8, 17, 17.2]
+      ]
+    });
     glow(19.5, 3.92, 16.88, 13, 0.07, 0.05);
     for (const x of [13, 20])
       for (const z of [17.7, 21.5]) {
@@ -223,9 +243,7 @@ export default {
         box(x, 0, z, 1.25, 0.3, 1.25, 'dark', { b: 0.05 });
       }
     ramp(28.3, 9.0, 2.4, 28.3, 17.3, 4.5, 2.6, 'stone'); // from base deck up to the gallery
-    box(28.3, 4.0, 19.6, 2.8, 0.5, 5, 'stone', { b: 0.08 });
     box(28.3, 0, 19.6, 1.6, 4.0, 1.6, 'stone', { b: 0.12 });
-    box(28.5, -2, 19.2, 7, 2, 6.4, 'floor', { b: 0.12, seg: 0.8 });
     ramp(4.6, 18.6, 0, 12, 18.6, 4.5, 2.4);
     for (const x of [14.8, 19.5, 24.2]) box(x, 4.5, 17.45, 2.4, 1.0, 0.45, 'stone', { b: 0.06, seg: 0.5 });
     box(19.5, 4.5, 21.6, 1.4, 1.35, 1.0, 'stone', { b: 0.07, seg: 0.5 });

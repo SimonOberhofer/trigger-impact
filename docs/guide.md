@@ -365,11 +365,12 @@ A map is an object: `id`, `name`, `desc`, `players: [from, to]`, `view` (camera 
 - **Light is baked per vertex:** `bake.mjs` sends rays from every vertex to the sky, the sun and the lamps (`glow`, `lamp`). The rays themselves are `daylight()` in `src/daylight.js`, which the game also uses for the podium. The light is stored in the order of `MATS` and then of the vertices. After any change of the geometry the number of vertices is wrong, the console says so and the map is lit flat until it is baked again. `albedo` above 1 is on purpose: it lifts dark rooms so that nobody can hide in black corners. The grid of vertices (`seg`, `detail`) is the resolution of the light.
 - **Backs are not drawn.** Open shapes (lathes, parts of balls, cloth) go through `shell(g, t, back)` from `parts.js`: a second side, and with `t` a thickness and a rim. A `wedge` or `ramp` that is seen from below takes `under`.
 - **Textures lie on by the side a surface faces** (`boxUv` in `src/world.js`), one side for each triangle. Corners between two sides are doubled there, after the light has been handed out, so the bake does not know about them.
+- **Patterns lie along the piece, not along the world.** The kit notes for every piece which way it runs (`layOf()` in `src/mapkit.js`): the longest side, unless `run: 'x' | 'y' | 'z'` says otherwise. Materials with a `grain` (planks, bark) follow it. With `fit` the pattern begins at the edge of the piece and is stretched a little until whole boards or slabs fill it; pieces up to 3.2 m, treads, panels and floors by `deck()` do it by themselves. `block` in `MATERIALS` is the size of one slab in metres and `bond` says that the rows are shifted. All of it is worked out while loading and needs no new light.
 - **Crates and vehicles come from `parts.js`:** `crate`, `car`, `container`, and `hull` and `wheel` for buses and vans. What is solid is one plain box (`show: false`), all the rest is only drawn, so the look can change without touching the cover. A drawn face may lie up to 8 cm inside the solid box, `bake.mjs` looks for the way out that far; deeper ones take the light of their neighbours.
-- **Nothing stands at random.** Rooms and squares follow the rules under [Furnishing](#furnishing).
+- **Nothing stands at random, nothing meets by chance.** Rooms and squares follow the rules under [Furnishing](#furnishing), and where two things touch, those under [Joints](#joints).
 - **What happens on loading** (`World.parts()`): geometry → tree for collisions → `Space` (distance to the next wall and height of the roofs) → meshes → grass and leaves → textures. `enter()` swaps it all in at once.
 
-Tests after changing a map: `test/solid.mjs`, `test/nav.mjs`, `test/spawns.mjs`, `test/climb.mjs`, `test/fit.mjs`, `test/hanging.mjs`, `test/overlap.mjs`, `test/flights.mjs`, `test/zfight.mjs`, `test/spot.mjs`, each with the id of the map where it takes one, then pictures with `test/world.mjs`.
+Tests after changing a map: `test/joints.mjs`, `test/solid.mjs`, `test/nav.mjs`, `test/spawns.mjs`, `test/climb.mjs`, `test/fit.mjs`, `test/hanging.mjs`, `test/overlap.mjs`, `test/flights.mjs`, `test/zfight.mjs`, `test/spot.mjs`, each with the id of the map where it takes one, then pictures with `test/closeup.mjs` (the joints at eye height) and `test/world.mjs`.
 
 ## 12 Drawing
 
@@ -560,9 +561,9 @@ Before and after any effect look at the frame rate: `node test/perf.mjs` says wh
 - **Sound:** `sounds: 'suburb'` borrows the background of another map. Its own is a line in `mix.py` (see 14) and lies in `sound/<map>.mp3`, then that line is not needed.
 - **Menu and podium:** `src/spot.js` finds the place for the soldiers, `podium` fixes the one for the podium (Highvale). `steps: { body, top }` names the slots its steps are built of: what the walls or low blocks of the map are made of, and what lies on top of them there. `test/spot.mjs` checks that nothing hangs in front of the camera and no step over an edge, `test/podium.mjs` takes a picture.
 - **Grass:** nothing grows under what visibly lies on the meadow (`lids` in `src/flora.js`), also if it is not solid, like a path. Checked by `test/grass.mjs`.
-- **Paths:** pieces of one height that touch without overlapping (`path` in Mill). Each is as wide as the ramp, stairs or gate it leads to and reaches a few centimetres over the upper edge of a ramp, or a strip of grass shows between them.
+- **Paths:** one `deck()` out of all their rectangles, with a kerb as `border` (`paved` in Mill). Each arm is as wide as the ramp, stairs or gate it leads to and `open` there. Where it meets a deck at the same height the kerb lies on the seam, or grass grows out of it.
 - **Stairs along a wall:** the cheek of `ramp` is 22 cm wide outside of `w`. It stands in front of the wall; half inside it the two flicker, which `test/zfight.mjs` reports.
-- **Bark and straw:** `bark` runs lengthwise on lying trunks by itself (`grain` in `MATERIALS`), for bales and sacks there is `straw`.
+- **Bark and straw:** `bark` runs lengthwise on every trunk by itself, for bales and sacks there is `straw`.
 - **Loading:** `World.parts()`, `Nav.parts()` and `spots()` work a map out in small pieces (generators with `yield`), only `enter()` swaps them in. `game.work()` does as many pieces per frame as there is time for, see [The way into a match](#the-way-into-a-match). New work at loading time therefore needs a `yield` too, at least every 20 ms.
 - **Spawns in Domination and Hardpoint:** nobody starts beside a point, the rule is `ZONE` in `src/game/spawns.js`. A mode with a moving zone gets this by itself if its points are in `zones`.
 - **Bake the light last:** `node bake.mjs <map> 160`, just under two minutes.
@@ -584,6 +585,25 @@ Simon's test for every room: is there a system in it, or does it look procedural
 A piece is repeated turned by 180 degrees. A room in the middle of the map therefore gets a mirror image only if a piece is placed at `(x, z)` and at `(x, -z)`.
 
 `node test/plan.mjs <map> 2.3 6` draws a floor plan cut at each height. A room without an order is seen there at a glance, sooner than in the game. Then `sight`, `nav`, `spawns`, `spot`, `climb`, `overlap`, `hanging`, `flights` and `solid` from `test/`, one match with `test/bots.mjs zones 1 1 <map>`, and bake last.
+
+### Joints
+
+Every map looks as if one person had built it by hand: where two things meet, somebody has thought about it. The same joint looks the same everywhere on a map, so it is a function in `src/maps/parts.js` and never a handful of numbers.
+
+1. **One floor is one piece,** however many corners it has: `deck(rects, top, options)`. Never two `flat` or `mass` side by side, their bevels leave a groove. `holes` for openings, `open` for the stretches where something joins it (stairs, a wall, another floor), so that it has no bevel and no edge there.
+2. **Two floors meet in one of three ways:** at the same height with a border on the seam, with a step of at least 8 cm, or below a wall. Never with a difference of millimetres. The border is the `border` of a `deck()` (`inner` for one around open edges as well), or `sill()`, a board or stone over the seam.
+3. **Every edge one can fall from is finished all the way round:** `edging(deck, …)` with `gaps` where stairs come up. With `up` below zero it is a band under the edge (Northwatch, Citadel, Moonwell). `rails(deck, …)` runs along the same outline with one post in each corner; `make` takes a fence of the map's own (Mill). `rail(points, y)` for a railing that follows no deck.
+4. **Wood runs lengthwise:** posts upright, beams and rails along themselves, treads from side to side. Floors of rooms run along the longer wall. Where that comes out wrong, `run` says it.
+5. **Patterns begin at the thing:** a tread is one slab, a low wall has whole blocks. `fit` does it, see [Maps](#11-maps).
+6. **Another material needs a border:** kerb between path and grass, threshold in a door (`sill` of `facade()`), foot along a wall. The foot is an option of `parts()` for the whole map and of `panel()`, `wall()` and `facade()` for one wall (`foot`, `null` for none), open at doors and closed around the ends. One kind of each per map, from materials the map has.
+7. **Everything rests on something:** a deck on posts or beams, a beam on a post, a roof on a wall.
+8. **Stairs** begin and end with a post on each side; `ramp()` makes them, `newel: false` leaves them out where a wall takes their place.
+9. **Flat things stay flat.** Borders and thresholds are at most 2 cm high, so nobody stumbles and no bot goes another way.
+10. **Faces never share a plane.** A wall ends 2 cm below the deck it carries, the side of an opening lies 2 cm inside the wall, a foot stands in front of the wall and not in it. `test/zfight.mjs` reports the rest.
+
+`node test/joints.mjs <map>` finds grooves, steps of millimetres, missing borders, strips that end in the open, double posts and boards across. What is on purpose gets `meant: 'why'` at the piece. `node test/closeup.mjs <map> out.jpg views.json` takes sixteen pictures of the joints at eye height; a second run with the same `views.json` takes them from the same places, for a before and after. A script does not see whether something is beautiful.
+
+A deck in one piece saves the points of the sides nobody sees, `board()` leaves out its back. That pays for borders and feet on a map that is close to the limit.
 
 ### New sounds
 

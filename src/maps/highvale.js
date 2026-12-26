@@ -145,23 +145,50 @@ export default {
     const { ramp, cyl, glow, add, xf, fall } = kit,
       /** laths and posts are too thin for anybody to see that their edges are sharp */
       box = (x, y, z, w, h, d, mat, o = {}) => kit.box(x, y, z, w, h, d, mat, [w, h, d].sort((a, b) => a - b)[1] < 0.3 ? { ...o, b: 0 } : o),
-      { flat, mass, cover, facade, pool, tree, bush, spruce, gable, bluff, rope, bunting, sconce } = parts(kit, {
+      { flat, mass, deck, edging, sill, cover, facade, pool, tree, bush, spruce, gable, bluff, rope, bunting, sconce } = parts(kit, {
         seed: 6,
         slab: { b: 0.05, seg: 1.2 }
       }),
+      KERB = { mat: 'copper', w: 0.3 },
       C = { sym: false },
       EAST = { only: 0 },
       WEST = { only: 1 },
       deco = { solid: false };
     // ---------- ground: square, lawns, two brooks, the terraces in opposite corners
-    flat(-13, 13, -12, 12, 0, 1.5, 'cloth', C);
-    flat(-13, 13, -31, -12, 0, 1.5, 'floor');
-    flat(-2.4, 3.4, -23, -11.95, 0.03, 0.4, 'cloth', { b: 0.02 });
+    // paving lies in a kerb of stone, level with the grass
+    deck(
+      [
+        [-13, 13, -12, 12],
+        [-2.4, 3.4, -23, -12],
+        [-3.4, 2.4, 12, 23]
+      ],
+      0,
+      { th: 1.5, mat: 'cloth', border: KERB, under: false, b: 0, ...C }
+    );
+    deck([[-13, 13, -31, -12]], 0, { th: 1.5, mat: 'floor', holes: [[-2.4, 3.4, -23, -11.9]], under: false, b: 0 });
     pool(13, 17, -31, 31, { bank: 0.95, banks: ['x0', 'x1'], seg: 0.65 });
-    flat(17, 46.5, -6.5, 2.6, 0, 1.5, 'cloth');
-    flat(17, 21, -31, -6.5, 0, 1.5, 'cloth');
-    flat(17, 46.5, 2.6, 31, 0, 1.5, 'floor');
-    flat(19.4, 34.4, 5, 21, 0.03, 0.4, 'cloth', { b: 0.02 });
+    deck(
+      [
+        [17, 46.5, -6.5, 2.6],
+        [17, 21, -31, -6.5]
+      ],
+      0,
+      {
+        th: 1.5,
+        mat: 'cloth',
+        border: KERB,
+        under: false,
+        b: 0,
+        open: [
+          [20.9, 46.6, -6.6, -6.4],
+          [20.9, 21.1, -31.1, -6.4],
+          [46.4, 46.6, -6.6, 2.7],
+          [16.9, 21.1, -31.1, -30.9]
+        ]
+      }
+    );
+    flat(17, 46.5, 2.6, 31, 0, 1.5, 'floor', { b: 0 });
+    deck([[19.4, 34.4, 5, 21]], 0.03, { mat: 'cloth', border: KERB, under: false, b: 0.02 });
     flat(20.9, 46.5, -31, -6.6, T, 3.3, 'floor');
     for (const [a, b] of [
       [-31, -21.4],
@@ -197,7 +224,15 @@ export default {
      */
     const chalet = (x0, x1, z0, z1, y, { low, high, mat = 'stone', o = {} }) => {
       const wall = (axis, at, a, b, h0, h, holes, side, m, inner) =>
-          facade(axis, at, a, b, y + h0, h, 0.3, holes, { mat: m, lining: [inner, side], frame: 'wood', ...o }),
+          facade(axis, at, a, b, y + h0, h, 0.3, holes, {
+            mat: m,
+            lining: [inner, side],
+            frame: 'wood',
+            // stone below outside, a board inside
+            foot: h0 ? { mat: 'wood', h: 0.16, side } : [{ mat: 'copper', h: 0.42, t: 0.05, side: -side }, { mat: 'wood', h: 0.24, side }], // prettier-ignore
+            sill: { y: h0 ? 0 : 0.08 },
+            ...o
+          }),
         [xa, xb, za, zb] = [x0 + 0.15, x1 - 0.15, z0 + 0.15, z1 - 0.15],
         G = U - 0.1,
         W = R - U + 0.1,
@@ -213,21 +248,29 @@ export default {
         wall('z', xa, z0 + 0.3, z1 - 0.3, h0, h, H.l || [], 1, m, inner);
         wall('z', xb, z0 + 0.3, z1 - 0.3, h0, h, H.r || [], -1, m, inner);
       }
-      // upper floor with the hole for the stairs
-      flat(x0 + 1.9, x1 + 0.12, z0 - 0.12, z1 + 0.12, y + U, 0.3, 'wood', o);
-      flat(x0 - 0.12, x0 + 1.9, z0 - 0.12, slot, y + U, 0.3, 'wood', o);
-      flat(x0 - 0.12, x0 + 1.9, foot - 0.7, z1 + 0.12, y + U, 0.3, 'wood', o);
+      // upper floor and balcony in one, with the hole for the stairs
+      const bz = z1 + 1.7,
+        inner = x0 + 0.28, // a little inside the wall, so that its side does not flicker with it
+        upper = deck([[x0 - 0.12, x1 + 0.12, z0 - 0.12, bz]], y + U, {
+          th: 0.3,
+          mat: 'wood',
+          run: 'x',
+          holes: [[inner, x0 + 1.95, slot, foot - 0.7]],
+          open: [[inner - 0.05, inner + 0.05, slot, foot - 0.7]],
+          ...o
+        });
+      edging(upper, { mat: 'wood', gaps: [[inner, x0 + 1.95, slot - 0.1, slot + 0.1]] });
       ramp(x0 + 1.1, foot, y + 0.08, x0 + 1.1, slot, y + U, 1.36, 'wood', { cheek: 'trim', ...o });
-      box(x0 + 1.95, y + U, (slot + foot) / 2 - 0.2, 0.1, 0.95, foot - slot - 0.5, 'wood', { b: 0.02, seg: 2, ...o });
+      box(x0 + 2, y + U, (slot + foot) / 2 - 0.35, 0.12, 0.95, foot - slot - 0.7, 'wood', { b: 0.02, seg: 2, ...o });
+      box(x0 + 2, y + U + 0.93, (slot + foot) / 2 - 0.35, 0.2, 0.07, foot - slot - 0.6, 'wood', { seg: 3, ...o, ...deco });
       flat(x0 - 0.2, x1 + 0.2, z0 - 0.2, z1 + 0.2, y + R + 0.12, 0.25, 'wood', { seg: 1.5, ...o });
       gable(x0 - 0.1, x1 + 0.1, z0 - 0.1, z1 + 0.1, y + R + 0.1, (x1 - x0) * 0.29, { axis: 'z', over: 1, ends: 1.7, ...o });
       // balcony along the front, on posts, with flowers
-      const bz = z1 + 1.7;
-      flat(x0 - 0.1, x1 + 0.1, z1 + 0.12, bz, y + U, 0.22, 'wood', o);
       box((x0 + x1) / 2, y + U, bz - 0.06, x1 - x0 + 0.2, 0.92, 0.1, 'wood', { b: 0.02, seg: 1.6, ...o });
       box((x0 + x1) / 2, y + U + 0.9, bz - 0.06, x1 - x0 + 0.3, 0.08, 0.2, 'wood', { b: 0.02, seg: 3, ...o, ...deco });
       for (const x of [x0 - 0.04, x1 + 0.04]) {
         box(x, y + U, z1 + 0.85, 0.1, 0.92, 1.6, 'wood', { b: 0.02, seg: 2, ...o });
+        box(x, y + U + 0.9, z1 + 0.77, 0.2, 0.08, 1.46, 'wood', { b: 0.02, seg: 3, ...o, ...deco });
         box(x, y, bz - 0.12, 0.22, U - 0.2, 0.22, 'wood', { b: 0.02, seg: 2, ...o });
         box(x, y + U + 0.9, bz - 0.12, 0.16, R - U - 0.7, 0.16, 'wood', { b: 0.02, seg: 3, ...o, ...deco });
       }
@@ -283,7 +326,13 @@ export default {
     {
       const [x0, x1, z0, z1] = [-11.6, -2.5, -22.4, -13],
         w = (axis, at, a, b, holes, side, t = 0.4) =>
-          facade(axis, at, a, b, 0, 3.4, t, holes, { mat: 'copper', lining: ['trim', side], frame: 'wood' });
+          facade(axis, at, a, b, 0, 3.4, t, holes, {
+            mat: 'copper',
+            lining: ['trim', side],
+            frame: 'wood',
+            sill: { y: 0.07 },
+            foot: { mat: 'wood', h: 0.25, side }
+          });
       flat(x0 - 0.1, x1 + 0.1, z0 - 0.1, z1 + 0.1, 0.07, 0.5, 'copper');
       w(
         'x',
@@ -309,7 +358,7 @@ export default {
         1
       );
       w('z', x1 - 0.2, z0 + 0.4, z1 - 0.4, [[-17, -14.7, 0, 2.5]], -1);
-      facade('x', -17.8, x0 + 0.4, x1 - 0.4, 0.07, 3.3, 0.3, [[-10.4, -8, 0, 2.5]], { mat: 'trim', frame: 'wood' });
+      facade('x', -17.8, x0 + 0.4, x1 - 0.4, 0.07, 3.3, 0.3, [[-10.4, -8, 0, 2.5]], { mat: 'trim', frame: 'wood', foot: { mat: 'wood', h: 0.18 } });
       mass(x0 - 0.15, x1 + 0.15, z0 - 0.15, z1 + 0.15, 3.35, 6.1, 'paint', { seg: 1.4 });
       box((x0 + x1) / 2, 3.28, z1 + 0.12, x1 - x0 + 0.5, 0.2, 0.24, 'wood', { b: 0.03, seg: 2, ...deco });
       gable(x0 - 0.15, x1 + 0.15, z0 - 0.15, z1 + 0.15, 6.05, 2.7, { over: 0.9, end: 'paint' });
@@ -337,11 +386,21 @@ export default {
     ])
       box(x, D - 0.75, z, w, 0.42, d, 'wood', { b: 0.03, seg: 1.4 });
     for (const z of [-2.4, 0, 2.4]) box(0, D - 0.62, z, 10.6, 0.3, 0.26, 'wood', { ...C, ...deco, b: 0.02, seg: 2 });
-    flat(-5.7, 5.7, -5.7, 5.7, D, 0.34, 'wood', { ...C, seg: 1 });
+    edging(deck([[-5.7, 5.7, -5.7, 5.7]], D, { th: 0.34, mat: 'wood', run: 'x', seg: 1, ...C }), {
+      mat: 'wood',
+      gaps: [
+        [5.6, 5.8, -5.5, -3.7],
+        [-5.8, -5.6, 3.7, 5.5]
+      ]
+    });
     cover(4.75, -2.7, 0.5, 2.6, 1.05);
     cover(2.7, 4.75, 2.6, 0.5, 1.05);
     ramp(11.6, -4.6, 0, 5.7, -4.6, D, 1.8, 'wood', { cheek: 'wood' });
-    const rail = (x0, x1, z0, z1) => box((x0 + x1) / 2, D, (z0 + z1) / 2, x1 - x0, 0.95, z1 - z0, 'wood', { b: 0.03, seg: 1.4 });
+    // boards with a handrail, like on the balconies
+    const rail = (x0, x1, z0, z1) => {
+      box((x0 + x1) / 2, D, (z0 + z1) / 2, x1 - x0, 0.92, z1 - z0, 'wood', { b: 0.02, seg: 1.4 });
+      box((x0 + x1) / 2, D + 0.9, (z0 + z1) / 2, x1 - x0 + 0.08, 0.08, z1 - z0 + 0.08, 'wood', { b: 0.02, seg: 2, ...deco });
+    };
     rail(5.52, 5.64, -3.55, 5.5);
     rail(-5.64, 5.64, -5.64, -5.52);
     for (const x of [-4.2, -1.4, 1.4, 4.2]) {
@@ -477,7 +536,9 @@ export default {
     for (const s of [-1, 1]) fall(10 + s * 0.42, 0.88, 8.6, 0.05, 1.1, 0.16, WEST);
 
     // ---------- bridges: a covered one in the middle, stone to the terrace, planks to the mill
-    mass(12.6, 17.4, -4.4, 0.4, -0.34, 0.02, 'wood', { b: 0.03 });
+    mass(12.6, 17.4, -4.4, 0.4, -0.34, 0.02, 'wood', { b: 0 });
+    for (const x of [12.6, 17.4])
+      (sill('z', x, -4.4, 0.4, 0.02, { mat: 'copper', w: 0.3 }), sill('z', x, 10.8, 13.2, 0.02, { mat: 'copper', w: 0.3 }));
     for (const z of [-4.3, 0.3]) {
       box(15, 0, z, 4.7, 1.05, 0.16, 'wood', { b: 0.03, seg: 1.8 });
       box(15, 2.3, z, 4.7, 0.5, 0.14, 'wood', { b: 0.03, seg: 1.6 });
@@ -487,7 +548,7 @@ export default {
     glow(15, 2.75, -2, 0.4, 0.3, 0.4, { mat: 'lamp' });
     mass(12.6, 17.4, -21.4, -18.6, -0.5, 0.03, 'copper', { b: 0.04 });
     for (const z of [-21.3, -18.7]) box(14.9, 0, z, 4.2, 0.8, 0.36, 'copper', { b: 0.06, seg: 1.2 });
-    mass(12.6, 17.4, 10.8, 13.2, -0.3, 0.02, 'wood', { b: 0.03 });
+    mass(12.6, 17.4, 10.8, 13.2, -0.3, 0.02, 'wood', { b: 0 });
     for (const z of [10.86, 13.14]) {
       box(15, 0.86, z, 4.8, 0.09, 0.1, 'wood', { b: 0.02, seg: 3 });
       for (const x of [12.7, 15, 17.3]) box(x, 0, z, 0.12, 0.95, 0.12, 'wood', { b: 0.02, seg: 3 });
@@ -504,7 +565,8 @@ export default {
     // ---------- sawmill, and the station of the cable car on the other side: the same hall, other machines
     {
       const [x0, x1, z0, z1, H] = [20, 33.6, 6, 20, 6],
-        w = (axis, at, a, b, holes, side) => facade(axis, at, a, b, 0, H, 0.3, holes, { mat: 'wood', lining: ['wood', side], frame: 'trim' });
+        w = (axis, at, a, b, holes, side) =>
+          facade(axis, at, a, b, 0, H, 0.3, holes, { mat: 'wood', lining: ['wood', side], frame: 'trim', foot: { mat: 'copper', h: 0.5, t: 0.08 } });
       w(
         'z',
         x0,
@@ -551,11 +613,6 @@ export default {
         ],
         -1
       );
-      for (const [a, b] of [
-        [x0, 'z'],
-        [x1, 'z']
-      ])
-        box(a, -0.05, 13, 0.5, 0.6, 14.4, 'copper', { b: 0.04, seg: 2, ...deco, only: b === 'z' ? undefined : 0 });
       gable(x0 - 0.1, x1 + 0.1, z0 - 0.1, z1 + 0.1, H - 0.05, 3.2, { over: 0.9 });
       for (const x of [22.7, 26.8, 30.9]) {
         box(x, H - 0.3, 13, 0.26, 0.32, 13.8, 'wood', { b: 0.02, seg: 2, ...deco });
@@ -563,9 +620,11 @@ export default {
         for (const z of [9.6, 16.4]) glow(x, H - 0.42, z, 0.8, 0.1, 0.8, { mat: 'lamp' });
       }
       // the loft over the road side
-      flat(x0 + 0.1, x1 - 0.1, z0 + 0.1, 9.7, 3.2, 0.26, 'wood', { seg: 1.2 });
+      flat(x0 + 0.1, x1 - 0.1, z0 + 0.1, 9.7, 3.2, 0.26, 'wood', { seg: 1.2, b: 0 });
+      box(26, 3.2 - 0.28, 9.73, 11.5, 0.3, 0.06, 'wood', deco);
       ramp(32.5, 15.4, 0, 32.5, 9.7, 3.2, 1.5, 'wood', { cheek: 'wood' });
-      box(25.9, 3.2, 9.62, 11.5, 0.95, 0.1, 'wood', { b: 0.02, seg: 1.4 });
+      box(26, 3.2, 9.62, 11.4, 0.95, 0.1, 'wood', { b: 0.02, seg: 1.4 });
+      box(26, 3.2 + 0.93, 9.62, 11.4, 0.07, 0.2, 'wood', { b: 0.02, seg: 2, ...deco });
       for (const x of [23.4, 28.2]) box(x, 0, 9.5, 0.3, 3, 0.3, 'wood', { b: 0.03, seg: 2 });
       box(26.5, 3.2, 6.85, 1.6, 1.1, 1.2, 'wood', { b: 0.04, seg: 1.4 });
       box(28.4, 0, 6.85, 2.6, 1.15, 1.3, 'wood', { b: 0.04, seg: 1.2 });
@@ -647,7 +706,8 @@ export default {
     box(36.7, 2.85, 2.8, 0.8, 0.2, 5.4, 'facade', { b: 0.04, seg: 2, ...deco });
     // barn at the start: open at both ends
     {
-      const w = (axis, at, a, b, holes, side) => facade(axis, at, a, b, 0, 3.4, 0.3, holes, { mat: 'wood', lining: ['wood', side], frame: 'trim' });
+      const w = (axis, at, a, b, holes, side) =>
+        facade(axis, at, a, b, 0, 3.4, 0.3, holes, { mat: 'wood', lining: ['wood', side], frame: 'trim', foot: { mat: 'copper', h: 0.4, t: 0.06 } });
       w('z', 37.4, 5.2, 12.6, [[7.6, 10.4, 0, 2.7]], 1);
       w('z', 43.2, 5.2, 12.6, [], -1);
       w('x', 5.3, 37.55, 43.05, [[39.4, 41.8, 0, 2.7]], 1);

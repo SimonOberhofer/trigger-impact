@@ -34,29 +34,47 @@ const sideOf = (x, y, z) => {
   const [ax, ay, az] = [Math.abs(x), Math.abs(y), Math.abs(z)];
   return ay > 0.6 * Math.hypot(x, y, z) && ay >= Math.max(ax, az) * 0.9 ? 1 : ax > az ? 0 : 2;
 };
+const h21 = (x, y) => {
+    const f = v => v - Math.floor(v),
+      [a, b] = [f(x * 123.34), f(y * 456.21)],
+      d = a * (a + 45.32) + b * (b + 45.32);
+    return f((a + d) * (b + d));
+  },
+  /** how far a row of the pattern is shifted, in slabs or boards: the same numbers as in surfaces.js */
+  bondOf = r => (r % 2) * 0.5 + Math.floor(h21(r, 7) * 2) * 0.25,
+  boardOf = r => h21(r, 3);
+/** Whole boards or slabs on a side that is `len` long: [scale, beginning]. What is narrower than one lies in the middle of it */
+const whole = (len, block) => {
+  const n = Math.max(1, Math.round(len / block)),
+    k = (n * block) / len;
+  return k < 1.5 ? [k, 0] : [1, (block - len) / 2];
+};
 /**
- * Texture coordinates by the side a surface faces, four metres to a tile. lying: pieces whose grain runs along them, see mapkit.js.
+ * Texture coordinates by the side a surface faces, four metres to a tile. laid: how boards and slabs lie on the pieces of this slot, see layOf()
+ * in mapkit.js; without it, or on something large, the pattern lies on the whole map without a break. how: the entry in MATERIALS.
  * On something round the corners of one triangle can face different sides, and the texture would be smeared across it. Such a triangle takes
  * one side for all three, and corners that its neighbours need for another side are doubled.
  */
-export function boxUv(g, lying = []) {
+export function boxUv(g, laid = [], { grain, block, bond } = {}) {
   const N = g.attributes.normal,
     count = N.count,
-    laid = new Uint8Array(count),
-    side = Array.from({ length: count }, (_, i) => sideOf(N.getX(i), N.getY(i), N.getZ(i))),
+    own = new Array(count).fill(null),
+    n = V();
+  for (const q of laid) if ((grain && q.run >= 0) || (block && q.fit)) own.fill(q, q.first, q.first + q.n);
+  const facing = (i, v) => (own[i] ? sideOf(...own[i].ax.map(a => a.dot(v))) : sideOf(v.x, v.y, v.z)),
+    side = Array.from({ length: count }, (_, i) => facing(i, n.fromBufferAttribute(N, i))),
     index = g.index?.array,
     twins = new Map(),
     from = [];
-  for (const [, first, n] of lying) laid.fill(1, first, first + n);
   for (let t = 0; index && t < index.length; t += 3) {
     const [a, b, c] = [index[t], index[t + 1], index[t + 2]];
-    if (laid[a] || (side[a] === side[b] && side[b] === side[c])) continue;
-    const s = sideOf(N.getX(a) + N.getX(b) + N.getX(c), N.getY(a) + N.getY(b) + N.getY(c), N.getZ(a) + N.getZ(b) + N.getZ(c));
+    if (side[a] === side[b] && side[b] === side[c]) continue;
+    const s = facing(a, n.set(N.getX(a) + N.getX(b) + N.getX(c), N.getY(a) + N.getY(b) + N.getY(c), N.getZ(a) + N.getZ(b) + N.getZ(c)));
     for (let k = t; k < t + 3; k++) {
       const i = index[k],
         key = i * 3 + s;
       if (side[i] === s) continue;
-      if (!twins.has(key)) (twins.set(key, count + from.length), from.push(i), side.push(s));
+      if (!twins.has(key)) (twins.set(key, count + from.length), from.push(i), side.push(s), own.push(own[i]));
       index[k] = twins.get(key);
     }
   }
@@ -69,17 +87,46 @@ export function boxUv(g, lying = []) {
       g.setAttribute(name, new THREE.BufferAttribute(L, w, a.normalized));
     }
   const P = g.attributes.position,
-    uv = new Float32Array(P.count * 2);
+    uv = new Float32Array(P.count * 2),
+    ways = new Map(),
+    /** for one side of a piece: the axis of u and v, and [scale, beginning] on each */
+    wayOf = (q, s) => {
+      let w = ways.get(q);
+      if (!w) ways.set(q, (w = []));
+      if (w[s]) return w[s];
+      let [u, v] = [
+        [2, 1],
+        [0, 2],
+        [0, 1]
+      ][s];
+      const along = grain && q.run >= 0 && q.run !== s;
+      if (along) {
+        const other = 3 - s - q.run;
+        [u, v] = grain === 'u' ? [q.run, other] : [other, q.run];
+      }
+      if (!block || (!q.fit && grain !== 'u')) return (w[s] = [q.ax[u], q.ax[v], 1, 0, 1, 0]);
+      const rows = Math.round(4 / block[1]),
+        row = bond || grain ? q.row % rows : 0,
+        [kv, bv] = whole(q.len[v], block[1]);
+      let [ku, bu] = grain ? [1, 0] : whole(q.len[u], block[0]);
+      // something of a single slab or board begins with it, whatever the shift of its row is
+      if (grain) bu = -boardOf(row) * block[0];
+      else if (bond && Math.round(q.len[u] / block[0]) < 2 && q.len[v] <= block[1]) bu -= bondOf(row) * block[0];
+      return (w[s] = [q.ax[u], q.ax[v], ku, bu - q.lo[u] * ku, kv, bv - q.lo[v] * kv + row * block[1]]);
+    };
   for (let i = 0; i < P.count; i++) {
-    uv[i * 2] = (side[i] ? P.getX(i) : P.getZ(i)) / 4;
-    uv[i * 2 + 1] = (side[i] === 1 ? P.getZ(i) : P.getY(i)) / 4;
-  }
-  for (const [, first, n, x, z] of lying)
-    for (let i = first; i < first + n; i++) {
-      const across = P.getZ(i) * x - P.getX(i) * z;
-      uv[i * 2] = (Math.abs(N.getY(i)) > 0.7 ? across : P.getY(i)) / 4;
-      uv[i * 2 + 1] = (P.getX(i) * x + P.getZ(i) * z) / 4;
+    const q = own[i],
+      s = side[i];
+    n.fromBufferAttribute(P, i);
+    if (q) {
+      const [u, v, ku, bu, kv, bv] = wayOf(q, s);
+      uv[i * 2] = (u.dot(n) * ku + bu) / 4;
+      uv[i * 2 + 1] = (v.dot(n) * kv + bv) / 4;
+    } else {
+      uv[i * 2] = (s ? n.x : n.z) / 4;
+      uv[i * 2 + 1] = (s === 1 ? n.z : n.y) / 4;
     }
+  }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
 export class World {
@@ -196,7 +243,7 @@ export class World {
   /** one mesh per material, with texture coordinates and the baked light */
   *build(next) {
     const { def, theme, group } = next,
-      { visual, lying } = next.map,
+      { visual, laid } = next.map,
       bytes = lightBytes(LIGHT[def.id]);
     let off = 0,
       total = 0;
@@ -212,7 +259,11 @@ export class World {
       g.setAttribute('gi', new THREE.BufferAttribute(baked ? bytes.subarray(off * 3, (off + n) * 3) : new Uint8Array(n * 3).fill(120), 3, true));
       off += n;
       // after the light: it is stored for the corners as they come out of the map
-      boxUv(g, MATERIALS[theme.tex[m]]?.grain && lying.filter(q => q[0] === m));
+      boxUv(
+        g,
+        laid.filter(q => q.slot === m),
+        MATERIALS[theme.tex[m]]
+      );
       g.computeBoundingBox();
       next.low = Math.min(next.low, g.boundingBox.min.y);
       const mesh = new THREE.Mesh(g, this.mats[m]);

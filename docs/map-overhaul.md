@@ -13,7 +13,7 @@ Three or four maps per round at most. Simon looks at the result before the next 
 - **No new cover.** Leave out crates, planters and the like from the picture. New parts are only visible (`solid: false`) or out of reach.
   But what one sees standing in the way must never be without collision, and there are no invisible walls.
 - **Enemies stay easy to see.** Keep large areas calm, no dark grey walls.
-- **Little and in order.** One landmark and one accent colour per map. Nothing scattered at random, see [Furnishing](guide.md#furnishing).
+- **Little and in order.** One landmark and one accent colour per map. Nothing scattered at random, see [Furnishing](guide.md#furnishing), and nothing meets by chance, see [Joints](guide.md#joints).
 - **Planets in the sky stay** where there are some.
 - **Other maps do not change along the way.** Before changing shared parts (`surfaces.js`, `parts.js`, `backdrop.js`), look up who uses them.
 
@@ -87,6 +87,7 @@ Finished building blocks:
 | Material `accent`                                   | painted lines, frames, bands                                                                                                              |
 | Material `lamp` (`lampCol`)                         | warm light above doors and on walls                                                                                                       |
 | Material `glow` (`glowCol`)                         | the glowing colour of the map, light strips                                                                                               |
+| `deck`, `edging`, `rails`, `sill`, `board`, `foot`  | floors in one piece with border, edge and railing, thresholds, feet of walls: [Joints](guide.md#joints)                                   |
 | `paint`                                             | painted area on ground or wall                                                                                                            |
 | `slash`                                             | slanted stripe on a wall                                                                                                                  |
 | `sconce`                                            | flat wall lamp                                                                                                                            |
@@ -130,6 +131,7 @@ Screenshots with the camera from step 1, and at least three at eye level (ground
 
 Then the checks for every map that changed:
 
+    node test/joints.mjs bazaar      # no grooves, missing borders or double posts
     node test/flights.mjs bazaar     # stairs can be walked freely
     node test/overlap.mjs bazaar     # no blocks inside each other
     node test/hanging.mjs bazaar     # no column that ends just below the roof

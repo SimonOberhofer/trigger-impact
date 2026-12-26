@@ -168,6 +168,54 @@ function wedge(w, h, d, seg, under) {
   return shape(pos, nor, idx);
 }
 
+/**
+ * One step of a flight, w wide and d deep, its middle in the origin, its front towards +z. Only what can be seen: the rise, a worn edge, the tread,
+ * both sides, and from below the part that hangs lower than the next step. `solid` ones stand on the ground, behind the `last` one there is no other
+ */
+function tread(w, h, d, rise, b, seg, solid, last) {
+  const pos = [],
+    nor = [],
+    idx = [],
+    // beside the outer corners, which stick in the sides of the stairs and get no light, there is one that does
+    n = Math.max(1, Math.round((w - 0.12) / seg)),
+    X = [-w / 2, ...[...Array(n + 1).keys()].map(i => 0.06 - w / 2 + ((w - 0.12) * i) / n), w / 2],
+    [top, front] = [h / 2, d / 2],
+    low = solid ? -top : Math.max(-top, top - rise - 0.03),
+    strip = (p, q, ny, nz) => {
+      const first = pos.length / 3;
+      for (const x of X)
+        for (const [y, z] of [p, q]) {
+          pos.push(x, y, z);
+          nor.push(0, ny, nz);
+        }
+      for (let i = first; i < first + X.length * 2 - 2; i += 2) idx.push(i, i + 2, i + 3, i, i + 3, i + 1);
+    };
+  strip([low, front], [top - b, front], 0, 1);
+  strip([top - b, front], [top, front - b], Math.SQRT1_2, Math.SQRT1_2);
+  strip([top, front - b], [top, -front], 1, 0);
+  if (last || !solid) strip([last ? top : Math.min(top, rise + 0.03 - top), -front], [-top, -front], 0, -1);
+  if (!solid) strip([-top, -front], [-top, front], -1, 0);
+  for (const s of [-1, 1]) {
+    const first = pos.length / 3;
+    for (const [y, z] of [
+      [-top, front],
+      [-top, -front],
+      [top, -front],
+      [top, front - b],
+      [top - b, front]
+    ]) {
+      pos.push((s * w) / 2, y, z);
+      nor.push(s, 0, 0);
+    }
+    for (const [i, j] of [
+      [1, 2],
+      [2, 3],
+      [3, 4]
+    ])
+      s > 0 ? idx.push(first, first + i, first + j) : idx.push(first, first + j, first + i);
+  }
+  return shape(pos, nor, idx);
+}
 /** Side piece of a flight of stairs: upright at both ends, and it stands on the floor instead of cutting through it. */
 function stringer(w, h, d, seg) {
   const UP = 0.4,
@@ -256,9 +304,22 @@ export function makeKit(detail = 1, twin = {}) {
   /** a shape a map has made itself. It may go on using it, so this is a copy */
   const add = (g, mat, o = {}) => {
     const own = g.clone();
+    if (o.slope) {
+      // the side of a flight of stairs: boards follow the slope
+      const [d, flat] = o.slope,
+        side = V(-flat.z, 0, flat.x),
+        ax = [d, V().crossVectors(side, d), side];
+      own.computeBoundingBox();
+      const c = own.boundingBox.getCenter(V());
+      o = { ...o, lay: { ax, lo: ax.map(a => a.dot(c) - 0.4), len: [9, 0.8, 0.22], run: 0, fit: false, row: 0 } };
+    } else if (o.run || o.fit) {
+      own.computeBoundingBox();
+      const b = own.boundingBox;
+      o = { ...o, lay: layOf(b.getCenter(V()), b.getSize(V()).toArray(), [0, 0, 0], o) };
+    }
     later(mat, o, () => [own, o.collide]);
   };
-  const put = (mat, { solid = true, sym = true, only, show = true, open = false, along }, g, collide) => {
+  const put = (mat, { solid = true, sym = true, only, show = true, open = false, lay }, g, collide) => {
     for (let s = 0; s < (sym ? 2 : 1); s++) {
       if (only === 1 - s) continue;
       const slot = (s && twin[mat]) || mat;
@@ -270,7 +331,7 @@ export function makeKit(detail = 1, twin = {}) {
       if (show) {
         const c = f(g);
         for (const k of Object.keys(c.attributes)) if (k !== 'position' && k !== 'normal') c.deleteAttribute(k);
-        c.userData = { along };
+        c.userData = { lay: lay && { ...lay, ax: s ? lay.ax.map(a => V(-a.x, a.y, -a.z)) : lay.ax } };
         vis[slot].push(c);
       }
       if (solid) {
@@ -284,17 +345,27 @@ export function makeKit(detail = 1, twin = {}) {
   };
   const xf = (g, x, y, z, ry = 0, rx = 0, rz = 0) =>
     g.applyMatrix4(M.compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V(1, 1, 1)));
-  /** where a piece points that is much longer than wide */
-  const lengthwise = (size, o) => {
-    const [a, b] = [...size].sort((p, q) => q - p);
-    if (a < b * 1.8) return;
-    return V()
-      .setComponent(size.indexOf(a), 1)
-      .applyEuler(new THREE.Euler(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'));
+  /**
+   * How boards and slabs lie on a piece, see boxUv() in world.js: its axes, where it begins along each of them and how long it is there.
+   * run: the axis boards follow, 'x', 'y' or 'z' of the piece itself; without it the longest side of something much longer than wide.
+   * fit: made of whole slabs that begin at its edge, which small things always are. row: which row of the pattern it begins with
+   */
+  const layOf = (c, size, turn, { run, fit, row } = {}) => {
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn, 'YXZ')),
+      ax = [V(1), V(0, 1), V(0, 0, 1)].map(a => a.applyQuaternion(q)),
+      [a, b] = [...size].sort((p, r) => r - p);
+    return {
+      ax,
+      lo: ax.map((x, i) => x.dot(c) - size[i] / 2),
+      len: size,
+      run: run ? 'xyz'.indexOf(run) : a < b * 1.8 ? -1 : size.indexOf(a),
+      fit: fit ?? a <= 3.2,
+      row: row ?? Math.abs(Math.round(c.x * 7 + c.y * 3 + c.z * 11))
+    };
   };
   /** box by centre x/z and bottom y */
   const box = (x, y, z, w, h, d, mat, o = {}) =>
-    later(mat, { ...o, along: lengthwise([w, h, d], o) }, () => {
+    later(mat, { ...o, lay: layOf(V(x, y + h / 2, z), [w, h, d], [o.rx || 0, o.ry || 0, o.rz || 0], o) }, () => {
       const b = o.b ?? 0.05,
         at = [x, y + h / 2, z, o.ry || 0, o.rx || 0, o.rz || 0],
         g = xf((b > 0.01 && !LIGHTS[mat] ? chamferBox : plainBox)(w, h, d, b, (o.seg ?? 0.9) * detail), ...at),
@@ -326,26 +397,54 @@ export function makeKit(detail = 1, twin = {}) {
       const t = (i + 0.5) / n,
         top = sh * (i + 0.62),
         hh = Math.min(top, o.filled ? top : STEP);
-      box(x0 + dx * t, y0 + top - hh, z0 + dz * t, w, hh, sd + 0.03, mat, { ...o, solid: false, ry, b: 0.022, seg: 0.8 });
+      const at = [x0 + dx * t, y0 + top - hh / 2, z0 + dz * t];
+      // boards and slabs lie from side to side, one step is one row
+      later(mat, { ...o, solid: false, lay: layOf(V(...at), [w, hh, sd + 0.03], [0, ry, 0], { run: 'x', fit: true, row: i }) }, () => [
+        xf(tread(w, hh, sd + 0.03, sh, 0.022, 0.9 * detail, o.filled, i === n - 1), ...at, ry)
+      ]);
     }
-    const cheek = stringer(0.22, h, L, 0.9 * detail);
-    for (const s of [-1, 1])
-      add(
-        xf(cheek.clone(), (x0 + x1) / 2 + (-dz / L) * s * (w / 2 + 0.11), y0, (z0 + z1) / 2 + (dx / L) * s * (w / 2 + 0.11), ry),
-        o.cheek || 'copper',
-        o
-      );
+    const cheek = stringer(0.22, h, L, 0.9 * detail),
+      mats = o.cheek || 'copper';
+    for (const s of [-1, 1]) {
+      const [ox, oz] = [(-dz / L) * s * (w / 2 + 0.11), (dx / L) * s * (w / 2 + 0.11)];
+      add(xf(cheek.clone(), (x0 + x1) / 2 + ox, y0, (z0 + z1) / 2 + oz, ry), mats, {
+        ...o,
+        slope: [V(dx, h, dz).normalize(), V(dx, 0, dz).normalize()]
+      });
+      // both ends of the side piece stand in a post, so that it never stops in the open
+      if (o.newel !== false)
+        for (const [px, py, pz, e] of [
+          [x0, y0, z0, 1],
+          [x1, y1, z1, -1]
+        ])
+          box(px + ox + (dx / L) * e * 0.1, py - (e < 0 ? 0.3 : 0), pz + oz + (dz / L) * e * 0.1, 0.27, e < 0 ? 0.76 : 0.52, 0.27, mats, {
+            ...o,
+            solid: false,
+            ry,
+            b: 0.02,
+            seg: 3,
+            run: 'y'
+          });
+    }
   };
   const cyl = (x, y, z, r0, r1, h, n, mat, o = {}) =>
-    later(mat, { ...o, along: lengthwise([r0 * 2, h, r0 * 2], o) }, () => {
-      let g = new THREE.CylinderGeometry(r1, r0, h, n, Math.max(1, Math.round(h / 0.9)), !!o.open);
-      if (n < 12) {
-        g = g.toNonIndexed();
-        g.computeVertexNormals();
-        g = mergeVertices((g.deleteAttribute('uv'), g));
+    // staves and bark stand upright on everything round that is no flat disc
+    later(
+      mat,
+      {
+        ...o,
+        lay: { ...layOf(V(x, y + h / 2, z), [r0 * 2, h, r0 * 2], [o.rx || 0, o.ry || 0, o.rz || 0], { run: 'y' }), run: h > r0 ? 1 : -1, fit: false }
+      },
+      () => {
+        let g = new THREE.CylinderGeometry(r1, r0, h, n, Math.max(1, Math.round(h / 0.9)), !!o.open);
+        if (n < 12) {
+          g = g.toNonIndexed();
+          g.computeVertexNormals();
+          g = mergeVertices((g.deleteAttribute('uv'), g));
+        }
+        return [xf(g, x, y + h / 2, z, o.ry || 0, o.rx || 0, o.rz || 0)];
       }
-      return [xf(g, x, y + h / 2, z, o.ry || 0, o.rx || 0, o.rz || 0)];
-    });
+    );
   const glow = (x, y, z, w, h, d, { mat = 'glow', ...o } = {}) => box(x, y, z, w, h, d, mat, { solid: false, b: 0.008, seg: 3, ...o });
 
   /** a sheet of water people wade through, its surface at y. What is below it has to be built as well */
@@ -366,13 +465,13 @@ export function makeKit(detail = 1, twin = {}) {
       yield;
     }
     const visual = {},
-      lying = []; // long pieces that do not stand upright: [slot, first vertex, how many, where they point: x, z]
+      laid = []; // how the boards of every piece lie: { slot, first vertex, how many, and what layOf() says }
     for (const m of MATS) {
       let first = 0;
       for (const { userData, attributes } of vis[m]) {
         const n = attributes.position.count,
-          { along } = userData;
-        if (along && Math.abs(along.y) < 0.5) lying.push([m, first, n, along.x, along.z]);
+          { lay } = userData;
+        if (lay) laid.push({ slot: m, first, n, ...lay });
         first += n;
       }
     }
@@ -396,7 +495,7 @@ export function makeKit(detail = 1, twin = {}) {
         list.map(g => (g.index ? g.toNonIndexed() : g)),
         false
       );
-    return { visual, collide: col.length ? solid(col) : null, bars: bars.length ? solid(bars) : null, waters, lying };
+    return { visual, collide: col.length ? solid(col) : null, bars: bars.length ? solid(bars) : null, waters, laid };
   };
   return { detail, add, xf, box, ramp, cyl, glow, water, fall, pad, assemble, finish: () => finish(assemble()) };
 }

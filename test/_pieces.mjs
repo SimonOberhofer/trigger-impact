@@ -19,7 +19,7 @@ const caller = id => {
   return { part, call };
 };
 /**
- * pieces: { part, at, mat, solid, twin, c, h: half size, ax: its three axes, lo, hi, round, rough: only its bounds are known }, a repeated piece twice.
+ * pieces: { part, at, mat, solid, shown, b, run, meant, twin, c, h: half size, ax: its three axes, lo, hi, round, rough: only its bounds are known }, a repeated piece twice.
  * flights: the stairs and ramps { from, to, w, at }
  */
 export function piecesOf(id, def) {
@@ -42,6 +42,11 @@ export function piecesOf(id, def) {
         n: n++,
         mat: (twin && def.twin?.[mat]) || mat,
         solid: o.solid !== false,
+        shown: o.show !== false,
+        // width of the bevel, which way boards run and why something that looks like a mistake is none, see _joints.mjs
+        b: round || rough ? 0 : (o.b ?? 0.05),
+        run: o.run,
+        meant: o.meant,
         twin,
         c: m,
         h,
@@ -60,6 +65,11 @@ export function piecesOf(id, def) {
     ...kit,
     box,
     add: (g, mat, o) => {
+      // a floor in one piece says which rectangles it covers: [centre, half size] each
+      if (o?.blocks) {
+        for (const [c, h] of o.blocks) note(V(...c), h, none, mat, { b: 0, ...o });
+        return;
+      }
       g.computeBoundingBox();
       const b = g.boundingBox;
       note(b.getCenter(V()), b.getSize(V()).multiplyScalar(0.5).toArray(), none, mat, o, true, true);
