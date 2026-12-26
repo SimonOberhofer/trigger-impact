@@ -58,7 +58,7 @@ const out = await p.evaluate(() => {
   for (const q of bots) life(q);
   is(me.hp === 100 && me.sh === 100 && colourOf(me) === undefined && me.traits.hand, 'a life begins with four plates, a mix has no bonus');
   me.sh = 0;
-  run(8);
+  run(9);
   is(me.sh === 0, 'plates never come back by themselves');
   const shown = () => {
     NG.hud.draw(0);
@@ -106,7 +106,7 @@ const out = await p.evaluate(() => {
   is(colourOf(me) === 'red' && me.sh === 100 && !me.traits.hand, 'three red perks: Bloodrush, and the life begins with all plates');
   me.sh = 0;
   G.handle(me.id, { k: 'plate' });
-  run(6);
+  run(9);
   is(me.sh === 0 && !lacks(me) && !shown(), 'no hand puts plates in, and no key asks for it');
   L.it.mag = 3;
   G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
