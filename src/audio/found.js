@@ -1,4 +1,4 @@
-// Recordings by other people, cut to length and mixed, all of them CC0 except the bottle of the Molotov. `burning`, `smoke` and `flashbang`
+// Recordings by other people, cut to length and mixed, all of them CC0 except the bottle of the Molotov and `slide`. `burning`, `smoke` and `flashbang`
 // come from opengameart.org and were made with ffmpeg. The others come out of mix.py, which lies with its recordings in the project folder: Kenney (kenney.nl), Ben Burnes
 // (abstractionmusic.com), The Motion Monkey, the samples of Sonic Pi, the sounds of C-Dogs SDL and Minetest (CC0 from freesound.org),
 // SFX Kit by Wyzowl, BigSoundBank (0358, 1367) and authors of opengameart.org as the npm package game-sound-effects has them.
@@ -39,6 +39,16 @@ export const FOUND = {
   // a plate slides into the armour and its buckle shuts, and one that breaks: a dull crack, chips after it. Kenney, in the crack also the
   // glass of 71947 and 88808, see `molotov`
   platein: [2, 0.46, 0.67],
-  platebreak: [2, 0.42, 0.96]
+  platebreak: [2, 0.42, 0.96],
+  brass: [3, 0.42, 0.18], // a spent case hops like `husk`, all of it the brass case of BigSoundBank 1367
+  // boots and trousers over the ground: orginaljun (157832, freesound.org), CC BY 3.0, named in README.md and src/index.html
+  slide: [2, 0.7, 0.28],
+  // the knife: air (Ben Burnes), flesh (lmbubec 118792 and MrPokephile 155973, freesound.org) over a blow (Kenney), steel on something hard (Kenney)
+  slash: [3, 0.15, 0.27],
+  cut: [3, 0.2, 0.77],
+  stab: [2, 0.3, 0.77],
+  clang: [3, 0.24, 0.61],
+  superup: [1, 0.62, 0.23], // a call over the radio: a key, the open channel (Wyzowl), two tones of the beep of the bomb
+  lock: [1, 0.34, 0.45] // a sentry gun or drone has somebody: its motor jerks (Ben Burnes), one tone of an alarm (Wyzowl)
 };
 export const FOUNDS = bank(DATA, FOUND);

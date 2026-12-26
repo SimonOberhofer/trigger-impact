@@ -10,7 +10,7 @@ import { FOUNDS } from './audio/found.js';
 import { Tracks } from './audio/tracks.js';
 const BANK = { ...GUNS, ...EFFECTS, ...HANDLING, ...MOVEMENT, ...DESIGNED, ...FOUNDS };
 /** sounds that come in quick succession exist in several takes and never repeat the one before */
-const TAKES = { whoosh: 2, fusion: 3 },
+const TAKES = { fusion: 3, boom: 2, frag: 3 },
   takesOf = n => MOVES[n]?.[0] || SHOTS[n]?.[0] || TAKES[n] || 1,
   dB = v => Math.pow(10, v / 20);
 /** the interface: [sound, volume]. All of it is about as loud as a click; `equip` is the only one that sounds like a weapon */

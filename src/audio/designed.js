@@ -5,7 +5,6 @@ import { bank } from './recorded.js';
 /** see bank() in recorded.js. After a change: node recordings.mjs <folder with the recordings> */
 export const DESIGNS = {
   // blasts: a new crack over the bass that was synthesised before
-  frag: [1, 1.32, 0.96],
   strike: [1, 2.25, 0.96],
   slam: [1, 2.09, 0.96],
   wreck: [1, 1.16, 0.88], // a machine falls apart
@@ -22,10 +21,6 @@ export const DESIGNS = {
   beam: [1, 6, 0.54, 4],
   beamstop: [1, 0.4, 0.71],
   // knife and grenade
-  slash: [1, 0.15, 0.26],
-  cut: [1, 0.19, 0.96],
-  stab: [1, 0.16, 0.96],
-  clang: [1, 0.13, 0.9],
   unsheath: [1, 0.22, 0.26],
   pin: [1, 0.11, 0.52],
   throw: [1, 0.14, 0.55],
@@ -43,7 +38,6 @@ export const DESIGNS = {
   pickup: [1, 0.29, 0.34],
   shieldhit: [1, 0.13, 0.96], // on the shield of somebody else
   shieldbreak: [1, 0.37, 0.96],
-  shieldup: [1, 0.84, 0.71], // all own plates are in
   // menu and messages
   ui: [1, 0.06, 0.38],
   uiok: [1, 0.17, 0.38],
