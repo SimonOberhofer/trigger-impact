@@ -45,8 +45,10 @@ export function fragOn(b) {
       0.0135,
       0.0008
     ) // prettier-ignore
+    .cyl('glow', 0, 0.079, 0, 0.004, 0.004, { axis: 'y' })
+    .part('pin')
     .tor('steel', 0.026, 0.061, 0.022, 0.0185, 0.0019, { rot: [0, 0.6, 0], seg: 32 })
-    .cyl('glow', 0, 0.079, 0, 0.004, 0.004, { axis: 'y' });
+    .part('body');
   return b;
 }
 /** something turned on a lathe that flies ahead: [radius, f] from its tail to its nose */

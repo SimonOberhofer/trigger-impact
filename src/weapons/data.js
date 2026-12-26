@@ -155,14 +155,14 @@ export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', t1: 'grenade', t2: 'sti
 /**
  * What a hand throws. slot: 0 kills, 1 helps; everybody carries one of each, or two different ones that kill, see WILDS. ty: its type in BLAST, which says what it does.
  * cd        seconds until there is a new one, speed: metres a second out of the hand, lift: what it gets upwards on top
- * pace      how long the throw takes compared with a grenade, ready: the sound of getting it ready
+ * ready     the sound of getting it ready
  * bot       distances at which a bot throws it: from, to
  */
 export const THROWS = {
   grenade: { ty: 'g', slot: 0, name: 'Frag Grenade', type: 'Explosive', cd: 16, speed: 20, lift: 3.2, ready: 'pin', bot: [7, 26], desc: 'Bounces round corners and goes off soon after it lands.' },
   sticky: { ty: 'sticky', slot: 0, name: 'Sticky Bomb', type: 'Explosive', cd: 17, speed: 19, lift: 2.6, ready: 'pin', bot: [6, 18], desc: 'A frag grenade smeared with glue. It stays on whatever it hits, and on somebody it is over.' },
   fire: { ty: 'fire', slot: 0, name: 'Molotov', type: 'Fire', cd: 18, speed: 17, lift: 3, ready: 'lighter', bot: [8, 20], desc: 'Bursts where it lands and keeps the ground burning.' },
-  dagger: { ty: 'dagger', slot: 0, name: 'Throwing Knife', type: 'Blade', cd: 16, speed: 38, lift: 0.9, pace: 0.6, ready: 'unsheath', bot: [4, 18], desc: 'One hit, one kill. Pick it up again and throw it once more.' },
+  dagger: { ty: 'dagger', slot: 0, name: 'Throwing Knife', type: 'Blade', cd: 16, speed: 38, lift: 0.9, ready: 'unsheath', bot: [4, 18], desc: 'One hit, one kill. Pick it up again and throw it once more.' },
   flash: { ty: 'flash', slot: 1, name: 'Flashbang', type: 'Tactical', cd: 16, speed: 21, lift: 3, ready: 'pin', bot: [7, 22], desc: 'Blinds and deafens whoever looks at it, you too.' },
   smoke: { ty: 'smoke', slot: 1, name: 'Smoke Grenade', type: 'Tactical', cd: 20, speed: 18, lift: 3, ready: 'pin', bot: [4, 30], desc: 'A thick cloud. Nobody sees through it, bots and sentries neither.' }
 };

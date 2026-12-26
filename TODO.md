@@ -20,7 +20,7 @@ Empty.
 | Package                                      | What it brings                                                                    | State                         |
 | -------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------- |
 | [1](#package-1-feel-edge-cases-and-balance)  | open edge cases, balance and speed secured by scripts                             | **ordered**                   |
-| [2](#package-2-animations-and-sounds)        | how weapons and the knife are held and thrown, every sound heard and sorted       | **ordered**                   |
+| [2](#package-2-sounds)                       | every sound heard and sorted                                                      | **ordered**                   |
 | [3](#package-3-handcrafted-maps)             | tools for joints, edges and patterns, then every map in six rounds                | **ordered**                   |
 | [4](#package-4-custom-match-rules)           | the host sets the rules of a match, in three steps                                | **ordered**                   |
 | [5](#package-5-accounts-levels-and-prestige) | account, 50 levels, prestige, player card with banner, friends, weapon levels     | planned, **ask Simon first**  |
@@ -51,20 +51,9 @@ Asked for by Simon: short fixes that a script can check.
 - [ ] **Balance secured by scripts and bot matches:** Infection, plates, the strongest perks, Molotov and Remington 870, Sticky Bomb, throwing back, the times of Search and Destroy. The values are approved; the scripts say when one of them drifts away.
 - [ ] **Speed:** limits for leaves and smoke, and a report that says how a match ran.
 
-### Package 2: Animations and sounds
+### Package 2: Sounds
 
 Asked for by Simon.
-
-#### Animations: above all how weapons are held
-
-Read [docs/animation.md](docs/animation.md) and chapter 9 of the [guide](docs/guide.md#9-animation) first.
-
-- [ ] **Holding weapons:** go through every weapon in the first person and on the soldier, standing, walking, sprinting, aiming and in the menu. Grip, wrist, elbow, shoulder, and where it sits in the picture. Sheets: `node test/hands.mjs out.jpg walk` and `node test/avatar.mjs out.jpg hold`.
-- [ ] **Holding the knife:** in the first person the fist sits at the lower edge of the picture and of the left hand one sees only the fingertips. A real stance with both hands, at rest, walking and sprinting (`HIP` and `guard` in `src/weapons/knife.js`, `RUN` in `src/weapons/viewmodel.js`, `knife` in `HOLDS`).
-- [ ] **Throwing a knife:** it has no movement of its own. `prime3` and `throw3` in `src/weapons/clips.js` are the clips of the grenade with a knife in the hand, and in `ARM` (`src/avatar/action.js`) the soldier throws both alike. It needs its own: drawn from the sheath, taken for the throw, over the shoulder, a snap of the wrist, for the first person and the soldier. As `dagger` in the loadout it runs through `prime` and `throw`, so both ways need it.
-- [ ] **Everything else with the knife:** draw, slashes, stab, inspect, picking a thrown knife up again, and how it flies and sticks.
-- [ ] **Then all other clips:** reloads, changing weapons, grenades, plates, streaks. Write down what looks stiff or wrong first, worst first, then repair.
-- [ ] Simon gets sheets with before and after.
 
 #### Sounds: listen again to what was replaced
 
@@ -293,6 +282,13 @@ What is locked is seen in its place with a small lock and one line, and the butt
 - [ ] **`report_match()`**: the browser sends what happened (points, kills, medals, result, seconds), never XP. The database works out the XP, with a limit per minute of play and no more play than time has passed. Each match has an id made by the browser, so one that is sent twice counts once.
   - Somebody can still invent plausible matches, because the match runs on the computers of the players. That is accepted: only choice and looks can be won with it, nothing stronger, and nobody is compared with anybody.
 - [ ] **One queue for guests, bad lines and a paused database:** a finished match goes into a list in `localStorage` and is sent when there is an account and an answer. So a guest's progress moves over at the first sign-in by sending the list, and nothing is lost when Supabase does not answer.
+- [ ] **Every match is saved for balancing** (Simon): results, which weapons are used most and how well they do, so that balance rests on real matches. The design is a proposal by Claude.
+  - **One small summary per match** in a table of its own, `balance`: version of the game, mode, map, players and bots, length, result, custom rules. For each weapon, grenade, perk, colour, wildcard and streak: how often it was taken, kills and deaths with it. No single shots and no positions, so it stays a few KB and fits the free plan for a long time.
+  - **People and bots are counted apart,** or the bots, who choose by chance, hide what people like and what is too strong.
+  - **Without names, ids or room codes,** so it belongs to nobody and has nothing to do with the account. The privacy page names it.
+  - **Only the host sends it,** once at the end through the same queue, also when nobody in the room has an account. A function checks and limits it. With the public key nobody can read the table.
+  - **To read it:** a few finished views in the database, for example use, wins and kills per death for each weapon, by mode and version. Few matches say little, so each view shows how many it rests on.
+  - Until then, and for every quick check after that, bot matches do it (`test/balance.mjs`). They do not show what people enjoy, or what a good aim makes of a weapon.
 - [ ] **Delete account** (with everything in the tables, after a second click) and **sign out** on the account page, and a short privacy page on the website: what is stored, where, what for, how to delete it. Only the id of the Google account is used; address and name from Google stay in the sign-in table of Supabase, the game neither shows nor copies them, and the page says so.
 - [ ] **Backup** once a week by a workflow, encrypted before it is stored, because anybody can load the files of a public repository's workflows. The key to open it is only with Simon. Try once whether it can be restored.
 - [ ] **Tests:** one player cannot read or write the rows of another, `report_match()` refuses what is impossible and counts nothing twice, and the game starts and plays with the database out of reach.
@@ -396,6 +392,7 @@ What the order keeps to, also when something is added:
 #### Open questions, to be asked when the part begins
 
 - 5a: volume and size of the minimap stay on the computer. Right for Simon?
+- 5a: are matches of one person against bots saved for balancing too? Proposal: yes, marked as such, so that they can be left out.
 - 5b: is "Everything unlocked" on or off when a room opens? Proposal: off, and the room remembers it.
 - 5b: do matches with [custom rules](#package-4-custom-match-rules) give XP? Proposal: yes, like any other, the limit per minute holds there too.
 - 5b: is the order in [the way to level 50](#the-way-to-level-50) right, with Overdrive as the last one for now?

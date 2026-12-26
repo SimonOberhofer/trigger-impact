@@ -82,7 +82,7 @@ export const Gunplay = {
     else if (e === 'cut') this.cut();
     else if (e === 'light') this.G.ignite(this.vm.thingWorld(this.cam, 'torch', 0, 0.1, 0));
     else if (e === 'release' && !/^throw/.test(this.vm.busy)) this.calling && this.callIn();
-    else if (e === 'release') this.toss({ throw2: 't2', throw3: 'spare' }[this.vm.busy] || 't1');
+    else if (e === 'release') this.toss(this.hand?.[0]);
   },
   /** it leaves the hand: a grenade of the loadout, a throwing knife out of a kill, or what was caught */
   toss(key) {
