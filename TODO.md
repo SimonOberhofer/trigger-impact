@@ -51,6 +51,39 @@ What one has to know to work on a part, and how to add a mode, grenade, streak, 
 - Picture and flow are checked with scripts and pictures, not yet by real players in a round with friends.
 - The intro of the Play of the Game has no sound of its own yet, see [Sounds for ChatGPT](#sounds-for-chatgpt).
 
+### Animations, sounds and team bars
+
+Asked for by Simon. **Not begun.** The bars are the smallest part and come first.
+
+#### Bars of the teams at the top
+
+A blue bar for the own team and a red one for the other show how close each is to winning; a full bar is a win. In every mode with a score to reach: Kill Confirmed, Team Deathmatch, Domination, Hardpoint, and Search and Destroy by rounds.
+
+`score()` in `src/ui/hud.js` already works out width and colour from `Game.mode.limit`, but **nobody sees the fill**: the general rule `.bar i` of the loading bar in `src/style.css` also hits `#top .bar i` and squeezes it to nothing (`transform: scaleX(0)`). `.bar::after` lets the glint of loading run over it as well.
+
+- [ ] Keep the rules of the loading bar away from `#top .bar`, so that the fill grows from the score outwards.
+- [ ] Look at the other modes: Free for All, Gun Game and Juggernaut show you against the best other player. In Infection the bars say how many are left on each side, a full one is not a win there.
+- [ ] `test/hud.mjs` checks that the fill on the screen is as wide as the score says. It has to measure the picture on the page, because the style `width` was right all along.
+
+#### Animations: above all how weapons are held
+
+Read [docs/animation.md](docs/animation.md) and chapter 9 of the [guide](docs/guide.md#9-animation) first.
+
+- [ ] **Holding weapons:** go through every weapon in the first person and on the soldier, standing, walking, sprinting, aiming and in the menu. Grip, wrist, elbow, shoulder, and where it sits in the picture. Sheets: `node test/hands.mjs out.jpg walk` and `node test/avatar.mjs out.jpg hold`.
+- [ ] **Holding the knife:** in the first person the fist sits at the lower edge of the picture and of the left hand one sees only the fingertips. A real stance with both hands, at rest, walking and sprinting (`HIP` and `guard` in `src/weapons/knife.js`, `RUN` in `src/weapons/viewmodel.js`, `knife` in `HOLDS`).
+- [ ] **Throwing a knife:** it has no movement of its own. `prime3` and `throw3` in `src/weapons/clips.js` are the clips of the grenade with a knife in the hand, and in `ARM` (`src/avatar/action.js`) the soldier throws both alike. It needs its own: drawn from the sheath, taken for the throw, over the shoulder, a snap of the wrist, for the first person and the soldier. As `dagger` in the loadout it runs through `prime` and `throw`, so both ways need it.
+- [ ] **Everything else with the knife:** draw, slashes, stab, inspect, picking a thrown knife up again, and how it flies and sticks.
+- [ ] **Then all other clips:** reloads, changing weapons, grenades, plates, streaks. Write down what looks stiff or wrong first, worst first, then repair.
+- [ ] Simon gets sheets with before and after.
+
+#### Sounds: find the bad ones and make them again
+
+`test/sounds.mjs` finds only technical faults (dull, clipped, clicking) and is green. Whether a sound is good has to be heard.
+
+- [ ] **A page to listen to every sound** in the game, grouped by where it is heard, so that Simon can mark the bad ones. `node test/sounds.mjs <dir>` writes all of them as WAV files.
+- [ ] **First suspects are the synthesised ones,** because CLAUDE.md does not want poor synthetic sounds. In `src/audio/effects.js`: `tinnitus`, `whoosh`, `whoosh2`, `thunk`, `hurtshield`, `slide`, `heal`, `superup`, `charge`, `heavy`, `start`, `beep`, `win`, `lose`, `wind`. In `src/audio/guns.js`: `fusion` and `boom`. The signals of hits and kills (`hit`, `crit`, `kill`, `critkill`, `confirm`) are among them: change those only if Simon marks them.
+- [ ] **Make them again** by the rules under "Sounds" in [CLAUDE.md](CLAUDE.md): free recordings first, else a line with a finished prompt under [Sounds for ChatGPT](#sounds-for-chatgpt). Loudness as in [New sounds](docs/guide.md#new-sounds).
+
 ### Handcrafted maps
 
 Asked for by Simon, the plan is by Claude. **Not begun, no map is changed yet.** Names of functions, options and tests that do not exist yet are proposals.
