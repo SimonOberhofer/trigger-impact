@@ -25,6 +25,8 @@ const HANDS = [
 ];
 /** seconds for which the key to throw back waits for a grenade in reach, and the hands for being free */
 const GRASP = 0.45;
+/** how far the edges of the picture swell, t seconds after a heartbeat: the two strokes of the sound `heart` */
+const throb = t => Math.exp(-t * 9) + (t > 0.24 ? Math.exp((0.24 - t) * 7) : 0) * 0.8;
 /** sound and camera for what the body does, called with the local player as `this` */
 const FEEL = {
   jump() {
@@ -113,6 +115,8 @@ export class Local {
     this.walls = 12; // metres to them, on average all around
     this.turn = 0;
     this.zoomLag = 1; // left-over zoom of the weapon just put away
+    this.serum = 0; // how much of the Overdrive is in the blood
+    this.beatT = 9; // seconds since the last heartbeat
     this.recHold = this.heart = this.foot = this.sprF = this.scoped = 0;
   }
   get w() {
@@ -370,10 +374,18 @@ export class Local {
     }
     this.deaf = Math.max(0, this.deaf - dt * 0.42);
     this.sound.setLow(this.dead ? 0.55 : Math.max(this.lowV * 0.35, smooth(this.deaf * 1.4) * 0.72));
-    if (this.lowV > 0.2 && (this.heart -= dt) < 0) {
-      this.heart = 0.75;
-      this.sound.play('heart', { vol: this.lowV, wet: 0 });
+    const dose = me?.alive ? this.dose() : 0;
+    this.serum = damp(this.serum, dose, 14, dt);
+    u.serum.value = this.serum < 0.004 ? 0 : this.serum;
+    // there is one heart: badly hurt or on the serum, sound and picture share the beat. The serum drives it, and it calms down as that wears off
+    this.beatT += dt;
+    const loud = Math.max(this.lowV > 0.2 ? this.lowV : 0, dose > 0.03 ? 0.25 + dose * 0.6 : 0);
+    if (loud && (this.heart -= dt) < 0) {
+      this.heart = dose > 0.03 ? lerp(0.95, 0.6, dose) : 0.75;
+      this.beatT = 0;
+      this.sound.play('heart', { vol: loud, wet: 0 });
     }
+    u.beat.value = throb(this.beatT);
   }
   /** mouse and stick turn the view, less so through a sight; returns by how much */
   look(dt, I) {

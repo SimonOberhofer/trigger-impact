@@ -1,8 +1,9 @@
 // Streaks as the local player triggers them: which one a key uses, and what happens at this machine. Numbers live in weapons/data.js,
 // the count and everything the others see in game/streaks.js.
-import { V, dirFrom } from '../util.js';
+import { V, clamp, dirFrom, smooth } from '../util.js';
 import { CASTS } from '../keys.js';
 import { BLAST, STREAKS, WEAPONS } from '../weapons/data.js';
+import { COMMON } from '../weapons/clips.js';
 import { VIEW, paint, planOf } from '../weapons/screens.js';
 
 /**
@@ -12,6 +13,7 @@ import { VIEW, paint, planOf } from '../weapons/screens.js';
 const CAST = {
   drive() {
     this.driveT = this.t + STREAKS.drive.dur;
+    this.heart = 0; // the needle and the first beat come together
     this.vm.play('boost');
     this.flash = 0.35;
     this.fovK.kick(16);
@@ -29,6 +31,10 @@ const CAST = {
     this.use('slam');
   }
 };
+
+/** seconds from the key until the needle of the Overdrive is in, see the clip, and how long before its end the serum ebbs away */
+const NEEDLE = COMMON.boost.ev.find(e => e[1] === 'k')[0] * COMMON.boost.dur,
+  EBB = 3.5;
 
 /** where it goes, for those that need a place; null if there is none */
 const PLACE = {
@@ -68,6 +74,12 @@ const PLACE = {
   };
 
 export const LocalStreaks = {
+  /** how strongly the serum of the Overdrive works, 0 to 1: a surge as the needle goes in, then steady, and it ebbs away over the last seconds */
+  dose() {
+    const left = this.driveT - this.t,
+      t = STREAKS.drive.dur - left - NEEDLE;
+    return left > 0 && t > 0 ? (0.55 + 0.45 * Math.exp(-t * 1.5)) * smooth(clamp(left / EBB, 0, 1)) : 0;
+  },
   /** the tier the controller uses: the one picked last, else the best one that is ready; -1 without any */
   readyTier() {
     const { got } = this.me;
