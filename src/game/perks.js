@@ -16,9 +16,9 @@ export function colourOf(m) {
   const [a, b, c] = [m.p1, m.p2, m.p3].map(id => PERKS[id]?.col);
   return a === b && b === c ? a : undefined;
 }
-/** the numbers of TRAITS for somebody with these perks and this wildcard; those of a role have the last word */
-export const traitsOf = (m, role) =>
-  Object.assign({}, TRAITS, ...[m.p1, m.p2, m.p3].map(id => PERKS[id]?.does), BONUS[colourOf(m)]?.does, WILDS[m.wild]?.does, role);
+/** the numbers of TRAITS for somebody with these perks and this wildcard; then come those of the match (see custom.js), and a role has the last word */
+export const traitsOf = (m, match, role) =>
+  Object.assign({}, TRAITS, ...[m.p1, m.p2, m.p3].map(id => PERKS[id]?.does), BONUS[colourOf(m)]?.does, WILDS[m.wild]?.does, match, role);
 /** the most shield somebody can have */
 export const shieldOf = p => p.traits.plates * PLATES.hp;
 /** how many plates that much shield is, a damaged one included */
@@ -42,8 +42,9 @@ export function aimsAt(G, p, q) {
 }
 
 export const Perks = {
-  /** what is left of v after d damage by w, out of `hp` and `sh`. d is what counted in the end, soaked: the last plate took the rest */
-  worn(v, d, w, { hp, sh } = v) {
+  /** what is left of v after d damage by w, in the head or not, out of `hp` and `sh`. d is what counted in the end, soaked: the last plate took the rest */
+  worn(v, d, w, crit, { hp, sh } = v) {
+    if (this.custom('head') && !crit) return { d: 0, hp, sh, soaked: false };
     if (v.resistT > this.time) d *= v.resist;
     if (BLASTS.has(w)) d *= v.traits.blast;
     d = Math.round(d * this.thick(v));
@@ -74,7 +75,7 @@ export const Perks = {
   },
   /** times the usual speed of p right now, with weapon id in hand */
   haste(p, id) {
-    return (p.rushT > this.time ? p.traits.rush : 1) * (id === 'knife' ? p.traits.blade : 1);
+    return this.custom('speed') * (p.rushT > this.time ? p.traits.rush : 1) * (id === 'knife' ? p.traits.blade : 1);
   },
 
   // ---------- host

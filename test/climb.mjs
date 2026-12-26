@@ -1,4 +1,4 @@
-// node test/climb.mjs <map id> [height]
+// node test/climb.mjs <map id> [height] [gravity] [speed]
 // random parkour: how high can a player get, and can they leave the map or get stuck?
 import { buildMap } from '../src/mapkit.js';
 import { Collider, Mover } from '../src/physics.js';
@@ -24,11 +24,16 @@ let runs = 0,
   out = 0;
 let pool = n.N.filter(q => n.ok[q.id]).map(q => V(q.x, q.y + 0.05, q.z));
 const base = pool.length;
+/** gravity and speed as the custom rules have them */
+const mover = (at, yaw) => {
+  const v = new Mover(c);
+  v.reset(at, yaw);
+  return Object.assign(v, { pull: +process.argv[4] || 1, tempo: +process.argv[5] || 1, speedMul: +process.argv[5] || 1 });
+};
 while (Date.now() - t0 < 20000) {
-  const v = new Mover(c),
-    hiPick = r() < 0.5 && pool.length > base,
-    a = hiPick ? pool[base + ((r() * (pool.length - base)) | 0)] : pool[(r() * pool.length) | 0];
-  v.reset(a, r() * 6.283);
+  const hiPick = r() < 0.5 && pool.length > base,
+    a = hiPick ? pool[base + ((r() * (pool.length - base)) | 0)] : pool[(r() * pool.length) | 0],
+    v = mover(a, r() * 6.283);
   runs++;
   let air = 0,
     lastG = a.clone();
@@ -61,8 +66,7 @@ for (let i = 0; i < 250; i++) {
   const a = pool[(r() * base) | 0];
   let best = 0;
   for (let k = 0; k < 8; k++) {
-    const v = new Mover(c);
-    v.reset(a, k * 0.785);
+    const v = mover(a, k * 0.785);
     for (let q = 0; q < 90; q++) v.step({ x: 0, z: -1, jump: q === 10, sprint: true }, 1 / 100);
     best = Math.max(best, v.pos.distanceTo(a));
   }

@@ -14,7 +14,8 @@ export const RUBBLE = {
 const BRASS = [0.95, 0.66, 0.24],
   STEEL = [0.75, 0.75, 0.74],
   RED = [0.62, 0.035, 0.03],
-  /** outlines from the bottom up: [radius, height] in millimetres, and from which point on another colour begins. `ring` is its sound */
+  /** outlines from the bottom up: [radius, height] in millimetres, and from which point on another colour begins. `ring` is its sound, its speed
+   *  and the seconds in which no second one rings */
   SHAPES = {
     rifle: {
       line: [
@@ -29,7 +30,7 @@ const BRASS = [0.95, 0.66, 0.24],
         [2.6, 38]
       ],
       col: BRASS,
-      ring: ['brass', 1]
+      ring: ['brass', 1, 0.17]
     },
     pistol: {
       line: [
@@ -42,7 +43,7 @@ const BRASS = [0.95, 0.66, 0.24],
         [4.2, 6]
       ],
       col: BRASS,
-      ring: ['brass', 1.18]
+      ring: ['brass', 1.18, 0.17]
     },
     hull: {
       line: [
@@ -197,8 +198,8 @@ export class Litter {
     if (!c.on) c.t = LIE;
   }
   /** one of them rings at a time, otherwise a long burst drowns in brass */
-  ring(c, [name, rate], ground, hit) {
-    if (this.t - this.rang < 0.07) return;
+  ring(c, [name, rate, gap = 0.07], ground, hit) {
+    if (this.t - this.rang < gap) return;
     this.rang = this.t;
     const k = { soft: 0.16, wood: 0.6, metal: 1.2 }[ground] ?? 1;
     this.sound.play(name, {

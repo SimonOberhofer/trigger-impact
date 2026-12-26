@@ -33,7 +33,7 @@ export const Pickups = {
     if (k.y === 'heavy') this.heavyAt = this.matchT + 70;
     if (k.y === 'heavy' || k.y === 'crate') p.crated = k.y === 'crate';
     this.emit({ k: 'pk-', i, b: p.id });
-    if (k.y === 'crate') [p.hp, p.sh] = [100, shieldOf(p)];
+    if (k.y === 'crate') [p.hp, p.sh] = [p.traits.health, shieldOf(p)];
     this.ask('took', p, k);
     if (p.bot) p.brain.got(k.y);
   },

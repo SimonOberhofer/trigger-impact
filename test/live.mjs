@@ -45,7 +45,7 @@ const r = await p.evaluate(
       if (e.k === 'sp') lives[e.id] = (lives[e.id] || 0) + 1;
       on(e);
     };
-    G.cfg = { ...G.cfg, mode, bots: 6, skill: 1, map, rot: 0 };
+    G.cfg = { ...G.cfg, mode, bots: 6, rules: {}, map, rot: 0 };
     G.openLobby({ name: 'Live', color: S.color, pri: 'm4', spe: 'r870' });
     G.start();
     G.wait = 0;

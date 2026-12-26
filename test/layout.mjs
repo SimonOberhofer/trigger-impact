@@ -117,7 +117,14 @@ const PAGES = {
   picture: () => NG.menu.settings.open('picture'),
   lobby() {
     const G = NG.game;
-    G.cfg = { mode: 'ffa', anyMode: true, bots: 11, skill: 1, map: NG.world.def.id, rot: 1 };
+    G.cfg = {
+      mode: 'ffa',
+      anyMode: true,
+      bots: 11,
+      map: NG.world.def.id,
+      rot: 1,
+      rules: { perks: 0, health: 150, friends: 1, skill: 2, ban: ['awm', 'uav', 'smoke'] }
+    };
     NG.net.role = 'host';
     NG.net.code = 'K7PQ2M';
     G.openLobby({ name: 'WWWWWWWWWWWWWWWW', color: NG.S.color, pri: 'ak', spe: 'awm' });
@@ -125,7 +132,10 @@ const PAGES = {
     NG.ui.lobby();
   },
   code: () => document.getElementById('codeB').click(),
+  custom: () => NG.menu.go('custom'),
+  bans: () => NG.menu.custom.open(true),
   maps() {
+    NG.show('lobby');
     NG.game.emit({ k: 'cfg', cfg: { ...NG.game.cfg, mode: 'gun', rot: 0 } });
   },
   mapsRoom: () => NG.menu.go('maps'),

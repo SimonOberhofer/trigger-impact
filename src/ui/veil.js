@@ -3,6 +3,7 @@
 // only gets a thin line at the top edge.
 import { mapOf } from '../maps/index.js';
 import { MODES } from '../game/player.js';
+import { summary } from '../game/custom.js';
 import { $ } from './dom.js';
 import { pictureOf } from './mapcard.js';
 
@@ -21,7 +22,7 @@ export class Veil {
     this.dead = true;
     $('veil').className = 'on err';
     $('veilN').textContent = 'The graphics driver has stopped';
-    $('veilM').textContent = '';
+    $('veilM').textContent = $('veilC').textContent = '';
     $('veilT').textContent = 'Reload the page. In a room you keep your place.';
     $('veilR').onclick = () => location.reload();
   }
@@ -34,6 +35,7 @@ export class Veil {
     $('veilP').src = pictureOf(l.map);
     $('veilN').textContent = mapOf(l.map)?.name || '';
     $('veilM').textContent = MODES[l.mode]?.name || 'Practice';
+    $('veilC').textContent = summary(l.rules, l.mode);
     $('veilT').textContent = '';
     this.fill($('veilB'), 0);
   }

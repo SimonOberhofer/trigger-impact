@@ -147,7 +147,7 @@ export class Replay {
   rate(e, at) {
     this.final = null;
     this.runs.delete(e.v);
-    if (e.b === e.v || (e.gh && !flies(e.w)) || UNMANNED.includes(e.w)) return; // nobody sees through the eyes of a sentry, or of the dead
+    if (e.b === e.v || e.tk || (e.gh && !flies(e.w)) || UNMANNED.includes(e.w)) return; // nobody sees through the eyes of a sentry, or of the dead
     const old = this.runs.get(e.b) || [],
       run = at - old.at(-1)?.at < BEST.gap ? old.filter(k => at - k.at < BEST.longest - BEST.before) : [];
     const thrown = this.thrown(e, at);

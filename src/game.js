@@ -24,6 +24,7 @@ import { Rules } from './game/rules.js';
 import { Perks, tagged } from './game/perks.js';
 import { Roles } from './game/roles.js';
 import { Vote } from './game/vote.js';
+import { Custom, scaled } from './game/custom.js';
 import { Awards } from './game/awards.js';
 import { Handover } from './game/handover.js';
 import { Arrival } from './game/arrival.js';
@@ -46,8 +47,9 @@ export class Game {
     this.players = new Map();
     this.phase = 'menu';
     // rot: 0 a fixed map, 1 a different one every round, 2 a vote. anyMode: a different mode every round. mode and map are always the ones
-    // that are played now or next, also when they were drawn; bots see vote.js
-    this.cfg = { mode: 'ffa', anyMode: false, bots: 5, skill: 1, map: MAPS[0].id, rot: 1, streaks: true };
+    // that are played now or next, also when they were drawn; bots see vote.js,
+    // rules: what is not Standard, see custom.js
+    this.cfg = { mode: 'ffa', anyMode: false, bots: 5, map: MAPS[0].id, rot: 1, rules: {} };
     this.myId = 0;
     this.hostId = 0;
     this.isHost = true;
@@ -98,16 +100,19 @@ export class Game {
   get mode() {
     if (this.practice) return RANGE_MODE;
     const m = MODES[this.cfg.mode];
-    if (!m?.limits) return m;
-    const heads = this.cfg.heads || this.players.size;
-    if (this.mc?.of !== m || this.mc.heads !== heads) {
-      // the texts of the line read limit and time from here
-      const limit = forHeads(m.limits, heads);
-      this.mc = Object.assign(Object.create(m), { of: m, heads, limit }, m.times && { time: forHeads(m.times, heads) });
+    if (!m) return m;
+    const heads = this.cfg.heads || this.players.size,
+      { rules } = this.cfg;
+    if (this.mc?.of !== m || this.mc.heads !== heads || this.mc.rules !== rules) {
+      // the texts of the line read limit and time from here; `plain` is what they are without custom rules
+      const plain = { limit: m.limits ? forHeads(m.limits, heads) : m.limit, time: m.times ? forHeads(m.times, heads) : m.time },
+        limit = scaled(plain.limit, this.custom('score'));
+      this.mc = Object.assign(Object.create(m), { of: m, heads, rules, plain, limit, time: plain.time * this.custom('time'), back: m.back });
       if (this.cfg.mode === 'ffa') {
         const duel = heads <= 2;
         Object.assign(this.mc, { duel, desc: `First to ${limit} kills wins.` }, duel && { name: 'Duel', back: 2.5 });
       }
+      this.mc.back *= this.custom('back');
     }
     return this.mc;
   }
@@ -399,6 +404,7 @@ for (const part of [
   Handover,
   Arrival,
   Vote,
+  Custom,
   Awards,
   Range
 ]) {

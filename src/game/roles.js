@@ -39,19 +39,18 @@ export const Roles = {
   /** everybody: what p has in this life */
   outfit(p, kit) {
     p.kit = kit;
-    p.traits = traitsOf(kit, roleOf(p).traits);
+    p.traits = traitsOf(kit, this.altered, roleOf(p).traits);
   },
   /** everybody: what p has from now on, out of an event of the host */
   equipped(p, e) {
     this.outfit(p, lifeOf(e));
-    if (e.spe) Object.assign(p, p.kit); // with a role or in Gun Game the own loadout waits
     this.setStreaks(p, e);
     p.s.weapon = e.pri;
   },
   /** what damage is worth on somebody with a role */
   thick(p) {
     const { tough } = roleOf(p);
-    return tough ? (100 + shieldOf(p)) / tough(this.roster.filter(q => this.enemy(p, q)).length) : 1;
+    return tough ? (p.traits.health + shieldOf(p)) / tough(this.roster.filter(q => this.enemy(p, q)).length) : 1;
   }
 };
 export const ROLE_EVENTS = {
@@ -61,7 +60,7 @@ export const ROLE_EVENTS = {
     if (!p) return;
     this.become(p, e.r);
     this.equipped(p, e);
-    p.hp = 100;
+    p.hp = p.traits.health;
     p.sh = shieldOf(p);
     this.fx.spawnIn(p.s.p, this.rgb(p));
     if (e.id === this.myId) this.local.arm(p.kit);

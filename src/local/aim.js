@@ -30,7 +30,7 @@ export const Aim = {
   lockOn() {
     const w = this.w,
       r = this.G.scan(this.me, this.cam.position, this.dir(), w.magnet * 0.7 + (w.cone || 0) * 0.5, 80);
-    const seen = r.hit && !this.G.hazed(this.cam.position, chestOf(r.hit.p.s)); // smoke gives nobody away
+    const seen = r.hit && this.G.enemy(this.me, r.hit.p) && !this.G.hazed(this.cam.position, chestOf(r.hit.p.s)); // smoke gives nobody away
     this.aim = seen ? { p: r.hit.p, crit: r.hit.crit && !r.hit.near, inR: r.hit.t < w.r1 * 0.92 } : null;
   },
   /** controller aim assist: friction near a target plus a share of its angular motion */

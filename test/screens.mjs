@@ -19,7 +19,7 @@ for (const s of ['loadout', 'maps', 'sett']) {
 }
 await p.evaluate(() => {
   const G = NG.game;
-  G.cfg = { mode: 'ffa', bots: 5, skill: 1, map: NG.world.def.id, rot: 1 };
+  G.cfg = { mode: 'ffa', bots: 5, rules: {}, map: NG.world.def.id, rot: 1 };
   G.openLobby({ name: 'Simon', color: NG.S.color, pri: 'ak', spe: 'awm' });
   NG.net.code = 'K7PQ2M';
   NG.menu.show('lobby');

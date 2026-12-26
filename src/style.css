@@ -1375,6 +1375,9 @@ body:has(#board:not([hidden])) :is(#dead, #points, #big, #count, #toast) {
 #board h2 em {
   margin-left: auto;
 }
+#board h2 + p {
+  margin: 0 0 calc(10 * var(--u));
+}
 #board p {
   display: flex;
   flex-wrap: wrap;
@@ -2239,6 +2242,166 @@ button.seat:hover {
 .seg button:disabled {
   opacity: 0.35;
   cursor: default;
+}
+
+/* the rules of one's own beside their two choices */
+.own {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--m));
+  min-width: 0;
+}
+#lobby .own .seg {
+  flex: none;
+}
+#lobby .own > button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(13 * var(--m), 1.65vh, 17 * var(--m));
+  color: var(--grey);
+}
+#lobby .own > button:hover {
+  color: var(--white);
+}
+/* and their page: every setting on one screen, in two columns */
+#menu #custom {
+  width: auto;
+  right: var(--edge);
+}
+#menu #custom:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+body:has(#custom:not([hidden])) #shade {
+  background: rgba(8, 8, 9, 0.84);
+}
+#cuP:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: calc(16 * var(--m));
+  flex: none;
+}
+#custom h2 {
+  margin: 0;
+  font-size: clamp(13 * var(--m), 1.9vh, 21 * var(--m));
+}
+#cuL,
+#cuB {
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dim) transparent;
+}
+#cuL:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(22 * var(--m));
+  margin-top: min(12 * var(--m), 1.4vh);
+}
+#cuL > div {
+  display: grid;
+  align-content: start;
+  gap: calc(3 * var(--m));
+}
+#cuL h2:not(:first-child) {
+  margin-top: min(9 * var(--m), 1vh);
+}
+#custom .set {
+  height: clamp(24 * var(--m), 3.7vh, 44 * var(--m));
+  grid-template-columns: auto minmax(0, 1fr);
+  font-size: clamp(11 * var(--m), min(1.85vh, 1.16vw), 20 * var(--m));
+}
+#custom .set > :first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  text-align: left;
+  white-space: nowrap;
+}
+#custom .own > :first-child {
+  font-weight: 800;
+}
+#custom .own {
+  background: rgba(66, 69, 74, 0.86);
+}
+#custom .own .ic {
+  font-size: 0.8em;
+}
+#custom .set em {
+  justify-self: end;
+  font-style: normal;
+}
+#custom .set.out {
+  opacity: 0.5;
+}
+#custom .acts {
+  flex: none;
+  margin-top: auto;
+  padding-top: calc(12 * var(--m));
+}
+/* what nobody may have: a small card for each */
+#cuB:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: min(14 * var(--m), 1.5vh) calc(26 * var(--m));
+}
+#cuB > div > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(5 * var(--m));
+  margin-top: calc(5 * var(--m));
+}
+.bn {
+  position: relative;
+  width: clamp(92 * var(--m), 7.35vw, 150 * var(--m));
+  height: clamp(58 * var(--m), 9.4vh, 104 * var(--m));
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  align-items: center;
+  gap: calc(3 * var(--m));
+  padding: calc(7 * var(--m)) calc(10 * var(--m)) calc(5 * var(--m));
+  background: rgba(245, 246, 247, 0.12);
+  clip-path: polygon(calc(9 * var(--m)) 0, 100% 0, calc(100% - 9 * var(--m)) 100%, 0 100%);
+}
+.bn:hover {
+  background: rgba(245, 246, 247, 0.26);
+}
+.bn img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.bn .ic {
+  font-size: calc(26 * var(--m));
+}
+.bn b {
+  font-size: clamp(11 * var(--m), 1.5vh, 16 * var(--m));
+  font-weight: 700;
+  white-space: nowrap;
+}
+.bn.out {
+  background: rgba(20, 21, 23, 0.8);
+}
+.bn.out :is(img, .ic) {
+  visibility: hidden;
+}
+.bn.out b {
+  opacity: 0.4;
+}
+.bn i {
+  position: absolute;
+  inset: 0 0 calc(20 * var(--m));
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-weight: 800;
+  font-size: calc(15 * var(--m));
+}
+.slot.out {
+  opacity: 0.5;
 }
 
 /* loadout: five to switch between, below them everything that is carried, or the page of one slot */
@@ -3501,6 +3664,12 @@ input[type='range']::-moz-range-thumb {
   height: 1.5em;
   margin: calc(14 * var(--m)) 0 0;
   color: var(--grey);
+}
+#veil #veilC {
+  margin: 0 0 calc(12 * var(--m));
+}
+#veilC:empty {
+  display: none;
 }
 #veil:not(.err) button,
 #veil.err .loadbar,

@@ -129,7 +129,7 @@ export const Areas = {
     if (!by) return;
     const hurts = (q, v) => {
       const from = this.players.get(q.by);
-      return from && (from === v || this.enemy(from, v));
+      return from && (from === v || this.harms(from, v));
     };
     for (const v of [...this.targets()]) {
       // two fires at one place do not burn twice, but one of a friend is no protection from another
@@ -175,7 +175,7 @@ export const Areas = {
     if (!by || this.phase !== 'play') return;
     const from = p.clone().add(V(0, 0.2, 0));
     for (const v of this.players.values()) {
-      if (!v.alive || (v !== by && !this.enemy(by, v))) continue;
+      if (!v.alive || (v !== by && !this.harms(by, v))) continue;
       const eye = headOf(v.s, V()),
         d = eye.distanceTo(from);
       if (d > r || !this.inSight(from, eye)) continue;
