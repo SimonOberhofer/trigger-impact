@@ -19,7 +19,6 @@ Empty.
 
 | Package                                      | What it brings                                                                    | State                         |
 | -------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------- |
-| [1](#package-1-feel-edge-cases-and-balance)  | open edge cases, balance and speed secured by scripts                             | **ordered**                   |
 | [2](#package-2-sounds)                       | every sound heard and sorted                                                      | **ordered**                   |
 | [3](#package-3-handcrafted-maps)             | tools for joints, edges and patterns, then every map in six rounds                | **ordered**                   |
 | [4](#package-4-custom-match-rules)           | the host sets the rules of a match, in three steps                                | **ordered**                   |
@@ -43,13 +42,6 @@ A package that is done goes out of this file, row and section.
 What there is: 9 modes, 6 grenades, 9 streaks, 17 weapons, 9 perks with a bonus for each of 3 colours, 3 wildcards, 20 maps. Simon has approved all of it as it is. Not built, because Simon did not want them yet: gadgets, the relay server.
 
 What one has to know to work on a part, and how to add a mode, grenade, streak, map or something for the hand, is in [docs/guide.md](docs/guide.md). Only what is open belongs here.
-
-### Package 1: Feel, edge cases and balance
-
-Asked for by Simon: short fixes that a script can check.
-
-- [ ] **Balance secured by scripts and bot matches:** Infection, plates, the strongest perks, Molotov and Remington 870, Sticky Bomb, throwing back, the times of Search and Destroy. The values are approved; the scripts say when one of them drifts away.
-- [ ] **Speed:** limits for leaves and smoke, and a report that says how a match ran.
 
 ### Package 2: Sounds
 
@@ -446,8 +438,9 @@ Entries with 🗺️ need larger maps. The small maps stay for duels and quick r
 ### Balancing
 
 - [ ] **Balancing**, important. Simon says when; change nothing before that. All in all it is already quite good.
-  - [ ] Bots on Normal sometimes kill with one shot. Still to find out with what, for example AWM, grenades, M79 or RPG. Bots throw and fire explosives only in some fights (`KEEN` in `src/botarm.js`).
-    - Only read from `src/weapons/data.js`, not checked in the game: with 100 health and four plates one hit is enough from the AWM in the head (300), RPG (290), Fusion Rifle with all seven bolts (252), stab in the back (250), direct hit of the M79 (80 + 130) or a close frag grenade (205).
+  - [ ] Bots on Normal sometimes kill somebody unhurt with one shot. Measured over two hours of bot matches (`test/drift.mjs all`): 1.6 % of all deaths in Free for All and Team Deathmatch, nearly half of them by an AWM in the head, then the Fusion Rifle with all its bolts and the throwing knife; explosives hardly ever. In Search and Destroy 5 %, most of them by the Fusion Rifle. To decide by Simon: whether bots should hit the head less often with the AWM.
+  - [ ] Among bots the Remington 870 is the strongest special weapon (about 1.35 kills for each death), Beam Rifle and Fusion Rifle are the weakest (about 0.6). Players may do better with those two than bots do.
+  - [ ] Infection with four players: the survivors win about 1 of 40 rounds, because three of them are down after about 40 seconds of 90. With eight and more it is about every third round.
 
 ### Code and engine
 

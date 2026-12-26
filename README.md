@@ -136,6 +136,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/goals.mjs bomb         # the rules of Kill Confirmed, Hardpoint, Search and Destroy, Infection and Juggernaut; without a name all of them
     node test/bots.mjs ffa 3 1 depot # bots alone, simulated minutes
     node test/balance.mjs 30 1 5 ffa # how strong each perk colour and wildcard is among bots
+    node test/drift.mjs              # is the balance still as it was approved? Bot matches against the usual range of every number; a part (`infection`) and `minutes=30` for more
     node test/fit.mjs suburb         # cracks, lips, edges that miss each other and floating pieces on a map; `zfight.mjs`, `nav.mjs` and `climb.mjs` work the same way
     node test/plan.mjs library 2.3 6.3 # floor plans from above, cut at each height: shows at a glance whether a room has an order
     node test/world.mjs depot view   # screenshots of a map; `compare.mjs` puts pictures side by side

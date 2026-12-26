@@ -38,7 +38,7 @@ const USUAL = [
   ['fight team', 'fights begun with all plates', 'fights begun with all plates', '', 0.52, 0.72, 'PLATES, kill and help in TRAITS'],
   ['fight team', 'plates by hand a minute', 'plates by hand a minute', '', 0.25, 0.6, 'PLATES.time'],
   ['fight team', 'killed by one shot, unhurt', 'killed at once', '', 0, 0.03, 'see `all`'],
-  ['infection', 'rounds the survivors win', 'rounds won by the survivors', '', 0, 0.15, 'infected in ROLES: speed, tough'],
+  ['infection', 'rounds the survivors win', 'rounds won by the survivors', '', 0.2, 0.55, '`times` of infection in MODES'],
   ['bomb', 'rounds the attack wins', 'rounds won by the attack', '', 0.42, 0.68, 'the times at the top of rules/bomb.js'],
   ['bomb', 'rounds with a bomb planted', 'rounds with a bomb planted', '', 0.45, 0.75, 'PLANT'],
   ['bomb', 'bombs defused', 'bombs defused', '', 0.1, 0.4, 'DEFUSE, BURNS']

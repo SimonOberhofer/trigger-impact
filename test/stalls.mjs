@@ -93,7 +93,9 @@ const r = await p.evaluate(
       I.k.delete('M0');
     }
     G.left = 0.02;
-    play('the end of the match', 60 * 20, 100);
+    play('the last moment', 10, 10);
+    G.endAt = Infinity; // short films would let the next match begin before the time is over
+    play('the end of the match', 60 * 24, 100);
     return { bad: [...bad], links, end: G.phase, podium: G.winners.on };
   },
   [map, mode]

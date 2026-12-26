@@ -153,7 +153,7 @@ Nobody stands on a map while somebody else still builds it, and nothing is left 
 - **A perk can bar something** (`bars` in `PERKS`): with Butcher there is no throwing knife in the loadout, only a knife kill brings one. `idsOf()` leaves it out for the menu, bots and everything from the network, perks and wildcard are settled before the rest, and its card stays, dark, with the name of the perk (`barOf()`).
 - What a kill brings into the hand (`bag.spare`, the knife of Butcher) is thrown before the grenade and pulses above it in the HUD, while the grenade is greyed out.
 - Roles and Gun Game have no perks: whoever plays there has what the mode gives.
-- **Balance:** `test/balance.mjs` lets bots with every colour and mixes play each other and prints kills per death. Look at a full match and a small one, they favour different things.
+- **Balance:** `test/balance.mjs` lets bots with every colour and mixes play each other and prints kills per death. Look at a full match and a small one, they favour different things. `test/drift.mjs` holds perks, explosives, plates, Infection and Search and Destroy against the range that Simon has approved (`USUAL`) and names the knob; run it after every change to weapons, bots or modes, with `minutes=30` if a number is close to its edge.
 
 ### Modes
 
