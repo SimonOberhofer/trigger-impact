@@ -9,7 +9,7 @@ import { Target } from './range.js';
 import { CATCH } from './projectiles.js';
 import { ranking } from './points.js';
 import { roleOf } from './roles.js';
-import { platesOf, shieldOf } from './perks.js';
+import { platesOf, rested, shieldOf } from './perks.js';
 import { RULE_REQUESTS } from './rules.js';
 import { COLORS, MODES, Player, SEATS, cleanName, freeColor, onBody, r2, r3 } from './player.js';
 
@@ -310,6 +310,7 @@ export const Host = {
       q: q.map(r2),
       ...(broke && { br: v.sh > 0 ? 1 : 2 }), // a plate, or the last one
       ...(left.soaked && { so: 1 }),
+      ...(by.traits.mark && by !== v && rested(this, by) && { mk: 1 }), // shows through walls from now on
       ...(at && { p: at })
     });
     if (this.practice) v.brain?.worn(d, v.hp <= 0);
@@ -389,8 +390,10 @@ export const Host = {
     else if (by.hp <= by.traits.health / 4) e.lo = 1;
     // the reward: plates, right for the next one, and the health begins to come back at once
     by.lastHit = -99;
-    const had = this.owed(v);
-    if (!had.includes(by)) this.plate(by, by.traits.kill);
+    const had = this.owed(v),
+      { kill, feast } = by.traits;
+    if (feast && rested(this, by)) e.fe = 1;
+    if (!had.includes(by)) this.plate(by, e.fe ? feast : kill);
     if (v.blindT > this.time && !v.dmgBy.has(v.blindBy)) v.dmgBy.set(v.blindBy, { d: 0, t: this.time });
     for (const [id, x] of v.dmgBy) {
       const a = id !== by.id && this.time - x.t < 8 && (x.d >= 40 || (v.blindT > this.time && v.blindBy === id)) && this.players.get(id);

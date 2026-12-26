@@ -467,15 +467,15 @@ export const Gunplay = {
     v.preK = 0;
     this.hud.kill(e, v);
     this.recharge(0.12);
-    const { spare, load, rush } = this.me.traits;
+    const { spare, load } = this.me.traits;
     if (e.w === 'knife' && spare) this.bag.spare = spare;
-    if (load && this.w.mode !== 'blade') {
+    if (e.fe && this.w.mode !== 'blade') {
       this.load(load);
       // a reload that has begun goes on as long as there is room
       if (this.it.mag >= this.w.mag && !/^plate/.test(this.vm.busy)) this.cancelReload();
       this.sound.play('all.dry', { vol: 0.5, rate: 0.8 });
     }
-    if (rush !== 1) this.fovK.kick(12);
+    if (e.fe) this.fovK.kick(12);
     if (e.c && WEAPONS[e.w] && e.w !== 'knife') this.quickT = this.t + QUICK.dur;
   }
 };

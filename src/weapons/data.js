@@ -252,9 +252,11 @@ export const PUNCH = 0.15;
  * plates       how many there is room for
  * kill, help   plates for a kill, and for an assist or something done for the goal of the match
  * hand         plates can be put in by hand, pace: how much of its time that takes, run: sprinting meanwhile
- * load         share of the bullets missing from the magazine that a kill brings out of the reserve, rush: times the speed for RUSH seconds after a kill
+ * rest         seconds until feast, mark or soak can happen once more, whichever of them it was
+ * feast        plates for a kill instead of the usual ones, 0: it never happens. load, rush: what comes with them, the share of the bullets
+ *              missing from the magazine that come out of the reserve, and times the speed for RUSH seconds
  * mark         seconds for which whoever was hit shows through walls, owed: plates for one of them who dies meanwhile, whoever did it
- * soak         seconds until the last plate can take the rest of a hit once more, 0: it never does
+ * soak         the last plate takes the rest of a hit
  * spare        throwing knives for a kill with the knife, blade: times the speed with the knife out
  * raise        how much of its time the weapon takes to be ready, after a sprint and when it is changed, ads: the same for the sights
  * sense        warns of whoever aims from outside the view, spot: grenades and machines of the enemy show through walls
@@ -265,7 +267,7 @@ export const PUNCH = 0.15;
  * health       how much there is of it, heal: times the usual pace at which it comes back, toss: the same for the grenades
  */
 export const TRAITS = {
-  plates: PLATES.n, kill: 2, help: 1, hand: true, pace: 1, run: false, load: 0, rush: 1, mark: 0, owed: 0, soak: 0, spare: 0, blade: 1, raise: 1, ads: 1,
+  plates: PLATES.n, kill: 2, help: 1, hand: true, pace: 1, run: false, rest: 0, feast: 0, load: 0, rush: 1, mark: 0, owed: 0, soak: false, spare: 0, blade: 1, raise: 1, ads: 1,
   sense: false, spot: false, supply: 0, jolt: 1, dazzle: 1, blast: 1, ghost: false, health: 100, heal: 1, toss: 1
 };
 /** three of them in a loadout; all three of one colour bring its bonus on top, see BONUS. does: what changes in TRAITS, bars: what
@@ -282,9 +284,9 @@ export const PERKS = {
   suit: { col: 'green', name: 'Blast Suit', desc: 'Explosions and fire do less damage to you.', does: { blast: 0.65 } }
 };
 export const BONUS = {
-  red: { name: 'Bloodrush', desc: 'A kill gives you all plates, half of your missing bullets and a burst of speed. You cannot put plates in by hand.', does: { kill: Infinity, help: 0, hand: false, load: 0.5, rush: 1.12 } },
-  blue: { name: 'Overwatch', desc: 'Whoever you hit shows through walls for three seconds. If they die meanwhile, you get three plates.', does: { mark: 3, owed: 3 } },
-  green: { name: 'Bulwark', desc: 'Your last plate takes the rest of the hit that breaks it. Plates go in a fifth faster.', does: { soak: 6, pace: 0.8 } }
+  red: { name: 'Bloodrush', desc: 'A kill gives you all plates, half of your missing bullets and a burst of speed. You cannot put plates in by hand.', does: { rest: 6, feast: Infinity, help: 0, hand: false, load: 0.5, rush: 1.12 } },
+  blue: { name: 'Overwatch', desc: 'An enemy you hit shows through walls for three seconds. If they die meanwhile, you get three plates.', does: { rest: 8, mark: 3, owed: 3 } },
+  green: { name: 'Bulwark', desc: 'Your last plate takes the rest of the hit that breaks it. Plates go in a fifth faster.', does: { rest: 10, soak: true, pace: 0.8 } }
 };
 export const RUSH = 3;
 /** one of them in every loadout, it bends a rule. opens: the part of the loadout that may hold its `more` as well, see PARTS */

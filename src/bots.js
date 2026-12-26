@@ -138,11 +138,11 @@ export class Bot {
     this.letGo();
   }
   /** it has killed somebody with w, see TRAITS for what that can bring */
-  thrilled(w) {
+  thrilled(w, feast) {
     const { load, spare } = this.p.traits;
     if (w === 'knife' && spare) this.spare = spare;
     const { mode, mag } = WEAPONS[this.w];
-    if (load && mode !== 'blade') this.ammo[this.w] += Math.ceil(Math.max(0, mag - this.ammo[this.w]) * load);
+    if (feast && mode !== 'blade') this.ammo[this.w] += Math.ceil(Math.max(0, mag - this.ammo[this.w]) * load);
   }
   got(y) {
     if (THROWS[y]) this[this.p.kit.t1 === y ? 't1' : 't2'] = 0;

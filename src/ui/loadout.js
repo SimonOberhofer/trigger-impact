@@ -261,9 +261,9 @@ export class Loadout {
   }
   /** how many perks of a colour are in, and with `say` what three of them bring */
   bonus(col, say) {
-    const { name, desc } = BONUS[col],
+    const { name, desc, does } = BONUS[col],
       n = [this.kit.p1, this.kit.p2, this.kit.p3].filter(id => PERKS[id].col === col).length;
-    return `<div class="bonus${say ? ' full' : ''}${n === 3 ? ' all' : ''}" data-col="${col}">${icon(col)}<b>${name}</b><i>${'<u></u>'.repeat(n)}${'<s></s>'.repeat(3 - n)}</i>${say ? `<span>${esc(desc)}</span>` : ''}</div>`;
+    return `<div class="bonus${say ? ' full' : ''}${n === 3 ? ' all' : ''}" data-col="${col}">${icon(col)}<b>${name}</b><i>${'<u></u>'.repeat(n)}${'<s></s>'.repeat(3 - n)}</i>${say ? `<span>${esc(desc)} Recharges in ${does.rest} seconds.</span>` : ''}</div>`;
   }
   /** the page of a slot: the way to all the others, and a card for everything that fits */
   cards() {

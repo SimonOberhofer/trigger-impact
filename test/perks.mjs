@@ -116,9 +116,23 @@ const out = await p.evaluate(() => {
   );
   life(A);
   G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
-  is(L.it.mag === 24, 'and the next one half of what is still missing: ' + L.it.mag);
+  is(me.sh === 100 && L.it.mag === 17, 'the next one soon after it brings no bullets: ' + L.it.mag);
+  life(A);
+  me.sh = 0;
+  G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
+  is(me.sh === PLATES.hp * me.traits.kill, 'but the plates everybody gets: ' + me.sh);
+  const full = () => {
+    NG.hud.draw(0);
+    return document.getElementById('ac').className;
+  };
   run(3.2);
+  const filling = full();
   is(G.haste(me, 'm4') === 1, 'and the speed is over soon');
+  run(me.traits.rest - 3);
+  is(filling === 'ab' && full() === 'ab rdy', 'the sign in the HUD fills up until the bonus is back: ' + [filling, full()]);
+  life(A);
+  G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
+  is(me.sh === 100 && L.it.mag === 24, 'then it happens again, with half of what is still missing: ' + [me.sh, L.it.mag]);
   life(A);
   const lethal = L.bag.t1;
   G.damage(A, me, 400, false, 'knife', [0, 0, 1]);
@@ -196,10 +210,17 @@ const out = await p.evaluate(() => {
   me.sh = 0;
   G.damage(A, B, 400, false, 'm4', [0, 0, 1]);
   is(me.sh === 75, 'and brings plates when somebody else finishes them: ' + me.sh);
+  run(me.traits.rest);
   life(A);
   G.damage(A, me, 30, false, 'm4', [0, 0, 1]);
+  const first = tagged(G, me, A);
   run(me.traits.mark + 0.1);
-  is(!tagged(G, me, A) && !red(A), 'not for ever');
+  is(first && !tagged(G, me, A) && !red(A), 'not for ever');
+  G.damage(A, me, 5, false, 'm4', [0, 0, 1]);
+  const early = tagged(G, me, A);
+  run(me.traits.rest - me.traits.mark);
+  G.damage(A, me, 5, false, 'm4', [0, 0, 1]);
+  is(!early && tagged(G, me, A), 'and a hit does it again only after a rest: ' + [early, tagged(G, me, A)]);
   L.bag.t1 = L.bag.t2 = 0;
   G.supplied(me);
   is(L.bag.t1 === me.traits.supply && L.bag.t2 === me.traits.supply, 'Supplier: an assist recharges both grenades');
@@ -251,6 +272,11 @@ const out = await p.evaluate(() => {
   me.sh = 10;
   G.damage(me, B, 60, false, 'm4', [0, 0, 1]);
   is(me.hp === 50, 'but not again at once: ' + me.hp);
+  run(me.traits.rest + 0.1);
+  me.hp = 100;
+  me.sh = 10;
+  G.damage(me, B, 60, false, 'm4', [0, 0, 1]);
+  is(me.hp === 100 && me.sh === 0, 'only after a rest: ' + me.hp);
   is(plateTime(me) < 0.9 * PLATES.time, 'plates go in faster');
   run(1); // the weapon is up
   me.sh = 0;

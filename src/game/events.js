@@ -199,7 +199,7 @@ export const EVENTS = {
     p.alive = true;
     this.become(p, e.r);
     p.pend = p.resistT = p.preK = p.glowT = 0;
-    p.blindT = p.soakT = p.rushT = 0;
+    p.blindT = p.restT = p.rushT = 0;
     p.tags.clear();
     this.equipped(p, e);
     p.hp = p.traits.health;
@@ -295,7 +295,7 @@ export const EVENTS = {
       e.run = ++mine.run;
       e.rv = his.run;
       his.run = 0;
-      this.thrilled(b, e.w);
+      this.thrilled(b, e.w, !!e.fe);
       b.earn('kill', POINTS.kill);
       b.earn('medal', extra(e));
       for (const id of e.as || []) this.players.get(id)?.earn('assist', POINTS.assist);

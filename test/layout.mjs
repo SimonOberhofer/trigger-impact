@@ -161,6 +161,7 @@ const PAGES = {
     me.got = ['jam', 'strike', null];
     NG.local.kit.spare = 'dagger';
     NG.local.bag.spare = 1;
+    G.outfit(me, { ...me.kit, p1: 'move', p2: 'unshaken', p3: 'suit' }); // the sign of a bonus
     me.sh = 40;
     NG.local.bareT = -99; // the key for the plates
     me.run = 6;
