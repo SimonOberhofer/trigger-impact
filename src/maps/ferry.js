@@ -118,7 +118,22 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, water, add, xf } = kit,
-      { flat, cover, facade, car, hull, prism, blob, railing, rope, bunting } = parts(kit, { seed: 8, slab: { b: 0.03, seg: 1.1 } }),
+      {
+        flat,
+        deck,
+        edging,
+        board,
+        rail: handrail,
+        cover,
+        facade,
+        car,
+        hull,
+        prism,
+        blob,
+        railing,
+        rope,
+        bunting
+      } = parts(kit, { seed: 8, slab: { b: 0.03, seg: 1.1 }, foot: { mat: 'dark', h: 0.24, t: 0.03 } }),
       C = { sym: false },
       deco = { solid: false };
     // ---------- sea, foam around the hull
@@ -138,15 +153,26 @@ export default {
     prism(outline(0.14), -1.1, -0.75, 'copper', { ...C, ...deco });
     prism(outline(0.02), -5.2, -4.2, 'paint', { ...C, ...deco });
     prism(outline(-0.02), -0.3, -0.012, 'floor', { ...C, ...deco });
-    flat(-22, 22, -8.4, 8.4, 0, 0.3, 'floor', { ...C, seg: 1.2 });
-    flat(22, 26, -7.5, 7.5, 0, 0.3, 'floor', { seg: 1.2 });
-    flat(26, 28.8, -5.4, 5.4, 0, 0.3, 'floor', { seg: 1.2 });
-    flat(28.8, 30.2, -3, 3, 0, 0.3, 'floor', { seg: 1.2 });
+    deck(
+      [
+        [-22, 22, -8.4, 8.4],
+        ...[-1, 1].flatMap(s =>
+          [
+            [22, 26, 7.5],
+            [26, 28.8, 5.4],
+            [28.8, 30.2, 3]
+          ].map(([a, b, w]) => [Math.min(s * a, s * b), Math.max(s * a, s * b), -w, w])
+        )
+      ],
+      0,
+      { mat: 'floor', seg: 1.2, b: 0, under: false, ...C }
+    );
     // bulwark around the open ends and the raised bow ramp
     const rail = (x0, z0, x1, z1, h = 1.2) => {
       const L = Math.hypot(x1 - x0, z1 - z0);
       box((x0 + x1) / 2, -0.1, (z0 + z1) / 2, L + 0.1, h + 0.1, 0.22, 'stone', { b: 0.05, seg: 1.4, ry: -Math.atan2(z1 - z0, x1 - x0) });
       box((x0 + x1) / 2, h, (z0 + z1) / 2, L + 0.2, 0.1, 0.36, 'wood', { b: 0.03, seg: 2, ry: -Math.atan2(z1 - z0, x1 - x0) });
+      box((x0 + x1) / 2, 0, (z0 + z1) / 2, L + 0.06, 0.24, 0.28, 'dark', { ...deco, b: 0, seg: 2.6, ry: -Math.atan2(z1 - z0, x1 - x0) });
     };
     for (const s of [-1, 1]) {
       rail(14.2, s * 8.45, 22, s * 8.45);
@@ -176,11 +202,15 @@ export default {
         ],
         { mat: 'stone', frame: 'dark', ...C }
       );
-    for (const z of [-8, -1.6, 1.6, 8]) box(13.9, 0, z, 0.5, D2 - 0.3, 0.6, 'stone', { b: 0.05, seg: 1.4 });
+    for (const z of [-8, -1.6, 1.6, 8]) {
+      box(13.9, 0, z, 0.5, D2 - 0.3, 0.6, 'stone', { b: 0.05, seg: 1.4 });
+      box(13.9, 0, z, 0.56, 0.24, 0.66, 'dark', { ...deco, b: 0, seg: 3 });
+    }
     box(13.95, D2 - 0.75, 0, 0.36, 0.5, 16.4, 'paint2', { b: 0.03, seg: 2 });
     // engine casing with a passage across, the heavy weapon lies in it
     facade('x', -1.7, -7, 7, 0, D2 - 0.15, 0.3, [[-1.4, 1.4, 0, 2.6]], { mat: 'stone', frame: 'trim' });
     box(4.4, 0, 0, 5.6, D2 - 0.3, 3.1, 'stone', { b: 0.04, seg: 1.3 });
+    for (const x of [1.6, 7.2]) board('z', x, -1.55, 1.55, 0, 0.24, x > 2 ? 0.03 : -0.03, 'dark');
     for (const x of [-10.6, 10.6]) for (const z of [-4.9, 4.9]) glow(x, D2 - 0.39, z, 2.4, 0.06, 0.2, C);
     for (const z of [-4.9, 4.9]) glow(0, D2 - 0.39, z, 2.4, 0.06, 0.2, C);
     glow(0, D2 - 0.39, 0, 0.9, 0.06, 1.4, C);
@@ -239,13 +269,18 @@ export default {
     // ---------- stairs from the open deck to the promenade
     ramp(20.4, -7.1, 0, 14.2, -7.1, D2, 2, 'floor');
     // ---------- promenade deck with the saloon
-    flat(-14.3, 14.3, -8.5, 8.5, D2, 0.3, 'wood', C);
-    flat(-14.1, 14.1, -8.15, 8.15, D2 - 0.3, 0.03, 'stone', { ...C, ...deco, b: 0.005 });
-    box(14.35, D2 - 0.34, 1.36, 0.16, 0.4, 14.48, 'copper', { b: 0.03, seg: 3 });
-    for (const s of [-1, 1]) box(0, D2 - 0.34, s * 8.55, 28.8, 0.4, 0.16, 'copper', { ...C, b: 0.03, seg: 3 });
-    const reling = (...a) => railing(...a, { cap: 'wood' });
-    reling('x', -8.4, -14.2, 14.2, D2);
-    reling('z', 14.2, -5.9, 8.3, D2);
+    edging(deck([[-14.3, 14.3, -8.5, 8.5]], D2, { th: 0.3, mat: 'wood', run: 'x', ceiling: 'stone', ...C }), {
+      mat: 'copper',
+      t: 0.12,
+      down: 0.36,
+      gaps: [
+        [14.2, 14.4, -8.15, -6.05],
+        [-14.4, -14.2, 6.05, 8.15]
+      ]
+    });
+    /** railing in one piece around the corners it is given */
+    const reling = (points, y) => handrail(points, y, { cap: 'wood' });
+    reling([[-14.2, 5.9], [-14.2, -8.4], [14.2, -8.4]], D2); // prettier-ignore
     facade(
       'x',
       -4.2,
@@ -301,14 +336,28 @@ export default {
     for (const z of [-3.1, 3.1]) bench('z', 11.2, z, 3.6);
     box(-9, D2, 7.6, 2.8, 1.15, 1, 'trim', { b: 0.16, seg: 1.4 });
     // ---------- sun deck, reached from the promenade
-    flat(-9.4, 9.4, -5.4, 5.4, D3, 0.3, 'wood', C);
+    edging(
+      deck(
+        [
+          [-9.4, 9.4, -5.4, 5.4],
+          [2.4, 5, -7.4, -5.4],
+          [-5, -2.4, 5.4, 7.4]
+        ],
+        D3,
+        { th: 0.3, mat: 'wood', run: 'x', ...C }
+      ),
+      {
+        mat: 'copper',
+        t: 0.05,
+        down: 0.34,
+        gaps: [
+          [2.3, 2.5, -7.3, -5.6],
+          [-2.5, -2.3, 5.6, 7.3]
+        ]
+      }
+    );
     ramp(-3.4, -6.45, D2, 2.4, -6.45, D3, 1.7, 'copper');
-    flat(2.4, 5, -7.4, -5.4, D3, 0.3, 'wood');
-    reling('x', -7.3, 2.5, 5, D3);
-    reling('z', 5, -7.3, -5.4, D3);
-    reling('z', 9.3, -5.3, 5.3, D3);
-    reling('x', -5.3, -9.3, -3.6, D3);
-    reling('x', -5.3, 5.1, 9.3, D3);
+    reling([[2.5, -7.3], [4.9, -7.3], [4.9, -5.3], [9.3, -5.3], [9.3, 5.3], [3.6, 5.3]], D3); // prettier-ignore
     // funnel
     box(0, D3, 0, 3.4, 4.6, 2, 'paint', { ...C, b: 0.3, seg: 1.2 });
     box(0, D3 + 3.1, 0, 3.46, 0.6, 2.06, 'stone', { ...C, ...deco, b: 0.27, seg: 2 });

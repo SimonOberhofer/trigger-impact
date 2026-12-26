@@ -106,20 +106,55 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, add, xf } = kit,
-      { mass, cover, wall, railing, pillar } = parts(kit, { slab: { b: 0.04, seg: 1.2 } }),
+      { mass, deck, edging, sill, board, cover, wall, railing, pillar } = parts(kit, {
+        slab: { b: 0.04, seg: 1.2 },
+        foot: { mat: 'floor', h: 0.34, t: 0.05 }
+      }),
       C = { sym: false },
       deco = { solid: false };
     // ---------- track bed, platforms, rails
     box(0, -1.5, 0, 56, 1.5, 35, 'rock', { ...C, seg: 1.4 });
-    mass(-27.5, 27.5, -3.5, 3.5, 0, P, 'floor', C);
-    mass(-27.5, 27.5, -16.6, -7.5, 0, P, 'floor');
-    box(0, P - 0.03, -7.75, 55, 0.05, 0.28, 'trim', { ...deco, b: 0.01, seg: 6 });
-    box(0, P - 0.03, -3.25, 55, 0.05, 0.28, 'trim', { ...deco, b: 0.01, seg: 6 });
+    // the platforms in one piece with the crossings at the ends of the open tracks, a yellow line along every edge
+    const TOP = 0.16;
+    mass(-27.5, 27.5, -3.5, 3.5, 0, P - TOP, 'floor', { ...C, b: 0 });
+    mass(-27.5, 27.5, -16.6, -7.5, 0, P - TOP, 'floor', { b: 0 });
+    mass(-27.5, -25.4, -7.5, -3.5, 0, P - TOP, 'floor', { b: 0 });
+    deck(
+      [
+        [-27.5, 27.5, -16.6, -7.5],
+        [-27.5, 27.5, -3.5, 3.5],
+        [-27.5, 27.5, 7.5, 16.6],
+        [-27.5, -25.4, -7.5, -3.5],
+        [25.4, 27.5, 3.5, 7.5]
+      ],
+      P,
+      {
+        th: TOP,
+        mat: 'floor',
+        border: { mat: 'trim', w: 0.3 },
+        under: false,
+        open: [
+          [-28, 28, -17, -16.5],
+          [-28, 28, 16.5, 17],
+          [-28, -27.4, -17, 17],
+          [27.4, 28, -17, 17],
+          [-25.5, -25.3, -7.45, -5.75],
+          [25.3, 25.5, 5.75, 7.45]
+        ],
+        ...C
+      }
+    );
+    // the walls stand on a course of stone
+    board('x', -16.5, -27.4, 27.4, P, P + 0.34, 0.05, 'floor');
+    for (const [a, b] of [
+      [-16.5, -7.5],
+      [-3.5, 16.5]
+    ])
+      board('z', 27.4, a, b, P, P + 0.34, -0.05, 'floor');
     for (const z of [-6.25, -4.75]) box(0, 0.1, z, 55, 0.12, 0.09, 'dark', { ...deco, b: 0.01, seg: 8 });
     for (let x = -26.6; x < -3; x += 1.3) box(x, -0.02, -5.5, 0.3, 0.12, 2.5, 'wood', { ...deco, b: 0.02, seg: 3 });
     // short stairs from the open track to both platforms
     ramp(-23.4, -6.6, 0, -25.4, -6.6, P, 1.7, 'floor', { filled: true });
-    mass(-27.5, -25.4, -7.5, -3.5, 0, P, 'floor');
     ramp(-12.6, -4.3, 0, -14.6, -4.3, P, 1.5, 'floor', { filled: true });
     // ---------- train: three carriages with open doors on both sides and windows to shoot through
     const car = (x, last) => {
@@ -167,14 +202,33 @@ export default {
     car(6.6);
     car(16.8, true);
     for (const x of [6, 16.2]) mass(x - 0.65, x + 0.65, -6.2, -4.8, P - 0.2, P - 0.01, 'dark', { b: 0.02 });
+    for (const x of [5.4, 6.6, 15.6, 16.8]) sill('z', x, -6.3, -4.7, P, { mat: 'trim', w: 0.14 });
     // ---------- bridge over the open track, stairs on both platforms
-    mass(-8.4, -5.6, -12.4, 0.1, U - 0.35, U, 'copper');
+    edging(
+      deck(
+        [
+          [-8.4, 19.4, -16.6, -12.2],
+          [-8.4, -5.6, -12.2, 0.1]
+        ],
+        U,
+        { th: 0.38, mat: 'copper', run: 'x', open: [[-9, 20, -17, -16.5]] }
+      ),
+      {
+        mat: 'dark',
+        t: 0.05,
+        gaps: [
+          [-8.5, -8.3, -12.25, -10.15],
+          [-8.5, -8.3, -2.05, 0.05]
+        ]
+      }
+    );
     ramp(-16, -11.2, P, -8.4, -11.2, U, 2.1, 'floor');
     ramp(-16, -1, P, -8.4, -1, U, 2.1, 'floor');
     railing('z', -8.3, -10, -2.2, U);
-    railing('z', -5.7, -3, 0, U);
     railing('z', -5.7, -12.3, -8.4, U);
-    railing('x', 0, -8.3, -5.7, U);
+    // the pillar stands in the corner of this one
+    railing('z', -5.7, -3, -0.4, U);
+    railing('x', 0, -8.3, -6.4, U);
     // ---------- shops behind the platform, their roof is the upper walk
     wall('x', -12.6, -8, 19, P, 3.5, 0.4, [
       [-6.4, -4, 2.6],
@@ -184,7 +238,6 @@ export default {
     wall('z', 19, -16.5, -12.8, P, 3.5, 0.4, [[-15.6, -13.4, 2.6]]);
     wall('z', -8, -16.5, -12.8, P, 3.5, 0.4, [[-15.6, -13.4, 2.6]]);
     wall('z', 8.4, -16.5, -12.8, P, 3.5, 0.4, [[-16, -13.8, 2.6]]);
-    mass(-8.4, 19.4, -16.6, -12.2, U - 0.4, U, 'copper');
     for (const x of [-1, 12]) glow(x, U - 0.46, -14.6, 6, 0.08, 0.14);
     // one counter between the two doors of the large shop, one on either side of the door of the small one; a sign over every door
     cover(-0.75, -14.4, 3.4, 0.9, 1.1, P, { mat: 'wood' });
@@ -197,7 +250,13 @@ export default {
     for (const s of [-1, 1]) cover(8 + s * 6, -12.5, 5, 0.45, 0.95, U);
     cover(8, -14.8, 1.8, 1.2, 1.9, U);
     ramp(25.6, -14.6, P, 25.6, -9.4, U - 1.2, 2, 'floor', { filled: true });
-    mass(24.6, 27.4, -9.4, -7.6, P, U - 1.2, 'stone');
+    mass(24.6, 27.4, -9.4, -7.6, P, U - 1.32, 'stone', { b: 0 });
+    edging(deck([[24.6, 27.4, -9.4, -7.6]], U - 1.2, { th: 0.12, mat: 'floor', under: false, open: [[27.3, 27.5, -9.5, -7.5]] }), {
+      mat: 'dark',
+      t: 0.05,
+      gaps: [[24.6, 26.6, -9.5, -9.3]]
+    });
+    board('z', 24.6, -9.4, -7.6, P, P + 0.34, -0.05, 'floor');
     // ---------- platform furniture on the column axis
     for (const x of [6, 18]) {
       pillar(x, 0, P, 7.6, 0.7, {});

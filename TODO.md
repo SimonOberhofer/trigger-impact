@@ -58,11 +58,10 @@ For every map, in this order:
 
 **What stays:** layout, cover, ways and lines of sight. Borders are flat or at most 2 cm high, so nobody stumbles and no bot goes another way. No new cover, no new decoration for its own sake.
 
-Funfair, Mill, Highvale, Library, Northwatch, Citadel, Quarry, Moonwell, Canals, Bazaar, Blossom and Suburb are done.
+Funfair, Mill, Highvale, Library, Northwatch, Citadel, Quarry, Moonwell, Canals, Bazaar, Blossom, Suburb, Foundry, Terminal, Skyline and Ferry are done.
 
 | Round | Maps                                              | Why together, and what weighs most                                                                 |
 | ----- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| 5     | Foundry, Terminal, Skyline, Ferry                 | metal walkways, stairs of stone, the change from one floor to the next, the ground of the car deck |
 | 6     | Gallery, Orbit, Overgrowth, Depot, shooting range | the least to do: corners of railings, stairs, single edges                                         |
 
 Every map goes live by itself. After each round Simon gets the sheets and says what still looks wrong; what he finds becomes a rule and, if a script can see it, a line in `test/joints.mjs`, also for the maps that are done.

@@ -104,7 +104,10 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, add, xf } = kit,
-      { flat, cover, wall, railing, sconce, creeper, rope } = parts(kit, { slab: { b: 0.06, seg: 1 } }),
+      { flat, deck, edging, sill, cover, wall, railing, sconce, creeper, rope } = parts(kit, {
+        slab: { b: 0.06, seg: 1 },
+        foot: { mat: 'dark', h: 0.22, t: 0.06 }
+      }),
       C = { sym: false },
       deco = { solid: false };
     /** tower body with a roof slab and a bright cornice */
@@ -118,6 +121,7 @@ export default {
     const unit = (x, z, w = 2.6, d = 1.7, h = 1.5, y = 0) => {
       box(x, y, z, w, h, d, 'paint2', { b: 0.06, seg: 1 });
       box(x, y + h - 0.1, z, w + 0.12, 0.14, d + 0.12, 'dark', { b: 0.03, seg: 2 });
+      box(x, y, z, w + 0.1, 0.12, d + 0.1, 'dark', { ...deco, b: 0.02, seg: 2 });
       for (const s of w > 2 ? [-0.6, 0.6] : [0]) cyl(x + s, y + h + 0.03, z, 0.42, 0.42, 0.1, 16, 'trim', deco);
     };
     // ---------- west tower (rotated copy: east tower)
@@ -128,7 +132,17 @@ export default {
     wall('z', -11, -11.2, -2.8, 0, 3.4, 0.5, [[-8.4, -5.8, 2.6]]);
     wall('x', -11, -20, -11, 0, 3.4, 0.5, [[-14.4, -11.8, 2.6]]);
     wall('z', -20, -11.2, -2.8, 0, 3.4, 0.5);
-    flat(-20.4, -10.6, -11.4, -2.6, 3.7, 0.42, 'stone');
+    edging(
+      deck(
+        [
+          [-20.4, -10.6, -11.4, -2.6],
+          [-22.8, -20.4, -10.6, -8.2]
+        ],
+        3.7,
+        { th: 0.42, mat: 'stone' }
+      ),
+      { mat: 'dark', gaps: [[-22.75, -20.65, -8.3, -8.1]] }
+    );
     wall('z', -15.6, -9, -5, 0, 3.4, 0.4);
     // reception desk across from the door, behind the inner wall a sofa, a low table and a shelf on one axis
     cover(-13.4, -7.1, 0.8, 2.4, 1.1);
@@ -147,7 +161,6 @@ export default {
     glow(-10.72, 2.95, -7.1, 0.06, 0.1, 3);
     glow(-15.7, 2.95, -2.72, 3, 0.1, 0.06);
     ramp(-21.7, -0.6, 0, -21.7, -8.2, 3.7, 2.1);
-    flat(-22.8, -20.2, -10.6, -8.2, 3.7, 0.4, 'stone');
     railing('x', -2.75, -20.2, -16.6, 3.7);
     railing('x', -2.75, -14, -10.8, 3.7);
     railing('z', -10.75, -11.2, -8, 3.7);
@@ -200,18 +213,44 @@ export default {
     wall('x', -7.3, 8.6, 14.8, 0, 2.8, 0.4);
     glow(11.7, 2.5, -7.07, 5, 0.1, 0.05);
     // ---------- crossings: covered bridge, scaffold, hanging platform
-    flat(-4.2, 8.2, -14.8, -11.2, 0, 0.4, 'copper');
+    edging(
+      deck([[-4, 8, -14.8, -11.2]], 0, {
+        th: 0.36,
+        mat: 'copper',
+        open: [
+          [-4.1, -3.9, -15, -11],
+          [7.9, 8.1, -15, -11]
+        ]
+      }),
+      { mat: 'dark', up: 0.02 }
+    );
+    // every crossing begins behind a threshold of steel
+    for (const x of [-4, 8]) sill('z', x, -14.86, -11.14, 0, { mat: 'dark', w: 0.3, up: 0.02 });
     flat(-4.4, 8.4, -14.9, -11.1, 3.3, 0.3, 'paint2', { b: 0.04 });
     for (const x of [-3.7, 0, 4, 7.7]) for (const z of [-14.7, -11.3]) box(x, -0.1, z, 0.22, 3.2, 0.22, 'dark', { b: 0.02, seg: 3 });
     railing('x', -14.7, -3.6, 7.6, 0);
     railing('x', -11.3, -3.6, 7.6, 0);
     glow(2, 2.92, -13, 9, 0.06, 0.16);
     box(2, 0, -13.9, 0.5, 3, 1.6, 'paint2', { b: 0.04 });
-    flat(16.6, 19.4, -7.2, -1.8, 0.02, 0.22, 'wood', { b: 0.03 });
-    railing('z', 16.7, -6.8, -2.2, 0.02);
-    railing('z', 19.3, -6.8, -2.2, 0.02);
+    edging(
+      deck([[16.6, 19.4, -7, -2]], 0, {
+        th: 0.2,
+        mat: 'wood',
+        run: 'z',
+        open: [
+          [16, 20, -7.1, -6.9],
+          [16, 20, -2.1, -1.9]
+        ]
+      }),
+      { mat: 'dark', up: 0.02, t: 0.05 }
+    );
+    for (const z of [-7, -2]) sill('x', z, 16.54, 19.46, 0, { mat: 'dark', w: 0.3, up: 0.02 });
+    railing('z', 16.7, -6.8, -2.2, 0);
+    railing('z', 19.3, -6.8, -2.2, 0);
     flat(-3.3, 3.3, -3.3, 3.3, 0, 0.5, 'copper', { ...C, seg: 0.8 });
-    flat(-4.3, -3, -1.3, 1.3, 0.03, 0.16, 'wood', { b: 0.02 });
+    // the gangway onto it
+    flat(-4.02, -3.28, -1.3, 1.3, 0, 0.16, 'wood', { b: 0, run: 'z' });
+    for (const x of [-4.02, -3.3]) sill('z', x, -1.34, 1.34, 0, { mat: 'dark', w: 0.24, up: 0.02 });
     box(3.2, -0.35, 0, 0.25, 0.5, 6.8, 'trim', { b: 0.03, seg: 2 });
     box(0, -0.35, 3.2, 6.8, 0.5, 0.25, 'trim', { b: 0.03, seg: 2 });
     box(2.2, 0, -2.3, 1.7, 2.7, 1.5, 'paint', { b: 0.06, seg: 0.9 });

@@ -137,7 +137,10 @@ export default {
     // what is thin does without the chamfer, nobody sees it and it takes a quarter of the light data
     const box = (x, y, z, w, h, d, m, o = {}) => kit.box(x, y, z, w, h, d, m, { ...(Math.min(w, h, d) < 0.26 ? { b: 0 } : {}), ...o }),
       { cyl, ramp, add, xf } = kit,
-      { flat, mass, cover, facade, bars, railing, paint, sconce, rope } = parts({ ...kit, box }, { slab: { b: 0.05, seg: 1.25, th: 0.3 } }),
+      { flat, deck, edging, sill, rail, mass, cover, facade, bars, railing, paint, sconce, rope } = parts(
+        { ...kit, box },
+        { slab: { b: 0.05, seg: 1.25, th: 0.3 }, foot: { mat: 'floor', h: 0.3, t: 0.05 } }
+      ),
       deco = { solid: false },
       RAIL = { cap: 'accent' };
     /** steel girder: web and two flanges. axis: along which it runs, y its lower edge */
@@ -173,7 +176,7 @@ export default {
     box(0, -PIT - 1, 0, 13, 1, 13, 'floor', { sym: false, b: 0, seg: 1 });
     mass(6.5, 6.8, -6.5, 6.5, -PIT - 0.5, -1, 'floor', F);
     mass(-6.5, 6.5, 6.5, 6.8, -PIT - 0.5, -1, 'floor', F);
-    const W = { mat: 'stone', frame: 'trim', seg: 1.7, b: 0 },
+    const W = { mat: 'stone', frame: 'trim', seg: 1.7, b: 0, foot: null },
       high = list => list.map(u => [u - 1.9, u + 1.9, 5, 9]);
     facade('x', 21.5, -30.5, 30.5, 0, TOP, 1, high([-26, -17.5, -9, -0.5, 8, 16.5, 26]), W);
     for (const u of [-26, -17.5, -9, -0.5, 8, 16.5, 26]) bars('x', 21.5, u, 5, 3.8, 4, 'paint');
@@ -326,14 +329,15 @@ export default {
 
     // ---------- control house in the north aisle: machines below, control room above, both open to the hall
     const [cx0, cx1, cz0, cz1] = [9.4, 22, -21, -12.6],
-      C = { mat: 'paint3', frame: 'paint', seg: 1.3 };
+      C = { mat: 'paint3', frame: 'paint', seg: 1.3 },
+      UP = side => ({ ...C, foot: { mat: 'paint', h: 0.14, side, ends: false } });
     facade(
       'x',
       cz1,
       cx0,
       cx1,
       0,
-      U,
+      U - 0.1,
       0.3,
       [
         [10.8, 13.4, 0, 2.8],
@@ -342,10 +346,42 @@ export default {
       ],
       C
     );
-    facade('z', cx0 + 0.15, cz0, cz1 - 0.15, 0, U, 0.3, [[-19.4, -16.8, 0, 2.8]], C);
-    facade('z', cx1 - 0.15, cz0, cz1 - 0.15, 0, U, 0.3, [[-17.2, -14.8, 0, 2.8]], C);
-    flat(cx0 + 0.02, cx1 - 0.02, -18.7, cz1 + 0.13, U, 0.3, 'copper');
-    flat(19.7, cx1 - 0.02, cz0, -18.7, U - 0.004, 0.3, 'copper');
+    facade('z', cx0 + 0.15, cz0, cz1 - 0.15, 0, U - 0.1, 0.3, [[-19.4, -16.8, 0, 2.8]], C);
+    facade('z', cx1 - 0.15, cz0, cz1 - 0.15, 0, U - 0.1, 0.3, [[-17.2, -14.8, 0, 2.8]], C);
+    // the upper floor in one piece: control room, catwalk along the rolling line, gallery in front of the furnace
+    edging(
+      deck(
+        [
+          [cx0 + 0.02, cx1 - 0.02, -18.7, cz1 + 0.13],
+          [19.7, cx1 - 0.02, cz0, -18.7],
+          [14.1, 16.5, cz1 + 0.13, 11.6],
+          [9.4, 23.2, 11.6, 14]
+        ],
+        U,
+        {
+          th: 0.24,
+          mat: 'copper',
+          run: 'z',
+          open: [
+            [cx0, cx0 + 0.1, -18.8, cz1 + 0.2],
+            [cx1 - 0.1, cx1, cz0, cz1 + 0.2],
+            [cx0, 14.1, cz1, cz1 + 0.2],
+            [16.5, cx1, cz1, cz1 + 0.2],
+            [19.7, cx1, cz0 - 0.1, cz0 + 0.1]
+          ]
+        }
+      ),
+      {
+        mat: 'paint',
+        down: 0.28,
+        t: 0.05,
+        gaps: [
+          [19.6, 19.8, -20.75, -18.95],
+          [21.4, 23.2, 11.5, 11.7],
+          [14, 14.2, -1.1, 1.1]
+        ]
+      }
+    );
     ramp(11.4, -19.85, 0, 19.7, -19.85, U, 1.7, 'copper', { cheek: 'paint' });
     railing('x', -18.64, 10, 18.8, U, RAIL);
     const E = 3;
@@ -362,10 +398,10 @@ export default {
         [14, 16.4, 0, 2.6],
         [17.6, 21.2, 1, 2.5]
       ],
-      C
+      UP(-1)
     );
-    facade('z', cx0 + 0.15, cz0, cz1 - 0.15, U, E, 0.3, [[-17.4, -14.4, 1, 2.5]], C);
-    facade('z', cx1 - 0.15, cz0, cz1 - 0.15, U, E, 0.3, [[-17.4, -14.4, 1, 2.5]], C);
+    facade('z', cx0 + 0.15, cz0, cz1 - 0.15, U, E, 0.3, [[-17.4, -14.4, 1, 2.5]], UP(1));
+    facade('z', cx1 - 0.15, cz0, cz1 - 0.15, U, E, 0.3, [[-17.4, -14.4, 1, 2.5]], UP(-1));
     flat(cx0, cx1, cz0, cz1 + 0.15, U + E + 0.25, 0.25, 'copper');
     // closed up to the roof of the aisle, or people would lie on top of it
     mass(cx0, cx1, cz1 - 0.15, cz1 + 0.15, U + E + 0.25, TOP - 0.76, 'paint3', { seg: 1.6 });
@@ -408,18 +444,34 @@ export default {
     };
     hearth(20.4, 18.4, 1.9, 5.4);
     hearth(12.2, 18.4, 1.9, 5.4);
-    flat(9.4, 22.6, 11.6, 14, U, 0.24, 'copper');
     for (const [x, z] of [
       [9.7, 11.9],
       [16, 13.7],
-      [22.3, 13.7]
+      [22.9, 13.7]
     ])
       box(x, 0, z, 0.3, U - 0.24, 0.3, 'paint', { seg: 1.2 });
-    railing('x', 13.92, 9.5, 18, U, RAIL);
-    railing('x', 11.68, 9.5, 14, U, RAIL);
-    railing('x', 11.68, 16.6, 21.1, U, RAIL);
-    railing('z', 9.48, 11.7, 13.9, U, RAIL);
-    ramp(22.3, 3.8, 0, 22.3, 11.65, U, 1.7, 'copper', { cheek: 'paint' });
+    // around the corners in one piece
+    rail(
+      [
+        [14.18, 3],
+        [14.18, 11.68],
+        [9.48, 11.68],
+        [9.48, 13.92],
+        [18, 13.92]
+      ],
+      U,
+      RAIL
+    );
+    rail(
+      [
+        [16.42, 6],
+        [16.42, 11.68],
+        [21.1, 11.68]
+      ],
+      U,
+      RAIL
+    );
+    ramp(22.3, 3.8, 0, 22.3, 11.6, U, 1.7, 'copper', { cheek: 'paint' });
     // bars of steel in racks, slabs that still glow
     const rack = (x, z, axis, len = 3.4) => {
       const f = (u, d, y, l, h, t, m, o) => (axis === 'x' ? box(x + u, y, z + d, l, h, t, m, o) : box(x + d, y, z + u, t, h, l, m, o));
@@ -462,23 +514,29 @@ export default {
     stand(1.4);
 
     // ---------- catwalks: along the rolling line from the control house to the furnace, and across the pit
-    flat(14.1, 16.5, -12.44, 11.62, U - 0.004, 0.24, 'copper');
     for (const z of [-8.6, -4.2, 4.2, 8.4]) {
       box(16.3, 0, z, 0.3, U - 0.24, 0.3, 'paint', { seg: 1.2 });
       box(15.2, U - 0.5, z, 2.4, 0.26, 0.26, 'paint', deco);
     }
     for (const [a, b] of [
       [-12.3, -6.4],
-      [-3.8, 1.2],
-      [6, 11.6]
+      [-3.8, 1.2]
     ])
       railing('z', 16.42, a, b, U, RAIL);
-    for (const [a, b] of [
-      [-12.3, -5],
-      [3, 11.6]
-    ])
-      railing('z', 14.18, a, b, U, RAIL);
-    flat(-14.12, 14.12, -1.1, 1.1, U - 0.008, 0.24, 'copper', N);
+    railing('z', 14.18, -12.3, -5, U, RAIL);
+    edging(
+      deck([[-14.1, 14.1, -1.1, 1.1]], U, {
+        th: 0.24,
+        mat: 'copper',
+        open: [
+          [-14.2, -14, -1.2, 1.2],
+          [14, 14.2, -1.2, 1.2]
+        ],
+        ...N
+      }),
+      { mat: 'paint', down: 0.28, t: 0.05 }
+    );
+    sill('z', 14.1, -1.14, 1.14, U, { mat: 'paint', w: 0.2 });
     for (const x of [8.4]) for (const s of [-1, 1]) box(x, 0, s * 0.95, 0.3, U - 0.24, 0.3, 'paint', { seg: 1.2 });
     for (const [a, b] of [
       [-12.6, -6.5],
