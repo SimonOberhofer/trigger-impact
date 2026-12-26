@@ -35,6 +35,7 @@ const out = await p.evaluate(() => {
   const life = (q, what = {}) => {
     Object.assign(q, rules.cleanLoadout({ ...PLAIN, pri: 'm4', spe: 'r870', t1: 'grenade', t2: 'flash', ...what }));
     if (q.alive) G.kill(q, q === C ? B : C, 'm4', false);
+    for (const x of G.roster) x.score = 0; // all these kills would win the match, and nothing moves after it
     G.time += 1;
     G.spawn(q);
     if (!q.alive) for (let i = 0; i < 200 && !q.alive; i++) run(0.1);
@@ -101,7 +102,13 @@ const out = await p.evaluate(() => {
   is(me.sh === 0 && !lacks(me), 'no hand puts plates in');
   L.it.mag = 3;
   G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
-  is(me.sh === 100 && L.it.mag === 30 && G.haste(me, 'm4') > 1, 'a kill brings all of it: ' + [me.sh, L.it.mag, G.haste(me, 'm4')]);
+  is(
+    me.sh === 100 && L.it.mag === 18 && G.haste(me, 'm4') > 1,
+    'a kill brings all plates, half a magazine and speed: ' + [me.sh, L.it.mag, G.haste(me, 'm4')]
+  );
+  life(A);
+  G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
+  is(L.it.mag === 30, 'and never more than fits in: ' + L.it.mag);
   run(3.2);
   is(G.haste(me, 'm4') === 1, 'and the speed is over soon');
   life(A);

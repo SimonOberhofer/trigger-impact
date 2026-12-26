@@ -2,8 +2,11 @@
 // small flame on something in a hand. The look is worked out per pixel from one little picture of noise that rises through a shape.
 import * as THREE from 'three';
 import { V, clamp, lerp, rng, smooth } from './util.js';
+import { AREAS } from './weapons/data.js';
+import { SEATS } from './game/player.js';
 
-const MAX = 640,
+/** tongues: 78 for the widest fire, the fires that may burn and two that go out, and all soldiers aflame */
+const MAX = 78 * (AREAS.fire.most + 2) + 6 * SEATS,
   UP = V(0, 1, 0),
   /** seconds in which a fire runs out to its edge, and in which it goes out at the end */
   SPREAD = 0.4,

@@ -7,7 +7,7 @@ import { chestOf, headOf } from './game/player.js';
 import { roleOf } from './game/roles.js';
 import { PRACTICE } from './game/range.js';
 import { setAct } from './game/acts.js';
-import { ABLE } from './weapons/clips.js';
+import { ABLE, primeOf } from './weapons/clips.js';
 import { CAM_DELAY } from './replay.js';
 import { Gunplay } from './local/gunplay.js';
 import { Aim } from './local/aim.js';
@@ -17,14 +17,16 @@ const D = Math.PI / 180,
   UP = V(0, 1, 0);
 /** hands and weapon while you are dead */
 const UNSEEN = { ads: 0, speed: 0, vx: 0, vy: 0, vz: 0, grounded: true, dx: 0, dy: 0, sun: 1, mag: 1, hidden: true };
-/** what the hand throws: its place in the kit, the clip that readies it, and its key. A knife out of a kill goes before the grenade */
+/** what the hand throws: its place in the kit, and its key. A knife out of a kill goes before the grenade */
 const HANDS = [
-  ['spare', 'prime3', 'grenade'],
-  ['t1', 'prime', 'grenade'],
-  ['t2', 'prime2', 'tactical']
+  ['spare', 'grenade'],
+  ['t1', 'grenade'],
+  ['t2', 'tactical']
 ];
 /** seconds for which the key to throw back waits for a grenade in reach, and the hands for being free */
 const GRASP = 0.45;
+/** how far the edges of the picture swell, t seconds after a heartbeat: the two strokes of the sound `heart` */
+const throb = t => Math.exp(-t * 9) + (t > 0.24 ? Math.exp((0.24 - t) * 7) : 0) * 0.8;
 /** sound and camera for what the body does, called with the local player as `this` */
 const FEEL = {
   jump() {
@@ -113,6 +115,8 @@ export class Local {
     this.walls = 12; // metres to them, on average all around
     this.turn = 0;
     this.zoomLag = 1; // left-over zoom of the weapon just put away
+    this.serum = 0; // how much of the Overdrive is in the blood
+    this.beatT = 9; // seconds since the last heartbeat
     this.recHold = this.heart = this.foot = this.sprF = this.scoped = 0;
   }
   get w() {
@@ -370,10 +374,18 @@ export class Local {
     }
     this.deaf = Math.max(0, this.deaf - dt * 0.42);
     this.sound.setLow(this.dead ? 0.55 : Math.max(this.lowV * 0.35, smooth(this.deaf * 1.4) * 0.72));
-    if (this.lowV > 0.2 && (this.heart -= dt) < 0) {
-      this.heart = 0.75;
-      this.sound.play('heart', { vol: this.lowV, wet: 0 });
+    const dose = me?.alive ? this.dose() : 0;
+    this.serum = damp(this.serum, dose, 14, dt);
+    u.serum.value = this.serum < 0.004 ? 0 : this.serum;
+    // there is one heart: badly hurt or on the serum, sound and picture share the beat. The serum drives it, and it calms down as that wears off
+    this.beatT += dt;
+    const loud = Math.max(this.lowV > 0.2 ? this.lowV : 0, dose > 0.03 ? 0.25 + dose * 0.6 : 0);
+    if (loud && (this.heart -= dt) < 0) {
+      this.heart = dose > 0.03 ? lerp(0.95, 0.6, dose) : 0.75;
+      this.beatT = 0;
+      this.sound.play('heart', { vol: loud, wet: 0 });
     }
+    u.beat.value = throb(this.beatT);
   }
   /** mouse and stick turn the view, less so through a sight; returns by how much */
   look(dt, I) {
@@ -472,7 +484,7 @@ export class Local {
     for (const k of ['t1', 't2']) if (this.kit[k]) this.bag[k] = Math.min(1, this.bag[k] + charge / THROWS[this.kit[k]].cd);
     // a grenade stays in the hand as long as the key is down, and so it does after the match
     if (this.calling?.u === 'strike') this.point(charge, I);
-    else if (this.vm.waiting && charge && !I[HANDS.find(h => h[1] === this.vm.busy)?.[2]]) this.vm.play(this.vm.main.c.next, this.vm.main.pace);
+    else if (this.vm.waiting && charge && !I[this.hand?.[1]]) this.vm.play(this.vm.main.c.next, this.vm.main.pace);
     if (I.useEdge) this.useT = this.t + GRASP;
     if (act) return;
     if (this.useT > this.t && charge && this.throwBack()) return;
@@ -480,11 +492,14 @@ export class Local {
     const tier = I.super ? this.readyTier() : I.cast;
     if (charge && this.me.got[tier]) this.castStreak(tier);
     else
-      for (const [key, clip, action] of HANDS)
+      for (const hand of HANDS) {
+        const [key, action] = hand;
         if (I[action + 'Edge'] && this.kit[key] && this.bag[key] >= 1) {
           this.handsFree();
-          return this.vm.play(clip, THROWS[this.kit[key]].pace);
+          this.hand = hand;
+          return this.vm.play(primeOf(key, this.kit[key]));
         }
+      }
   }
   /** a grenade of the enemy within reach: asks the host for it; true if there is one */
   throwBack() {

@@ -206,6 +206,12 @@ async function boot() {
     $('toast').className = '';
     replay($('big'), sign ? 'on long' : 'on');
   };
+  /** who has won, in a line: w is a team or a player of this name */
+  const outcome = (w, name) => {
+    if (!game.teamWin) return w === game.myId ? 'You win' : `${name || 'Nobody'} wins`;
+    const { names } = game.mode;
+    return w < 0 ? 'Nobody wins' : names ? `${names[w]} win` : `Your team ${w === game.me?.team ? 'wins' : 'loses'}`;
+  };
   Object.assign(ui, {
     /** the way into a match begins (see game/arrival.js) or is over (null) */
     onLoad(l) {
@@ -252,6 +258,12 @@ async function boot() {
         stage.clear();
         local.reset();
         fresh();
+        const end = game.winners.result;
+        if (end) {
+          // they come in at the podium and have not played, so they neither win nor lose
+          result = { text: 'MATCH OVER', sub: outcome(end.win, end.name) };
+          menu.announce(result.text);
+        }
         menu.show(null);
         $('click').hidden = false;
       } else {
@@ -277,17 +289,12 @@ async function boot() {
       big(world.def.name, `${game.mode.name}. ${game.mode.desc}`);
     },
     onEnd(w) {
-      const m = game.me,
-        team = game.teamWin,
-        won = team ? w === m?.team : w === game.myId;
-      const said = game.mode.names && team ? `${game.mode.names[w]} win` : '';
-      const winner = team ? '' : game.players.get(w)?.name || '';
-      result =
-        team && w < 0
-          ? { text: 'DRAW', sub: 'Nobody wins' }
-          : won
-            ? { text: 'VICTORY', sub: said || 'You win' }
-            : { text: 'DEFEAT', sub: said ? said : team ? 'Your team loses' : `${winner} wins` };
+      const team = game.teamWin,
+        won = team ? w === game.me?.team : w === game.myId;
+      result = {
+        text: team && w < 0 ? 'DRAW' : won ? 'VICTORY' : 'DEFEAT',
+        sub: won && !game.mode.names ? 'You win' : outcome(w, game.players.get(w)?.name)
+      };
       if (!sound.tune(won ? 'victory' : 'defeat')) sound.play(won ? 'win' : 'lose', { vol: 0.9 });
       $('dead').hidden = true;
       hud.hush();
@@ -473,7 +480,7 @@ async function boot() {
   /** the weapon in front of the picture: in the own life and through the eyes of a killer */
   const hands = () => !game.winners.on && (game.replay.clip ? !game.replay.outside : !!game.me?.alive);
   const menuView = dt => {
-    R.final.u.hurt.value = R.final.u.low.value = R.final.u.flash.value = R.final.u.scope.value = R.final.u.kill.value = 0;
+    R.final.u.hurt.value = R.final.u.low.value = R.final.u.flash.value = R.final.u.scope.value = R.final.u.kill.value = R.final.u.serum.value = 0;
     sound.setLow(0);
     if (menu.screen === 'maps') stage.survey(dt);
     else
@@ -493,6 +500,7 @@ async function boot() {
     $('board').hidden = !board;
     finish.draw(!!result && play && menu.screen === null && !game.replay.busy, board, result);
   };
+  const goingOn = {}; // for the report on how a match ran
   const frame = now => {
     requestAnimationFrame(frame);
     if (!pace.tick(now)) return;
@@ -520,7 +528,10 @@ async function boot() {
     hud.txt('fps', S.showFps ? `${pace.fps} FPS` : '');
     if (play && menu.screen === null && document.hasFocus()) {
       effort.tick(real);
-      tally.add(real * 1000, performance.now() - simLast);
+      goingOn['With smoke or fire'] = game.areas.length > 0;
+      goingOn['In smoke'] = haze.inside > 0;
+      goingOn['Films and podium'] = game.replay.busy || game.winners.on;
+      tally.add(real * 1000, performance.now() - simLast, goingOn);
     } else effort.clear();
   };
   // the driver has thrown everything away, and what was drawn once on the card is gone for good

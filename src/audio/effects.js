@@ -34,13 +34,7 @@ export const EFFECTS = {
   tinnitus: () =>
     make(3, t => (Math.sin(t * 24800) + 0.6 * Math.sin(t * 24836) + 0.25 * Math.sin(t * 34100)) * Math.min(1, t / 0.12) * Math.exp(-t / 0.95), 0.3),
   // something swings past
-  whoosh: () => sound(0.2, -20, b => swish(b, 0, 0.19, [420, 1400, 650], 1, { peak: 0.55 })),
   whoosh2: () => sound(0.3, -17, b => swish(b, 0, 0.29, [280, 1150, 420], 1, { peak: 0.5, edge: 0.1 })),
-  thunk: () =>
-    sound(0.16, -24, b => {
-      burst(b, 0, 200, 1900, 0.01, 1);
-      tone(b, 0, 130, 85, 25, 0.03, 0.7);
-    }),
   // hits and kills belong together: a hit is the small version of its kill, and its pitch climbs until it meets it (see predict)
   hit: () =>
     sound(0.1, -14.5, b => {
@@ -90,27 +84,8 @@ export const EFFECTS = {
       0.65
     );
   },
-  slide: () =>
-    sound(0.7, -25, b => {
-      swish(b, 0, 0.69, [720, 540, 300], 1, { peak: 0.1, edge: 0.03 });
-      tone(b, 0, 100, 60, 18, 0.05, 0.4);
-    }),
   /** one step of the healing after a kill */
   heal: () => make(0.22, t => ping(t, 523, 0.05, 0.5) + ping(t, 784, 0.07, 0.4) + ping(t - 0.03, 1046, 0.06, 0.25), 0.34),
-  superup: () =>
-    make(
-      1.0,
-      t => {
-        const k = Math.min(1, t / 0.8),
-          w = 6.2832 * (110 * t + 160 * t * t),
-          growl = Math.sin(6.2832 * 29 * t);
-        return (
-          Math.tanh((Math.sin(w) + 0.6 * Math.sin(w * 1.5) + 0.35 * k * Math.sin(w * 3 + 1.6 * growl) + 0.2 * k * growl * Math.sin(w * 4.5)) * k) *
-          (t > 0.9 ? (1 - t) / 0.1 : 1)
-        );
-      },
-      0.22
-    ),
   /** a weapon charging: the pitch stays put, strength and pulse grow */
   charge: () =>
     make(

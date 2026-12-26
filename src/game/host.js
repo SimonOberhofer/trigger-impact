@@ -75,9 +75,9 @@ const REQUESTS = {
   fall(p) {
     if (p.alive && this.phase === 'play') this.kill(p, null, 'fall', false);
   },
-  /** has the map and everything else (see arrival.js), so it may be put on it */
-  ready(p) {
-    this.awaited.delete(p.id);
+  /** has the map m and everything else (see arrival.js), so it may be put on it. Not if that was the map before */
+  ready(p, m) {
+    if (m.m === this.cfg.map) this.awaited.delete(p.id);
   },
   /** seen enough of the killcam, back into the match as soon as the rules allow */
   go(p) {
@@ -198,6 +198,7 @@ export const Host = {
       hold: this.hold,
       vote: this.vote,
       nx: this.upNext,
+      fin: this.phase === 'end' ? this.winners.result : null, // who stands on the podium
       ph: this.phase,
       left: this.left,
       wait: this.wait,

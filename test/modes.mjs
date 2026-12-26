@@ -233,7 +233,7 @@ const few = async () => {
       G.cfg = { ...G.cfg, mode: 'infection', heads: n };
       return [G.mode.time, G.mode.limit, G.mode.desc.match(/\d[\d.]*/)[0]].join();
     };
-    check(time(4) === '90,4,1.5' && time(8) === '180,8,3', `Infection is shorter with four: ${time(4)} ${time(8)}`);
+    check(time(8) === '90,8,90' && time(12) === '135,12,135', `Infection is longer in a full room: ${time(8)} ${time(12)}`);
   });
   await done(o);
 };

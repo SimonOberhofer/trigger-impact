@@ -2,8 +2,10 @@
 // Whoever stands in one sees the fog of the map close in, which costs nothing and hides walls and soldiers alike.
 import * as THREE from 'three';
 import { V, clamp, lerp, rnd, smooth } from './util.js';
+import { AREAS } from './weapons/data.js';
 
-const CLOUDS = 8,
+/** a few more than there may be, for those that are thinning out already */
+const CLOUDS = AREAS.smoke.most + 4,
   PIECES = 26,
   /** how thick the fog is in the middle of a cloud */
   DENSE = 0.62,

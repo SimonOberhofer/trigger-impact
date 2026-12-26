@@ -37,9 +37,9 @@ ok(new Pace({ pace: 1 }).choices().length === 4 && play(60, 1).p.choices().lengt
 // what the bug report says about it
 const tally = new Tally();
 ok(!tally.text, 'no words about a match that has hardly begun');
-for (let i = 0; i < 1000; i++) tally.add(i % 50 === 7 ? 40 : i === 500 ? 250 : 16.7, i % 10 ? 4 : 9);
+for (let i = 0; i < 1000; i++) tally.add(i % 50 === 7 ? 40 : i === 500 ? 250 : 16.7, i % 10 ? 4 : 9, { 'In smoke': i % 50 === 7, Never: false });
 ok(
-  /^5\d FPS for 17 s\. A picture stays 17 ms, 1 in 20 over 17, 1 in 100 over 40\. Processor 4 ms, 1 in 20 over 9, .* 1 over 100 ms, the longest 250$/.test(
+  /^5\d FPS for 17 s\. A picture stays 17 ms, 1 in 20 over 17, 1 in 100 over 40\. Processor 4 ms, 1 in 20 over 9, .* 1 over 100 ms, the longest 250 after 9 s\. In smoke 25 FPS, else 59$/.test(
     tally.text
   ),
   tally.text

@@ -94,7 +94,7 @@ const INSP = {
     gun: [[0, ...Z], [.12, -.06, .05, .02, 18, 22, -16, 'o'], [.2, -.06, .055, .03, 24, 20, -18], [.4, -.09, .07, -.04, 34, 62, -22], [.56, -.09, .072, -.04, 36, 66, -24], [.64, -.04, .03, .04, 26, 12, -8], [.7, -.03, .09, -.01, 2, 6, -2, 'i3'], [.76, -.02, .04, .0, 12, 4, 0, 'o'], [1, ...Z]],
     parts: { barrel: [[0, ...Z], [.13, ...Z], [.19, 0, 0, 0, -44, 0, 0, 'b'], [.655, 0, 0, 0, -40, 0, 0], [.7, ...Z, 'i3'], [1, ...Z]] },
     lh: [[0, 'L@barrel'], [1, 'L@barrel']],
-    ev: [[.02, 's', 'cloth'], [.14, 's', 'cylopen'], [.19, 'k', .25], [.62, 's', 'whoosh', .4], [.69, 's', 'cylclose'], [.7, 'k', .9]] },
+    ev: [[.02, 's', 'cloth'], [.14, 's', 'cylopen'], [.19, 'k', .25], [.62, 's', 'cloth', .8], [.69, 's', 'cylclose'], [.7, 'k', .9]] },
   python: { dur: 3, // swing the cylinder out, set it spinning, flick it shut
     gun: [[0, ...Z], [.11, -.07, .07, .03, 14, 50, -18, 'o'], [.27, -.072, .073, .03, 17, 56, -23], [.32, -.055, .06, .04, 10, 26, -40], [.36, -.05, .07, .05, 20, 20, -26, 'o'], [.5, -.07, .1, .08, 40, 22, -10], [.69, -.068, .098, .08, 37, 26, -14], [.735, -.05, .07, .05, 18, 14, 14, 'i3'], [.81, -.03, .05, .03, 4, 4, 2, 'o'], [1, ...Z]],
     parts: { crane: [[0, ...Z], [.3, ...Z], [.335, 0, 0, 0, 0, 0, 104, 'b'], [.71, 0, 0, 0, 0, 0, 100], [.74, ...Z, 'i'], [1, ...Z]], drum: [[0, ...Z], [.39, ...Z], [.7, 0, 0, 0, 0, 0, 1080, 'o'], [1, 0, 0, 0, 0, 0, 1080]] },
@@ -142,7 +142,7 @@ const CLIPS = {
   r870: {
     rin: { dur: .37, gun: [[0, ...Z], [.7, -.07, .115, -.05, 21, 40, -40, 'o'], [1, -.07, .105, -.05, 18, 40, -37]], lh: [[0, 'L'], [.6, 'M', -.08, -.2, .1], [1, 'M', -.06, -.18, .1]], ev: [[.05, 's', 'cloth']] },
     rshell: { dur: .5, gun: [[0, -.07, .105, -.05, 18, 40, -37], [.45, -.069, .098, -.046, 16, 41, -35], [.6, -.07, .124, -.058, 23, 39, -40, 'o'], [1, -.07, .105, -.05, 18, 40, -37]], parts: { shell: [[0, -.06, -.2, .1, 0, 20, 0], [.36, -.004, -.016, .03, 0, 0, 0], [.55, 0, .006, -.03, 0, 0, 0, 'i'], [1, 0, .01, -.05, 0, 0, 0]] }, vis: { shell: [[0, 1], [.6, 0]] }, lh: [[0, 'M', -.06, -.18, .1], [.36, 'M', -.004, -.016, .03], [.55, 'M', 0, .004, -.02, 0, 0, 0, 'i'], [.64, 'M', 0, -.01, -.02], [1, 'M', -.06, -.18, .1]], ev: [[.55, 's', 'shell'], [.55, 'ammo1'], [.56, 'k', .22]] },
-    rout: { dur: .39, gun: [[0, -.07, .105, -.05, 18, 40, -37], [1, ...Z]], lh: [[0, 'M', -.06, -.18, .1], [.75, 'L']], ev: [[.7, 's', 'thunk', .4]] },
+    rout: { dur: .39, gun: [[0, -.07, .105, -.05, 18, 40, -37], [1, ...Z]], lh: [[0, 'M', -.06, -.18, .1], [.75, 'L']], ev: [] },
     routp: { dur: .69, gun: [[0, -.07, .105, -.05, 18, 40, -37], [.45, -.01, .01, 0, 3, 3, 4], [.58, 0, .0, .02, 5, 0, -4], [.74, 0, .005, -.01, -2, 0, 2], [1, ...Z]], parts: { pump: [[0, ...Z], [.5, ...Z], [.6, 0, 0, .085, 0, 0, 0, 'i'], [.66, 0, 0, .085, 0, 0, 0], [.76, ...Z, 'i']] }, lh: [[0, 'M', -.06, -.18, .1], [.42, 'L'], [.5, 'L'], [.6, 'L', 0, 0, .085, 0, 0, 0, 'i'], [.66, 'L', 0, 0, .085], [.76, 'L', 0, 0, 0, 0, 0, 0, 'i']], ev: [[.55, 's', 'pump1'], [.72, 's', 'pump2'], [.74, 'k', .4]] },
     inspect: INSP.r870,
     fire: { dur: .72, gun: [[0, ...Z], [.36, ...Z], [.5, .004, -.006, .02, 5, -2, -7], [.6, .004, -.006, .014, 3, -2, -7], [.7, 0, .004, -.012, -2, 1, 3, 'i'], [1, ...Z]], parts: { pump: [[0, ...Z], [.4, ...Z], [.52, 0, 0, .09, 0, 0, 0, 'i'], [.58, 0, 0, .09, 0, 0, 0], [.7, ...Z, 'i']] }, lh: [[0, 'L'], [.4, 'L'], [.52, 'L', 0, 0, .09, 0, 0, 0, 'i'], [.58, 'L', 0, 0, .09], [.7, 'L', 0, 0, 0, 0, 0, 0, 'i']], ev: [[.51, 's', 'pump1'], [.5, 'case'], [.67, 's', 'pump2'], [.69, 'k', .35]] }
@@ -173,8 +173,8 @@ export const COMMON = {
   // hold: what the free hand has in it (see carry.js), from and until when
   // t1 and t2 are the two grenades of the loadout, see inHand()
   // a grenade in two halves: up with it and out with the pin, where the clip waits (`stay`) until the key is let go, then the throw
-  prime: { dur: .85, stay: 1, next: 'throw', hold: ['t1', 0, 2], gun: [[0, ...Z], [.3, .045, -.035, .035, -5, -9, -11, 'o'], [.55, .042, -.03, .03, -3, -7, -9], [.66, .035, -.022, .03, 0, -5, -14, 'o'], [1, .055, -.05, .05, -8, -13, -14]], cam: [[0, -.22, -.46, -.18, 0, 0, 0], [.36, -.145, -.09, -.35, 16, -40, 4, 's'], [.52, -.135, -.1, -.345, 20, -46, -4], [.64, -.19, -.075, -.325, 4, -22, 26, 'o'], [.76, -.18, -.08, -.32, 14, -26, 16], [1, -.215, -.045, -.265, 36, -22, 12]], view: [[0, 0], [.52, .4], [.64, -.5, 0, 0, 0, 0, 0, 'o'], [1, .9]], ev: [[.04, 's', 'cloth'], [.58, 'ready'], [.59, 'k', .22]] },
-  throw: { dur: .5, back: .58, hold: ['t1', 0, .3], gun: [[0, .055, -.05, .05, -8, -13, -14], [.13, .062, -.06, .062, -11, -16, -17], [.34, .034, -.02, .012, 3, -2, -5, 'i'], [.6, .012, -.018, .008, -3, -4, -5], [1, ...Z]], cam: [[0, -.215, -.045, -.265, 36, -22, 12], [.13, -.245, -.005, -.2, 62, -12, 18, 'o'], [.3, -.085, .035, -.52, -26, 0, -14, 'i'], [.44, .0, -.1, -.5, -64, 14, -52, 'o'], [.6, -.03, -.25, -.42, -72, 10, -60]], view: [[0, .9], [.13, 1.5], [.33, -2.2, 0, 0, 0, 0, 0, 'i'], [.62, .5], [1, 0]], ev: [[.28, 's', 'throw'], [.3, 'release'], [.31, 'k', .25]] },
+  prime: { dur: .85, stay: 1, next: 'throw', hold: ['t1', 0, 2], gun: [[0, ...Z], [.3, .045, -.035, .035, -5, -9, -11, 'o'], [.55, .042, -.03, .03, -3, -7, -9], [.66, .035, -.022, .03, 0, -5, -14, 'o'], [1, .055, -.05, .05, -8, -13, -14]], cam: [[0, -.22, -.46, -.18, 0, 0, 0], [.36, -.145, -.09, -.35, 16, -40, 4, 's'], [.52, -.135, -.1, -.345, 20, -46, -4], [.64, -.19, -.075, -.325, 4, -22, 26, 'o'], [.76, -.18, -.08, -.32, 14, -26, 16], [1, -.19, -.05, -.29, 32, -24, 12]], view: [[0, 0], [.52, .4], [.64, -.5, 0, 0, 0, 0, 0, 'o'], [1, .9]], ev: [[.04, 's', 'cloth'], [.58, 'ready'], [.59, 'k', .22]] },
+  throw: { dur: .5, back: .58, hold: ['t1', 0, .3], gun: [[0, .055, -.05, .05, -8, -13, -14], [.13, .062, -.06, .062, -11, -16, -17], [.34, .034, -.02, .012, 3, -2, -5, 'i'], [.6, .012, -.018, .008, -3, -4, -5], [1, ...Z]], cam: [[0, -.19, -.05, -.29, 32, -24, 12], [.13, -.225, -.008, -.22, 60, -13, 18, 'o'], [.3, -.085, .035, -.52, -26, 0, -14, 'i'], [.44, .0, -.1, -.5, -64, 14, -52, 'o'], [.6, -.03, -.25, -.42, -72, 10, -60]], view: [[0, .9], [.13, 1.5], [.33, -2.2, 0, 0, 0, 0, 0, 'i'], [.62, .5], [1, 0]], ev: [[.28, 's', 'throw'], [.3, 'release'], [.31, 'k', .25]] },
   // the charge goes up over the head and trembles more and more, is drawn back and driven into the ground, which throws the arms up again
   super: { dur: 1.35, back: .7, hold: ['slam', 0, .55], gun: [[0, ...Z], [.12, .1, -.2, .06, -30, -20, -20], [.44, .1, -.21, .07, -33, -22, -22], [.53, .09, -.27, .03, -42, -18, -16, 'i'], [.6, .085, -.2, .05, -26, -16, -20, 'o'], [.68, .09, -.215, .05, -30, -17, -19], [.9, -.006, .012, -.008, 5, 3, -5, 'o'], [1, ...Z]], cam: [[0, -.2, -.62, -.2, 10, -10, 0], [.17, -.125, .0, -.37, 14, -12, 6, 's'], [.2, -.123, .006, -.368, 16, -13, 7], [.235, -.128, .012, -.365, 18, -11, 5], [.27, -.121, .02, -.361, 20, -13, 8], [.3, -.127, .028, -.358, 23, -10, 4], [.33, -.119, .037, -.353, 26, -14, 9], [.36, -.126, .046, -.348, 29, -10, 4], [.43, -.105, .115, -.28, 52, -9, 8, 'o'], [.53, -.035, -.14, -.5, -12, -4, 0, 'i3'], [.555, -.035, -.175, -.49, -14, -4, 0], [.64, -.07, -.1, -.43, 8, -8, -8, 'o'], [.72, -.1, -.2, -.38, 14, -10, -4]], view: [[0, 0], [.16, .6], [.43, 1.8], [.53, -3, 0, 0, 0, 0, 0, 'i'], [.66, .8, 0, 0, 0, 0, 0, 'o'], [1, 0]], ev: [[.0, 's', 'leap', 1], [.535, 'k', 1]] },
   // an injector in the fist, needle down: up with it, then into the leg
@@ -220,9 +220,20 @@ export const COMMON = {
 // the same for the other grenade, which has its own key; what is in the hand depends on the loadout
 COMMON.prime2 = { ...COMMON.prime, next: 'throw2', hold: ['t2', 0, 2] };
 COMMON.throw2 = { ...COMMON.throw, hold: ['t2', 0, .34] };
-// and for the throwing knife out of a kill, whatever the loadout holds
-COMMON.prime3 = { ...COMMON.prime, next: 'throw3', hold: ['dagger', 0, 2] };
-COMMON.throw3 = { ...COMMON.throw, hold: ['dagger', 0, .3] };
+// a throwing knife: pulled out of its sheath at the belt with the blade down, turned up before the eyes, taken back beside the head with the
+// point to the rear, and out of the shoulder and the wrist straight ahead. Faster than a grenade: no pin
+COMMON.prime3 = { ...COMMON.prime, dur: .51, next: 'throw3', hold: ['dagger', 0, 2],
+  cam: [[0, -.23, -.52, -.2, -58, -8, 0], [.22, -.21, -.42, -.24, -54, -14, 3], [.44, -.132, -.105, -.355, -6, -46, 12, 'o'], [.55, -.136, -.112, -.35, -1, -64, 6], [.64, -.15, -.12, -.335, -10, -50, 0], [.88, -.2, -.02, -.3, 40, -24, 13], [1, -.207, -.008, -.285, 47, -21, 14]],
+  view: [[0, 0], [.2, -.3], [.5, .4], [.66, -.2], [1, 1]],
+  ev: [[.02, 's', 'cloth'], [.25, 'ready'], [.26, 'k', .15], [.66, 's', 'cloth', .5]] };
+COMMON.throw3 = { ...COMMON.throw, dur: .3, hold: ['dagger', 0, .3],
+  gun: [[0, .055, -.05, .05, -8, -13, -14], [.13, .06, -.058, .057, -10, -15, -16], [.5, .036, -.03, .028, -2, -6, -8], [1, ...Z]],
+  cam: [[0, -.207, -.008, -.285, 47, -21, 14], [.13, -.222, .014, -.25, 63, -18, 18, 'o'], [.23, -.16, .05, -.43, 14, -4, 4, 'i'], [.3, -.075, .012, -.56, -58, 0, -6, 'l'], [.42, -.01, -.085, -.55, -92, 8, -24, 'o'], [.6, .015, -.25, -.45, -104, 12, -38]],
+  view: [[0, 1], [.13, 1.7], [.31, -2.6, 0, 0, 0, 0, 0, 'i'], [.6, .6], [1, 0]] };
+/** what is thrown in a way of its own, whichever pocket it comes from */
+const OWN = { dagger: 'prime3' };
+/** the clip that gets `id` ready: t1 and t2 are the pockets of the loadout */
+export const primeOf = (pocket, id) => OWN[id] || (pocket === 't2' ? 'prime2' : 'prime');
 /** names of the clips above: the hands or the whole body are busy with something that nothing else may interrupt */
 export const ABLE = new Set(Object.keys(COMMON).filter(n => !/^plate/.test(n)));
 /** seconds from the key until the call for streak `u` goes out, and until the hands are free again */
@@ -255,11 +266,13 @@ export const REACH = .26, PUT = .2;
 export const reached = (t, dur) => { const u = (t * dur) / REACH; return u < 1 ? (u * u * (2 - u) * REACH) / dur : t; };
 /** the model for what a clip calls t1 or t2; kit: whoever carries them */
 export const inHand = (name, kit) => (name === 't1' || name === 't2' ? kit?.[name] || '' : name);
-/** how much of its flames a thing in the hand has: none until the moment in which it is made ready, then they grow. 0 to 1 */
-export const litAt = (c, t) => (c === COMMON.prime ? Math.min(1, Math.max(0, ((t - LIGHTS) * c.dur) / 0.2)) : 1);
+/** how much of its flames a thing in the hand has: none until the moment in which it is made ready, then they grow, 0 to 1. The pin is in until then */
+export const litAt = (c, t) => (c === COMMON.prime || c === COMMON.prime2 ? Math.min(1, Math.max(0, ((t - LIGHTS) * c.dur) / 0.2)) : 1);
 const LIGHTS = COMMON.prime.ev.find(e => e[1] === 'ready')[0];
-/** shows that much of the flames of a model that has some */
-export function kindle(model, lit) {
+/** shows that much of the flames of a model that has some, and its pin only as long as it is not ready */
+export function kindle(model, lit = 1) {
+  const pin = model.getObjectByName('pin');
+  if (pin) pin.visible = lit === 0;
   for (const f of model.getObjectByName('flames')?.children || []) {
     f.visible = lit > 0;
     f.scale.setScalar(f.userData.h * (0.3 + 0.7 * lit));

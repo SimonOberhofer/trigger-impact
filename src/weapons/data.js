@@ -155,14 +155,14 @@ export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', t1: 'grenade', t2: 'sti
 /**
  * What a hand throws. slot: 0 kills, 1 helps; everybody carries one of each, or two different ones that kill, see WILDS. ty: its type in BLAST, which says what it does.
  * cd        seconds until there is a new one, speed: metres a second out of the hand, lift: what it gets upwards on top
- * pace      how long the throw takes compared with a grenade, ready: the sound of getting it ready
+ * ready     the sound of getting it ready
  * bot       distances at which a bot throws it: from, to
  */
 export const THROWS = {
   grenade: { ty: 'g', slot: 0, name: 'Frag Grenade', type: 'Explosive', cd: 16, speed: 20, lift: 3.2, ready: 'pin', bot: [7, 26], desc: 'Bounces round corners and goes off soon after it lands.' },
   sticky: { ty: 'sticky', slot: 0, name: 'Sticky Bomb', type: 'Explosive', cd: 17, speed: 19, lift: 2.6, ready: 'pin', bot: [6, 18], desc: 'A frag grenade smeared with glue. It stays on whatever it hits, and on somebody it is over.' },
   fire: { ty: 'fire', slot: 0, name: 'Molotov', type: 'Fire', cd: 18, speed: 17, lift: 3, ready: 'lighter', bot: [8, 20], desc: 'Bursts where it lands and keeps the ground burning.' },
-  dagger: { ty: 'dagger', slot: 0, name: 'Throwing Knife', type: 'Blade', cd: 16, speed: 38, lift: 0.9, pace: 0.6, ready: 'unsheath', bot: [4, 18], desc: 'One hit, one kill. Pick it up again and throw it once more.' },
+  dagger: { ty: 'dagger', slot: 0, name: 'Throwing Knife', type: 'Blade', cd: 16, speed: 38, lift: 0.9, ready: 'unsheath', bot: [4, 18], desc: 'One hit, one kill. Pick it up again and throw it once more.' },
   flash: { ty: 'flash', slot: 1, name: 'Flashbang', type: 'Tactical', cd: 16, speed: 21, lift: 3, ready: 'pin', bot: [7, 22], desc: 'Blinds and deafens whoever looks at it, you too.' },
   smoke: { ty: 'smoke', slot: 1, name: 'Smoke Grenade', type: 'Tactical', cd: 20, speed: 18, lift: 3, ready: 'pin', bot: [4, 30], desc: 'A thick cloud. Nobody sees through it, bots and sentries neither.' }
 };
@@ -207,11 +207,12 @@ export const PLATES = { n: 4, hp: 25, time: 1.4 };
 export const CAUSE = { ...Object.fromEntries(Object.entries(THROWS).filter(([, t]) => !t.slot).map(([id, t]) => [id, t.name])), slam: 'Shockwave', strike: 'Airstrike', crate: 'Supply Drop', sentry: 'Sentry Gun', drone: 'Attack Drone', bomb: 'Bomb', fall: 'Fall' };
 /**
  * What lies in the match for a while and does something to whoever is in it. dur: seconds, r: metres;
- * dmg: every `every` seconds, hides: nobody sees through it
+ * dmg: every `every` seconds, hides: nobody sees through it;
+ * most: so many of them at once. For one more the oldest goes out, for everybody: what hurts or hides must always be drawn (haze.js, blaze.js)
  */
 export const AREAS = {
-  fire: { dur: 6, r: 4.7, dmg: 23, every: 0.25, cause: 'fire' },
-  smoke: { dur: 12, r: 4.4, grow: 1.1, hides: true }
+  fire: { dur: 6, r: 4.7, dmg: 23, every: 0.25, cause: 'fire', most: 8 },
+  smoke: { dur: 12, r: 4.4, grow: 1.1, hides: true, most: 8 }
 };
 const MACHINES = ['crate', 'sentry', 'drone'];
 /** nobody pulls the trigger here: no killcam, no hit is foretold on the side of the owner */
@@ -251,7 +252,7 @@ export const PUNCH = 0.15;
  * plates       how many there is room for
  * kill, help   plates for a kill, and for an assist or something done for the goal of the match
  * hand         plates can be put in by hand, pace: how much of its time that takes, run: sprinting meanwhile
- * load         a kill fills the magazine out of the reserve, rush: times the speed for RUSH seconds after a kill
+ * load         share of a magazine that a kill brings out of the reserve, rush: times the speed for RUSH seconds after a kill
  * mark         seconds for which whoever was hit shows through walls, owed: plates for one of them who dies meanwhile, whoever did it
  * soak         seconds until the last plate can take the rest of a hit once more, 0: it never does
  * spare        throwing knives for a kill with the knife, blade: times the speed with the knife out
@@ -263,7 +264,7 @@ export const PUNCH = 0.15;
  * ghost        out of sight for radar and machines while moving
  */
 export const TRAITS = {
-  plates: PLATES.n, kill: 2, help: 1, hand: true, pace: 1, run: false, load: false, rush: 1, mark: 0, owed: 0, soak: 0, spare: 0, blade: 1, raise: 1, ads: 1,
+  plates: PLATES.n, kill: 2, help: 1, hand: true, pace: 1, run: false, load: 0, rush: 1, mark: 0, owed: 0, soak: 0, spare: 0, blade: 1, raise: 1, ads: 1,
   sense: false, spot: false, supply: 0, jolt: 1, dazzle: 1, blast: 1, ghost: false
 };
 /** three of them in a loadout; all three of one colour bring its bonus on top, see BONUS. does: what changes in TRAITS, bars: what
@@ -280,7 +281,7 @@ export const PERKS = {
   suit: { col: 'green', name: 'Blast Suit', desc: 'Explosions and fire do less damage to you.', does: { blast: 0.65 } }
 };
 export const BONUS = {
-  red: { name: 'Bloodrush', desc: 'A kill gives you all plates, a full magazine and a burst of speed. You cannot put plates in by hand.', does: { kill: PLATES.n, help: 0, hand: false, load: true, rush: 1.12 } },
+  red: { name: 'Bloodrush', desc: 'A kill gives you all plates, half a magazine and a burst of speed. You cannot put plates in by hand.', does: { kill: PLATES.n, help: 0, hand: false, load: 0.5, rush: 1.12 } },
   blue: { name: 'Overwatch', desc: 'Whoever you hit shows through walls for three seconds. If they die meanwhile, you get three plates.', does: { mark: 3, owed: 3 } },
   green: { name: 'Bulwark', desc: 'Your last plate takes the rest of the hit that breaks it. Plates go in a fifth faster.', does: { soak: 6, pace: 0.8 } }
 };
