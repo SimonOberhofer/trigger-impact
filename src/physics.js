@@ -1,10 +1,9 @@
 import * as THREE from 'three';
-import { MeshBVH } from 'three-mesh-bvh';
+import { Tree } from './tree.js';
 import { V, clamp } from './util.js';
 import { MATS, LIGHTS } from './theme.js';
 
-const ray = new THREE.Ray(),
-  box = new THREE.Box3(),
+const box = new THREE.Box3(),
   seg = new THREE.Line3(),
   tp = V(),
   cp = V(),
@@ -20,7 +19,10 @@ const SKIN = { up: 0.13, down: 0.1 };
  */
 class Hit {
   constructor(col, dist, point, normal, back, own) {
-    Object.assign(this, { dist, point, normal, back });
+    this.dist = dist;
+    this.point = point;
+    this.normal = normal;
+    this.back = back;
     this.col = col;
     this.own = own;
   }
@@ -55,26 +57,6 @@ function* skinOf(visual) {
   return new Collider(g);
 }
 
-/** whether a face is surely further than r from an upright line: beside it, or all of the line on one side of its plane. Most are, and the exact distance is work */
-function clear({ a, b, c }, { start: { x, y, z }, end }, r) {
-  r += 1e-6;
-  if ((a.x > x + r && b.x > x + r && c.x > x + r) || (a.x < x - r && b.x < x - r && c.x < x - r)) return true;
-  if ((a.z > z + r && b.z > z + r && c.z > z + r) || (a.z < z - r && b.z < z - r && c.z < z - r)) return true;
-  if ((a.y > end.y + r && b.y > end.y + r && c.y > end.y + r) || (a.y < y - r && b.y < y - r && c.y < y - r)) return true;
-  const ux = b.x - a.x,
-    uy = b.y - a.y,
-    uz = b.z - a.z,
-    wx = c.x - a.x,
-    wy = c.y - a.y,
-    wz = c.z - a.z,
-    nx = uy * wz - uz * wy,
-    ny = uz * wx - ux * wz,
-    nz = ux * wy - uy * wx,
-    low = nx * (x - a.x) + ny * (y - a.y) + nz * (z - a.z),
-    high = low + ny * (end.y - y);
-  return low * high > 0 && Math.min(low * low, high * high) > r * r * (nx * nx + ny * ny + nz * nz);
-}
-
 export class Collider {
   constructor(geometry, map) {
     this.set(geometry, map);
@@ -82,9 +64,9 @@ export class Collider {
   /** What makeKit() returns. bars: a second geometry that stops only bodies, not rays. waters: see `water` in mapkit.js. */
   set(geometry, { bars, waters = [] } = {}) {
     this.geo = geometry;
-    this.bvh = new MeshBVH(geometry, { maxLeafSize: 6 });
-    this.solids = [this.bvh];
-    if (bars) this.solids.push(new MeshBVH(bars, { maxLeafSize: 6 }));
+    this.tree = new Tree(geometry);
+    this.solids = [this.tree];
+    if (bars) this.solids.push(new Tree(bars));
     this.waters = waters;
     this.skin = null;
   }
@@ -94,8 +76,8 @@ export class Collider {
     return this;
   }
   /** becomes another one: whoever holds this one has the new map with it */
-  take({ geo, bvh, solids, waters, skin }) {
-    Object.assign(this, { geo, bvh, solids, waters, skin });
+  take({ geo, tree, solids, waters, skin }) {
+    Object.assign(this, { geo, tree, solids, waters, skin });
   }
   /** how deep under water this point is, 0 outside of it */
   depth(p) {
@@ -112,25 +94,24 @@ export class Collider {
     return null;
   }
   ray(o, dir, max = 200) {
-    ray.origin.copy(o);
-    ray.direction.copy(dir);
-    const h = this.bvh.raycastFirst(ray, THREE.DoubleSide, 0, max);
-    if (!h || h.distance > max) return null;
-    const n = h.face.normal.clone();
-    const back = n.dot(dir) > 0;
+    const { tree } = this,
+      L = dir.length(),
+      i = tree.hit(o.x, o.y, o.z, dir.x, dir.y, dir.z, max / L, false);
+    if (i < 0) return null;
+    const { t } = tree,
+      n = tree.normal(i, V()),
+      back = n.dot(dir) > 0,
+      m = this.geo.attributes.mat;
     if (back) n.negate();
-    const m = this.geo.attributes.mat;
-    return new Hit(this, h.distance, h.point, n, back, m ? m.getX(h.face.a) : 0);
+    return new Hit(this, t * L, V(o.x + dir.x * t, o.y + dir.y * t, o.z + dir.z * t), n, back, m ? m.getX(tree.index[i * 3]) : 0);
   }
+  /** whether nothing is in the way from a to b */
   los(a, b) {
-    d.subVectors(b, a);
-    const L = d.length();
-    if (L < 0.01) return true;
-    d.multiplyScalar(1 / L);
-    ray.origin.copy(a);
-    ray.direction.copy(d);
-    const h = this.bvh.raycastFirst(ray, THREE.DoubleSide, 0, L);
-    return !h || h.distance > L - 0.02;
+    const x = b.x - a.x,
+      y = b.y - a.y,
+      z = b.z - a.z,
+      L = Math.sqrt(x * x + y * y + z * z);
+    return L < 0.01 || this.tree.hit(a.x, a.y, a.z, x / L, y / L, z / L, L - 0.02, true) < 0;
   }
   /** Pushes a capsule (feet at pos) out of the level. Returns {ground, n, wall}. */
   resolve(pos, height, r, out) {
@@ -146,36 +127,31 @@ export class Collider {
     box.expandByPoint(seg.end);
     box.min.addScalar(-r);
     box.max.addScalar(r);
-    const push = {
-      intersectsBounds: b => b.intersectsBox(box),
-      intersectsTriangle: tri => {
-        if (clear(tri, seg, r)) return;
-        const dist = tri.closestPointToSegment(seg, tp, cp);
-        if (dist < r) {
-          const depth = r - dist;
-          if (dist > 1e-5) d.subVectors(cp, tp).multiplyScalar(1 / dist);
-          else tri.getNormal(d);
-          seg.start.addScaledVector(d, depth);
-          seg.end.addScaledVector(d, depth);
-          if (d.y > best) {
-            best = d.y;
-            out.ground = true;
-            out.n.copy(d);
-          } else if (d.y < -0.5) {
-            out.ceil = true;
-            // a low sloped ceiling (under stairs) stops you like a wall instead of squeezing you into the floor
-            if (d.y > -0.97) {
-              out.wall = true;
-              out.wn.set(d.x, 0, d.z).normalize();
-            }
-          } else if (Math.abs(d.y) < 0.5) {
-            out.wall = true;
-            out.wn.copy(d);
-          }
+    const push = tri => {
+      const dist = tri.closestPointToSegment(seg, tp, cp);
+      if (dist >= r) return;
+      const depth = r - dist;
+      if (dist > 1e-5) d.subVectors(cp, tp).multiplyScalar(1 / dist);
+      else tri.getNormal(d);
+      seg.start.addScaledVector(d, depth);
+      seg.end.addScaledVector(d, depth);
+      if (d.y > best) {
+        best = d.y;
+        out.ground = true;
+        out.n.copy(d);
+      } else if (d.y < -0.5) {
+        out.ceil = true;
+        // a low sloped ceiling (under stairs) stops you like a wall instead of squeezing you into the floor
+        if (d.y > -0.97) {
+          out.wall = true;
+          out.wn.set(d.x, 0, d.z).normalize();
         }
+      } else if (Math.abs(d.y) < 0.5) {
+        out.wall = true;
+        out.wn.copy(d);
       }
     };
-    for (const b of this.solids) b.shapecast(push);
+    for (const s of this.solids) s.around(box, seg, r, push);
     pos.set(seg.start.x, seg.start.y - r, seg.start.z);
     return out;
   }

@@ -6,6 +6,7 @@ import { MAPS, LIGHT, mapOf } from './maps/index.js';
 import { Surfaces, NOISE } from './surfaces.js';
 import { Space } from './space.js';
 import { Flora } from './flora.js';
+import { Cells } from './cells.js';
 import { Drift } from './drift.js';
 import { Backdrop } from './backdrop.js';
 import { Shade } from './shade.js';
@@ -182,17 +183,21 @@ export class World {
     how.at = 0.35;
     next.group = new THREE.Group();
     yield* this.build(next);
-    next.group.add(this.outline(next));
+    const outline = this.outline(next);
+    next.group.add(outline);
+    next.solid.push(outline);
     how.at = 0.45;
     yield;
     next.flora = yield* Flora.parts(next);
     how.at = 0.65;
+    // after everything that goes through the triangles in the order they were built in. What one can see through is drawn in that order too
+    next.cells = yield* Cells.parts(next.solid, map.bounds);
     return next;
   }
   /** Swaps geometry, light and sky in place; the collider object stays the same so nobody holds a stale one. */
-  enter({ def, theme: T, sun, map, col, space, group, flora, low }) {
+  enter({ def, theme: T, sun, map, col, space, group, flora, cells, low }) {
     const { scene } = this;
-    Object.assign(this, { id: def.id, def, theme: T, map, flora });
+    Object.assign(this, { id: def.id, def, theme: T, map, flora, cells });
     this.col.take(col);
     this.space.use(space);
     this.sun.copy(sun);
@@ -248,6 +253,7 @@ export class World {
     let off = 0,
       total = 0;
     next.low = 0;
+    next.solid = []; // what one cannot see through
     for (const m of MATS) total += visual[m]?.attributes.position.count || 0;
     const baked = total * 3 === bytes.length;
     if (!baked) console.warn('Light bake missing or out of date, run: node bake.mjs ' + def.id);
@@ -273,6 +279,7 @@ export class World {
       mesh.material.shadowSide = THREE.DoubleSide;
       mesh.matrixAutoUpdate = false;
       group.add(mesh);
+      if (!isClear(theme, m)) next.solid.push(mesh);
       yield;
     }
   }

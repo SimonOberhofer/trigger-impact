@@ -22,6 +22,21 @@ const init = () => {
   watch('drawArrays', a => drawn(a[2]));
   watch('drawElementsInstanced', a => drawn(a[1] * a[4]));
   watch('drawArraysInstanced', a => drawn(a[2] * a[3]));
+  // several pieces in one call, see src/cells.js
+  const get = P.getExtension;
+  P.getExtension = function (name) {
+    const x = get.call(this, name),
+      p = name === 'WEBGL_multi_draw' && x && Object.getPrototypeOf(x);
+    if (p && !p.watched) {
+      const was = p.multiDrawElementsWEBGL;
+      p.watched = true;
+      p.multiDrawElementsWEBGL = function (...a) {
+        drawn(a[1].subarray(a[2], a[2] + a[6]).reduce((n, k) => n + k, 0));
+        return was.apply(this, a);
+      };
+    }
+    return x;
+  };
   watch('bufferData', a => (C.uploads += (a[1]?.byteLength ?? a[1]) / 1024));
   watch('bufferSubData', a => (C.uploads += (a[4] ? a[4] * a[2].BYTES_PER_ELEMENT : a[2].byteLength) / 1024));
 };

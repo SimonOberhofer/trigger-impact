@@ -226,9 +226,9 @@ Test everything here with `test/mp.mjs`, `test/handover.mjs` and the other `mp*`
 
 ## 5 Movement and collision
 
-**File:** `src/physics.js`.
+**Files:** `src/physics.js`, `src/tree.js`.
 
-- `Collider` is a tree (three-mesh-bvh) over all solid triangles of the map, with the material of each. `ray()` is the only way to ask what is where, `los()` whether two points see each other through walls, `depth()` how deep a place is under water. The bars of a skylight or a window are a second shape that stops only bodies: light, shots and grenades go through.
+- `Collider` is a tree over all solid triangles of the map, with the material of each. three-mesh-bvh builds it, `Tree` (`src/tree.js`) searches it: hundreds of times in every picture, in plain numbers and without a single object, where the library makes some for every triangle on the way. `test/tree.mjs` holds the results of both against each other. `ray()` is the only way to ask what is where, `los()` whether two points see each other through walls, `depth()` how deep a place is under water. The bars of a skylight or a window are a second shape that stops only bodies: light, shots and grenades go through.
 - `Mover` is a capsule. The local player and the bots use the same one, so bots cannot do anything a player cannot.
 - It works in fixed steps of `STEP`, whatever the frame rate is, and the picture shows the place between two steps. Otherwise jumps would be higher on a fast monitor.
 - All speeds are in `MOVE`, what the feet do in `FEET` (starting, stopping, turning), `SLIDE`, `WADE`, `EDGE` (a jump that just misses a ledge is pulled up) and `KERB` (small steps are climbed without jumping). `eyeHeight()` is the height of the eyes for a crouch from 0 to 1, for everybody.
@@ -392,7 +392,7 @@ Tests after changing a map: `test/joints.mjs`, `test/solid.mjs`, `test/nav.mjs`,
 
 ## 12 Drawing
 
-**Files:** `src/render.js`, `src/world.js`, `src/surfaces.js`, `src/space.js`, `src/shade.js`, `src/backdrop.js`, `src/flora.js`, `src/drift.js`.
+**Files:** `src/render.js`, `src/world.js`, `src/cells.js`, `src/surfaces.js`, `src/space.js`, `src/shade.js`, `src/backdrop.js`, `src/flora.js`, `src/drift.js`.
 
 Passes of `Renderer`: the scene and over it the hands with a cleared depth (`ScenePass`) → bloom, not on low → `FinalPass`: tone mapping, colours of the map (`grade`), being hurt, the serum of the Overdrive, flash, scope, grey for a replay → smoothing of edges and grain. The whole chain works in linear light and half floats.
 
@@ -413,6 +413,7 @@ Rules that keep it fast, each found by measuring:
 - **What is hidden is not worked out:** `Renderer.render()` places everything itself (`place()`) and passes over hidden parts, because every weapon somebody has held stays with them. So whoever needs `matrixWorld` outside of drawing calls `updateWorldMatrix(true, false)` first, as `muzzle()` does.
 - **One material, one kind of use:** three.js sets a material up anew whenever it changes between things with and without bones, or between the world and the hands. So the hands wear copies (`forHands()` in `src/weapons/materials.js`), and soldiers have a depth material of their own for the shadows.
 - **No rubbish in what runs often:** `elbowOf()` and `clear()` count in plain numbers instead of vectors. The browser clears rubbish away in the middle of a match, and that is a hitch.
+- **Of the map only the squares in view are drawn:** its meshes reach over the whole map, so `Cells` (`src/cells.js`) sorts their triangles by square, and `pick()` hands those in view to the graphics card in one call. That is a third of the map on average, and the map is drawn twice. Corners stay in the order of the baked light. What one can see through is not sorted, because there the order is seen. `test/cells.mjs` compares the picture with one where nothing is left out.
 - **The world is drawn first in depth only** (`outline()`), so each pixel is shaded once.
 - One mesh per slot, one draw call for all particles, for all flames, for all clouds, for all blades of a kind. Do not add a mesh per thing where there can be many.
 - Point lights are few and always there, dark when nobody needs them; another number of lights would compile every shader again.
