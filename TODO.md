@@ -19,7 +19,6 @@ Empty.
 
 | Package                                      | What it brings                                                                    | State                         |
 | -------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------- |
-| [2](#package-2-sounds)                       | every sound heard and sorted                                                      | **ordered**                   |
 | [5](#package-5-accounts-levels-and-prestige) | account, 50 levels, prestige, player card with banner, friends, weapon levels     | planned, **ask Simon first**  |
 | [6](#package-6-more-content)                 | more streaks, weapons, maps and modes, each with its place on the way to level 50 | only after 5, **not ordered** |
 
@@ -284,6 +283,16 @@ Entries with 🗺️ need larger maps. The small maps stay for duels and quick r
 - [ ] **Better bots**, for example with character: one camps, one rushes, one keeps throwing grenades
 - [ ] **Dynamic music:** when it gets close at the end, the music picks up
 
+### Medals
+
+- [ ] **Overhaul and redesign of the medals.** Simon wants it, how they should look is open. The steps are a proposal by Claude:
+  - Ask Simon first what he does not like: the badges, how they come in, the names, or that there are too many. There are 34 in seven families and three tiers (`MEDALS` in `src/game/medals.js`, `FAMILY` in `src/ui/emblems.js`).
+  - Then two or three directions as pictures, each with the same few medals of every tier, large and in the small size of the row. Simon picks one before all of them are drawn.
+  - Then all medals, and how they come in and leave (`src/ui/medals.js`). Rare ones have to look rarer at a glance, and nothing covers the middle of the screen.
+  - The pictures in the HTML of the HUD come from the same `emblems.js`, so they change with it. What stays: medals make no sound, and their points only change if Simon wants it.
+  - Check: `test/medals.mjs`, `test/perf.mjs`, a sheet with before and after.
+  - Better before [package 5](#package-5-accounts-levels-and-prestige): the emblems of prestige and the banners are drawn in the same style.
+
 ### Balancing
 
 - [ ] **Balancing**, important. Simon says when; change nothing before that. All in all it is already quite good.
@@ -293,7 +302,12 @@ Entries with 🗺️ need larger maps. The small maps stay for duels and quick r
 
 ### Code and engine
 
-- [ ] **Keep an eye on performance**, above all with new effects, without lowering the quality. First look for what can be faster without a visible difference.
+- [ ] **Fundamental improvements of performance.** Simon wants it: the way the game works gets faster, not only single spots. The steps are a proposal by Claude:
+  - **Measure first,** with twelve players on the heaviest maps: processor, draw calls, corners, uploads and rubbish (`test/perf.mjs`), hitches (`test/stalls.mjs`), time to load and memory. Write down the largest costs in order and begin with the largest.
+  - **A real graphics card has to be measured too,** the tests only draw in software. `Pace` in the bug report says whether the processor or the graphics card holds a match up; Simon and a friend with a weak laptop send one each.
+  - **Where to look:** what is drawn although nobody sees it, how many draw calls maps, soldiers and effects need, how much is worked out for every picture on the processor (bots, simulation, HUD), what is thrown away and has to be cleaned up, what the host sends, size and start of the page.
+  - **No visible difference:** nothing gets worse without asking Simon. Pictures before and after are looked at side by side (`test/compare.mjs`).
+  - One improvement at a time, each with its number before and after. What is gained goes into `USUAL` in `test/perf.mjs`, so that it does not get lost again.
 
 ### Later
 
