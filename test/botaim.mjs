@@ -1,11 +1,12 @@
-// node test/botaim.mjs   how bots miss with what flies and bursts, and when they look through a sight, how long their hands are busy. All of it has to follow from
-// the numbers of a weapon, so made-up weapons are tested as well: a new one needs no rules of its own. Without a browser
+// node test/botaim.mjs   how bots miss with what flies and bursts, whether they find the way there, and when they look through a sight. All of it has to follow
+// from the numbers of a weapon, so made-up weapons are tested as well: a new one needs no rules of its own. Without a browser
 import { Bot } from '../src/bots.js';
-import { BLAST, STREAKS, WEAPONS, sightStep, swapIn } from '../src/weapons/data.js';
-import { clipOf, clipTime } from '../src/weapons/clips.js';
-import { actOf } from '../src/game/acts.js';
+import { lead } from '../src/botarm.js';
+import { BLAST, THROWS, WEAPONS, swapIn } from '../src/weapons/data.js';
+import { Soldier } from '../src/soldier.js';
+import { HandClock } from '../src/weapons/handclock.js';
 import { traitsOf } from '../src/game/perks.js';
-import { V } from '../src/util.js';
+import { V, dirFrom } from '../src/util.js';
 let bad = 0;
 const ok = (good, text) => (console.log(good ? 'ok  ' : 'FAIL', text), (bad += !good));
 const bot = skill => {
@@ -13,7 +14,7 @@ const bot = skill => {
   return Object.assign(b, {
     G: { skillOf: () => skill, custom: key => ({ botuse: 'all' })[key] },
     tgt: { s: { p: V(0, 0, -15), v: V(5, 0, 0), crouch: 0 } },
-    toss: 0,
+    body: { tied: false, hands: { busy: '' }, inv: {}, t: 1, next: 0 },
     sight: false,
     sightT: 0
   });
@@ -23,14 +24,9 @@ BLAST.big = { r: 8, gravity: 0 };
 BLAST.high = { r: 2, gravity: 20 };
 /** by how many metres it misses a runner on average, 15 m away */
 const miss = (w, skill = 1) => {
-  const b = bot(skill),
-    dir = V(0, -0.1, -1).normalize();
+  const b = bot(skill);
   let sum = 0;
-  for (let i = 0; i < 3000; i++) {
-    const v = b.lob(dir, 15, w),
-      k = dir.y / v.y; // where it meets the ground
-    sum += v.multiplyScalar(k * 15).distanceTo(dir.clone().multiplyScalar(15));
-  }
+  for (let i = 0; i < 3000; i++) sum += b.miss(15 / w.speed, V(5, 0, 0), BLAST[w.shot]).length();
   return sum / 3000;
 };
 const small = miss({ shot: 'small', speed: 40 }),
@@ -50,28 +46,49 @@ for (const id in WEAPONS)
       `${WEAPONS[id].name}: misses by ${m.map(x => x.toFixed(1))} m on Easy, Normal and Hard, blast ${r} m`
     );
   }
+// where it looks for that is the way there: thrown on the run and up to somebody on a roof as well
+for (const [name, speed, ty, lift] of [
+  ...Object.entries(THROWS).map(([id, t]) => [id, t.speed, t.ty, t.lift]),
+  ...Object.entries(WEAPONS)
+    .filter(([, w]) => w.shot)
+    .map(([id, w]) => [id, w.speed, w.shot, 0])
+]) {
+  let worst = 0;
+  for (const to of [V(3, 0, -9), V(-12, 4, 3), V(0, -2, 16)])
+    for (const legs of [V(), V(4, 0, 2)]) {
+      const from = V(0, 1.6, 0),
+        drift = legs.clone().add(V(0, lift, 0)),
+        { gravity } = BLAST[ty],
+        { yaw, pitch } = lead(from, to, speed, gravity, drift),
+        v = dirFrom(yaw, pitch).multiplyScalar(speed).add(drift);
+      let near = 99;
+      for (let t = 0; t < 3; t += 0.002)
+        near = Math.min(
+          near,
+          from
+            .clone()
+            .addScaledVector(v, t)
+            .add(V(0, (-gravity * t * t) / 2, 0))
+            .distanceTo(to)
+        );
+      worst = Math.max(worst, near);
+    }
+  ok(worst < 0.1, `${name} gets where it is meant to: ${worst.toFixed(2)} m beside it`);
+}
 // how often it thinks of what flies: whatever it is, also a launcher that does not exist yet, only in some fights and once in each
 WEAPONS.newLauncher = { ...WEAPONS.m79, shot: 'big' };
 for (const spe of ['newLauncher', 'm79', 'awm']) {
   const b = bot(1);
   Object.assign(b.G, { time: 0 });
-  Object.assign(b, {
-    p: { kit: { pri: 'm4', spe }, s: {}, traits: traitsOf({}) },
-    mv: { pos: V(0, 0, spe === 'awm' ? 15 : 0) },
-    w: 'm4',
-    heavy: 0,
-    res: 9,
-    rel: 0,
-    mindTill: 0
-  });
-  b.ammo = { m4: 30, [spe]: 1 };
+  Object.assign(b, { p: { kit: { pri: 'm4', spe }, s: {}, traits: traitsOf({}) }, mindTill: 0 });
+  Object.assign(b.body, { mv: { pos: V(0, 0, spe === 'awm' ? 15 : 0) }, id: 'm4', inv: { m4: { mag: 30, res: 9 }, [spe]: { mag: 1, res: 9 } } });
   let up = 0,
     shots = 0;
   for (let i = 0; i < 40000; i++) {
     b.G.time += 0.15;
-    b.cd = 0;
     b.choose();
-    if (b.w !== spe) continue;
+    if (b.other) b.body.id = b.other;
+    if (b.body.id !== spe) continue;
     up++;
     if (WEAPONS[spe].shot) (shots++, b.spent()); // as after a shot
   }
@@ -87,7 +104,7 @@ ok(
 // somebody steps back and forth, and disappears behind a corner again and again
 for (const id in WEAPONS) {
   const b = bot(1);
-  b.w = id;
+  b.body.w = WEAPONS[id];
   let flips = 0,
     was = false,
     since = 9,
@@ -104,38 +121,23 @@ for (const id in WEAPONS) {
   if (shortest < 0.45) ok(false, `${id} goes up and down after ${shortest.toFixed(2)} s`);
 }
 ok(true, 'sights checked for every weapon');
-// whatever takes the hands of a player takes those of a bot for as long: until then it does not shoot, reload or change weapons
-for (const u of Object.keys(STREAKS)) {
-  const b = bot(1);
-  Object.assign(b.G, { castStreak() {}, strike() {}, skySpot: p => p, standAt: p => p });
-  Object.assign(b, { p: { kit: { pri: 'm4' }, s: { act: 0 }, got: [u] }, w: 'm4', cd: 0, rel: 1, ammo: { m4: 9 }, seen: 9, res: 0 });
-  b.mv = { pos: V(), yaw: 0, grounded: true, impulse() {} };
-  b.wants = () => true;
-  b.useStreak(b.tgt, 15, 0, -1);
-  const dur =
-    clipTime('m4', u === 'slam' ? 'super' : u === 'drive' ? 'boost' : u) + (clipOf('m4', u)?.next ? clipTime('m4', clipOf('m4', u).next) : 0);
-  let t = 0,
-    free = -1;
-  while (free < 0 && t < 9) {
-    if (!(b.toss > 0) && !actOf(b.p.s.act)) free = t;
-    b.choose();
-    b.swingArm(1 / 60, V());
-    t += 1 / 60;
-  }
-  ok(Math.abs(free - dur) < 0.04, `${u}: hands busy for ${free.toFixed(2)} s, a player needs ${dur.toFixed(2)} s`);
-}
-// another weapon: a bot waits for it as long as a player, and for nobody is the sight up before the weapon is
+// another weapon: everybody waits for it as long, and for nobody is the sight up before the weapon is
 const early = [];
 for (const id in WEAPONS)
   for (const p of [{}, { p1: 'quickdraw', p2: 'snap' }]) {
-    const b = Object.assign(bot(1), { p: { traits: traitsOf(p) }, cd: 0 }),
-      { raise, ads: pace } = b.p.traits;
-    b.take(id);
-    if (b.cd !== swapIn(id, raise) || b.ads) early.push(`${id} after ${b.cd} s`);
-    let ads = 0,
-      left = b.drawT;
-    for (; ads < 1; left -= 1 / 240) ads = sightStep(ads, 1 / 240, true, id, pace, left);
-    if (Math.abs(left) > 0.02) early.push(`sight of ${id} ${left.toFixed(2)} s before it`);
+    const from = id === 'm4' ? 'mp5' : 'm4',
+      body = Object.assign(new Soldier(null, new HandClock()), { me: { traits: traitsOf(p) }, id: from, next: 0 });
+    body.inv = { [from]: { mag: 1, res: 0 }, [id]: { mag: 1, res: 0 } };
+    body.hands.set(from);
+    body.equip(id);
+    const left = body.next - body.t;
+    if (Math.abs(left - swapIn(id, body.me.traits.raise)) > 1e-6 || body.ads) early.push(`${id} after ${left} s`);
+    while (body.ads < 1) {
+      body.t += 1 / 240;
+      body.hands.run(1 / 240);
+      body.sights(1 / 240, true);
+    }
+    if (Math.abs(body.t - body.next) > 0.02) early.push(`sight of ${id} ${(body.next - body.t).toFixed(2)} s before it`);
   }
-ok(!early.length, 'bots change weapons as fast as players, the sight comes up with the weapon ' + early);
+ok(!early.length, 'everybody changes weapons in the same time, the sight comes up with the weapon ' + early);
 process.exit(bad ? 1 : 0);

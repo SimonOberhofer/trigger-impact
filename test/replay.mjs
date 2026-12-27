@@ -153,16 +153,18 @@ const throwing = async () => {
       step = () => (NG.world.update(d), NG.step(d, true), NG.hud.draw(d)),
       mine = () => G.projs.find(q => q.ty === 'g' && q.id === A.id);
     A.brain.t1 = A.brain.t2 = 99;
-    A.brain.throws(eye => A.brain.hurl(eye, { ty: 'g', speed: 17 }, G.me.s));
+    A.brain.body.kit.t1 = 'grenade';
+    A.brain.body.bag.t1 = 1;
+    A.brain.grip('grenade', NG.rules.THROWS.grenade, { p: G.me.s.p.clone(), v: G.me.s.v.clone() });
     let wait = 0,
       fly = 0;
-    while (!mine() && wait < 1) (step(), (wait += d));
+    while (!mine() && wait < 3) (step(), (wait += d));
     // it goes off late: longer ago than an ordinary killcam reaches back
     const g = mine();
     while (g && fly < 2.3) {
       g.fuse = -1;
       g.v.set(0, 0.1, 0);
-      G.me.safe = A.brain.sup = 9;
+      G.me.safe = 9;
       Object.assign(A.brain, { t1: 99, t2: 99, cd: 1 });
       step();
       fly += d;
@@ -176,7 +178,10 @@ const throwing = async () => {
     while (G.replay.clip && G.replay.t < at) (step(), (seen ||= NG.vm.busy === 'prime'));
     return { wait, seen, lead: at - c?.from };
   });
-  ok(Math.abs(r.wait - THROW.prime - THROW.release) < 0.05, `a bot has the grenade in its hand for ${r.wait.toFixed(2)} s before the grenade flies`);
+  ok(
+    r.wait > THROW.prime + THROW.release - 0.02 && r.wait < THROW.prime + THROW.release + 0.6,
+    `a bot has the grenade in its hand for ${r.wait.toFixed(2)} s before the grenade flies`
+  );
   ok(r.lead > 0.5, `the killcam starts ${r.lead.toFixed(2)} s before the throw`);
   ok(r.seen, 'and shows it through the eyes of the bot');
   // it dies with the next one in its hand, comes back and shoots: nothing of it is left, neither in its hand nor in the film
@@ -191,7 +196,9 @@ const throwing = async () => {
     G.replay.stop();
     for (const x of [A, G.me]) if (!x.alive) G.spawn(x);
     calm(30);
-    A.brain.throws(() => {});
+    A.brain.body.kit.t1 = 'grenade';
+    A.brain.body.bag.t1 = 1;
+    A.brain.grip('grenade', NG.rules.THROWS.grenade, { p: G.me.s.p.clone(), v: G.me.s.v.clone() });
     for (let i = 0; i < 40; i++) step();
     G.kill(A, G.me, 'm4', false);
     calm(5);

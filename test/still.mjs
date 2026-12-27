@@ -73,7 +73,15 @@ await get(() => (delete NG.net.alone, NG.show(null)));
 await get(() => {
   const G = NG.game,
     A = [...G.players.values()].filter(q => q.bot && q.alive);
-  A[0]?.brain.throws(() => (window.thrown = 1));
+  const { launch } = G,
+    { THROWS } = NG.rules;
+  A[0].brain.body.kit.t1 = 'grenade';
+  A[0].brain.body.bag.t1 = 1;
+  A[0].brain.grip('grenade', THROWS.grenade, { p: G.me.s.p.clone(), v: G.me.s.v.clone() });
+  G.launch = function (p, ty, ...of) {
+    if (G.phase !== 'play' && Object.values(THROWS).some(t => t.ty === ty)) window.thrown = 1;
+    launch.call(this, p, ty, ...of);
+  };
   G.replay.best = G.replay.next = null;
   G.left = 0.001;
 });

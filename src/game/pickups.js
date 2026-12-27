@@ -8,6 +8,8 @@ import { shieldOf } from './perks.js';
 import { r3 } from './player.js';
 
 const FLARE = 0.7; // seconds until a flare lies there, about
+/** metres from the feet in which something is picked up */
+const REACH = { wide: 1.35, high: 1.7 };
 
 export const Pickups = {
   dropSpot(p) {
@@ -35,7 +37,6 @@ export const Pickups = {
     this.emit({ k: 'pk-', i, b: p.id });
     if (k.y === 'crate') [p.hp, p.sh] = [p.traits.health, shieldOf(p)];
     this.ask('took', p, k);
-    if (p.bot) p.brain.got(k.y);
   },
   /** a grenade that lies there is only for somebody who carries this kind, and who has no weapons of their own cannot use what is for them */
   fits(p, { y }) {
@@ -77,7 +78,7 @@ export const Pickups = {
     return true;
   },
   stepPicks(dt) {
-    const me = this.me;
+    const near = this.roster.filter(p => p.alive && this.bodyOf(p)).map(p => [p, this.bodyOf(p)]); // whoever is simulated here picks up for themselves
     for (const k of [...this.picks.values()]) {
       k.t += dt;
       if (k.y === 'crate' && !this.landed(k, dt)) continue;
@@ -98,17 +99,17 @@ export const Pickups = {
           s1: 0.004
         });
       k.ask -= dt;
-      if (
-        me?.alive &&
-        k.ask <= 0 &&
-        Math.hypot(me.s.p.x - k.p.x, me.s.p.z - k.p.z) < 1.35 &&
-        Math.abs(me.s.p.y - k.p.y) < 1.7 &&
-        this.fits(me, k) &&
-        this.local.wants(k.y)
-      ) {
-        k.ask = 0.35;
-        this.req({ k: 'take', i: k.i });
-      }
+      for (const [p, body] of near)
+        if (
+          k.ask <= 0 &&
+          Math.hypot(p.s.p.x - k.p.x, p.s.p.z - k.p.z) < REACH.wide &&
+          Math.abs(p.s.p.y - k.p.y) < REACH.high &&
+          this.fits(p, k) &&
+          body.wants(k.y)
+        ) {
+          k.ask = 0.35;
+          this.says(p, { k: 'take', i: k.i });
+        }
     }
   }
 };

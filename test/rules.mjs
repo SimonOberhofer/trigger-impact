@@ -202,10 +202,10 @@ const out = await p.evaluate(() => {
   run(0.5);
   ok(me.hp === 50, 'overdrive ends with the life it was cast in: ' + me.hp);
   ok(hit(60) === 60, 'and so does its protection');
-  A.brain.supT = 0.5;
+  A.brain.body.superT = 0.5;
   G.kill(A, me, 'm4', false);
   G.spawn(A);
-  ok(!A.brain.supT, 'a bot shot down in its shockwave does not land it after respawning');
+  ok(!A.brain.body.superT, 'a bot shot down in its shockwave does not land it after respawning');
   L.inv.fusion = { mag: 4, res: 4 };
   L.slots[1] = 'fusion';
   L.equip('fusion');

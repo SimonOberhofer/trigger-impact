@@ -53,6 +53,7 @@ export const Pings = {
     else if (at && at.distanceTo(p.s.p) < REACH + 10) e.p = r3(at);
     else return;
     last.push(now);
+    if (p.bot) (this.toldAt ||= {})[p.team] = now;
     for (const q of this.players.values()) {
       if (q !== p && this.enemy(p, q)) continue;
       if (q.id === this.myId) this.on(e);
@@ -69,11 +70,9 @@ export const Pings = {
       .slice(0, FOLLOW)
       .forEach(q => q.brain.told(at, !!foe));
   },
-  /** host: a bot has seen somebody and tells the others, if there is a person among them */
-  tell(p, q) {
-    if (this.time - (this.toldAt?.[p.team] ?? -99) < TELL || !this.roster.some(m => m !== p && !m.bot && m.alive && !this.enemy(p, m))) return;
-    (this.toldAt ||= {})[p.team] = this.time;
-    this.ping(p, { t: q.id });
+  /** host: is it time that a bot like p tells its side of the next enemy? Only if there is a person among them */
+  curious(p) {
+    return this.time - (this.toldAt?.[p.team] ?? -99) >= TELL && this.roster.some(m => m !== p && !m.bot && m.alive && !this.enemy(p, m));
   },
   stepPings(dt) {
     for (const m of this.pings) m.t += dt;

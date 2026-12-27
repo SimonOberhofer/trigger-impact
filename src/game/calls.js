@@ -30,7 +30,7 @@ export const Calls = {
       if (act !== 'mark' || !was) p.lock = null;
       else {
         // who called it knows the place, everybody else sees where they looked
-        const at = p.lock ? p.lock.at : (p.id === this.myId ? this.local.calling?.at : p.brain?.spot) || this.strikeSpot(eye, d);
+        const at = p.lock ? p.lock.at : this.bodyOf(p)?.calling?.at || this.strikeSpot(eye, d);
         if (!at) p.laser = 0;
         else (p.lock ||= { at, t: 0 }).t += dt;
       }

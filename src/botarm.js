@@ -1,10 +1,8 @@
-// The free hand of a bot: which of its two grenades it throws, when, where to, and the one it sends back. No grenade has rules of
-// its own here, everything follows from its numbers in THROWS, BLAST and AREAS.
+// The free hand of a bot: which of its two grenades it throws, when, where to, the one it sends back, and the streaks it calls. No grenade
+// has rules of its own here, everything follows from its numbers in THROWS, BLAST and AREAS. As everything a bot does it ends in keys.
 import { V, rnd } from './util.js';
 import { AREAS, BLAST, THROWS } from './weapons/data.js';
 import { chestOf } from './game/player.js';
-import { setAct } from './game/acts.js';
-import { callTime, clipOf, clipTime, primeOf } from './weapons/clips.js';
 
 /**
  * How a bot misses with anything that flies, by skill:
@@ -18,9 +16,14 @@ const MISS = { guess: [1.15, 0.9, 0.55], loose: [1.3, 1.05, 0.7] };
  */
 const KEEN = { will: [0.35, 0.5, 0.6], mind: [10, 16] };
 /** how many of them send a grenade back that lies in reach, and how many look away from a flash, by skill */
-const ALERT = { back: [0.12, 0.4, 0.7], shy: [0.15, 0.5, 0.85] };
+const ALERT = { back: [0.16, 0.52, 0.85], shy: [0.15, 0.5, 0.85] };
 /** seconds between two throws of one kind, on top of the time until there is a new one */
 const AGAIN = [8, 26];
+/** seconds between two looks along a throw, and up to which one it is looked for */
+const STEP = 0.05,
+  FAR = 2.6;
+/** degrees by which a throw may be off when it leaves the hand, and seconds after which it does so in any case */
+const STEADY = { deg: 2, most: 1.6 };
 /** seconds for which a spot where somebody disappeared is still worth a grenade */
 const LOST = 2.5;
 /** anywhere in a circle of r around nothing */
@@ -30,14 +33,30 @@ const around = r => {
   return V(Math.cos(a) * k, 0, Math.sin(a) * k);
 };
 
-/** the velocity that leads from `from` to `to`, the flatter of the two ways; as far as it goes if that is out of reach */
-export function arc(from, to, speed, gravity) {
-  const w = to.clone().sub(from),
-    d = Math.hypot(w.x, w.z) || 1e-3,
-    s2 = speed * speed,
-    root = s2 * s2 - gravity * (gravity * d * d + 2 * w.y * s2),
-    a = gravity ? Math.atan(root > 0 ? (s2 - Math.sqrt(root)) / (gravity * d) : 1) : Math.atan2(w.y, d);
-  return V((w.x / d) * Math.cos(a) * speed, Math.sin(a) * speed, (w.z / d) * Math.cos(a) * speed);
+/**
+ * Where to look so that something leaves `from` and gets to `to`, on the flatter of the two ways; as far as it goes if that is out of
+ * reach. It flies with `speed` where one looks, plus `drift`, which is what the throw and the own legs add
+ */
+export function lead(from, to, speed, gravity, drift = V()) {
+  const x = to.x - from.x,
+    y = to.y - from.y,
+    z = to.z - from.z,
+    // after t seconds: what is left for the speed to cover, compared with what it does
+    gap = t => {
+      way.set(x - drift.x * t, y - drift.y * t + (gravity * t * t) / 2, z - drift.z * t);
+      return way.length() - speed * t;
+    },
+    way = V();
+  let at = 0,
+    least = Infinity;
+  for (let t = STEP; t < FAR; t += STEP) {
+    const g = gap(t);
+    if (g < least) [at, least] = [t, g];
+    if (g <= 0) break;
+  }
+  if (least <= 0) for (let lo = at - STEP, hi = at, i = 0; i < 6; i++) gap((at = (lo + hi) / 2)) > 0 ? (lo = at) : (hi = at);
+  gap(at);
+  return { yaw: Math.atan2(-way.x, -way.z), pitch: Math.atan2(way.y, Math.hypot(way.x, way.z)) };
 }
 
 export const BotArm = {
@@ -61,57 +80,70 @@ export const BotArm = {
     const skill = this.G.skillOf(this.p);
     return around(MISS.loose[skill] * r + MISS.guess[skill] * (Math.hypot(v.x, v.z) * t + (gravity * t * t) / 2));
   },
-  /** the hands are busy with clip `name` for `all` seconds: no shot, no reload and no other weapon meanwhile, as for a player */
-  tie(name, all = clipTime(this.w, name)) {
-    this.toss = this.cd = all;
-    this.rel = 0;
-    this.load = this.then = null;
-    this.letGo();
-    setAct(this.p.s, name);
-  },
-  /** the free hand is busy for as long as with everybody else: with a grenade, or `name` of a streak; `load` happens when it leaves the hand */
-  throws(load, name = 'prime', pace = 1) {
-    const c = clipOf(this.w, name),
-      [out, all] = callTime(name).map(t => t * pace);
-    this.tie(name, all);
-    this.outAt = all - out;
-    this.then = c.next && { name: c.next, at: all - c.dur * pace }; // the second half of the movement
-    this.load = load;
-  },
-  swingArm(dt, eye) {
-    if (this.toss <= 0) return;
-    this.toss -= dt;
-    if (this.toss <= this.then?.at) {
-      setAct(this.p.s, this.then.name);
-      this.then = null;
-    }
-    if (this.toss <= 0) setAct(this.p.s, ''); // or a killcam that begins later would show it all over again
-    if (!this.load || this.toss > this.outAt) return;
-    this.load(eye);
-    this.load = null;
-  },
-  /** throws one of its two if it helps now */
+  /** gets one of its two ready if that helps now */
   useHand() {
-    if (this.G.gunGame || this.toss > 0 || this.rel > 0 || (!this.tgt && !this.mem)) return;
-    if (this.spare > 0) {
-      const T = THROWS.dagger,
+    const { G, p, body } = this,
+      { busy } = body.hands;
+    if (G.gunGame || this.nade || this.errand || this.back || (busy && busy !== 'draw') || (!this.tgt && !this.mem)) return;
+    const get = (key, action, id) => {
+      const T = THROWS[id],
         at = this.aimFor(T, BLAST[T.ty]);
-      if (at) {
-        this.spare--;
-        return this.throws(from => this.hurl(from, T, this.aimFor(T, BLAST[T.ty]) || at), primeOf('spare', 'dagger'));
-      }
-    }
+      if (!at || (key !== 'spare' && G.custom('friends') && this.beside(at.p, BLAST[T.ty].r || 5))) return false;
+      this.grip(action, T, at);
+      return true;
+    };
+    if (body.bag.spare > 0) return void get('spare', 'grenade', 'dagger');
     if (!this.keen()) return;
-    for (const key of ['t2', 't1']) {
-      const id = this.p.kit[key],
-        T = THROWS[id];
-      if (!T || this[key] > 0) continue;
-      const at = this.aimFor(T, BLAST[T.ty]);
-      if (!at || (this.G.custom('friends') && this.beside(at.p, BLAST[T.ty].r || 5))) continue;
-      this[key] = (rnd(...AGAIN) + T.cd) / this.p.traits.toss; // for ever if they never come back
-      this.spent();
-      return this.throws(from => this.hurl(from, T, this.aimFor(T, BLAST[T.ty]) || at), primeOf(key, id));
+    for (const [key, action] of [
+      ['t2', 'tactical'],
+      ['t1', 'grenade']
+    ]) {
+      if (!body.kit[key] || body.bag[key] < 1 || this[key] > 0 || !get(key, action, body.kit[key])) continue;
+      this[key] = (rnd(...AGAIN) + THROWS[body.kit[key]].cd) / p.traits.toss; // for ever if they never come back
+      return this.spent();
     }
+  },
+  /** from now on the key `action` is down for T, which is meant for { p, v } */
+  grip(action, T, at) {
+    this.nade = { action, T, at, off: this.wide(T, at), t: 0 };
+  },
+  /** the grenade in the hand: the key stays down until the arm points the right way */
+  lobs(dt, I, eye) {
+    const n = this.nade,
+      { hands } = this.body;
+    if (!n) return null;
+    n.t += dt;
+    n.up ||= /^prime/.test(hands.busy);
+    if (n.up ? !/^(prime|throw)/.test(hands.busy) || hands.passed('release') : n.t > 0.4) return (this.nade = null);
+    n.at = this.aimFor(n.T, BLAST[n.T.ty]) || n.at;
+    const aim = this.throwAt(eye, n.T, n.at, n.off);
+    if (hands.waiting) n.late = (n.late || 0) + dt;
+    I[n.action] = !(hands.waiting && (this.apart(aim) < STEADY.deg || n.late > STEADY.most));
+    return aim;
+  },
+  /** where to look so that T gets to { p, v } */
+  throwAt(eye, T, { p, v }, off) {
+    const B = BLAST[T.ty],
+      to = p
+        .clone()
+        .addScaledVector(v, p.distanceTo(eye) / T.speed)
+        .add(off);
+    if (B.bounce) to.lerp(eye, 0.12); // it rolls on
+    return lead(
+      eye,
+      to,
+      T.speed,
+      B.gravity,
+      this.mv.vel
+        .clone()
+        .multiplyScalar(0.5)
+        .setY(this.mv.vel.y / 2 + T.lift)
+    );
+  },
+  /** how far beside it a throw goes */
+  wide(T, { p, v }) {
+    const B = BLAST[T.ty];
+    return this.miss(p.distanceTo(this.mv.pos) / T.speed, v, { gravity: B.gravity, r: (B.r || AREAS[B.leaves]?.r || B.reach) * 0.5 });
   },
   /** { p, v }: what to throw it at now, and how that moves; nothing if this is not the moment for it */
   aimFor(T, B) {
@@ -134,33 +166,54 @@ export const BotArm = {
     if (!M || (B.direct && !B.r) || G.time - M.t > LOST || !far(M.p) || Math.random() > 0.3) return null;
     return { p: M.p.clone(), v: still };
   },
-  hurl(from, T, { p, v }, back) {
-    const B = BLAST[T.ty],
-      o = from.clone().add(V(0, 0.1, 0)),
-      t = p.distanceTo(o) / T.speed,
-      to = p
-        .clone()
-        .addScaledVector(v, t)
-        .add(this.miss(t, v, { gravity: B.gravity, r: (B.r || AREAS[B.leaves]?.r || B.reach) * 0.5 }));
-    if (B.bounce) to.lerp(o, 0.12); // it rolls on
-    this.G.launch(this.p, T.ty, o, arc(o, to, T.speed, B.gravity), back);
-  },
   /** a grenade in reach: some are quick enough to send it back */
   catchIt() {
-    const q = this.toss <= 0 && this.G.catchable(this.p);
+    const q = !this.body.tied && !this.back && this.G.catchable(this.p);
     if (!q || this.tried === q) return;
     this.tried = q;
-    if (Math.random() < ALERT.back[this.G.skillOf(this.p)]) this.G.handle(this.p.id, { k: 'grab', o: q.id, n: q.n });
+    if (Math.random() >= ALERT.back[this.G.skillOf(this.p)]) return;
+    this.nade = null;
+    this.back = { q, T: THROWS[BLAST[q.ty].cause], by: this.G.players.get(q.id), t: 0 };
   },
-  /** it has it, see `grab` in events.js: back to where it came from */
-  caught(ty, from) {
-    const T = Object.values(THROWS).find(t => t.ty === ty),
-      at = this.tgt?.alive ? this.tgt : from;
-    this.throws(o => this.hurl(o, T, at ? { p: at.s.p.clone(), v: at.s.v } : { p: this.mv.pos.clone(), v: V() }, true), 'throw');
+  /** turns to where it goes, takes it out of the air, and off with it */
+  returns(dt, I, eye) {
+    const b = this.back,
+      { body } = this;
+    if (!b) return null;
+    b.t += dt;
+    b.has ||= !!body.catch;
+    if (b.has ? !body.catch : b.t > 0.8 || !this.G.projs.includes(b.q)) return (this.back = null);
+    const foe = this.tgt?.alive ? this.tgt : b.by,
+      at = foe ? { p: foe.s.p, v: foe.s.v } : { p: b.q.p, v: V() };
+    b.off ||= this.wide(b.T, at);
+    const aim = this.throwAt(eye, b.T, at, b.off);
+    I.use = !b.has && (this.apart(aim) < 25 || b.t > 0.35);
+    return aim;
   },
-  /** its grenades are ready sooner by that share */
-  recharge(n) {
-    for (const key of ['t1', 't2']) this[key] -= n * this.p.traits.toss * (THROWS[this.p.kit[key]]?.cd || 0);
+  /** the streak it wants to call: the key, then whatever its device needs. The laser pointer has to be aimed and clicked, a flare needs open ground */
+  calls(dt, I, eye, T) {
+    const e = this.errand,
+      { body, p } = this,
+      { hands } = body,
+      tier = p.got.indexOf(e?.u);
+    if (!e) return null;
+    e.t += dt;
+    e.on ||= hands.busy === e.u;
+    if (tier < 0 || (e.on ? !body.tied : e.t > 1.5)) return (this.errand = null);
+    if (T) e.at = T.s.p.clone();
+    const aim =
+        e.u === 'crate'
+          ? { yaw: body.yaw, pitch: -0.5 }
+          : (e.u === 'strike' || e.u === 'slam') && e.at
+            ? { yaw: Math.atan2(eye.x - e.at.x, eye.z - e.at.z), pitch: Math.atan2(e.at.y - eye.y, Math.hypot(e.at.x - eye.x, e.at.z - eye.z)) }
+            : null,
+      there = !aim || this.apart(aim) < (e.u === 'slam' ? 40 : 5);
+    if (!e.on && there) I.cast = tier;
+    if (hands.busy !== 'strike') return aim;
+    if (e.t > 5)
+      I.cast = tier; // nobody to aim at any more: away with it
+    else I.fire = hands.waiting && there && this.keys.up('fire');
+    return aim;
   },
   /** where to look so that a flash about to go off does not blind it; the own one it knows about */
   flare(eye) {

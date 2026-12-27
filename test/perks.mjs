@@ -321,7 +321,7 @@ const out = await p.evaluate(() => {
   for (const q of [me, B, C]) q.alive = false;
   for (const q of [me, B, C]) q.respawnAt = 1e9;
   A.brain.update = think;
-  A.brain.ammo.m4 = 30;
+  A.brain.body.it.mag = 30;
   for (let i = 0; i < 60 * 7; i++) G.update(1 / 60, false);
   is(A.sh === 100, 'a bot nobody bothers puts its plates in: ' + A.sh);
 

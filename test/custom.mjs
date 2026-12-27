@@ -388,9 +388,9 @@ if (part('rules')) {
       G.matchT = 1;
       T.run(0.1);
       const lies = [...G.picks.values()].some(q => q.y === 'heavy');
-      A.brain.heavy = 0;
-      A.brain.got('crate');
-      is(lies === !!heavy && A.brain.heavy === heavy, heavy ? 'the RPG lies on the map' : 'no RPG, not even out of a crate');
+      const { inv } = A.brain.body;
+      A.brain.body.pickup({ y: 'crate' });
+      is(lies === !!heavy && !!inv.rpg === !!heavy, heavy ? 'the RPG lies on the map' : 'no RPG, not even out of a crate');
     }
     for (const skill of [0, 2, 'mixed']) {
       const [, ...bots] = T.play({ skill }),

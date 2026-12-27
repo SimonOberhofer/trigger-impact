@@ -55,7 +55,7 @@ const gun = async () => {
     run(0.6);
     check(B.score === 1 && me.score === 2 && L.id === 'r870', 'whoever dies keeps the weapon they have reached');
     G.spawn(B);
-    check(B.brain.w === 'm4', 'and comes back with it: ' + B.brain.w);
+    check(B.brain.body.id === 'm4', 'and comes back with it: ' + B.brain.body.id);
     NG.input.edge.add('Digit4');
     NG.input.edge.add('KeyE');
     run(0.2);

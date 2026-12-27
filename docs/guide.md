@@ -6,26 +6,26 @@ What stands elsewhere is not repeated here: paths, commands and every test are i
 
 ## Contents
 
-| Before you change                                     | read                                                                    |
-| ----------------------------------------------------- | ----------------------------------------------------------------------- |
-| anything at all                                       | [1 The whole in one page](#1-the-whole-in-one-page)                     |
-| start-up, the frame, pausing, loading                 | [2 Start-up and the frame](#2-start-up-and-the-frame)                   |
-| rules, damage, score, modes, spawns, streaks          | [3 The match](#3-the-match)                                             |
-| messages, rooms, what happens when the host leaves    | [4 Network](#4-network)                                                 |
-| walking, jumping, collisions                          | [5 Movement and collision](#5-movement-and-collision)                   |
-| shooting, sights, recoil, input, calling a streak     | [6 The player at this machine](#6-the-player-at-this-machine)           |
-| numbers of a weapon, a grenade, a streak              | [7 Weapons as data](#7-weapons-as-data)                                 |
-| a model                                               | [8 Models](#8-models)                                                   |
-| a clip, a hand, the weapon on the screen, a soldier   | [9 Animation](#9-animation)                                             |
-| bots                                                  | [10 Bots](#10-bots)                                                     |
-| geometry, colours or light of a map                   | [11 Maps](#11-maps)                                                     |
-| shaders, shadows, post-processing, anything about fps | [12 Drawing](#12-drawing)                                               |
-| particles, holes, fire, smoke                         | [13 Effects](#13-effects)                                               |
-| a sound, music                                        | [14 Sound](#14-sound)                                                   |
-| killcam, Play of the Game, podium                     | [15 Replays and the end of a match](#15-replays-and-the-end-of-a-match) |
-| HUD, menus, keys, settings                            | [16 Interface](#16-interface)                                           |
-| the build, a test                                     | [17 Build and tests](#17-build-and-tests)                               |
-| nothing yet, you want to add something                | [18 Recipes](#18-recipes)                                               |
+| Before you change                                     | read                                                                                    |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| anything at all                                       | [1 The whole in one page](#1-the-whole-in-one-page)                                     |
+| start-up, the frame, pausing, loading                 | [2 Start-up and the frame](#2-start-up-and-the-frame)                                   |
+| rules, damage, score, modes, spawns, streaks          | [3 The match](#3-the-match)                                                             |
+| messages, rooms, what happens when the host leaves    | [4 Network](#4-network)                                                                 |
+| walking, jumping, collisions                          | [5 Movement and collision](#5-movement-and-collision)                                   |
+| shooting, sights, recoil, input, calling a streak     | [6 Soldiers and the player at this machine](#6-soldiers-and-the-player-at-this-machine) |
+| numbers of a weapon, a grenade, a streak              | [7 Weapons as data](#7-weapons-as-data)                                                 |
+| a model                                               | [8 Models](#8-models)                                                                   |
+| a clip, a hand, the weapon on the screen, a soldier   | [9 Animation](#9-animation)                                                             |
+| bots                                                  | [10 Bots](#10-bots)                                                                     |
+| geometry, colours or light of a map                   | [11 Maps](#11-maps)                                                                     |
+| shaders, shadows, post-processing, anything about fps | [12 Drawing](#12-drawing)                                                               |
+| particles, holes, fire, smoke                         | [13 Effects](#13-effects)                                                               |
+| a sound, music                                        | [14 Sound](#14-sound)                                                                   |
+| killcam, Play of the Game, podium                     | [15 Replays and the end of a match](#15-replays-and-the-end-of-a-match)                 |
+| HUD, menus, keys, settings                            | [16 Interface](#16-interface)                                                           |
+| the build, a test                                     | [17 Build and tests](#17-build-and-tests)                                               |
+| nothing yet, you want to add something                | [18 Recipes](#18-recipes)                                                               |
 
 ## 1 The whole in one page
 
@@ -47,7 +47,7 @@ Five ideas explain most of the code:
 
 1. **Whoever acts decides what they hit, the host decides what it does.** Shooting feels exact whatever the ping is, and still nobody can hand out damage the rules do not allow.
 2. **Tables instead of cases.** A weapon, grenade, streak, material, mode, role, medal, sound or key is a line in a table, and all code reads the line. If you are about to write `if (id === 'm79')`, add a field instead. Bots, HUD, loadout page, killcam and tests then know the new thing by themselves.
-3. **One thing, one source.** The same clip moves the hands in the first person, the soldier seen from outside, the killcam and the time a bot needs. The same model is in the hand, in the air, on the ground and on the loadout page. When two of them disagree, somebody has copied something.
+3. **One thing, one source.** The same clip moves the hands in the first person, the soldier seen from outside, the killcam and the time a bot needs. Players and bots have the same body, `Soldier`, and it only takes keys. The same model is in the hand, in the air, on the ground and on the loadout page. When two of them disagree, somebody has copied something.
 4. **Everything is made by code.** Geometry, textures and part of the sounds come out of functions. Only baked light, recordings, grips and pictures of maps are files, and each of them is made by a script in the root folder; never edit a `*.bake.js` or `src/weapons/grips.js` by hand.
 5. **Nothing may stall.** Whatever takes longer than a few milliseconds is a generator with `yield`, or is done at the start behind the loading screen.
 
@@ -59,6 +59,8 @@ Words the code uses everywhere:
 | `p`         | a player (or a bot): name, health, score, role                                                                        |
 | `p.s`       | the state of a body: place `p`, speed `v`, `yaw`, `pitch`, `crouch`, `weapon`, `act`. This is what goes over the wire |
 | `mv`        | a `Mover`, the physics of a body. Only the own player and the bots of the host have one                               |
+| `body`      | the `Soldier` of a bot (`p.brain.body`); the own player is one too, `G.local`. `G.bodyOf(p)` finds either             |
+| `hands`     | the `HandClock` of a soldier: which clip its hands are busy with, and how far it is                                   |
 | `vm`        | the `ViewModel`, hands and weapon in the first person                                                                 |
 | `it`        | an item in a slot: weapon id, `mag`, `res`                                                                            |
 | `ctx`       | the shared objects (`game`, `world`, `fx`, `sound`, `vm`, …), copied into whoever needs them                          |
@@ -143,7 +145,7 @@ Nobody stands on a map while somebody else still builds it, and nothing is left 
 
 ### Perks, colours, wildcards
 
-**Files:** `src/game/perks.js` (rules on every machine), `src/local/perks.js` (hands and senses of the own player), tables `TRAITS`, `PERKS`, `BONUS`, `WILDS` in `src/weapons/data.js`.
+**Files:** `src/game/perks.js` (rules on every machine), `src/soldier/freehand.js` (plates by hand), `src/local/aim.js` (what the own player senses), tables `TRAITS`, `PERKS`, `BONUS`, `WILDS` in `src/weapons/data.js`.
 
 - **Everything is a number in `TRAITS`.** `traitsOf()` lays the three perks, the bonus of their colour if all three share one, the wildcard, the custom rules of the match and the role of a player over it and gives `p.traits`, set by `outfit()` at the start of a life. All other code asks `p.traits` and never for the id of a perk, so bots, killcam and HUD know a new one by themselves.
 - Red is for whoever attacks, blue for whoever knows more, green for whoever holds out. A bonus changes how one plays and has a price or a condition: with Bloodrush no hand puts in plates. What it does in a moment (`feast`, `mark`, `soak`) rests for `rest` seconds afterwards, what it is all the time (`pace`, `hand`) does not. Only the host asks `rested()` and says in its event that it has happened (`fe`, `mk`, `so`), then every machine starts the rest with `spent()`. Without Bloodrush ready a kill brings the plates everybody gets. The tile `#ac` beside the grenades fills up in the colour of the perks until the bonus is ready, without a sound.
@@ -229,28 +231,34 @@ Test everything here with `test/mp.mjs`, `test/handover.mjs` and the other `mp*`
 **Files:** `src/physics.js`, `src/tree.js`.
 
 - `Collider` is a tree over all solid triangles of the map, with the material of each. three-mesh-bvh builds it, `Tree` (`src/tree.js`) searches it: hundreds of times in every picture, in plain numbers and without a single object, where the library makes some for every triangle on the way. `test/tree.mjs` holds the results of both against each other. `ray()` is the only way to ask what is where, `los()` whether two points see each other through walls, `depth()` how deep a place is under water. The bars of a skylight or a window are a second shape that stops only bodies: light, shots and grenades go through.
-- `Mover` is a capsule. The local player and the bots use the same one, so bots cannot do anything a player cannot.
+- `Mover` is a capsule, the same one for the local player and the bots: `Soldier.walk()` is the only caller of `advance()`.
 - It works in fixed steps of `STEP`, whatever the frame rate is, and the picture shows the place between two steps. Otherwise jumps would be higher on a fast monitor.
 - All speeds are in `MOVE`, what the feet do in `FEET` (starting, stopping, turning), `SLIDE`, `WADE`, `EDGE` (a jump that just misses a ledge is pulled up) and `KERB` (small steps are climbed without jumping). `eyeHeight()` is the height of the eyes for a crouch from 0 to 1, for everybody.
 - Events of the body (landing, sliding, second jump) are collected in `mv.ev` and turned into sound and camera by whoever owns the body.
 - Weapons and roles change speed by a factor, never the constants. `tempo` and `pull` are the speed and the gravity of the [custom rules](#custom-rules).
 
-## 6 The player at this machine
+## 6 Soldiers and the player at this machine
 
-**Files:** `src/local.js` (frame of the player, camera), `src/local/gunplay.js` (shooting, reloading, slots), `src/local/aim.js` (looking, sights, recoil), `src/local/streaks.js` (calling a streak), `src/input.js`, `src/keys.js`.
+**Files:** `src/soldier.js`, `src/soldier/` (body and hands of everybody: `gunplay.js` weapons, `freehand.js` grenades and plates, `calling.js` streaks), `src/weapons/handclock.js` (how long hands take), `src/local.js` (what one sees of the own body: camera, picture of the hands), `src/local/feel.js` (what one hears and feels of it), `src/local/hits.js` (own hits and kills), `src/local/aim.js` (mouse and stick, aim assist, senses), `src/local/streaks.js` (Overdrive and the drone on the screen), `src/input.js`, `src/keys.js`.
 
-Order in `Local.update()`: pain → a replay or the podium may take the camera → look → walk → throws and streaks → change of weapon → reload → sights → shooting → recoil → camera → scope → `vm.update()` → state for the network. Order matters: what is busy (`tied`, `vm.busy`) locks what comes after it.
+- **Everybody who is simulated at a machine is a `Soldier`,** the own player (`Local`) and the bots of the host (`Body` in `src/bots.js`). Whatever a body can do is in there once: walking, sights, shooting, recoil, reloading, changing weapons, knife, grenades, plates, streaks, ammunition, what a pickup or a kill brings.
+- **`act(dt, I)` is the only way in.** `I` are keys and the angle by which the view turns; the comment above the class lists them. So a rule holds for bots without another line, and what a player cannot do no bot can do. A rule of the body never goes into `Local`, `Bot` or the host alone.
+- **What only one's own eyes and ears need** goes through `feel(what, ...)`, which does nothing by itself: `Local` answers with the table `Felt`, a bot with `NOTICED`. Nothing in there may change what the body does.
+- **`HandClock` is the clock of the hands.** It runs the clips without a picture; `ViewModel` is the same class with a picture on top. Clip events (`ammo`, `release`, `plate`, `cut`) go to `happened()`.
+- `test/same.mjs` types the same random keys into both bodies and compares them picture by picture.
+
+Order in `act()`: look → walk → throws and streaks → plates → change of weapon → reload → sights → shooting → recoil → hands (`show()`) → state for the network. Order matters: what is busy (`tied`, `hands.busy`) locks what comes after it. `Local` puts pain, replay and podium before it, camera and scope into `show()`.
 
 - **Input** folds keyboard, mouse and controller into one object per frame. `…Edge` is true only in the frame of the press. `input.idle()` is a player who presses nothing, used in the countdown and while kneeling at the bomb.
 - **Modes of fire:** `auto`, `semi`, `burst`, `charge` (Fusion Rifle), `beam`, `launch`, `blade`. They are one field in the data of the weapon.
 - **After a sprint** the weapon has to come up before it fires (`readyIn()` in `src/weapons/data.js`, a share of `ads`). What one sees is the clock: `vm.sprint` goes evenly to 0, and at 0 the shot goes out. A tap on the trigger waits for it. The sight may start before that, so the two times overlap instead of adding up.
-- **Changing weapons takes time on purpose,** about a second, so that a second weapon is a decision and no way around a reload or the bolt. `swapIn()` in `src/weapons/data.js` says when the next one fires, a share of `equip`. The sight moves by `sightStep()`: it comes up together with the weapon that is being taken up, never ahead of it. Both rules are the same functions for players and bots; nobody has a time of their own.
+- **Changing weapons takes time on purpose,** about a second, so that a second weapon is a decision and no way around a reload or the bolt. `swapIn()` in `src/weapons/data.js` says when the next one fires, a share of `equip`. The sight moves by `sightStep()`: it comes up together with the weapon that is being taken up, never ahead of it.
 - **A reload is over when its clip is over**, and the magazine is in at the event `ammo` inside the clip. Breaking off after that keeps the ammunition. So there is no separate reload time anywhere.
 - **Hits:** `Combat.scan()` follows the ray, `Combat.shoot()` spreads it, bends it a little towards a target close to the line (`magnet`) and lets it go through bodies up to `THROUGH`. From the hip `hipSpread()` opens with movement and jumping.
 - **Recoil** rises fast and comes back by itself; its pattern is the same every time so that it can be learned.
 - **Feel of a kill:** `killFeel()`. A kill by a hit in the head makes the next reloads faster for a few seconds (`QUICK`).
 - **Calling a streak:** `CAST` for those that act on the own body, `PLACE` for those that need a spot, `NOWHERE` for what the player reads when there is none, `OUT` for what happens at the moment it goes out. The Airstrike has two steps: first the laser pointer comes out, then the trigger picks the spot: the dot stays on it, the ground lights up once, and the call goes out. A streak is only spent when it goes out, so a call can be broken off; the two in `CAST` go out at once.
-- **Plates:** `plating()` in `src/local/perks.js` starts the clip `plate`, and `plate2` for every further one without lifting the weapon in between. Both are one function in `src/weapons/clips.js`: all keys are shares of `PLATES.time`, and the way of the plate is counted in metres it still has to go into the vest (`over()`). The host hears of each and allows one per `plateTime()`.
+- **Plates:** `plating()` in `src/soldier/freehand.js` starts the clip `plate`, and `plate2` for every further one without lifting the weapon in between. Both are one function in `src/weapons/clips.js`: all keys are shares of `PLATES.time`, and the way of the plate is counted in metres it still has to go into the vest (`over()`). The host hears of each and allows one per `plateTime()`.
 - **After a death:** killcam, then a request `go`; in modes with rounds one watches the own side.
 
 ## 7 Weapons as data
@@ -354,21 +362,25 @@ Tests: `test/live.mjs` (running matches, where walking, hits, clips and weapon c
 
 ## 10 Bots
 
-**Files:** `src/bots.js` (thinking, moving, shooting), `src/botarm.js` (the free hand), `src/nav.js` (the walkable grid). Bots only exist on the host; everybody else sees them as players.
+**Files:** `src/bots.js` (the head: where to, whom, when), `src/botarm.js` (what it does with the free hand and with streaks), `src/botkeys.js` (its fingers), `src/nav.js` (the walkable grid). Bots only exist on the host; everybody else sees them as players.
 
-- **A bot plays through the same controls:** it makes an `inp` for its `Mover`, fires by `Combat`, reloads for as long as the clip takes. It has no rule of its own, so every new weapon works for it by its numbers.
+- **A bot is a head on the body everybody has.** `brain.body` is a `Soldier` (chapter 6), and `Bot.update()` ends in `body.update(dt, keys)`. The head reads the match and wants keys; it never calls anything that acts in the match and never writes into its body. `test/same.mjs` reads the code for both. So a new weapon, grenade or rule works for bots by itself, and a time or a limit is never written for them.
+- **`Keypad`** turns what the head wants into presses: a key has to be up for `UP` before it goes down again, and a tap lasts one frame. `keys.up(k)` says whether a click is possible.
 - **Thinking is rare, moving is not:** six to eight times a second it looks around (`perceive`), considers cover, its free hand and its weapon. In every frame it follows its path, aims and shoots.
+- **It turns, it does not point:** every aim, also that of a throw, is an angle that `steer()` turns towards as fast as its skill allows, against the recoil its weapon really has. `lead()` finds the angle for everything that flies.
 - **It only knows what a player would:** `inSight()`, the direction it looks in, shots that show somebody on the radar, and pings. What it does not see it remembers as a place with an error (`VAGUE`).
-- **Sprint and sights cost a bot what they cost a player:** the weapon comes up only once the bot wants to fire (`low`, from `readyIn()`), and a sight that takes longer than `SIGHT.usual` makes it shoot later, a quicker one sooner. The sight itself (`ads`) moves by `sightStep()`, and a bot that wants it does not fire before it is up.
-- **Changing weapons** is `take()`, which costs `swapIn()` as for a player. Because that time is dangerous, the distance has to be wrong by `STAY` metres before a bot gives away what it has in hand, and an enemy it has just lost from view still counts for that distance.
+- **When it shoots:** `attack()` waits until the sight it wants is up and holds the trigger of an automatic weapon for about `PULL.shots`, then rests.
+- **Changing weapons** is `choose()`. Because it takes time (`swapIn()`), the distance has to be wrong by `STAY` metres before a bot gives away what it has in hand, and an enemy it has just lost from view still counts for that distance.
 - **Skill** is one line of `SK` per level, `skillOf()` says which one a bot has: time to react, speed of turning, error, how quickly it settles, how often it aims at the head. The error of the aim shrinks while it keeps looking at the same enemy.
-- **Busy hands:** whatever takes the hands of a player takes those of a bot for as long (`tie()` in `src/botarm.js`): grenades and every streak. Meanwhile it does not shoot, reload or change weapons. When it is done the act in its state is cleared, because killcams and soldiers play what stands there.
-- **Plates and perks:** a bot thinks of its plates a moment after nobody is in view any more (`PLATING`), walks on meanwhile and breaks off when somebody comes; without a plate it looks for cover earlier (`COVER`). What a perk tells a player it knows too: somebody it has hit, or that it is aimed at.
+- **What takes longer than a moment is a plan:** `nade` (a throw), `back` (a grenade sent back), `errand` (a streak). Each presses its keys, watches in `body.hands` whether it happens, and gives up if it does not. One at a time.
+- **Plates and perks:** a bot thinks of its plates a moment after nobody is in view any more (`PLATING`), holds the key while it walks on, and shoots when somebody comes, which breaks it off; without a plate it looks for cover earlier (`COVER`). What a perk tells a player it knows too: somebody it has hit, or that it is aimed at.
 - **Grenades and launchers:** `KEEN` says how often a bot thinks of anything that flies at all, `MISS` how far off it is. Without that limit bots were nothing but explosions.
 - **`Nav`** samples the map in a grid of one metre: walkable cells, links to neighbours, drops, jumps and launch pads (link kinds 0 to 3), and keeps only the largest connected part. `good` are the places away from edges. It also gives the floors of the minimap, the map on the phone of the UAV, random places and the place for the podium. A map with a pit needs `low`.
 - Modes tell a bot where to go with the hook `aim(p, brain)`.
 
-Tests: `test/botaim.mjs`, `test/bots.mjs` (minutes of a match without a picture), `test/nav.mjs`, `test/still.mjs`.
+Strength is tuned with `SK`, `PULL`, `PLATING`, `KEEN`, `MISS` and `ALERT`, never with the balance of weapons.
+
+Tests: `test/same.mjs`, `test/botaim.mjs`, `test/bots.mjs` (minutes of a match without a picture), `test/nav.mjs`, `test/still.mjs`.
 
 ## 11 Maps
 
@@ -511,7 +523,7 @@ Before and after any effect look at the frame rate: `node test/perf.mjs` says wh
 - **Tabs:** a page with several pages in it has a `.tabs` row with a line under the open one, and Q and E go through them: the slots of the loadout, the groups of the settings. A key has a strip like a setting, only lower. `Settings` (`src/ui/options.js`) makes a tab of each entry in `GROUPS` and puts the keys (`Controls` in `src/ui/controls.js`) between them. The buttons below keep their place on every tab.
 - **Loadout page** (`src/ui/loadout.js`): the overview shows everything of one loadout on a screen, with the first weapon as a turning model (`Stage.inFrame()`, with a light on the wall behind it, or dark metal is lost on the dark card), and each slot leads to its page with cards. There a click on a card equips it, one more on the same card leads back, its button Inspect shows it up close. `up()` is the way out, one step at a time. What has no model (perks, wildcards) says its sentence on the card instead. The page of a perk is wide (`rows`): beside each colour stands its bonus, grey until all three perks are in. A card worn in another slot (`too`) is brighter than the rest, the one of this slot (`on`) the brightest. `#shade` darkens the map behind these pages, but never the overview: its model is on the canvas below it. In `EXTRAS` nothing can be chosen, there the whole card leads up close.
 - **Score** (`score()` in `src/ui/hud.js`): beside each number a bar in the colour of its side, full at `Game.mode.limit`, which is a win. Without teams it is you against the best other player; in Infection each bar shows its share of the current total, including late arrivals. The bar while loading is `.loadbar`, so that its rules do not reach these.
-- **Health** (`src/ui/vitals.js`): one long bar, above it a stroke for each plate. Above those a tile with a plate and the key (`#ap`) pulses like the knife of Butcher, once `bare()` in `src/local/perks.js` says that a plate a hand could put in has been missing for `REMIND` seconds. The bars over other players are the same thing small (`plates()` in `src/ui/overlay.js`).
+- **Health** (`src/ui/vitals.js`): one long bar, above it a stroke for each plate. Above those a tile with a plate and the key (`#ap`) pulses like the knife of Butcher, once `bare()` in `src/soldier/freehand.js` says that a plate a hand could put in has been missing for `REMIND` seconds. The bars over other players are the same thing small (`plates()` in `src/ui/overlay.js`).
 - **One look:** whatever offers a choice is `seg()` from `src/ui/dom.js`, in the lobby as in the settings, `ON_OFF` for a switch; no native lists and checkboxes. White means chosen or the main action, grey the rest. Text in front of the running map needs a dark ground (`--panel` or a strip like `.set`), because some maps are almost white. Everything is cut at the same slant.
 - **The same for everybody:** nothing asks for a preference of the system or the browser (reduced motion, high contrast, dark mode); only the settings of the game change how it looks. `:root` turns off colours forced from outside.
 - **Buttons:** `.btn` is one gradient from `--over` to `--base`, moved by `--wipe`. Another colour means setting these two, never `background`: a second layer above the first leaves a thin outline at the cut edges. `test/looks.mjs` checks both.
@@ -586,7 +598,7 @@ Before and after any effect look at the frame rate: `node test/perf.mjs` says wh
 
 ### A new streak
 
-- A clip in `COMMON` (`src/weapons/clips.js`) with the name of the streak and the same name in `ACTS` (`src/game/acts.js`; only append, 32 places). At `release` it goes out. What it does on the spot is in `PLACE`, `NOWHERE` and `OUT` (`src/local/streaks.js`), devices in `src/weapons/devices.js`. How the hand holds the device is a line in `CARRY`, see above.
+- A clip in `COMMON` (`src/weapons/clips.js`) with the name of the streak and the same name in `ACTS` (`src/game/acts.js`; only append, 32 places). At `release` it goes out. What it does on the spot is in `PLACE` and `OUT` (`src/soldier/calling.js`), when a bot calls it in `wants()` (`src/bots.js`), devices in `src/weapons/devices.js`. How the hand holds the device is a line in `CARRY`, see above.
 - **Minimap:** `planOf` in `src/weapons/screens.js` draws every map from above, from the ways of the bots. The phone of the UAV uses it.
 - **Picture in the picture:** `R.inset` (`src/render.js`) renders the view of another camera, so far for the drone. It draws about half as much as the normal picture, so only 15 times a second and only briefly.
 

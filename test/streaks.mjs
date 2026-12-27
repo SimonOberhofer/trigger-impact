@@ -264,7 +264,7 @@ await p.evaluate(() => {
   run(0.5);
   ok(!G.beacons.length && !me.lock, 'looking around calls nothing');
   const { mag } = L.it,
-    at = L.aimPoint(70);
+    at = G.groundAt(L.eye(), L.dir(), 70);
   edge.add('M0');
   run(0.1);
   const picked = me.lock?.at.clone();
@@ -304,7 +304,7 @@ await p.evaluate(() => {
     { ok, run, cast, bots, stand, place } = T,
     me = G.me;
   stand(-0.35);
-  const at = L.aimPoint(40);
+  const at = G.groundAt(L.eye(), L.dir(), 40);
   T.sky = at && G.openSky(at);
   cast('crate');
   T.out();
@@ -345,7 +345,7 @@ await p.evaluate(() => {
   const c = [...G.picks.values()].find(k => k.y === 'crate');
   bots[2].s.p.copy(c.p);
   G.take(bots[2], c.i);
-  ok(bots[2].crated && bots[2].brain.heavy === 1, 'anybody can steal it');
+  ok(bots[2].crated && !!bots[2].brain.body.inv.rpg, 'anybody can steal it');
 });
 // ---------- Sentry Gun
 await p.evaluate(() => {

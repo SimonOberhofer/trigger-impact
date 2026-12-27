@@ -1,87 +1,25 @@
-// The local player: input to movement, weapon handling, camera and immediate feedback.
+// The one at this machine: what they press, the camera, and what they notice of their own body. What that body can do is in soldier.js.
 import { V, clamp, lerp, damp, smooth, rnd, dirFrom, Spring } from './util.js';
-import { Mover, STEP } from './physics.js';
-import { WEAPONS, HEAVY, BLAST, DEFAULT_LOADOUT, PUNCH, QUICK, STREAKS, THROWS, UNMANNED, sightStep } from './weapons/data.js';
-import { loudness, ownStep } from './steps.js';
+import { STEP } from './physics.js';
+import { DEFAULT_LOADOUT, PUNCH, UNMANNED } from './weapons/data.js';
 import { chestOf, headOf } from './game/player.js';
-import { roleOf } from './game/roles.js';
-import { PRACTICE } from './game/range.js';
-import { setAct } from './game/acts.js';
-import { ABLE, primeOf } from './weapons/clips.js';
 import { CAM_DELAY } from './replay.js';
-import { Gunplay } from './local/gunplay.js';
+import { Soldier } from './soldier.js';
 import { Aim } from './local/aim.js';
+import { Felt } from './local/feel.js';
+import { Hits } from './local/hits.js';
 import { LocalStreaks } from './local/streaks.js';
-import { LocalPerks } from './local/perks.js';
-const D = Math.PI / 180,
-  UP = V(0, 1, 0);
-/** a new life takes its weapon up in so much of the usual time: it may fire at once and must not look as if it could not */
-const START = 0.6;
+const UP = V(0, 1, 0);
 /** hands and weapon while you are dead */
 const UNSEEN = { ads: 0, speed: 0, vx: 0, vy: 0, vz: 0, grounded: true, dx: 0, dy: 0, sun: 1, mag: 1, hidden: true };
-/** what the hand throws: its place in the kit, and its key. A knife out of a kill goes before the grenade */
-const HANDS = [
-  ['spare', 'grenade'],
-  ['t1', 'grenade'],
-  ['t2', 'tactical']
-];
-/** seconds for which the key to throw back waits for a grenade in reach, and the hands for being free */
-const GRASP = 0.45;
 /** how far the edges of the picture swell, t seconds after a heartbeat: the two strokes of the sound `heart` */
 const throb = t => Math.exp(-t * 9) + (t > 0.24 ? Math.exp((0.24 - t) * 7) : 0) * 0.8;
-/** sound and camera for what the body does, called with the local player as `this` */
-const FEEL = {
-  jump() {
-    this.sound.play('jump', { vol: 0.5 });
-    this.dip.kick(0.35);
-  },
-  jump2(mv) {
-    this.sound.play('jump', { vol: 0.5 });
-    this.dip.kick(0.6);
-    for (let i = 0; i < 10; i++)
-      this.fx.spawn({
-        p: mv.pos.clone().add(V(rnd(-0.3, 0.3), 0, rnd(-0.3, 0.3))),
-        v: V(rnd(-1.5, 1.5), rnd(-3, -1), rnd(-1.5, 1.5)),
-        life: 0.35,
-        r: 2,
-        g: 2.2,
-        b: 2.4,
-        s0: 0.05,
-        s1: 0.01
-      });
-  },
-  land(mv) {
-    const q = clamp((mv.landV - 2) / 14, 0, 1.4);
-    if (q <= 0.02) return;
-    this.sound.step(this.world.ground(mv.pos), { vol: 0.7 + q * 0.5, wet: 0.12 });
-    // from high up the body comes down behind the feet
-    if (q > 0.7) this.sound.play('land', { vol: 0.7 * q });
-    this.dip.kick(-1.9 * q - 0.3);
-    this.vm.sPos.kick(0, -0.35 * q, 0);
-    this.vm.sRot.kick(-60 * q, 0, rnd(-20, 20) * q);
-    if (q > 0.5) this.input.rumble(0.4 * q, 0.2, 90);
-  },
-  splash(mv) {
-    this.G.plunge(mv.pos);
-  },
-  slide() {
-    this.slideS?.stop();
-    this.slideS = this.sound.play('slide', { vol: 0.8 });
-    this.fovK.kick(9);
-    this.dip.kick(-0.5);
-  }
-};
-export class Local {
+/** the soldier of the one at this machine: turns what they press into keys for act(), and shows them what comes of it */
+export class Local extends Soldier {
   constructor(ctx) {
-    Object.assign(this, ctx);
-    this.mv = new Mover(this.world.col);
-    this.t = 0;
-    this.yaw = this.pitch = 0;
-    this.rec = [0, 0];
-    this.recT = [0, 0];
-    this.ads = 0;
-    this.bloom = 0;
-    this.loose = 1;
+    super(ctx.world.col, ctx.vm);
+    Object.assign(this, ctx); // game, world, vm, cam, R, input, set, hud, sound, fx
+    this.id = DEFAULT_LOADOUT.pri;
     this.shake = 0;
     this.dip = new Spring(3.6, 0.5);
     this.roll = 0;
@@ -89,23 +27,14 @@ export class Local {
     this.quake = 0; // the ground trembles after a blast, slower and longer than the jolt of a shot
     this.deaf = 0;
     this.rollK = new Spring(4.4, 0.42);
-    this.inv = {};
-    this.id = DEFAULT_LOADOUT.pri;
-    this.kit = {}; // the grenades of this life, by their place in the loadout
-    this.stock();
-    this.putT = this.putSh = 0; // see pending()
-    this.bareT = 0; // see bare()
     this.watched = new Map(); // who aims at us from out of view: seconds since then, and until when it is shown
-    this.catch = ''; // a grenade out of the air that is about to fly back
-    this.useT = this.glare = this.glareN = 0;
+    this.glare = this.glareN = 0;
     this.pick = 0; // tier of the streak the controller uses, as long as that one is ready
     this.dead = null;
-    this.vm.onEvent = e => this.vmEvent(e);
     this.vm.onCase = c => this.fx.dropCase(c.case, c.m.position.clone().add(this.cam.position), c.v.clone().add(this.mv.vel), c.m.quaternion);
     this.vm.onScreen = (name, t, touch) => this.watch(name, t, touch);
     this.seenT = -9; // the last picture from the drone
     this.killV = 0;
-    this.quickT = 0;
     this.camR = 0;
     this.sw = [new Spring(2.2, 0.5), new Spring(2.2, 0.5)];
     this.range = 0;
@@ -120,13 +49,7 @@ export class Local {
     this.zoomLag = 1; // left-over zoom of the weapon just put away
     this.serum = 0; // how much of the Overdrive is in the blood
     this.beatT = 9; // seconds since the last heartbeat
-    this.recHold = this.heart = this.foot = this.sprF = this.scoped = 0;
-  }
-  get w() {
-    return WEAPONS[this.id];
-  }
-  get it() {
-    return this.inv[this.id];
+    this.heart = this.foot = this.sprF = this.scoped = 0;
   }
   get G() {
     return this.game;
@@ -134,131 +57,36 @@ export class Local {
   get me() {
     return this.G.me;
   }
-  /** the hands or the whole body are busy with something that nothing else may interrupt */
-  get tied() {
-    return ABLE.has(this.vm.busy);
+  /** what happens to the own body can be seen, heard and felt */
+  feel(what, ...of) {
+    Felt[what]?.apply(this, of);
   }
-  /** few rounds left, more in the pocket and the hands free */
-  get low() {
-    return this.it.mag <= this.w.mag * 0.25 && this.it.res > 0 && !this.vm.busy;
+  req(m) {
+    this.G.req(m);
+  }
+  eye() {
+    return this.cam.position.clone();
   }
   reset() {
     this.stock();
   }
-  /** all the grenades there is room for; what is not whole is how far the next one is. A knife out of a kill stays with whoever says so */
-  stock(spare = 0) {
-    this.bag = { t1: 1, t2: 1, spare };
-  }
-  /** e: what the hands get, `pri`, `spe`, `t1` and `t2`; only the first one in Gun Game */
   spawn(p, yaw, e) {
     this.G.replay.stop();
-    this.mv.reset(p, yaw);
-    this.yaw = yaw;
-    this.pitch = 0;
     this.dead = null;
-    this.rec = [0, 0];
-    this.recT = [0, 0];
-    this.quake = this.deaf = 0;
-    this.fell = false;
-    this.leapT = this.superT = this.driveT = 0;
-    this.useT = this.glare = this.putT = 0;
-    this.bareT = this.t;
+    this.quake = this.deaf = this.glare = 0;
     this.watched.clear();
-    this.stock();
-    this.sprintLock = 0;
-    this.arm(e);
+    super.spawn(p, yaw, e);
     this.hud.spawned();
   }
-  /** fresh weapons in both hands, and nothing left of what the old ones were doing */
-  arm({ pri, spe, t1, t2 }) {
-    this.vm.kit = this.kit = { t1, t2, ...(this.me.traits.spare && { spare: 'dagger' }) };
-    this.calling = null;
-    this.catch = '';
-    this.ads = 0;
+  arm(e) {
     this.zoomLag = 1;
-    this.bloom = 0;
-    this.loose = 1;
-    this.next = this.burst = this.bolts = this.charge = this.trig = 0;
-    this.wantR = this.adsOn = this.ducked = false;
-    this.quickT = 0;
-    this.gift = null;
-    const all = this.G.practice; // no end of ammunition, and the heavy weapon belongs to it
-    this.inv = { [pri]: { mag: WEAPONS[pri].mag, res: Infinity } };
-    if (spe) this.inv[spe] = { mag: WEAPONS[spe].mag, res: all ? Infinity : (WEAPONS[spe].reserve ?? Infinity) };
-    if (all) this.inv[HEAVY] = { mag: WEAPONS[HEAVY].mag, res: Infinity };
-    this.inv.knife = { mag: 1, res: Infinity };
-    this.heat = this.stabT = 0;
-    this.slots = [pri, spe === 'knife' ? null : spe || null, spe ? 'knife' : null, all ? HEAVY : null];
-    this.id = pri;
-    this.vm.set(pri, false, START);
-    this.lastId = spe || pri;
-  }
-  /** Gun Game: this weapon replaces the one in hand, as soon as the hands are free */
-  give(id) {
-    this.gift = id;
-  }
-  unwrap() {
-    const id = this.gift;
-    this.gift = null;
-    this.cancelReload();
-    this.inv = { [id]: { mag: WEAPONS[id].mag, res: Infinity } };
-    this.slots = [id, null, null, null];
-    this.equip(id);
-    this.lastId = id;
-    this.sound.play('pickup', { vol: 0.7 });
-  }
-  needsAmmo() {
-    const s = this.slots?.[1];
-    return s && this.inv[s].res < WEAPONS[s].reserveMax;
-  }
-  /** is there room for what lies there? */
-  wants(y) {
-    if (y === 'brick') return this.needsAmmo();
-    if (y === 'tag') return true;
-    return !THROWS[y] || !!this.free(y);
-  }
-  /** the place in the kit where there is room for one more y */
-  free(y) {
-    return Object.keys(this.kit).find(k => this.kit[k] === y && this.bag[k] < 1);
-  }
-  pickup(k) {
-    this.sound.play(k.y === 'tag' ? 'tags' : THROWS[k.y]?.ready || 'pickup', { vol: 0.8 });
-    if (k.y === 'tag') return;
-    if (THROWS[k.y]) {
-      const key = this.free(k.y);
-      if (key) this.bag[key] = Math.min(1, this.bag[key] + 1);
-    } else if (k.y === 'brick') {
-      const s = this.slots[1],
-        i = this.inv[s],
-        w = WEAPONS[s];
-      if (!i) return; // another life since asking for it, see roles.js
-      i.res = Math.min(w.reserveMax, i.res + w.brick);
-      this.hud.toast('Ammo', `${w.name} +${w.brick}`);
-    } else {
-      if (this.G.allows(HEAVY)) {
-        this.inv[HEAVY] = { mag: WEAPONS[HEAVY].mag, res: WEAPONS[HEAVY].reserve };
-        this.slots[3] = HEAVY;
-        this.hud.toast(WEAPONS[HEAVY].name, this.input.press('heavy'));
-      }
-      if (k.y === 'crate') {
-        for (const s of this.slots.slice(0, 2)) if (s) this.refill(s);
-        this.stock(this.bag.spare);
-      }
-    }
-  }
-  /** a headshot kill gives five seconds of faster reloads */
-  get quick() {
-    return Math.max(this.quickT, this.driveT) > this.t ? QUICK.pace : 1;
-  }
-  dir() {
-    return dirFrom(this.yaw + this.rec[1], clamp(this.pitch + this.rec[0], -1.55, 1.55));
+    this.adsOn = this.ducked = false;
+    super.arm(e);
   }
   // ---------- frame
   update(dt, I) {
     this.t += dt;
-    const me = this.me,
-      G = this.G,
-      mv = this.mv;
+    const { me, G } = this;
     this.pain(dt, me);
     if (G.replay.step(dt, I.jump || I.fireEdge)) return;
     if (!G.replay.busy && G.winners.step(dt)) return;
@@ -269,61 +97,36 @@ export class Local {
       this.vm.update(dt, { ...UNSEEN, sunDir: this.world.sun });
       return;
     }
-    // after the match and during the countdown you can still look around
-    if (G.wait) I = { ...this.input.idle(I), lx: I.lx, ly: I.ly, px: I.px, py: I.py, ads: I.ads, adsEdge: I.adsEdge, slot: I.slot, swap: I.swap };
-    else if (G.phase !== 'play') I = { ...this.input.idle(I), lx: I.lx, ly: I.ly, px: I.px, py: I.py };
-    const deed = !!(I.use && !this.catch && G.ask('deed', me) && !G.catchable(me));
-    if (deed !== this.deed) this.req({ k: 'use', on: +(this.deed = deed) });
-    if (deed) I = { ...this.input.idle(I), lx: I.lx, ly: I.ly, px: I.px, py: I.py, crouch: true }; // on one knee, both hands on it
-    const S = this.set;
-    let act = this.tied;
-    if (I.adsEdge && S.adsToggle && this.w.mode !== 'blade') this.adsOn = !this.adsOn;
-    const wantAds = this.w.mode !== 'blade' && (S.adsToggle && !I.pad ? this.adsOn : I.ads),
-      still = /^plate/.test(this.vm.busy) && !me.traits.run, // both hands are at the vest
-      sprint = (I.sprint || (S.autoSprint && I.z < -0.5)) && !wantAds && !I.fire && this.t > this.sprintLock && !act && !still && !this.charge,
-      turned = this.look(dt, I);
-    if (this.gift && !act) this.unwrap();
-    this.walk(dt, { ...I, crouch: S.crouchToggle ? this.duck(I) : I.crouch, ads: this.ads > 0.4, sprint });
-    this.abilities(G.phase === 'play' && !G.wait ? dt : 0, I, act);
-    act = this.tied; // a streak may have started just now
-    this.plating(I, act);
+    this.act(dt, I);
     this.feelAim(dt);
-    const { busy: does } = this.vm,
-      free = !act || /^prime/.test(does) || does === 'mark' || !!STREAKS[does]; // what is only in the hand can be put away again
-    if (free && I.slot >= 0) this.equip(this.slots[I.slot]);
-    else if (free && I.swap) {
-      // the knife has its own key; from there the wheel leads back to what was in hand before
-      const L = this.slots.filter(s => s && s !== 'knife');
-      this.equip(this.id === 'knife' ? this.lastId : L[(L.indexOf(this.id) + (I.swap > 0 ? 1 : -1) + L.length) % L.length]);
-    }
-    const w = this.w,
-      it = this.it,
-      busy = this.vm.busy;
-    if (I.ping && !G.wait) {
-      const m = G.meant(me, this.cam.position, this.dir());
-      if (m) this.req({ k: 'ping', ...m });
-    }
-    if (I.reload || this.wantR) this.reload();
-    if (it.mag <= 0 && it.res > 0 && this.t > this.next + 0.12 && !I.fireEdge && !busy) this.reload();
-    if (I.inspect && !busy && this.ads < 0.1) this.vm.play('inspect');
-    if (busy === 'inspect' && (I.fire || wantAds || sprint)) this.cancelReload();
-    this.sights(dt, wantAds && !act && (!busy || busy === 'inspect' || busy === 'draw') && this.vm.sprint < 0.6 && !mv.sprinting);
-    this.shootLogic(dt, I, act, busy);
-    this.smoulder(dt);
-    this.bloom = Math.max(0, this.bloom - dt * (w.mode === 'semi' ? 5.5 : 4.2) * (this.t > this.next ? 1.4 : 0.4));
-    if (this.t - this.kickT > 0.3) this.loose = 1;
-    // recoil: quick rise, eased return
-    for (let i = 0; i < 2; i++) {
-      this.recT[i] = damp(this.recT[i], 0, this.t < this.recHold ? 0 : w.kickRet, dt);
-      this.rec[i] = damp(this.rec[i], this.recT[i], 48, dt);
-    }
-    const sinY = Math.sin(this.yaw),
+    if (G.shines(me)) G.point(me, this.cam.position, this.dir(), this.vm.thingWorld(this.cam, 'pointer', 0, 0.056, -0.085));
+    this.lockOn();
+  }
+  /** the settings decide what a key does: held or tapped, always sprinting, which streak the controller uses */
+  plain(I, dt) {
+    const S = this.set;
+    if (I.adsEdge && S.adsToggle && this.w.mode !== 'blade') this.adsOn = !this.adsOn;
+    if (I.streak && !this.tied) this.nextStreak();
+    return {
+      ...I,
+      ...this.look(dt, I),
+      ads: S.adsToggle && !I.pad ? this.adsOn : I.ads,
+      sprint: I.sprint || (S.autoSprint && I.z < -0.5),
+      crouch: S.crouchToggle ? this.duck(I) : I.crouch,
+      cast: I.super ? this.readyTier() : I.cast
+    };
+  }
+  /** camera and hands; turned: how far the view has just turned */
+  show(dt, I, turned) {
+    const { mv, me } = this,
+      sinY = Math.sin(this.yaw),
       cosY = Math.cos(this.yaw),
-      side = mv.vel.x * cosY - mv.vel.z * sinY;
+      side = mv.vel.x * cosY - mv.vel.z * sinY,
+      perSec = 1.1 / Math.max(dt, 0.004);
+    this.smoulder(dt);
     this.camera(dt, side);
     this.scope(dt, turned);
     this.glints();
-    const perSec = 1.1 / Math.max(dt, 0.004);
     this.vm.update(dt, {
       ads: this.ads,
       speed: Math.hypot(mv.vel.x, mv.vel.z),
@@ -339,27 +142,11 @@ export class Local {
       sun: this.sun,
       sunDir: this.world.sun,
       over: Math.max(this.quickT, this.driveT) > this.t ? 1 : 0,
-      mag: it.mag,
+      mag: this.it.mag,
       trigger: I.fire,
-      charge: this.charge / (w.charge || 1),
+      charge: this.charge / (this.w.charge || 1),
       hidden: this.scoped > 0.3
     });
-    mv.show(me.s);
-    // others and the film see where the weapon points, not where it would without its recoil
-    me.s.yaw += this.rec[1];
-    me.s.pitch = clamp(me.s.pitch + this.rec[0], -1.55, 1.55);
-    me.s.ads = this.ads > 0.5;
-    me.s.weapon = this.id;
-    if (this.shown !== this.vm.main) setAct(me.s, (this.shown = this.vm.main)?.name);
-    if (G.shines(me)) G.point(me, this.cam.position, this.dir(), this.vm.thingWorld(this.cam, 'pointer', 0, 0.056, -0.085));
-    this.lockOn();
-    // the launcher is thrown away once it is empty, in the hand or not
-    const tube = this.inv[HEAVY];
-    if (tube && tube.mag <= 0 && tube.res <= 0 && !act && (this.id !== HEAVY || this.t > this.next)) {
-      if (this.id === HEAVY) this.equip(this.lastId === HEAVY || !this.inv[this.lastId] ? this.slots[0] : this.lastId);
-      this.slots[3] = null;
-      delete this.inv[HEAVY];
-    }
   }
   /** colour at the edges, muffled sound and heartbeat when hurt; the short flash after a kill */
   pain(dt, me) {
@@ -393,7 +180,7 @@ export class Local {
     }
     u.beat.value = throb(this.beatT);
   }
-  /** mouse and stick turn the view, less so through a sight; returns by how much */
+  /** by how much mouse and stick turn the view, less so through a sight */
   look(dt, I) {
     const S = this.set,
       up = S.invert ? -1 : 1,
@@ -408,15 +195,6 @@ export class Local {
       yaw += -curve(I.px) * q * dt + a.yaw;
       pitch += -curve(I.py) * q * 0.72 * dt * up + a.pitch;
     }
-    // pulling down against the recoil uses it up first
-    if (pitch < 0 && this.recT[0] > 0) {
-      const c = Math.min(this.recT[0], -pitch);
-      this.recT[0] -= c;
-      this.rec[0] -= c;
-      pitch += c;
-    }
-    this.mv.yaw = this.yaw += yaw;
-    this.mv.pitch = this.pitch = clamp(this.pitch + pitch, -1.53, 1.53);
     return { yaw, pitch };
   }
   /** crouching with a key that is tapped: until the next tap, a jump, a sprint or the end of a slide */
@@ -428,115 +206,6 @@ export class Local {
     else if (I.jump || slid || (I.sprint && mv.crouch >= 1 && !mv.sliding)) this.ducked = false;
     return this.ducked;
   }
-  walk(dt, inp) {
-    const mv = this.mv,
-      map = this.world.map;
-    [mv.tempo, mv.pull] = [this.G.custom('speed'), this.G.custom('pull')];
-    mv.speedMul = this.w.move * (this.driveT > this.t ? STREAKS.drive.speed : 1) * (roleOf(this.me).speed || 1) * this.G.haste(this.me, this.id);
-    const moved = mv.advance(inp, dt, h => {
-      if (this.superT <= 0) return;
-      this.superT -= h;
-      if (this.superT < 0.3) mv.vel.set(mv.vel.x * 0.98, -30, mv.vel.z * 0.98);
-      if (this.superT <= 0) this.landSlam();
-    });
-    // a key press between two steps waits for the next one
-    if (!moved) {
-      if (inp.jump) mv.jumpBuf = 0.13;
-      if (inp.crouchEdge) mv.wantSlide = true;
-    }
-    const pad = mv.launch(map.pads);
-    if (pad) {
-      this.sound.play('pad', { vol: 0.9 });
-      this.fovK.kick(14);
-      this.dip.kick(-1);
-      for (let i = 0; i < 18; i++)
-        this.fx.spawn({
-          p: pad.a.clone().add(V(rnd(-0.8, 0.8), 0.2, rnd(-0.8, 0.8))),
-          v: V(pad.v.x * 0.2, rnd(3, 9), pad.v.z * 0.2),
-          life: 0.6,
-          r: 2.4,
-          g: 2.6,
-          b: 2.8,
-          s0: 0.04,
-          s1: 0.01,
-          len: 0.1,
-          k: 1
-        });
-    }
-    for (const e of mv.ev) FEEL[e].call(this, mv);
-    mv.ev.length = 0;
-    if (this.slideS && !mv.sliding) {
-      this.slideS.stop();
-      this.slideS = null;
-    }
-    if (mv.sliding && Math.random() < dt * 40) this.fx.smoke(mv.pos.clone(), V(0, 1, 0), 1, 0.35, 0.5);
-    const speed = Math.hypot(mv.vel.x, mv.vel.z);
-    // a foot comes down whenever the weapon is at the lowest point of its bob
-    const foot = Math.floor(this.vm.phase / Math.PI);
-    if (foot !== this.foot && mv.grounded && !mv.sliding && speed > 1) {
-      const ground = this.world.ground(mv.pos);
-      this.sound.step(ground, ownStep(loudness(speed, mv.crouch, ground)));
-    }
-    this.foot = foot;
-    if (mv.pos.y < map.killY) {
-      if (!this.fell) this.req({ k: 'fall' });
-      this.fell = true;
-      mv.vel.set(0, 0, 0);
-      mv.pos.y = map.killY + 0.01;
-    }
-  }
-  /** grenades and streaks; the grenades charge only while the match runs */
-  abilities(charge, I, act) {
-    if (this.G.practice) charge *= PRACTICE.charge;
-    for (const k of ['t1', 't2']) if (this.kit[k]) this.bag[k] = Math.min(1, this.bag[k] + (charge * this.me.traits.toss) / THROWS[this.kit[k]].cd);
-    // a grenade stays in the hand as long as the key is down, and so it does after the match
-    if (this.calling?.u === 'strike') this.point(charge, I);
-    else if (this.vm.waiting && charge && !I[this.hand?.[1]]) this.vm.play(this.vm.main.c.next, this.vm.main.pace);
-    if (I.useEdge) this.useT = this.t + GRASP;
-    if (act) return;
-    if (this.useT > this.t && charge && this.throwBack()) return;
-    if (I.streak) this.nextStreak();
-    const tier = I.super ? this.readyTier() : I.cast;
-    if (charge && this.me.got[tier]) this.castStreak(tier);
-    else
-      for (const hand of HANDS) {
-        const [key, action] = hand;
-        if (I[action + 'Edge'] && this.kit[key] && this.bag[key] >= 1) {
-          this.handsFree();
-          this.hand = hand;
-          return this.vm.play(primeOf(key, this.kit[key]));
-        }
-      }
-  }
-  /** a grenade of the enemy within reach: asks the host for it; true if there is one */
-  throwBack() {
-    const q = this.G.catchable(this.me);
-    if (!q) return false;
-    this.useT = 0;
-    this.req({ k: 'grab', o: q.id, n: q.n });
-    return true;
-  }
-  /** the host says it is ours: off with it, where the player looks */
-  caught(ty) {
-    if (!this.me?.alive) return;
-    this.handsFree();
-    this.calling = null;
-    this.catch = BLAST[ty].cause;
-    this.vm.kit = { ...this.kit, t1: this.catch };
-    this.sound.play('cloth', { vol: 0.8 });
-    this.vm.play('throw');
-  }
-  /** the hand is empty again */
-  putBack() {
-    this.catch = '';
-    this.vm.kit = this.kit;
-  }
-  /** a caught grenade that cannot fly any more falls to the ground */
-  dropCaught() {
-    if (!this.catch) return;
-    this.G.launch(this.me, THROWS[this.catch].ty, chestOf(this.me.s), V(rnd(-1, 1), 1, rnd(-1, 1)), true);
-    this.putBack();
-  }
   /** a flash right in front of the eyes: nothing but white for most of s seconds */
   blinded(s) {
     this.glare = this.glareN = Math.max(this.glare, s);
@@ -547,27 +216,6 @@ export class Local {
   glued() {
     this.sound.play('sticky', { vol: 1, wet: 0 });
     this.vm.sRot.kick(60, rnd(-40, 40), rnd(-60, 60));
-  }
-  /** tells everybody, and the own film, about a swing of the knife (s: see BLADE_CLIPS) */
-  swing(s) {
-    this.req({ k: 'slap', s });
-    this.G.replay.note({ k: 'slap', id: this.G.myId, s });
-  }
-  handsFree() {
-    this.cancelReload();
-    this.charge = this.burst = 0;
-  }
-  /** raising and lowering the sights */
-  sights(dt, up) {
-    const w = this.w;
-    this.ads = sightStep(this.ads, dt, up, this.id, this.me.traits.ads, this.vm.busy === 'draw' ? this.next - this.t : 0);
-    if (up && this.ads > 0 && this.ads < 0.15 && !this.adsS) {
-      this.sound.play('cloth', { vol: 0.35, rate: 1.4 });
-      if (w.scoped) this.sound.play('scopein', { vol: 0.6, delay: w.ads * 0.5, wet: 0 });
-      this.adsS = true;
-    }
-    if (!up && this.scoped > 0.5 && this.adsS) this.sound.play('scopein', { vol: 0.35, rate: 0.75, wet: 0 });
-    this.adsS &&= up;
   }
   camera(dt, side) {
     const { cam, mv, vm, t } = this;
@@ -649,32 +297,25 @@ export class Local {
   /** taking damage has to be felt at once: sound, a jolt of the view, colour at the edges, splinters from that side */
   hurt(e, b) {
     const shield = e.sh > 0,
-      k = clamp(e.d / 60, 0.3, 1.2) * (shield || e.br ? this.me.traits.jolt : 1);
+      k = this.flinch(e);
     this.hurtV = Math.min(1, Math.max(this.hurtV, 0.35) + e.d / 100);
     this.shake = Math.min(1, this.shake + (0.1 + e.d / 200) * Math.min(1, k * 2));
     this.sound.play(shield ? 'hurtshield' : 'hurt', { vol: clamp(0.8 + e.d / 120, 0, 1.3), wet: 0, vary: 0.06 });
     if (e.br) this.sound.play('platebreak', { vol: e.br > 1 ? 1 : 0.7, wet: 0.1 });
     if (e.br > 1) this.sound.play('shieldbreak', { vol: 1, wet: 0.1 });
     this.hud.hurt(e.d, b && b !== this.me ? b.s.p : null);
-    this.recT[0] += rnd(0.5, 1) * D * k;
-    this.recT[1] += rnd(-0.7, 0.7) * D * k;
     this.input.rumble(0.4 + 0.5 * k, 0.5, 110);
     this.vm.sRot.kick(rnd(-90, 90) * k, rnd(-60, 60) * k, rnd(-120, 120) * k);
   }
   die(e, b) {
     for (const s of [this.ch, this.slideS]) s?.stop();
-    this.dropCaught();
-    // whatever has not left the hand yet stays there, and its charge with it
-    this.vm.stop();
-    this.calling = null;
+    super.die();
     const p = this.cam.position.clone(),
       dir = this.dir();
     this.dead = { t: 0, e, at: this.G.time, by: b && b.id !== this.G.myId ? b : null, p, dir, look: p.clone().addScaledVector(dir, 6) };
     this.sound.play(e.c ? 'critkill' : 'kill', { vol: 0.5, rate: 0.6 });
     if (!this.dead.by || !this.set.killcam || !this.G.custom('killcam') || UNMANNED.includes(e.w)) this.dead.cam = 'over';
     this.hud.died(e, b);
-    this.bolts = 0;
-    this.superT = 0;
     this.input.rumble(1, 1, 250);
   }
   /** dead: first the killcam, then back into the match; a jump or a click skips it */
@@ -769,8 +410,5 @@ export class Local {
     c.updateMatrixWorld();
     this.sound.listener(c.position, d.look.clone().sub(c.position).normalize());
   }
-  req(m) {
-    this.G.req(m);
-  }
 }
-Object.assign(Local.prototype, Gunplay, Aim, LocalStreaks, LocalPerks);
+Object.assign(Local.prototype, Aim, Hits, LocalStreaks);

@@ -5,10 +5,11 @@ import { forHands } from './materials.js';
 import { addReticle } from './reticles.js';
 import { POSES, aimArm, anchors, buildHand, poseHand, trackFingers, trackHand, wristAt } from './hands.js';
 import { CARRY, carry, putIn, tapping } from './carry.js';
-import { WEAPONS, FLASHCOL, HEAVY, readyIn } from './data.js';
+import { WEAPONS, FLASHCOL, HEAVY } from './data.js';
 import { FEEL, FLASH, flames } from './feel.js';
 import { caseMat, caseShape } from '../litter.js';
-import { POCKET, PUT, REACH, WORN, clipOf, clipTime, gripAt, heldAt, inHand, kindle, litAt, reached, thumbAt, touches, track, Z } from './clips.js';
+import { POCKET, PUT, REACH, WORN, clipOf, gripAt, heldAt, inHand, kindle, litAt, reached, thumbAt, touches, track, Z } from './clips.js';
+import { HandClock } from './handclock.js';
 import { cues } from './cues.js';
 import { paint } from './screens.js';
 import { prop } from './props.js';
@@ -22,8 +23,6 @@ const D = Math.PI / 180,
   CASES = 18,
   /** where the muzzle is in the picture of a flash from the side */
   MOUTH = 0.2,
-  /** seconds until it hangs down on the run; up again it takes readyIn() */
-  LOWER = 0.24,
   /** how the weapon is carried on the run, as an offset like in the clips; `one` hand is enough for a revolver, swing: metres its arm goes up and down */
   RUN = {
     std: { at: [-0.012, -0.05, 0.03, 13, 40, 12] },
@@ -101,8 +100,10 @@ function flashOf(name) {
   });
 }
 
-export class ViewModel {
+/** the hands on the screen: what they do and how long that takes is a HandClock, here is what it looks and sounds like */
+export class ViewModel extends HandClock {
   constructor(R, sound) {
+    super();
     this.R = R;
     this.sound = sound;
     this.root = new THREE.Group();
@@ -118,7 +119,6 @@ export class ViewModel {
     this.lights();
     this.muzzleFlash();
     this.held = {};
-    this.kit = null; // { t1, t2 }: the grenades of whoever these hands belong to
     for (const id in CARRY) this.root.add((this.held[id] = forHands(prop(id))));
     this.vest = forHands(prop('vest')); // what a plate goes into, only there while one does
     this.vest.visible = false;
@@ -145,14 +145,11 @@ export class ViewModel {
     this.bent = { [-1]: { elbow: null, ease: new THREE.Quaternion() }, 1: { elbow: null, ease: new THREE.Quaternion() } }; // see freeArm()
     this.stash = null; // what it still has to put away, because something else came up
     this.shown = '';
-    this.phase = this.sprint = this.slide = this.bobA = this.pump = this.freeze = 0;
+    this.phase = this.slide = this.bobA = this.pump = 0;
     // the weapon that is being put away while the next one is on its way up
     this.old = new THREE.Group();
     this.root.add(this.old);
-    this.main = null;
-    this.fireC = null;
     this.t = this.heat = this.fumes = this.over = this.flashT = this.flP = 0;
-    this.onEvent = () => {};
     const brass = caseMat();
     this.cases = Array.from({ length: CASES }, () => {
       const m = new THREE.Mesh(caseShape('rifle'), brass);
@@ -217,9 +214,8 @@ export class ViewModel {
       this.old.add(this.m.group);
       this.out = { m: this.m, t: 0, dur: WEAPONS[id].equip * 0.26 * pace, p: this.gun.position.clone(), q: this.gun.quaternion.clone() };
     } else if (this.m) this.m.group.visible = false;
-    this.id = id;
+    super.set(id, true);
     this.m = this.model(id);
-    this.w = WEAPONS[id];
     this.m.group.visible = true;
     this.flash.position.copy(this.m.muzzle);
     this.feel = FEEL[id];
@@ -233,7 +229,6 @@ export class ViewModel {
       this.fm.map = front;
       this.fs.map = side;
     }
-    this.fireC = this.main = null;
     this.fumes = 0;
     Object.assign(this.bent[1], { elbow: null }).ease.identity();
     this.drumA = this.drumT = 0;
@@ -283,20 +278,20 @@ export class ViewModel {
     if (!on) this.putBy();
     this.cut(c.fist ? 34 : 24);
     if (c.hold && !on) this.goL.cut(32, 480); // a quick grab, so that it is below the picture before the clip lifts what it got
-    this.main = { ...this.start(c, clipTime(this.id, name) * pace), name, pace, then, on };
+    super.play(name, pace, then);
   }
   /** something else comes up while the free hand holds a thing: it goes back where it came from, and does not vanish */
   putBy() {
     if (this.shown && !this.stash) this.stash = { id: this.shown, t: 0 };
   }
-  /** a clip from its beginning, with everything that is heard and done in it */
-  start(c, dur) {
+  /** with everything that is heard, too */
+  events(c, dur) {
     const thrown = c.hold && inHand(heldAt(c.hold, 0), this.kit);
-    return { c, dur, t: 0, ei: 0, ev: cues(c, dur, name => this.sound.lead(this.id, name), thrown) };
+    return cues(c, dur, name => this.sound.lead(this.id, name), thrown);
   }
   /** the knife lands: the blade stops dead for a moment and the shock runs through the arms */
   impact() {
-    this.freeze = 0.05;
+    super.impact();
     this.sPos.kick(rnd(-0.3, 0.3), 0.3, 1.6);
     this.sRot.kick(50, rnd(-30, 30), 60);
   }
@@ -304,7 +299,7 @@ export class ViewModel {
     if (!this.main) return;
     this.putBy();
     this.cut();
-    this.main = null;
+    super.stop();
   }
   /** from the next picture on everything goes by something else: it starts from where it is and how it moves now */
   cut(rate) {
@@ -318,18 +313,6 @@ export class ViewModel {
   get lit() {
     return 0.42 + 0.63 * this.sunK;
   }
-  get busy() {
-    return this.main?.name;
-  }
-  /** has the running clip already gone past this event? */
-  passed(kind) {
-    const r = this.main;
-    return !!r?.ev.some((e, i) => i < r.ei && e[1] === kind);
-  }
-  /** a clip that waits at its end for what comes next: the grenade is ready to be thrown */
-  get waiting() {
-    return !!this.main?.c.stay && this.main.t >= this.main.dur;
-  }
   fire() {
     const w = this.w,
       k = w.vm,
@@ -338,8 +321,7 @@ export class ViewModel {
       big = w.flash;
     this.sPos.kick(rnd(-1, 1) * k.z * 3, k.y * 26 * a, k.z * 33 * (1 - 0.25 * this.ads));
     this.sRot.kick(k.up * 27 * a, rnd(-1, 1) * k.up * 5 * a, rnd(-1, 1) * k.roll * 26 * a);
-    const c = clipOf(this.id, 'fire');
-    if (c) this.fireC = this.start(c, c.dur);
+    super.fire();
     if (w.drum) this.drumT += 60;
     const shape = FLASH[this.feel.flash];
     this.fm.color.setRGB(...col);
@@ -397,27 +379,25 @@ export class ViewModel {
     return out.applyQuaternion(cam.quaternion).add(cam.position);
   }
   // ---------- clips
-  events(r) {
-    while (r.ev[r.ei]?.[0] <= r.t) {
-      const [, kind, val, vol] = r.ev[r.ei++];
-      if (kind === 's') this.sound.handle(this.id, val, { vol: vol ?? 0.75, wet: 0.12 });
-      else if (kind === 'k') {
-        this.sPos.kick(0, val * 0.9, val * 0.3);
-        this.sRot.kick(val * 160, rnd(-1, 1) * val * 40, rnd(-1, 1) * val * 90);
-      } else if (kind === 'shells') this.eject(6, true);
-      else if (kind === 'dropmag') this.dropMag();
-      else if (kind === 'case') {
-        this.eject(1, this.id === 'm79');
-      } else this.onEvent(kind);
-    }
+  happen(kind, val, vol) {
+    if (kind === 's') this.sound.handle(this.id, val, { vol: vol ?? 0.75, wet: 0.12 });
+    else if (kind === 'k') {
+      this.sPos.kick(0, val * 0.9, val * 0.3);
+      this.sRot.kick(val * 160, rnd(-1, 1) * val * 40, rnd(-1, 1) * val * 90);
+    } else if (kind === 'shells') this.eject(6, true);
+    else if (kind === 'dropmag') this.dropMag();
+    else if (kind === 'case') this.eject(1, this.id === 'm79');
+    else super.happen(kind);
+  }
+  ended() {
+    this.cut();
   }
   /** advances the running clips and collects what they move */
   runClips(dt, mag) {
     const P = this.m.parts,
       add = [...Z],
       o = [...Z],
-      pose = { add, glow: 0, lh: null, rh: null, cam: null, vest: null, fist: false, hold: '', grip: '', tap: null, t: 0, roll: 0 },
-      done = [];
+      pose = { add, glow: 0, lh: null, rh: null, cam: null, vest: null, fist: false, hold: '', grip: '', tap: null, t: 0, roll: 0 };
     for (const p of Object.values(P)) {
       p.position.copy(p.userData.rest);
       p.rotation.set(0, 0, 0);
@@ -425,13 +405,7 @@ export class ViewModel {
     if (P.mag) P.mag.visible = this.id !== HEAVY || mag > 0;
     if (P.loader) P.loader.visible = false;
     if (P.shell) P.shell.visible = false;
-    for (const key of ['fireC', 'main']) {
-      const r = this[key];
-      if (!r) continue;
-      if (this.freeze > 0 && key === 'main') this.freeze -= dt;
-      else r.t += dt;
-      this.events(r);
-      if (this[key] !== r) continue; // an event replaced the clip
+    this.run(dt, r => {
       const t = Math.min(1, r.t / r.dur),
         c = r.c;
       if (c.gun) {
@@ -471,17 +445,7 @@ export class ViewModel {
         pose.t = t;
         pose.lit = litAt(c, t);
       }
-      if (r.t >= r.dur && !c.stay) done.push(key);
-    }
-    for (const k of done) {
-      const r = this[k];
-      this[k] = null;
-      if (k !== 'main') continue;
-      this.cut();
-      r.then?.();
-      if (r.then && this.main) this.main.t = r.t - r.dur; // clips in a row do not lose time to the frame rate
-      if (!this.main) this.onEvent('done:' + r.name);
-    }
+    });
     return pose;
   }
   // ---------- frame
@@ -561,8 +525,8 @@ export class ViewModel {
     this.mv.y.t = s.grounded ? 0 : clamp(-s.vy * 0.0045, -0.035, 0.04) * steady;
     this.mv.z.t = s.vz * 0.0012 * steady;
     for (const q of [this.sway, this.mv, this.sPos, this.sRot]) q.step(dt);
-    // evenly down and up again, smooth() rounds both ends: at 0 the weapon is up and can fire
-    this.sprint = clamp(this.sprint + (s.sprint && !this.main ? dt / LOWER : -dt / readyIn(this.id, s.raise)), 0, 1);
+    // smooth() rounds both ends below: at 0 the weapon is up and can fire
+    this.lower(dt, s.sprint, s.raise);
     this.slide = damp(this.slide, s.sliding ? 1 : 0, 11, dt);
     this.pump = damp(this.pump, s.sprint && !this.main && (RUN[this.id] || RUN.std).one ? 1 : 0, 12, dt);
     const S = smooth(this.sprint),

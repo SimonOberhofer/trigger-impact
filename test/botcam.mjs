@@ -22,21 +22,14 @@ const all = await p.evaluate(
       on = G.on.bind(G),
       step = () => (NG.world.update(d), NG.step(d, true));
     G.on = e => {
-      const k = (e.k === 'dmg' || e.k === 'kill') && e.b !== (e.t ?? e.v) && G.players.get(e.b)?.brain;
-      if (k)
-        truth.set(e, {
-          eye: k.mv.pos.clone().setY(k.mv.pos.y + k.mv.eye),
-          yaw: k.mv.yaw,
-          pitch: k.mv.pitch,
-          there: G.players.get(e.t ?? e.v).s.p.clone()
-        });
-      if (e.k === 'kill' && k) kills.push({ e, at: G.time });
+      const k = (e.k === 'dmg' || e.k === 'kill') && e.b !== (e.t ?? e.v) && G.players.get(e.b)?.brain?.body;
+      if (k) truth.set(e, { eye: k.eye(), way: k.dir(), there: G.players.get(e.t ?? e.v).s.p.clone() });
+      if (e.k === 'kill' && k) kills.push({ e, at: G.time, gone: !k.me.alive }); // whoever is dead while their fire still burns has nothing to show
       on(e);
     };
     G.countdown(0);
     G.me.safe = 1e9;
-    const dir = (yaw, pitch) => new V(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)),
-      deg = (a, b) => (a.angleTo(b) * 180) / Math.PI;
+    const deg = (a, b) => (a.angleTo(b) * 180) / Math.PI;
     // a picture of the film, held against the moment an event happened
     const look = (e, live) => {
       const T = truth.get(e);
@@ -49,11 +42,11 @@ const all = await p.evaluate(
       live.push({
         k: e.k,
         w: e.w,
-        view: deg(fwd, dir(T.yaw, T.pitch)), // the film against the truth
+        view: deg(fwd, T.way), // the film against the truth
         eye: cam.position.distanceTo(T.eye),
         moved: ghost.s.p.distanceTo(T.there),
         miss: Math.sin(Math.min(1.5, fwd.angleTo(spot.clone().sub(cam.position)))) * spot.distanceTo(cam.position), // metres the crosshair is off the hit
-        shot: Math.sin(Math.min(1.5, dir(T.yaw, T.pitch).angleTo(was.clone().sub(T.eye)))) * was.distanceTo(T.eye) // and how far the bot itself was
+        shot: Math.sin(Math.min(1.5, T.way.angleTo(was.clone().sub(T.eye)))) * was.distanceTo(T.eye) // and how far the bot itself was
       });
     };
     const t0 = performance.now();
@@ -67,7 +60,7 @@ const all = await p.evaluate(
       if (!k || G.time < k.at + 1) continue;
       kills.shift();
       if (!r.killcam(k.e, k.at)) {
-        out.push({ w: k.e.w, none: 1 });
+        out.push({ w: k.e.w, none: !k.gone });
         continue;
       }
       const L = [],

@@ -41,6 +41,13 @@ export const ACTIONS = {
 export const SLOTS = ['primary', 'special', 'knife', 'heavy'];
 /** one key per streak, by tier */
 export const CASTS = ['streak1', 'streak2', 'streak3'];
+/** keys as somebody who acts on them gets them, with everything let go but the ones in `keep`; what counts places in a list has -1 for none */
+export function idle(I, ...keep) {
+  const n = {};
+  for (const k in I) n[k] = keep.includes(k) ? I[k] : typeof I[k] === 'number' ? 0 : false;
+  for (const k of ['slot', 'cast', 'vote']) if (k in I && !keep.includes(k)) n[k] = -1;
+  return n;
+}
 /** 1, 2 and 3 vote for the next map */
 export const VOTES = ['primary', 'special', 'streak1'];
 /** a controller has too few buttons for that: one uses the streak, the other goes to the next one that is ready */

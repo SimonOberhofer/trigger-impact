@@ -716,7 +716,7 @@ export class Replay {
       sound.play(e.c ? 'critkill' : 'kill', { vol: 0.8, wet: 0.1 });
     }
   }
-  /** the part of an event that the killer has in their hands, the same as in local/gunplay.js. Returns true for one more bolt
+  /** the part of an event that the killer has in their hands, the same as in soldier/gunplay.js. Returns true for one more bolt
    *  of a pull of the trigger that has already been shown */
   hand(e) {
     const { eye: E, vm, clip: c } = this,

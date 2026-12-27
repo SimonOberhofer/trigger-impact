@@ -51,8 +51,7 @@ const r = await p.evaluate(() => {
   // a bot tells of whoever it sees
   G.toldAt = null;
   mate.alive = foe.alive = true;
-  G.tell(mate, foe);
-  G.tell(mate, foe);
+  for (let i = 0; i < 2; i++) if (G.curious(mate)) G.handle(mate.id, { k: 'ping', t: foe.id });
   out.bot = G.pings.filter(q => q.by === mate && q.foe).length;
   return out;
 });

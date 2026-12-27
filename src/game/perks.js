@@ -66,10 +66,8 @@ export const Perks = {
     b.tags.set(p.id, this.time + b.traits.mark);
     this.spent(b);
   },
-  /** everybody: b has killed somebody, feast: the bonus came with it */
-  thrilled(b, w, feast) {
-    b.brain?.thrilled?.(w, feast);
-    if (!feast) return;
+  /** everybody: b has killed somebody, and the bonus came with it */
+  thrilled(b) {
     b.rushT = this.time + RUSH;
     this.spent(b);
   },
@@ -81,7 +79,7 @@ export const Perks = {
   supplied(p, hit) {
     if (!p?.traits.supply || (hit && this.time < p.supplyT)) return;
     if (hit) p.supplyT = this.time + PAUSE;
-    (p.id === this.myId ? this.local : p.brain)?.recharge(p.traits.supply);
+    this.bodyOf(p)?.recharge(p.traits.supply);
   },
   /** times the usual speed of p right now, with weapon id in hand */
   haste(p, id) {

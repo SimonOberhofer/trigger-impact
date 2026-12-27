@@ -63,8 +63,7 @@ export const ROLE_EVENTS = {
     p.hp = p.traits.health;
     p.sh = shieldOf(p);
     this.fx.spawnIn(p.s.p, this.rgb(p));
-    if (e.id === this.myId) this.local.arm(p.kit);
-    if (p.bot && this.isHost) p.brain.arm(p.kit);
+    this.bodyOf(p)?.arm(p.kit);
     this.recolor();
   }
 };

@@ -119,7 +119,7 @@ ok(
 );
 // a bot without a round left in front of somebody
 await get(
-  `setup(1.9, true); T.brain.update = think; T.brain.cd = 0; T.brain.ammo[T.pri] = 0; NG.game.me.safe = 0; T.brain.res = 0; for (const k of Object.keys(T.brain.ammo)) if (k !== 'knife') T.brain.ammo[k] = 0`
+  `setup(1.9, true); T.brain.update = think; T.brain.cd = 0; NG.game.me.safe = 0; for (const [k, i] of Object.entries(T.brain.body.inv)) if (k !== 'knife') i.mag = i.res = 0`
 );
 await run(p, 3, `NG.game.me.hp = NG.game.me.sh = 100; NG.game.me.alive && NG.local.mv.pos.set(10, 0.05, 6)`, false);
 ok(await get(`log.some(e => e.k === 'dmg' && e.w === 'knife' && e.t === NG.game.me.id)`), 'an empty bot draws the knife and uses it');

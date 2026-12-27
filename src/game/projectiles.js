@@ -62,7 +62,7 @@ export const Projectiles = {
     this.replay.note({ ...m, id: p.id });
     this.req(m);
   },
-  /** eight shells out of the sky around a point, called by the local player or a bot */
+  /** eight shells out of the sky around a point, called by p at this machine */
   strike(p, at) {
     this.strikes.push({ p, at: at.clone(), t: STREAKS.strike.delay, n: STREAKS.strike.shells });
     if (p.id === this.myId) this.mark(at);
@@ -272,7 +272,7 @@ export const Projectiles = {
     const B = BLAST[q.ty],
       more = { ...(q.back && { bk: 1 }), ...(q.on && q.hit && { on: 1 }) },
       n = B.r ? this.area(p, q.p, B, q.hit, more) : q.hit && B.direct ? this.pierce(p, q, B, more) : 0;
-    if (n && q.ty !== 'a' && p.id === this.myId) p.hits++;
+    if (n && q.ty !== 'a') p.hits++;
   },
   /** what has no blast hits only the one it touches */
   pierce(p, q, { direct: d, cause: w }, more) {
@@ -280,10 +280,8 @@ export const Projectiles = {
       dir = q.v.clone().normalize(),
       c = !v.gadget && q.at.y > headOf(v.s, V()).y - 0.16 ? 1 : 0;
     const m = { k: 'hit', t: v.id, d, c, w, q: r3(dir), ...(!v.gadget && { p: onBody(q.at.clone().sub(v.s.p).toArray()) }), ...more };
-    if (p.id === this.myId) {
-      this.local.predict(v, d, w, !!c, q.at, dir);
-      this.req(m);
-    } else this.handle(p.id, m);
+    if (p.id === this.myId) this.local.predict(v, d, w, !!c, q.at, dir);
+    this.says(p, m);
     return 1;
   },
   /** blast damage around c for everyone p may hurt, with a bonus for the one hit directly; returns how many others it reached */
@@ -302,10 +300,8 @@ export const Projectiles = {
       const dir = t.clone().sub(c).normalize(),
         total = dmg * k + (v === hit ? direct : 0),
         m = { k: 'hit', t: v.id, d: total, c: 0, w, q: r3(dir), ...more };
-      if (p.id === this.myId) {
-        if (v !== p) this.local.predict(v, total, w, false, t);
-        this.req(m);
-      } else this.handle(p.id, m);
+      if (p.id === this.myId && v !== p) this.local.predict(v, total, w, false, t);
+      this.says(p, m);
     }
     return n;
   },

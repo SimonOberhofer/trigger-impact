@@ -110,7 +110,7 @@ if (mode !== 'gun')
     ok(s.join() === '4,1,sentrytrue', 'kills in this life, the streak and the sentry are still there: ' + s);
   }
 if (mode === 'gun')
-  ok(await N.evaluate(() => NG.game.roster.every(p => !p.bot || p.brain.w === NG.game.rung(p))), 'bots keep the weapon of their rung');
+  ok(await N.evaluate(() => NG.game.roster.every(p => !p.bot || p.brain.body.id === NG.game.rung(p))), 'bots keep the weapon of their rung');
 if (mode === 'zones')
   for (const p of [N, O]) {
     const z = await p.evaluate(() => ({ o: NG.game.zones.map(z => z.o), ts: NG.game.teamScore }));

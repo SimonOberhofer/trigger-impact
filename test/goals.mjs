@@ -173,8 +173,14 @@ const TESTS = {
     check(h['all.caseopen'] === 1 && h.key === 4 && h.armed === 1 && h.tick >= 1, 'all of it can be heard once: ' + JSON.stringify(h));
     const foe = team(1 - me.team)[0];
     put(foe, V(...G.ms.at));
+    const rest = foe.brain.update,
+      keys = use => foe.brain.body.update(1 / 60, { x: 0, z: 0, slot: -1, cast: -1, use });
+    check(foe.brain.kneels(null) && !foe.brain.kneels(me), 'a bot wants to defuse it when nobody is in its way');
+    foe.brain.update = () => keys(true);
     run(2.5);
     check(G.ms.who === foe.id, 'a defender beside it begins to defuse');
+    keys(false);
+    foe.brain.update = rest;
     check(heard().screw === 3, 'and can be heard');
     put(foe, V(0, 30, 0));
     run(0.3);

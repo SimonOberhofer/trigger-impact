@@ -216,7 +216,7 @@ export const EVENTS = {
     p.raw = null;
     p.spAt = this.now();
     p.safe = this.time + this.wait + 1.2;
-    if (p.bot && this.isHost) p.brain.spawn(p.s.p, e.y, e.pri);
+    if (p.bot && this.isHost) p.brain.spawn(p.s.p, e.y, e);
     if (p.id === this.myId) this.local.spawn(p.s.p, e.y, e);
     else {
       this.avatar(p).revive();
@@ -241,12 +241,11 @@ export const EVENTS = {
     const p = this.players.get(e.id);
     if (!p) return;
     this.equipped(p, e);
-    if (e.id === this.myId) this.local.arm(p.kit);
+    this.bodyOf(p)?.arm(p.kit);
   },
   gun(e) {
     const p = this.players.get(e.id);
-    if (e.id === this.myId) this.local.give(e.w);
-    else if (this.isHost) p?.brain?.give(e.w);
+    this.bodyOf(p)?.give(e.w);
   },
   zn(e) {
     this.setModeState({ z: e.z, t: this.zoneT });
@@ -267,7 +266,8 @@ export const EVENTS = {
     if (b !== p && THROWS[e.w]) this.supplied(b, true);
     const dir = V(...e.q);
     if (p.id === this.myId) this.local.hurt(e, b);
-    else if (p.av) {
+    else this.bodyOf(p)?.flinch(e);
+    if (p.av && p.id !== this.myId) {
       if (e.b !== this.myId || LATE.includes(e.w)) p.av.hit(e.sh > 0 || e.br, e.c, dir, e.d, spotOf(p.s, e.p));
       if (e.b !== this.myId || UNMANNED.includes(e.w)) this.fx.blood(spotOf(p.s, e.p), dir, e.c, e.sh > 0);
     }
@@ -295,7 +295,8 @@ export const EVENTS = {
       e.run = ++mine.run;
       e.rv = his.run;
       his.run = 0;
-      this.thrilled(b, e.w, !!e.fe);
+      if (e.fe) this.thrilled(b);
+      if (e.b !== this.myId) this.bodyOf(b)?.rewarded(e);
       b.earn('kill', POINTS.kill);
       b.earn('medal', extra(e));
       for (const id of e.as || []) this.players.get(id)?.earn('assist', POINTS.assist);
@@ -303,6 +304,7 @@ export const EVENTS = {
     this.fallApart(v.id === this.myId ? null : v.av, v.s, e);
     if (v.id === this.myId) this.local.die(e, b);
     else {
+      this.bodyOf(v)?.die();
       if (e.b === this.myId) this.local.killed(e, v);
       else this.sound.play(e.c ? 'critkill' : 'kill', { pos: chestOf(v.s), vol: e.c ? 0.25 : 0.4 });
     }
@@ -338,9 +340,8 @@ export const EVENTS = {
       p = this.players.get(e.id);
     if (q) this.rmProj(q);
     this.voided.set(`${e.o}:${e.n}`, this.time);
-    if (e.id === this.myId) this.local.caught(e.ty);
-    else if (p) this.sound.play('cloth', { pos: p.s.p, vol: 0.8 });
-    if (this.isHost && p?.bot && p.alive) p.brain.caught(e.ty, this.players.get(e.o));
+    this.bodyOf(p)?.caught(e.ty);
+    if (p && e.id !== this.myId) this.sound.play('cloth', { pos: p.s.p, vol: 0.8 });
     if (e.o === this.myId && p) this.ui.note(`${p.name} throws your grenade back`);
   },
   boom(e) {
@@ -398,9 +399,10 @@ export const EVENTS = {
     this.world.scene.remove(k.m);
     this.picks.delete(e.i);
     const b = this.players.get(e.b);
-    if (e.b === this.myId) this.local.pickup(k);
-    else if (b && k.y === 'crate' && k.by === this.myId && this.enemy(this.me, b)) this.ui.note(`${b.name} stole your ${STREAKS.crate.name}`);
-    else if (b && (k.y === 'heavy' || k.y === 'crate')) this.ui.note(`${b.name} has the ${WEAPONS[HEAVY].name}`);
+    this.bodyOf(b)?.pickup(k);
+    if (b && b !== this.me && k.y === 'crate' && k.by === this.myId && this.enemy(this.me, b))
+      this.ui.note(`${b.name} stole your ${STREAKS.crate.name}`);
+    else if (b && b !== this.me && (k.y === 'heavy' || k.y === 'crate')) this.ui.note(`${b.name} has the ${WEAPONS[HEAVY].name}`);
     if (b && k.y === 'tag') {
       b.earn('capture', POINTS.tag);
       if (e.b === this.myId) this.ui.points(k.team === b.team ? 'Denied' : 'Confirmed', `${this.players.get(k.by)?.name || 'a'}'s tag`, POINTS.tag);

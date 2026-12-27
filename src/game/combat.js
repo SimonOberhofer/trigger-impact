@@ -160,11 +160,18 @@ export const Combat = {
       back = way.dot(dirFrom(t.s.yaw, 0)) > 0.45;
     return { back, d: heavy ? (back ? w.stab.back : w.stab.dmg) : back ? w.crit : w.body };
   },
+  /** the soldier of a player who is simulated at this machine: the own one and those of the bots, undefined for everybody else */
+  bodyOf(p) {
+    return p && (p.id === this.myId ? this.local : p.brain?.body);
+  },
+  /** p, who is simulated at this machine, tells the host */
+  says(p, m) {
+    if (p.id === this.myId) this.req(m);
+    else this.handle(p.id, m);
+  },
   /** what makes a hit of p something special, see `damage` */
   style(p) {
-    const own = p.id === this.myId,
-      mv = own ? this.local.mv : p.brain.mv,
-      up = own ? this.local.ads : +p.s.ads;
+    const { mv, ads: up } = this.bodyOf(p);
     return { ...(up < 0.5 && { ns: 1 }), ...(!mv.grounded && mv.airT > 0.15 && { ai: 1 }) };
   },
   sendShot(p, id, res) {
@@ -187,8 +194,7 @@ export const Combat = {
         ...this.style(p),
         ...one
       };
-      if (p.id === this.myId) this.req(m);
-      else this.handle(p.id, m);
+      this.says(p, m);
     }
   }
 };

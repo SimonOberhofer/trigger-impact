@@ -1,12 +1,14 @@
-import { V, clamp, rnd, pick, angDiff, damp, dirFrom } from './util.js';
-import { Mover } from './physics.js';
-import { WEAPONS, WEAPON_IDS, HEAVY, BLAST, STREAKS, PLATES, PRIMARY, THROWS, readyIn, sightStep, swapIn } from './weapons/data.js';
+// The head of a bot: where it goes, whom it sees and what it wants to do about it. It has the same body as everybody else (soldier.js)
+// and works it through keys alone (botkeys.js); nothing in here may touch the match in any other way.
+import { V, clamp, rnd, pick, angDiff, damp } from './util.js';
+import { WEAPONS, HEAVY, BLAST, PLATES, PRIMARY, THROWS } from './weapons/data.js';
 import { headOf, chestOf } from './game/player.js';
-import { setAct } from './game/acts.js';
-import { roleOf } from './game/roles.js';
 import { aimsAt, lacks, tagged } from './game/perks.js';
-import { clipTime, reloadSteps, reloadTime } from './weapons/clips.js';
-import { BotArm } from './botarm.js';
+import { clipOf, clipTime } from './weapons/clips.js';
+import { HandClock } from './weapons/handclock.js';
+import { Soldier } from './soldier.js';
+import { Keypad } from './botkeys.js';
+import { BotArm, lead } from './botarm.js';
 const NAMES = [
   'Tom',
   'Jack',
@@ -32,44 +34,78 @@ const NAMES = [
 /** "Bot Tom": a name nobody in the match has yet */
 export const botName = used => pick(NAMES.map(n => 'Bot ' + n).filter(n => !used.has(n)));
 const SK = [
-  { react: 0.55, turn: 5, err: 5.2, settle: 1.5, head: 0.08, fire: 1.35, str: 0.5 },
-  { react: 0.34, turn: 8, err: 3.2, settle: 2.3, head: 0.24, fire: 1.12, str: 0.8 },
-  { react: 0.2, turn: 12, err: 1.7, settle: 3.6, head: 0.48, fire: 1, str: 1 }
+  { react: 0.55, turn: 5, err: 5.8, settle: 1.5, head: 0.08, fire: 1.35, str: 0.5 },
+  { react: 0.34, turn: 8, err: 3.7, settle: 2.3, head: 0.24, fire: 1.12, str: 0.8 },
+  { react: 0.2, turn: 12, err: 2.1, settle: 3.6, head: 0.48, fire: 1, str: 1 }
 ];
 /** below this much health a bot looks for cover, for so many seconds, `bare`: the same without a plate if it has some to put in. calm: how many
     of them do, by skill */
 const COVER = { hp: 45, bare: 85, time: 5.5, calm: [0.1, 0.4, 0.65] };
 /** seconds without an enemy in view until a bot thinks of its plates, by skill */
-const PLATING = [1.6, 0.7, 0.35];
+const PLATING = [2.2, 1.4, 0.75];
 /** metres by which a bot is wrong about where somebody is whom it cannot see, by what its radar shows (see radarOf) */
 const VAGUE = { uav: 0, '': 9, jam: 25 };
 const DEG = Math.PI / 180;
-/** how long the sight stays up at least once it is up (on top of the time it takes), and stays down once it is down (seconds). usual: the time to a sight that `react` counts on */
-const SIGHT = { up: 0.7, down: 0.5, usual: 0.16 };
+/** how long the sight stays up at least once it is up (on top of the time it takes), and stays down once it is down (seconds) */
+const SIGHT = { up: 0.7, down: 0.5 };
+/** nobody holds the trigger for ever: about so many shots, then the finger comes off for so many seconds, and longer the slower a bot fires (`fire`) */
+const PULL = { shots: 8, rest: 0.32 };
 /** from how far away a weapon needs its sight: where shots from the hip begin to stray past the middle of a body */
 const sightFrom = w => clamp(0.2 / Math.tan(Math.max(0.01, w.spread - w.adsSpread) * DEG), 3, 14);
 
 /** by so many metres the distance has to be wrong for the weapon in hand before a bot changes it: that costs time it may not have */
 const STAY = 4;
-/** shells a bot puts in before it looks up again */
-const SHELLS = 4;
-
-const TIMERS = ['think', 'cd', 't1', 't2', 'wait', 'strT', 'repath', 'hop', 'crouchT', 'sightT', 'drawT', 'lone'];
-/** no key pressed, see Mover.step */
-const STILL = { x: 0, z: 0, jump: false, sprint: false, crouch: false, ads: false };
+/** seconds from the key until a slash arrives */
+const CUT = clipTime('knife', 'slash') * clipOf('knife', 'slash').ev.find(e => e[1] === 'cut')[0];
+const TIMERS = ['think', 'cd', 'wait', 'strT', 'repath', 'hop', 'crouchT', 'sightT', 'lone'];
 const yawTo = (a, b) => Math.atan2(a.x - b.x, a.z - b.z),
   pitchTo = (a, b) => Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z));
 
-/** plays like a person: moves, looks and shoots through the same controls and rules */
+/** what others hear of the body of a bot, and what its head is told; called with the body as `this` */
+const NOTICED = {
+  pad(pad) {
+    this.G.sound.play('pad', { pos: pad.a, vol: 0.2, quiet: 25 });
+  },
+  charging(first) {
+    if (first) this.hum = this.G.sound.play('charge', { pos: this.eye(), vol: 0.3, quiet: 30 });
+  },
+  uncharged() {
+    this.hum?.stop();
+  },
+  equip() {
+    this.hum?.stop();
+  },
+  bolts() {
+    this.head.fired();
+  },
+  pickup() {
+    this.head.path = null;
+  }
+};
+class Body extends Soldier {
+  constructor(G, p, head) {
+    super(G.world.col, new HandClock());
+    Object.assign(this, { G, me: p, head });
+  }
+  feel(what, ...of) {
+    NOTICED[what]?.apply(this, of);
+  }
+}
+
 export class Bot {
   constructor(G, p) {
     this.G = G;
     this.p = p;
-    this.mv = new Mover(G.world.col);
+    this.body = new Body(G, p, this);
+    this.keys = new Keypad();
     this.safe = V();
   }
-  spawn(pos, yaw, w) {
-    this.mv.reset(pos, yaw);
+  get mv() {
+    return this.body.mv;
+  }
+  /** e: what the hands get, as for everybody */
+  spawn(pos, yaw, e) {
+    this.body.spawn(pos, yaw, e);
     Object.assign(this, {
       path: null,
       pi: 0,
@@ -80,25 +116,20 @@ export class Bot {
       repath: 0,
       strafe: 1,
       strT: 0,
-      w,
-      ammo: Object.fromEntries(WEAPON_IDS.map(k => [k, WEAPONS[k].mag])),
-      res: 3,
-      heavy: 0,
-      cd: 0.4,
-      rel: 0,
-      burst: 0,
+      cd: 0.4, // until it pulls the trigger again
+      pull: 0, // seconds for which it still holds it
       ex: 0,
       ey: 0,
       gx: 0,
       gy: 0,
-      t1: rnd(6, 16), // until it throws again
+      t1: rnd(6, 16), // until it thinks of throwing again
       t2: rnd(3, 12),
       wait: rnd(2, 5), // before it thinks of its streaks
-      supT: 0,
-      toss: 0,
-      load: null,
+      nade: null, // what the free hand is about to throw, see lobs()
+      back: null, // what it is about to send back, see returns()
+      errand: null, // the streak it is about to call, see calls()
+      news: null, // whom it still has to tell its side about
       stuck: 0,
-      charge: 0,
       hop: rnd(3),
       crouchT: 0,
       aimHead: false,
@@ -106,59 +137,23 @@ export class Bot {
       call: null, // a place a teammate has marked, and until when
       sight: false, // looks through it, see sights()
       sightT: 0,
-      ads: 0, // how far the sight is up, as with a player
-      drawT: 0, // until the weapon it has changed to is up
-      low: 0, // seconds until the weapon is up again after a sprint
-      lone: 0, // until it thinks of its plates, see plating()
-      spare: 0, // throwing knives out of kills
+      lone: 0, // until it thinks of its plates, see plates()
+      other: '', // the weapon it wants instead
       calm: Math.random(),
       mind: false, // whether it feels like throwing or launching something, and until when, see keen()
       mindTill: 0,
+      off: V(), // how far beside the target the next shot goes that flies
       hide: null, // where to and until when
       ducked: null, // the grenade it has already run from
       tried: null, // and the one it has thought about sending back
       last: pos.clone()
     });
-    if (this.G.gunGame) this.res = this.heavy = Infinity;
     this.safe.copy(pos);
   }
-  /** Gun Game: one weapon and as many rounds as it takes */
-  give(w) {
-    this.take(w);
-    this.ammo[w] = WEAPONS[w].mag;
-    this.res = this.heavy = Infinity;
-    this.rel = this.burst = 0;
-  }
-  /** changes to another weapon, which takes a bot as long as a player */
-  take(w) {
-    this.w = w;
-    this.ads = 0;
-    this.drawT = swapIn(w, this.p.traits.raise);
-    this.cd = Math.max(this.cd, this.drawT);
-    this.letGo();
-  }
-  /** another life all of a sudden, see roles.js */
-  arm(kit) {
-    this.w = kit.pri;
-    for (const w in this.ammo) this.ammo[w] = WEAPONS[w].mag;
-    this.t1 = this.t2 = 1;
-    this.rel = this.burst = this.heavy = 0;
-    this.spare = 0;
-    this.hide = this.path = null;
-    this.letGo();
-  }
-  /** it has killed somebody with w, see TRAITS for what that can bring */
-  thrilled(w, feast) {
-    const { load, spare } = this.p.traits;
-    if (w === 'knife' && spare) this.spare = spare;
-    const { mode, mag } = WEAPONS[this.w];
-    if (feast && mode !== 'blade') this.ammo[this.w] += Math.ceil(Math.max(0, mag - this.ammo[this.w]) * load);
-  }
-  got(y) {
-    if (THROWS[y]) this[this.p.kit.t1 === y ? 't1' : 't2'] = 0;
-    else if (y === 'heavy' || y === 'crate') this.heavy = +this.G.allows(HEAVY);
-    else if (y === 'brick') this.res = Math.min(8, this.res + 3);
-    this.path = null;
+  /** does its special weapon have less than it came with? */
+  get short() {
+    const id = this.body.slots[1];
+    return !!id && this.body.inv[id].res < WEAPONS[id].reserve;
   }
   goal() {
     const G = this.G,
@@ -178,7 +173,8 @@ export class Bot {
         best = pos;
       }
     };
-    for (const k of G.picks.values()) c(k.p, !G.fits(p, k) ? 0 : k.y !== 'brick' ? (THROWS[k.y] ? 20 : 60) : this.res < 3 ? 14 : 4);
+    for (const k of G.picks.values())
+      c(k.p, !G.fits(p, k) || !this.body.wants(k.y) ? 0 : k.y !== 'brick' ? (THROWS[k.y] ? 20 : 60) : this.short ? 14 : 4);
     // look where somebody was last seen, but do not wait around once there
     if (this.mem && (G.time - this.mem.t > 7 || this.mem.p.distanceTo(me) < 1.8)) this.mem = null;
     if (this.mem) c(this.mem.p, 40);
@@ -269,10 +265,10 @@ export class Bot {
     return zones[this.zone].p.clone().add(V(Math.cos(a) * r, 0, Math.sin(a) * r));
   }
   update(dt) {
-    const mv = this.mv,
-      me = mv.pos,
-      eye = V(me.x, me.y + mv.eye, me.z);
-    for (const k of TIMERS) this[k] -= dt;
+    const { body, keys } = this,
+      eye = body.eye(),
+      I = keys.want();
+    for (const k of [...TIMERS, 't1', 't2']) this[k] -= dt;
     if (this.think <= 0) {
       this.think = 0.12 + rnd(0.06);
       this.perceive(eye);
@@ -283,40 +279,48 @@ export class Bot {
     }
     const T = this.tgt?.alive ? this.tgt : null,
       go = { x: 0, z: 0 }, // where to run, in world directions
-      inp = { x: 0, z: 0, jump: false, sprint: false, crouch: false, ads: false },
-      node = this.travel(inp, go);
-    this.unstick(dt, inp, T);
-    const look = T ? this.fight(dt, T, eye, inp, go, node) : this.roam(dt, inp),
-      aim = this.flare(eye) || look;
-    inp.ads = this.sights(T, eye);
-    if (this.kneel) {
-      // busy with something on the ground
-      go.x = go.z = 0;
-      Object.assign(inp, { jump: false, sprint: false, crouch: true, ads: false });
-    }
-    this.slam(dt);
-    this.swingArm(dt, eye);
-    this.plating(T);
-    if (this.toss <= 0) this.reload(dt, T);
-    if (aim) {
-      const k = 1 - Math.exp(-this.sk.turn * dt),
-        most = this.sk.turn * 1.1 * dt;
-      mv.yaw += clamp(angDiff(mv.yaw, aim.yaw) * k, -most, most);
-      mv.pitch += clamp((aim.pitch - mv.pitch) * k, -most, most);
-    }
-    this.stayOnMap(inp, go);
-    this.move(dt, inp, go);
+      node = this.travel(I, go);
+    this.unstick(dt, I, T);
+    I.ads = this.sights(T, eye);
+    const look = T ? this.fight(dt, T, eye, I, go, node) : this.roam(dt, I),
+      // what the free hand is doing decides where to look, and nothing is more urgent than a flash
+      aim = this.flare(eye) || this.returns(dt, I, eye) || this.lobs(dt, I, eye) || this.calls(dt, I, eye, T) || look;
+    if (this.other && this.other !== body.id) I.slot = body.slots.indexOf(this.other);
+    this.plates(I, T);
+    if (this.kneels(T)) I.use = true;
+    this.stayOnMap(I, go);
+    this.steer(dt, I, go, aim);
+    body.update(dt, keys.press(I, dt));
   }
-  /** the match stands still, before it starts and after it ends: lets go of everything, comes to a halt and stays there */
+  /** the match stands still, before it starts and after it ends: lets go of everything */
   rest(dt) {
-    this.letGo();
-    if (this.toss > 0 || this.rel > 0) setAct(this.p.s, '');
-    this.toss = this.rel = this.supT = 0;
-    this.load = null;
-    this.mv.advance(STILL, dt);
-    this.mv.ev.length = 0;
-    this.mv.show(this.p.s);
-    this.p.s.ads = false;
+    this.nade = this.back = this.errand = null;
+    this.body.update(dt, this.keys.press(this.keys.want(), dt));
+  }
+  /** turns towards where it wants to look, as fast as it is able to, and walks where it wants to go */
+  steer(dt, I, go, aim) {
+    const { body, sk } = this;
+    if (aim) {
+      const k = 1 - Math.exp(-sk.turn * dt),
+        most = sk.turn * 1.1 * dt,
+        [yaw, pitch] = this.astray(aim);
+      I.yaw = clamp(yaw * k, -most, most);
+      I.pitch = clamp(pitch * k, -most, most);
+    }
+    const sn = Math.sin(body.yaw + I.yaw),
+      cs = Math.cos(body.yaw + I.yaw);
+    I.x = go.x * cs - go.z * sn;
+    I.z = go.x * sn + go.z * cs;
+    I.sprint &&= I.z <= -0.5;
+  }
+  /** how far the weapon still points away from there, in radians */
+  astray({ yaw, pitch }) {
+    const { body } = this;
+    return [angDiff(body.yaw + body.rec[1], yaw), pitch - body.pitch - body.rec[0]];
+  }
+  /** the same as one angle in degrees */
+  apart(aim) {
+    return Math.hypot(...this.astray(aim)) / DEG;
   }
   get sk() {
     return SK[this.G.skillOf(this.p)];
@@ -333,7 +337,7 @@ export class Bot {
       if (!q.alive || !G.enemy(p, q)) continue;
       const c = chestOf(q.s),
         d = c.distanceTo(me),
-        a = Math.abs(angDiff(this.mv.yaw, yawTo(me, c)));
+        a = Math.abs(angDiff(this.body.yaw, yawTo(me, c)));
       if (d > 70 || (a > 1.25 && d > 7 && this.tgt !== q && !(G.now() - q.spotT < 700 && d < 30))) continue;
       if (!G.inSight(eye, c) && !G.inSight(eye, headOf(q.s))) continue;
       const s = d * (this.tgt === q ? 0.65 : 1) * (1 + a * 0.3) * (q.gadget ? 1.6 : 1);
@@ -348,7 +352,7 @@ export class Bot {
       this.ex = rnd(-1, 1) * e;
       this.ey = rnd(-0.5, 0.7) * e;
       this.aimHead = !!G.custom('head') || Math.random() < sk.head;
-      if (!best.gadget) G.tell(p, best);
+      if (!best.gadget && G.curious(p)) this.news = best;
     } else if (!best && this.tgt) {
       this.remember(this.tgt);
       if (!this.hide) this.path = null;
@@ -424,41 +428,35 @@ export class Bot {
     this.repath = 3;
   }
   /** an enemy in view: keep the distance the weapon likes, aim, shoot, use abilities */
-  fight(dt, T, eye, inp, go, node) {
-    const mv = this.mv,
+  fight(dt, T, eye, I, go, node) {
+    const { mv, sk, body } = this,
       me = mv.pos,
-      sk = this.sk,
-      w = WEAPONS[this.w],
+      w = body.w,
       c = this.aimHead ? headOf(T.s) : chestOf(T.s),
-      d = c.distanceTo(eye);
+      d = c.distanceTo(eye),
+      fx = (c.x - me.x) / d,
+      fz = (c.z - me.z) / d,
+      blade = w.mode === 'blade';
     this.seen += dt;
-    if (this.toss <= 0) this.spot = null;
-    if (this.spot)
-      c.copy(this.spot); // the laser pointer is out
-    else if (w.mode === 'launch') {
-      c.copy(T.s.p).addScaledVector(T.s.v, d / w.speed);
-      c.y += 0.4;
+    if (!this.hide) this.dance(I, go, fx, fz, blade ? +(d > w.bot[0]) : clamp((d - w.bot[0]) / 5, -1, 1), blade ? null : node);
+    if (blade) I.sprint = d > 3 && mv.grounded;
+    I.crouch = this.crouchT > 0;
+    const aim = this.waver(dt, w.mode === 'launch' ? this.lob(T, d, eye) : { yaw: yawTo(eye, c), pitch: pitchTo(eye, c) }, T, d, fx, fz);
+    if (body.tied || this.nade || this.errand) return aim; // one hand is busy
+    const off = this.apart(aim);
+    if (this.news === T && off < 1.5) {
+      I.ping = true;
+      this.news = null;
     }
-    const fx = (c.x - me.x) / d,
-      fz = (c.z - me.z) / d;
-    const blade = w.mode === 'blade';
-    if (!this.hide) this.dance(inp, go, fx, fz, blade ? +(d > w.bot[0]) : clamp((d - w.bot[0]) / 5, -1, 1), blade ? null : node);
-    if (blade) inp.sprint = d > 5 && mv.grounded;
-    inp.crouch = this.crouchT > 0;
-    const aim = this.aimAt(dt, T, c, eye, d, fx, fz),
-      off = Math.hypot(angDiff(mv.yaw, aim.yaw), mv.pitch - aim.pitch) / DEG;
-    if (this.toss > 0) return aim; // one hand is busy
-    // whoever has the sight up sooner shoots sooner
-    const react = sk.react + (this.sight ? w.ads * this.p.traits.ads - SIGHT.usual : 0);
-    if (this.charge || (this.seen > react && off < (blade ? 40 : Math.max(2.2, 22 / d)))) this.attack(dt, d, eye);
-    if (this.wait < 0 && this.toss <= 0) this.useStreak(T, d, fx, fz);
+    if (body.charge || (this.seen > sk.react && off < (blade ? 40 : Math.max(2.2, 22 / d)))) this.attack(dt, I, T, d, eye);
+    if (this.wait < 0) this.useStreak(T, d);
     return aim;
   }
   /** the sight comes up for somebody far away and stays there for a while, also when they are gone behind a corner for a moment */
   sights(T, eye) {
-    const w = WEAPONS[this.w],
+    const { w } = this.body,
       from = sightFrom(w);
-    if (this.toss > 0 || w.mode === 'blade') return (this.sight = false);
+    if (this.body.tied || w.mode === 'blade') return (this.sight = false);
     const d = T ? chestOf(T.s).distanceTo(eye) : 0,
       want = T ? d > (this.sight ? from * 0.75 : from) : false;
     if (want === this.sight || this.sightT > 0) return this.sight;
@@ -501,8 +499,8 @@ export class Bot {
       inp.jump = true;
     }
   }
-  /** where to look: at c, off by an error that settles and grows with sideways speed */
-  aimAt(dt, T, c, eye, d, fx, fz) {
+  /** nobody aims perfectly: what is in the way settles, and grows with how fast somebody moves sideways */
+  waver(dt, { yaw, pitch }, T, d, fx, fz) {
     const sk = this.sk,
       vt = T.s.v.clone().sub(this.mv.vel),
       lat = Math.abs(vt.x * fz - vt.z * fx) / Math.max(d, 3),
@@ -511,58 +509,26 @@ export class Bot {
     this.gy = damp(this.gy, rnd(-1, 1) * n * 3, 5, dt);
     this.ex = damp(this.ex, 0, sk.settle, dt);
     this.ey = damp(this.ey, 0, sk.settle, dt);
-    return { yaw: yawTo(eye, c) + (this.ex + this.gx) * DEG, pitch: pitchTo(eye, c) + (this.ey + this.gy) * DEG };
+    return { yaw: yaw + (this.ex + this.gx) * DEG, pitch: pitch + (this.ey + this.gy) * DEG };
   }
   /** uses one of the streaks it has earned, if this is a good moment for it; T is missing while nobody is in view */
-  useStreak(T, d, fx, fz) {
-    if (this.G.custom('botuse') !== 'all') return;
+  useStreak(T, d) {
+    if (this.G.custom('botuse') !== 'all' || this.errand || this.nade || this.back) return;
     const u = this.p.got.find(u => u && this.wants(u, T, d));
     if (!u) return;
-    const G = this.G,
-      p = this.p;
     this.wait = rnd(3, 8);
-    if (u === 'slam') {
-      this.supT = STREAKS.slam.dur / 2;
-      this.tie('super');
-      this.mv.impulse(V(fx * 4, 9, fz * 4));
-      return G.castStreak(p, u);
-    }
-    if (u === 'drive') {
-      this.tie('boost');
-      return G.castStreak(p, u);
-    }
-    const at = this.placeFor(u, T);
-    this.spot = u === 'strike' ? at : null;
-    this.throws(() => {
-      if (u === 'ammo') {
-        for (const w in this.ammo) this.ammo[w] = WEAPONS[w].mag;
-        this.res = 8;
-        this.t1 = this.t2 = 0;
-      }
-      G.castStreak(p, u, at, this.mv.yaw);
-      if (u === 'strike') G.strike(p, at);
-    }, u);
+    this.errand = { u, t: 0 };
   }
   wants(u, T, d) {
     if (this.G.airspace(this.p, u)) return false;
     if (u === 'uav' || u === 'jam') return !T; // nobody looks at a phone in a fight
-    if (u === 'ammo') return this.res < 3 && (!T || d > 12);
+    if (u === 'ammo') return (this.short || ['t1', 't2'].every(k => this.body.bag[k] < 0.5)) && (!T || d > 12);
     if (u === 'drive') return T && d < 26;
     if (u === 'slam') return T && d < 6.5 && this.mv.grounded;
     if (u === 'strike') return T && d > 10 && this.seen > 0.6;
-    if (u === 'sentry') return (!T || d > 8) && this.mv.grounded && !!this.placeFor(u);
-    if (u === 'crate') return !T && this.mv.grounded && !!this.placeFor(u);
+    if (u === 'sentry') return (!T || d > 8) && this.mv.grounded && !!this.G.standAt(this.mv.pos, this.body.yaw);
+    if (u === 'crate') return !T && this.mv.grounded && !!this.G.skySpot(this.mv.pos);
     return true;
-  }
-  /** where to throw it; null for a streak without a place */
-  placeFor(u, T) {
-    const me = this.mv.pos,
-      G = this.G;
-    if (u === 'strike') return (G.skySpot(T.s.p) || T.s.p).clone();
-    if (u === 'drone') return me.clone().add(V(0, 1.1, 0));
-    if (u !== 'sentry' && u !== 'crate') return null;
-    const at = G.standAt(me, this.mv.yaw);
-    return at && (u === 'sentry' ? at : G.skySpot(at));
   }
   /** nobody in view: look along the path, or to where somebody just was */
   roam(dt, inp) {
@@ -572,63 +538,29 @@ export class Bot {
       path = this.path,
       fresh = this.mem && G.time - this.mem.t < 2.5 && path?.length < 40,
       at = fresh ? this.mem.p : path?.[Math.min(this.pi + 3, path.length - 1)];
-    this.letGo();
-    if (this.wait < 0 && this.rel <= 0 && this.toss <= 0) this.useStreak();
-    inp.sprint = !fresh && mv.grounded && (!this.putting || this.p.traits.run);
+    if (this.wait < 0 && !this.body.hands.busy) this.useStreak();
+    inp.sprint = !fresh && mv.grounded;
     if (inp.sprint && path?.length - this.pi > 7 && Math.random() < dt * 0.22) this.crouchT = 0.7;
-    inp.crouch = inp.crouchEdge = this.crouchT > 0 && mv.grounded;
+    inp.crouch = this.crouchT > 0 && mv.grounded;
     if (!at || Math.hypot(at.x - me.x, at.z - me.z) < 0.5) return null;
     return { yaw: yawTo(me, at), pitch: clamp(pitchTo(me, at), -0.4, 0.4) * 0.7 };
   }
-  /** a Shockwave under way */
-  slam(dt) {
-    if (this.supT <= 0) return;
-    this.supT -= dt;
-    if (this.supT < 0.3) this.mv.vel.y = -26;
-    if (this.supT > 0) return;
-    const G = this.G,
-      id = this.p.id,
-      at = this.mv.pos.clone().add(V(0, 0.2, 0));
-    G.emit({ k: 'boom', id, ty: 's', n: -1, p: at.toArray() });
-    G.area(this.p, at, BLAST.s);
+  /** nobody in view: a plate as soon as there has been peace for a while and there are rounds in the magazine, then more rounds */
+  plates(I, T) {
+    const { p, G, body } = this,
+      { busy } = body.hands,
+      { w, it } = body;
+    if (T) this.lone = PLATING[G.skillOf(p)];
+    if (T || this.nade || this.errand || this.back) return;
+    I.plate = this.lone <= 0 && lacks(p) && it.mag > 0 && (!busy || /^plate/.test(busy));
+    I.reload = !I.plate && !busy && w.mode !== 'blade' && it.res > 0 && it.mag < w.mag * 0.6;
   }
-  /** as long as a player takes, and with the same movements */
-  reload(dt, T) {
-    const w = WEAPONS[this.w],
-      left = this.ammo[this.w],
-      step = () => {
-        const name = this.steps.shift();
-        this.stepT = clipTime(this.w, name);
-        setAct(this.p.s, name);
-      };
-    if (this.rel > 0) {
-      this.rel -= dt;
-      if (this.rel <= 0) {
-        this.ammo[this.w] = Math.min(w.mag, left + this.fill);
-        setAct(this.p.s, '');
-      } else if ((this.stepT -= dt) <= 0 && this.steps.length) step();
-    } else if (w.mode !== 'blade' && (left <= 0 ? this.w !== HEAVY : !T && left < w.mag * 0.6)) {
-      this.fill = w.shell ? Math.min(SHELLS, w.mag - left) : w.mag;
-      this.steps = reloadSteps(this.w, left, this.fill);
-      this.rel = reloadTime(this.w, left, this.fill);
-      step();
-    }
-  }
-  /** a plate goes in as soon as nobody is in view and the magazine is not empty; whoever comes breaks it off */
-  plating(T) {
-    const { p, G } = this;
-    if (this.toss <= 0) this.putting = false;
-    if (T) {
-      this.lone = PLATING[G.skillOf(p)];
-      if (!this.putting) return;
-      this.putting = false;
-      this.toss = this.cd = 0;
-      this.load = null;
-      return setAct(p.s, '');
-    }
-    if (this.lone > 0 || this.toss > 0 || this.rel > 0 || this.kneel || !lacks(p) || this.ammo[this.w] <= 0) return;
-    this.throws(() => G.putIn(p), 'plate', p.traits.pace);
-    this.putting = true;
+  /** is there something to do on the ground right here, and nobody else at it? Then it holds the key, whatever else happens around it */
+  kneels(T) {
+    const { G, p } = this,
+      what = !this.body.tied && G.ask('deed', p),
+      who = G.players.get(G.ms?.who);
+    return !!what && (!T || (what === 'defuse' && G.left < 7)) && (!who || who === p);
   }
   /** knocked or stepped over an edge: steer back to where there was ground, with the second jump if it is left */
   stayOnMap(inp, go) {
@@ -647,151 +579,113 @@ export class Bot {
     inp.sprint = false;
     if (mv.vel.y < -2) inp.jump = true;
   }
-  move(dt, inp, go) {
-    const { G, p, mv } = this,
-      me = mv.pos,
-      sn = Math.sin(mv.yaw),
-      cs = Math.cos(mv.yaw);
-    inp.x = go.x * cs - go.z * sn;
-    inp.z = go.x * sn + go.z * cs;
-    inp.sprint &&= inp.z <= -0.5;
-    [mv.tempo, mv.pull] = [G.custom('speed'), G.custom('pull')];
-    mv.speedMul = WEAPONS[this.w].move * (p.driveT > G.time ? STREAKS.drive.speed : 1) * (roleOf(p).speed || 1) * G.haste(p, this.w);
-    this.ads = sightStep(this.ads, dt, inp.ads && !mv.sprinting && this.rel <= 0, this.w, p.traits.ads, this.drawT);
-    const moved = mv.advance({ ...inp, ads: this.ads > 0.4 }, dt);
-    if (mv.sprinting) this.low = readyIn(this.w, p.traits.raise);
-    else if (!this.tgt) this.low -= dt;
-    mv.ev.length = 0;
-    const pad = mv.launch(G.world.map.pads);
-    if (pad) G.sound.play('pad', { pos: pad.a, vol: 0.2, quiet: 25 });
-    mv.show(p.s);
-    p.s.ads = this.ads > 0.5;
-    p.s.weapon = this.w;
-    if (moved) for (const k of G.picks.values()) if (Math.hypot(me.x - k.p.x, me.z - k.p.z) < 1.2 && Math.abs(me.y - k.p.y) < 1.5) G.take(p, k.i);
-  }
   /** ground below a point next to the bot */
   floor(dx, dz, depth) {
     const me = this.mv.pos;
     return this.G.world.col.ray(V(me.x + dx, me.y + 0.5, me.z + dz), V(0, -1, 0), depth);
   }
+  /** which weapon for this moment; the key for it is pressed in update() */
   choose() {
-    if (this.G.gunGame || this.toss > 0) return;
+    const { G, body, tgt: T } = this,
+      { busy } = body.hands,
+      { inv, id: now } = body;
+    this.other = '';
+    if (G.gunGame || body.tied || this.nade || this.errand) return;
     // somebody who has just gone behind a corner still counts, or it would change weapons and back at every corner
-    const at = this.tgt?.s.p || this.mem?.p,
+    const at = T?.s.p || this.mem?.p,
       d = at ? at.distanceTo(this.mv.pos) : 15,
       { pri, spe: S } = this.p.kit;
     let w = pri;
     // empty in front of somebody's nose: the blade is faster than a magazine
-    if (this.tgt && d < (this.w === 'knife' ? 7 : 4.5) && this.ammo[w] <= 0 && this.cd < 0.1) {
-      if (this.w === 'knife') return;
-      this.rel = 0;
-      this.take('knife');
-      setAct(this.p.s, '');
+    if (T && d < (now === 'knife' ? 7 : 4.5) && inv[w].mag <= 0) {
+      if (now !== 'knife') this.other = 'knife';
       return;
     }
-    const may = id => !WEAPONS[id].shot || (!!this.tgt && this.keen()); // what flies is for the odd fight, not for every one
-    if (this.heavy > 0 && this.tgt && d > 6 && may(HEAVY)) w = HEAVY;
+    const may = id => !WEAPONS[id].shot || (!!T && this.keen()), // what flies is for the odd fight, not for every one
+      full = id => inv[id]?.mag > 0 || (id === now && inv[id].res > 0);
+    if (full(HEAVY) && T && d > 6 && may(HEAVY)) w = HEAVY;
     else if (PRIMARY.includes(S)) {
       // two primary weapons: the one for this distance, or the other one while that is empty
-      const off = id => Math.abs(WEAPONS[id].bot[0] - d) + (this.ammo[id] > 0 ? 0 : 99) - (id === this.w ? STAY : 0);
+      const off = id => Math.abs(WEAPONS[id].bot[0] - d) + (inv[id].mag > 0 ? 0 : 99) - (id === now ? STAY : 0);
       if (off(S) < off(pri)) w = S;
-    } else if (WEAPONS[S]?.botUse && this.res > 0 && this.ammo[S] > 0) {
+    } else if (WEAPONS[S]?.botUse && full(S)) {
       const [from, to] = WEAPONS[S].botUse,
-        stay = this.w === S ? STAY : 0;
+        stay = now === S ? STAY : 0;
       if (d > from - stay && d < to + stay && may(S)) w = S;
     }
-    if (w !== this.w && this.rel <= 0 && this.cd < 0.1) this.take(w);
+    // not in the middle of a reload, and not before the last one is up
+    if (w !== now && (!busy || busy === 'draw') && body.t >= body.next) this.other = w;
   }
   /** the knife: swings in reach, the slow stab for a back that is turned */
-  stab(d) {
-    const { G, p, tgt: T } = this,
-      w = WEAPONS.knife;
-    if (!T || d > w.r0 * 0.95) return;
-    const heavy = G.cut(p, T, true).back && Math.random() < 0.6,
-      hit = G.cut(p, T, heavy);
-    this.side = heavy ? 3 : this.side === 1 ? 2 : 1;
-    this.cd = (heavy ? w.stab.every : 60 / w.rpm) * this.sk.fire + w.bot[1];
-    G.emit({ k: 'slap', id: p.id, s: this.side });
-    G.handle(p.id, { k: 'hit', t: T.id, d: hit.d, c: hit.back ? 1 : 0, w: 'knife', q: dirFrom(this.mv.yaw, 0).toArray(), ...G.style(p) });
-  }
-  /** takes the finger off: a weapon that is charging and the rest of a burst are given up */
-  letGo() {
-    if (this.charge) this.hum?.stop();
-    this.charge = this.burst = 0;
+  stab(I, T, d) {
+    const w = this.body.w;
+    // the blade needs a moment to get there, and so do the legs
+    const way = chestOf(T.s).sub(this.body.eye()).normalize(),
+      closer = Math.max(0, this.mv.vel.dot(way) - T.s.v.dot(way)) * CUT;
+    if (d - closer > w.r0 * 0.95 || !this.keys.up('fire') || !this.keys.up('ads')) return;
+    const heavy = this.G.cut(this.p, T, true).back && Math.random() < 0.6;
+    I[heavy ? 'ads' : 'fire'] = true;
+    this.cd = (heavy ? w.stab.every : 60 / w.rpm) * this.sk.fire + w.bot[1] - CUT; // the pause is between two cuts, and the first one is late
   }
   /** one of the own side stands in the line of fire, or so close to the target that a blast would get them too */
   inWay(eye, dir, d) {
     const { G, p } = this,
       q = G.scan(p, eye, dir).hit?.p,
-      r = BLAST[WEAPONS[this.w].shot]?.r;
+      r = BLAST[this.body.w.shot]?.r;
     return (!!q && !G.enemy(p, q)) || (!!r && this.beside(eye.clone().addScaledVector(dir, d), r));
   }
   /** is a friend, or the bot itself, within r of a place */
   beside(at, r) {
     return this.G.roster.some(q => q.alive && !this.G.enemy(this.p, q) && q.s.p.distanceTo(at) < r);
   }
-  /** the way a shot that flies really takes: dir, but at a spot beside or short of the target */
-  lob(dir, d, w) {
-    return dir
-      .clone()
-      .multiplyScalar(d)
-      .add(this.miss(d / w.speed, this.tgt?.s.v || V(), BLAST[w.shot]))
-      .normalize();
+  /** where to look so that something fired from o comes down at T, or beside it, see miss() */
+  lob(T, d, o) {
+    const { speed, shot } = this.body.w,
+      to = T.s.p
+        .clone()
+        .addScaledVector(T.s.v, d / speed)
+        .add(this.off);
+    to.y += 0.4;
+    return lead(o, to, speed, BLAST[shot].gravity);
   }
-  attack(dt, d, eye) {
-    if (this.cd > 0 || this.rel > 0 || this.ammo[this.w] <= 0 || (this.w === HEAVY && this.heavy <= 0)) return;
-    const G = this.G,
-      sk = this.sk,
-      w = WEAPONS[this.w],
-      dir = dirFrom(this.mv.yaw, this.mv.pitch);
-    if (w.mode === 'blade') return this.stab(d);
-    // out of a sprint the weapon only comes up once it is wanted, as with a player
-    if (this.low > 0) return void (this.low -= dt);
-    if (this.sight && this.ads < 1 && !this.charge) return;
-    if (d > w.r1 * 1.25) return this.letGo();
-    if (this.G.custom('friends') && this.inWay(eye, dir, d)) return this.letGo();
-    if (w.mode === 'charge') {
-      // once the trigger is down it stays down, as with a player: aim that slips for a moment does not start over
-      if (!this.charge) this.hum = G.sound.play('charge', { pos: eye, vol: 0.3, quiet: 30 });
-      this.charge += dt;
-      if (this.charge < w.charge) return;
-      this.charge = 0;
-    }
-    if (w.mode === 'launch') {
-      if (d < 5) return;
-      const v = this.lob(dir, d, w).multiplyScalar(w.speed);
-      v.y += (BLAST[w.shot].gravity * d) / w.speed / 2; // aim above the target by the drop
-      G.launch(this.p, w.shot, eye.clone().addScaledVector(dir, 0.6), v);
-      this.cd = 2.4;
-      this.spent();
-      if (w.slot === 2) this.heavy--;
-      else {
-        this.ammo[this.w]--;
-        this.res--;
-      }
+  /** the trigger, for somebody who is d metres away and roughly where the weapon points */
+  attack(dt, I, T, d, eye) {
+    const { body, sk } = this,
+      { w, it, hands } = body,
+      { busy } = hands;
+    if (this.cd > 0) return;
+    if (w.mode === 'blade') return this.stab(I, T, d);
+    // a shot breaks off what the hands are doing, but only shells one by one and a plate are worth that
+    const stops = /^(rin|rshell|plate)/.test(busy);
+    if (it.mag <= 0 || (busy && !stops && busy !== 'draw' && busy !== 'rout')) return;
+    if (this.sight && body.ads < 0.9 && !stops) return; // it waits for its sight
+    if (d > w.r1 * 1.25 || (w.mode === 'launch' && d < 5)) return;
+    if (this.G.custom('friends') && this.inWay(eye, body.dir(), d)) return;
+    if (w.mode === 'charge') return void (I.fire = true); // and it stays down, also when the aim slips for a moment
+    if (w.mode === 'auto' || w.mode === 'beam') {
+      const each = 60 / w.rpm;
+      if (this.pull <= 0) this.pull = this.held = PULL.shots * each * rnd(0.5, 1.5);
+      I.fire = true;
+      if ((this.pull -= dt) <= 0) this.cd = PULL.rest + this.held * (sk.fire - 1);
       return;
     }
-    this.ammo[this.w]--;
-    if (w.slot === 1 && this.ammo[this.w] % Math.max(2, Math.round(w.mag / 2.4)) === 0) this.res--;
-    const r = G.shoot(this.p, eye, dir, this.w, {
-      spread: w.aimOnly && !this.p.s.ads ? w.spread : w.bolt ? 0.1 : 0.35,
-      cone: w.cone || 0,
-      magnet: w.magnet * 0.4
-    });
-    G.sendShot(this.p, this.w, r);
-    if (w.mode === 'burst') {
-      this.burst++;
-      if (this.burst < w.burst) this.cd = 60 / w.burstRpm;
-      else {
-        this.burst = 0;
-        this.cd = (60 / w.rpm) * sk.fire;
-      }
-    } else this.cd = (60 / w.rpm) * sk.fire + w.bot[1];
-    if ((w.mode === 'auto' || w.mode === 'beam') && Math.random() < 0.07) this.cd += 0.25;
+    if (!this.keys.up('fire') || (!body.ready && !stops)) return;
+    I.fire = true;
+    this.fired();
+    if (w.mode === 'launch') {
+      this.cd = 2.4;
+      this.spent();
+      this.off = this.miss(d / w.speed, T.s.v, BLAST[w.shot]);
+    }
     if (w.bolt) {
       this.ex += rnd(-1, 1) * sk.err;
       this.ey += sk.err * 0.5;
     }
+  }
+  /** a shot is out, and the finger rests for as long as this one needs */
+  fired() {
+    const { w } = this.body;
+    this.cd = (60 / w.rpm) * this.sk.fire + w.bot[1];
   }
 }
 Object.assign(Bot.prototype, BotArm);

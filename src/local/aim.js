@@ -1,31 +1,13 @@
-// What the local player is aiming at: reticle target, controller aim assist, who is in reach of the knife and scope glints.
+// What the local player is aiming at: reticle target, controller aim assist, scope glints, and who aims back.
 import { V, clamp, smooth, angDiff, dirFrom } from '../util.js';
 import { WEAPONS } from '../weapons/data.js';
 import { chestOf, headOf } from '../game/player.js';
+import { aimsAt } from '../game/perks.js';
 const D = Math.PI / 180;
+/** seconds between two looks for somebody who aims at us, and for which the warning stays */
+const SENSE = { every: 0.1, lasts: 0.7 };
 
 export const Aim = {
-  near(range, deg) {
-    let b = null,
-      bs = 1e9;
-    const o = this.cam.position,
-      d = this.dir();
-    for (const p of this.G.targets()) {
-      if (!p.alive || p.id === this.G.myId || !this.G.enemy(this.me, p)) continue;
-      const c = chestOf(p.s),
-        v = c.clone().sub(o),
-        L = v.length();
-      if (L > range) continue;
-      const a = Math.acos(clamp(v.dot(d) / L, -1, 1)) / D;
-      if (a > deg + 30 / L) continue;
-      if (!this.G.inSight(o, c)) continue;
-      if (a + L * 3 < bs) {
-        bs = a + L * 3;
-        b = p;
-      }
-    }
-    return b;
-  },
   /** target under the reticle, for the red reticle and the name plate */
   lockOn() {
     const w = this.w,
@@ -93,6 +75,23 @@ export const Aim = {
         k: 1,
         fade: 0
       });
+    }
+  },
+  /** who aims at us from where we cannot see them? */
+  feelAim(dt) {
+    const { G, watched } = this;
+    for (const [p, w] of watched) if (w.till <= this.t || !p.alive) watched.delete(p);
+    if (!this.me.traits.sense || (this.lookT = (this.lookT || 0) - dt) > 0) return;
+    this.lookT = SENSE.every;
+    const me = chestOf(this.me.s),
+      view = this.dir(),
+      wide = Math.cos((((this.R.hfov / 2) * Math.PI) / 180) * 0.92);
+    for (const p of G.players.values()) {
+      if (!p.alive || !G.enemy(this.me, p) || headOf(p.s, V()).sub(me).normalize().dot(view) > wide || !aimsAt(G, p, this.me)) continue;
+      const till = this.t + SENSE.lasts,
+        w = watched.get(p);
+      if (w) w.till = till;
+      else watched.set(p, { t: 0, till });
     }
   }
 };

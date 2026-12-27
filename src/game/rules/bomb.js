@@ -193,14 +193,13 @@ export const BOMB = {
     if (ms.ph === 'set' && p.team !== ms.atk && p.s.p.distanceTo(V(...ms.at)) < REACH) return 'defuse';
     return '';
   },
-  /** host: somebody holds the key, or a bot has nobody to fight */
+  /** host: somebody holds the key */
   work(dt) {
     const { ms } = this,
       can = p => this.rule.deed.call(this, p),
-      busy = p => (p.bot ? can(p) && p.brain.toss <= 0 && (!p.brain.tgt || (can(p) === 'defuse' && this.left < 7)) : p.using && can(p));
+      busy = p => p.using && can(p);
     let who = this.players.get(ms.who);
     if (!who || !busy(who)) who = this.roster.find(busy);
-    for (const p of this.roster) if (p.bot) p.brain.kneel = p === who;
     if ((who?.id ?? -1) !== ms.who) {
       this.deedT = 0;
       return this.say({ who: who?.id ?? -1 });

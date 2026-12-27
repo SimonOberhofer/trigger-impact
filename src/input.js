@@ -1,5 +1,5 @@
 import { clamp } from './util.js';
-import { CASTS, Keys, SLOTS, VOTES, VOTE_PAD } from './keys.js';
+import { CASTS, Keys, SLOTS, VOTES, VOTE_PAD, idle } from './keys.js';
 /** Keyboard, mouse and gamepad folded into one per-frame state. */
 export class Input {
   constructor(canvas, set) {
@@ -215,9 +215,7 @@ export class Input {
   }
   /** the same state with everything released, for menus and chat; the scoreboard key stays */
   idle(o) {
-    const n = { slot: -1, cast: -1, vote: -1, swap: 0, score: o.score, pad: o.pad };
-    for (const k in o) if (!(k in n)) n[k] = typeof o[k] === 'number' ? 0 : false;
-    return n;
+    return idle(o, 'score', 'pad');
   }
   rumble(s, w, ms) {
     if (this.usingPad && this.set.rumble !== false)

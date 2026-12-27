@@ -42,8 +42,6 @@ export class Target {
     this.hits = 0;
     this.p.safe = 0; // the first bullet counts in full
   }
-  give() {}
-  got() {}
   update(dt) {
     const { mv, post, goal } = this,
       way = V().subVectors(goal, mv.pos).setY(0),
