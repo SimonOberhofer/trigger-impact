@@ -23,8 +23,7 @@ export const DRIFT = {
 const SHARE = { high: 1, medium: 0.7, low: 0.35 };
 
 const VERT = `attribute vec4 luck; uniform float time,fall,sway,spin,sun,roofed,tall; uniform vec2 box,size,wind; uniform vec4 roofBox;
-uniform sampler2D roof,shade; uniform mat4 sunM; uniform vec3 tint; varying vec4 vC; varying vec4 vS;
-float unpack(vec4 v){return dot(v,vec4(1.,1./256.,1./65536.,1./16777216.)*255./256.);}
+uniform sampler2D roof; uniform sampler2DShadow shade; uniform mat4 sunM; uniform vec3 tint; varying vec4 vC; varying vec4 vS;
 void main(){
  vec3 B=vec3(box.x,box.y,box.x); float a=luck.w*40.+time*(.5+luck.z*.7);
  vec3 p=position*B+vec3(wind.x,-fall,wind.y)*time*(.7+.6*luck.z)+vec3(sin(a),.25*sin(a*1.7),cos(a*.8))*sway;
@@ -35,7 +34,7 @@ void main(){
  vec3 e=1.-smoothstep(.36,.5,abs(q)/B); float seen=e.x*e.y*e.z*smoothstep(.35,1.1,-m.z);
  if(roofed>.5)seen*=smoothstep(-.1,.15,p.y-texture2D(roof,(p.xz-roofBox.xy)/roofBox.zw).r);
  float lit=1.;
- if(sun>0.){vec4 w=sunM*vec4(p,1.); lit=step(w.z-.001,unpack(texture2D(shade,w.xy))); seen*=mix(1.-sun,1.,lit);}
+ if(sun>0.){vec4 w=sunM*vec4(p,1.); lit=textureLod(shade,vec3(w.xy,w.z-.001),0.); seen*=mix(1.-sun,1.,lit);}
  // what would be smaller than a pixel and a half gets fainter instead
  gl_PointSize=max(px,1.5); seen*=min(1.,px/1.5);
  float r=(luck.y+time*(.3+.5*luck.z))*spin*6.2832; vS=vec4(cos(r),sin(r),.35+.65*abs(sin(r*.7+luck.w*9.)),luck.w);

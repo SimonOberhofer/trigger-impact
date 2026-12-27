@@ -46,7 +46,7 @@ export class Stock {
   }
   /** Compiles all shaders. The driver works on all of them at once and beside this thread. Resolves with a function that draws everything once */
   async compile() {
-    const { R, vm, fx, cam, soldier, shelf, rack } = this,
+    const { R, fx, cam, soldier, shelf, rack } = this,
       at = V(0, -50, 0);
     R.scene.add(shelf);
     R.vmScene.add(rack);
@@ -74,12 +74,13 @@ export class Stock {
   }
   /** draws all of it once, wherever the camera looks */
   draw() {
-    const { R, vm, soldier, shelf, rack } = this,
-      guns = Object.keys(WEAPONS).map(id => vm.model(id).group),
+    const { R, soldier, shelf, rack } = this,
       hidden = [],
       culled = [];
-    for (const o of [soldier.g, shelf, rack, ...guns])
+    // of the hands all there is: every weapon, the flash and the cases that fly out
+    for (const o of [soldier.g, shelf, R.vmScene])
       o.traverse(k => {
+        if (k.isLight) return; // another number of lamps would be another shader
         if (!k.visible) hidden.push(k);
         if (k.frustumCulled) culled.push(k);
         k.visible = true;
