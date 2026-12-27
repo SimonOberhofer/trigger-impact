@@ -240,7 +240,8 @@ await p.evaluate(() => {
   me.lastHit = G.time;
   cast('ammo');
   T.out();
-  ok(L.it.mag === 30 && L.inv.awm.mag === 4 && L.inv.awm.res === 10 && L.bag.t1 > 0.99 && me.hp + me.sh === 200, 'Resupply fills everything');
+  ok(L.it.mag === 30 && L.inv.awm.mag === 4 && L.inv.awm.res === 10 && L.bag.t1 > 0.99, 'Resupply fills all weapons and grenades');
+  ok(me.hp < 100 && me.sh === 20, 'but brings neither health nor plates: ' + [me.hp, me.sh]);
   ok(L.inv.rpg.mag === 1 && L.inv.rpg.res === 0 && L.bag.spare === 1, 'one rocket for the launcher, and the extra knife stays');
   delete L.inv.rpg;
   L.bag.spare = 0;

@@ -175,7 +175,7 @@ export const MERCY = { lives: 3, kills: 2 };
 export const STREAKS = {
   uav: { tier: 0, name: 'UAV', dur: 20, air: 'uavT', call: 'UAV overhead', desc: 'Shows every enemy on the radar of your team for twenty seconds.' },
   jam: { tier: 0, name: 'Counter-UAV', dur: 20, air: 'jamT', call: 'Counter-UAV overhead', desc: 'Scrambles the radar of every enemy for twenty seconds.' },
-  ammo: { tier: 0, name: 'Resupply', dur: 0, desc: 'Fills up everything: weapons, grenades, health and plates.' },
+  ammo: { tier: 0, name: 'Resupply', dur: 0, desc: 'Fills up all your weapons and grenades.' },
   strike: {
     tier: 1, name: 'Airstrike', dur: 0, call: 'airstrike incoming', range: 70, delay: 1.1, shells: 8, spread: 4.8,
     desc: 'Eight shells hit the spot you aim at after a second. Roofs protect.'
