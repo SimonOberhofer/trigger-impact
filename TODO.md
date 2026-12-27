@@ -3,6 +3,7 @@
 Open work, ideas and the handover between packages. How the game is built and how to add something to it is in [docs/guide.md](docs/guide.md).
 
 - **New idea:** one line under "Inbox", a keyword is enough. Simon may write German, Claude files it in English.
+- **First of all:** what comes before everything else.
 - **Packages:** what Simon has decided, in the order in which it is built.
 - **Outside the packages:** Simon asked for it, but it has no place in the order yet.
 - **Loose ideas:** collected, nothing decided.
@@ -10,6 +11,20 @@ Open work, ideas and the handover between packages. How the game is built and ho
 - **Done:** the entry goes out. What was done and when is in the git history, how it works in the guide.
 
 An entry in this list is not an order. It is built when Simon says so; the table says for which packages he has.
+
+## First of all: balancing
+
+Simon wants it at the very top: **a lot still has to change here.** What else besides the points below is not settled yet; numbers change only when he asks for it.
+
+- [ ] **Putting in plates has to feel more rewarding** (Simon). It means the hand on the key, plate by plate (`plate` and `plate2` in `src/weapons/clips.js`, `plating()` in `src/soldier/freehand.js`).
+  - Where the feeling comes from today: the hand drives the plate home with a jolt, the sound `platein`, and its stroke fills above the health bar (`src/ui/vitals.js`).
+  - Proposals by Claude: a harder click with more weight in hand and picture, a stroke that lights up when it is full, each further plate a little stronger than the one before, and an end of its own for the last one, so that one notices being whole again. No signal tone, Simon has taken those out elsewhere.
+  - To ask Simon when it begins: only the feeling, or also the gain, for example faster from plate to plate (`PLATES.time`)?
+- [ ] Bots on Normal sometimes kill somebody unhurt with one shot. Measured over two hours of bot matches (`test/drift.mjs all`): 1.6 % of all deaths in Free for All and Team Deathmatch, nearly half of them by an AWM in the head, then the Fusion Rifle with all its bolts and the throwing knife; explosives hardly ever. In Search and Destroy 5 %, most of them by the Fusion Rifle. To decide by Simon: whether bots should hit the head less often with the AWM.
+- [ ] Among bots the Remington 870 is the strongest special weapon (about 1.35 kills for each death), Beam Rifle and Fusion Rifle are the weakest (about 0.6). Players may do better with those two than bots do.
+- [ ] Infection with four players: the survivors win about 1 of 40 rounds, because three of them are down after about 40 seconds of 90. With eight and more it is about every third round.
+
+The numbers from bot matches above were measured with plates of 25 and the damage that went with them. Measure again with `test/drift.mjs all` and `test/balance.mjs` before anything is decided by them.
 
 ## Inbox
 
@@ -36,7 +51,7 @@ A package that is done goes out of this file, row and section.
 
 ### Handover to the next package
 
-What there is: 9 modes, 6 grenades, 9 streaks, 17 weapons, 9 perks with a bonus for each of 3 colours, 3 wildcards, 20 maps, all of them built by the rules for [joints](docs/guide.md#joints), and [custom rules](docs/guide.md#custom-rules) for a room: 23 settings, 8 presets and a ban for every single part of a loadout. Simon has approved all of it as it is. Not built, because Simon did not want them yet: gadgets, the relay server.
+What there is: 9 modes, 6 grenades, 9 streaks, 17 weapons, 9 perks with a bonus for each of 3 colours, 3 wildcards, 20 maps, all of them built by the rules for [joints](docs/guide.md#joints), and [custom rules](docs/guide.md#custom-rules) for a room: 23 settings, 8 presets and a ban for every single part of a loadout. Simon has approved all of it as it is, except for the [balance](#first-of-all-balancing). Not built, because Simon did not want them yet: gadgets, the relay server.
 
 What one has to know to work on a part, and how to add a mode, grenade, streak, map or something for the hand, is in [docs/guide.md](docs/guide.md). Only what is open belongs here.
 
@@ -292,13 +307,6 @@ Entries with 🗺️ need larger maps. The small maps stay for duels and quick r
   - The pictures in the HTML of the HUD come from the same `emblems.js`, so they change with it. What stays: medals make no sound, and their points only change if Simon wants it.
   - Check: `test/medals.mjs`, `test/perf.mjs`, a sheet with before and after.
   - Better before [package 5](#package-5-accounts-levels-and-prestige): the emblems of prestige and the banners are drawn in the same style.
-
-### Balancing
-
-- [ ] **Balancing**, important. Simon says when; change nothing before that. All in all it is already quite good.
-  - [ ] Bots on Normal sometimes kill somebody unhurt with one shot. Measured over two hours of bot matches (`test/drift.mjs all`): 1.6 % of all deaths in Free for All and Team Deathmatch, nearly half of them by an AWM in the head, then the Fusion Rifle with all its bolts and the throwing knife; explosives hardly ever. In Search and Destroy 5 %, most of them by the Fusion Rifle. To decide by Simon: whether bots should hit the head less often with the AWM.
-  - [ ] Among bots the Remington 870 is the strongest special weapon (about 1.35 kills for each death), Beam Rifle and Fusion Rifle are the weakest (about 0.6). Players may do better with those two than bots do.
-  - [ ] Infection with four players: the survivors win about 1 of 40 rounds, because three of them are down after about 40 seconds of 90. With eight and more it is about every third round.
 
 ### Code and engine
 
