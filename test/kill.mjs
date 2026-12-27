@@ -34,7 +34,7 @@ const r = await p.evaluate(fall => {
     step();
     t += 1 / 60;
   }
-  out.swap = [t, L.w.equip];
+  out.swap = [t, NG.rules.swapIn(L.id)];
   I.edge.add('Digit1');
   wait(1.5);
   L.it.mag = 0;
@@ -116,7 +116,7 @@ const r = await p.evaluate(fall => {
   out.run = [punch(0), punch(3)];
   return out;
 }, fallOf('ak'));
-ok(r.swap[0] > r.swap[1] * 0.75 && r.swap[0] < r.swap[1], `the next weapon shoots ${r.swap[0].toFixed(2)} s after the key`);
+ok(Math.abs(r.swap[0] - r.swap[1]) < 0.05, `the next weapon shoots ${r.swap[0].toFixed(2)} s after the key`);
 ok(Math.abs(r.reload - reloadTime('ak')) < 0.3, `an empty AK-47 is ready again after ${r.reload.toFixed(2)} s`);
 ok(r.same > 0.6 && r.wide < 1.6, `recoil sways the same way every time (${r.same.toFixed(2)}), ${r.wide.toFixed(2)} degrees at most`);
 ok(r.smoke > 3 && r.cold === 0, `the barrel smokes after a long burst (${r.smoke}) and cools down (${r.cold})`);

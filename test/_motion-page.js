@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Avatar } from '../src/avatar.js';
 import { ViewModel } from '../src/weapons/viewmodel.js';
 import { clipOf } from '../src/weapons/clips.js';
+import { WEAPONS } from '../src/weapons/data.js';
 import { V } from '../src/util.js';
 
 const DT = 1 / 60,
@@ -99,7 +100,7 @@ window.soldier = jobs =>
       q = new THREE.Quaternion(),
       size = V();
     a.action.kit = KIT;
-    for (let i = 0; i < 60; i++) a.update(DT, s);
+    for (let t = 0; t < WEAPONS[weapon].equip + 0.5; t += DT) a.update(DT, s); // until it is drawn
     for (let t = 0; t < T; t += DT) {
       while (todo.length && todo[0][0] <= t) todo.shift()[1](a, s);
       a.update(DT, s);

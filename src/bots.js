@@ -1,6 +1,6 @@
 import { V, clamp, rnd, pick, angDiff, damp, dirFrom } from './util.js';
 import { Mover } from './physics.js';
-import { WEAPONS, WEAPON_IDS, HEAVY, BLAST, STREAKS, PLATES, PRIMARY, THROWS, readyIn } from './weapons/data.js';
+import { WEAPONS, WEAPON_IDS, HEAVY, BLAST, STREAKS, PLATES, PRIMARY, THROWS, readyIn, sightStep, swapIn } from './weapons/data.js';
 import { headOf, chestOf } from './game/player.js';
 import { setAct } from './game/acts.js';
 import { roleOf } from './game/roles.js';
@@ -49,10 +49,12 @@ const SIGHT = { up: 0.7, down: 0.5, usual: 0.16 };
 /** from how far away a weapon needs its sight: where shots from the hip begin to stray past the middle of a body */
 const sightFrom = w => clamp(0.2 / Math.tan(Math.max(0.01, w.spread - w.adsSpread) * DEG), 3, 14);
 
+/** by so many metres the distance has to be wrong for the weapon in hand before a bot changes it: that costs time it may not have */
+const STAY = 4;
 /** shells a bot puts in before it looks up again */
 const SHELLS = 4;
 
-const TIMERS = ['think', 'cd', 't1', 't2', 'wait', 'strT', 'repath', 'hop', 'crouchT', 'sightT', 'lone'];
+const TIMERS = ['think', 'cd', 't1', 't2', 'wait', 'strT', 'repath', 'hop', 'crouchT', 'sightT', 'drawT', 'lone'];
 /** no key pressed, see Mover.step */
 const STILL = { x: 0, z: 0, jump: false, sprint: false, crouch: false, ads: false };
 const yawTo = (a, b) => Math.atan2(a.x - b.x, a.z - b.z),
@@ -104,6 +106,8 @@ export class Bot {
       call: null, // a place a teammate has marked, and until when
       sight: false, // looks through it, see sights()
       sightT: 0,
+      ads: 0, // how far the sight is up, as with a player
+      drawT: 0, // until the weapon it has changed to is up
       low: 0, // seconds until the weapon is up again after a sprint
       lone: 0, // until it thinks of its plates, see plating()
       spare: 0, // throwing knives out of kills
@@ -115,16 +119,22 @@ export class Bot {
       tried: null, // and the one it has thought about sending back
       last: pos.clone()
     });
-    if (this.G.gunGame) this.give(w);
+    if (this.G.gunGame) this.res = this.heavy = Infinity;
     this.safe.copy(pos);
   }
   /** Gun Game: one weapon and as many rounds as it takes */
   give(w) {
-    this.w = w;
+    this.take(w);
     this.ammo[w] = WEAPONS[w].mag;
     this.res = this.heavy = Infinity;
-    this.cd = 0.5;
     this.rel = this.burst = 0;
+  }
+  /** changes to another weapon, which takes a bot as long as a player */
+  take(w) {
+    this.w = w;
+    this.ads = 0;
+    this.drawT = swapIn(w, this.p.traits.raise);
+    this.cd = Math.max(this.cd, this.drawT);
     this.letGo();
   }
   /** another life all of a sudden, see roles.js */
@@ -647,14 +657,15 @@ export class Bot {
     inp.sprint &&= inp.z <= -0.5;
     [mv.tempo, mv.pull] = [G.custom('speed'), G.custom('pull')];
     mv.speedMul = WEAPONS[this.w].move * (p.driveT > G.time ? STREAKS.drive.speed : 1) * (roleOf(p).speed || 1) * G.haste(p, this.w);
-    const moved = mv.advance(inp, dt);
+    this.ads = sightStep(this.ads, dt, inp.ads && !mv.sprinting && this.rel <= 0, this.w, p.traits.ads, this.drawT);
+    const moved = mv.advance({ ...inp, ads: this.ads > 0.4 }, dt);
     if (mv.sprinting) this.low = readyIn(this.w, p.traits.raise);
     else if (!this.tgt) this.low -= dt;
     mv.ev.length = 0;
     const pad = mv.launch(G.world.map.pads);
     if (pad) G.sound.play('pad', { pos: pad.a, vol: 0.2, quiet: 25 });
     mv.show(p.s);
-    p.s.ads = inp.ads;
+    p.s.ads = this.ads > 0.5;
     p.s.weapon = this.w;
     if (moved) for (const k of G.picks.values()) if (Math.hypot(me.x - k.p.x, me.z - k.p.z) < 1.2 && Math.abs(me.y - k.p.y) < 1.5) G.take(p, k.i);
   }
@@ -665,16 +676,16 @@ export class Bot {
   }
   choose() {
     if (this.G.gunGame || this.toss > 0) return;
-    const d = this.tgt ? this.tgt.s.p.distanceTo(this.mv.pos) : 15,
+    // somebody who has just gone behind a corner still counts, or it would change weapons and back at every corner
+    const at = this.tgt?.s.p || this.mem?.p,
+      d = at ? at.distanceTo(this.mv.pos) : 15,
       { pri, spe: S } = this.p.kit;
     let w = pri;
     // empty in front of somebody's nose: the blade is faster than a magazine
     if (this.tgt && d < (this.w === 'knife' ? 7 : 4.5) && this.ammo[w] <= 0 && this.cd < 0.1) {
       if (this.w === 'knife') return;
-      this.w = 'knife';
       this.rel = 0;
-      this.letGo();
-      this.cd = WEAPONS.knife.equip * this.p.traits.raise;
+      this.take('knife');
       setAct(this.p.s, '');
       return;
     }
@@ -682,17 +693,14 @@ export class Bot {
     if (this.heavy > 0 && this.tgt && d > 6 && may(HEAVY)) w = HEAVY;
     else if (PRIMARY.includes(S)) {
       // two primary weapons: the one for this distance, or the other one while that is empty
-      const off = id => Math.abs(WEAPONS[id].bot[0] - d) + (this.ammo[id] > 0 ? 0 : 99) - (id === this.w ? 4 : 0);
+      const off = id => Math.abs(WEAPONS[id].bot[0] - d) + (this.ammo[id] > 0 ? 0 : 99) - (id === this.w ? STAY : 0);
       if (off(S) < off(pri)) w = S;
     } else if (WEAPONS[S]?.botUse && this.res > 0 && this.ammo[S] > 0) {
-      const [from, to] = WEAPONS[S].botUse;
-      if (d > from && d < to && may(S)) w = S;
+      const [from, to] = WEAPONS[S].botUse,
+        stay = this.w === S ? STAY : 0;
+      if (d > from - stay && d < to + stay && may(S)) w = S;
     }
-    if (w !== this.w && this.rel <= 0 && this.cd < 0.1) {
-      this.w = w;
-      this.cd = WEAPONS[w].equip * this.p.traits.raise;
-      this.letGo();
-    }
+    if (w !== this.w && this.rel <= 0 && this.cd < 0.1) this.take(w);
   }
   /** the knife: swings in reach, the slow stab for a back that is turned */
   stab(d) {
@@ -739,6 +747,7 @@ export class Bot {
     if (w.mode === 'blade') return this.stab(d);
     // out of a sprint the weapon only comes up once it is wanted, as with a player
     if (this.low > 0) return void (this.low -= dt);
+    if (this.sight && this.ads < 1 && !this.charge) return;
     if (d > w.r1 * 1.25) return this.letGo();
     if (this.G.custom('friends') && this.inWay(eye, dir, d)) return this.letGo();
     if (w.mode === 'charge') {

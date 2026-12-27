@@ -1,7 +1,7 @@
 // node test/botaim.mjs   how bots miss with what flies and bursts, and when they look through a sight, how long their hands are busy. All of it has to follow from
 // the numbers of a weapon, so made-up weapons are tested as well: a new one needs no rules of its own. Without a browser
 import { Bot } from '../src/bots.js';
-import { BLAST, STREAKS, WEAPONS } from '../src/weapons/data.js';
+import { BLAST, STREAKS, WEAPONS, sightStep, swapIn } from '../src/weapons/data.js';
 import { clipOf, clipTime } from '../src/weapons/clips.js';
 import { actOf } from '../src/game/acts.js';
 import { traitsOf } from '../src/game/perks.js';
@@ -124,4 +124,18 @@ for (const u of Object.keys(STREAKS)) {
   }
   ok(Math.abs(free - dur) < 0.04, `${u}: hands busy for ${free.toFixed(2)} s, a player needs ${dur.toFixed(2)} s`);
 }
+// another weapon: a bot waits for it as long as a player, and for nobody is the sight up before the weapon is
+const early = [];
+for (const id in WEAPONS)
+  for (const p of [{}, { p1: 'quickdraw', p2: 'snap' }]) {
+    const b = Object.assign(bot(1), { p: { traits: traitsOf(p) }, cd: 0 }),
+      { raise, ads: pace } = b.p.traits;
+    b.take(id);
+    if (b.cd !== swapIn(id, raise) || b.ads) early.push(`${id} after ${b.cd} s`);
+    let ads = 0,
+      left = b.drawT;
+    for (; ads < 1; left -= 1 / 240) ads = sightStep(ads, 1 / 240, true, id, pace, left);
+    if (Math.abs(left) > 0.02) early.push(`sight of ${id} ${left.toFixed(2)} s before it`);
+  }
+ok(!early.length, 'bots change weapons as fast as players, the sight comes up with the weapon ' + early);
 process.exit(bad ? 1 : 0);

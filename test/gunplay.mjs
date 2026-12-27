@@ -34,7 +34,7 @@ for (const id of IDS) {
       L.inv[id] = { mag: 9, res: 99 };
       if (L.id === id) L.equip('knife');
       L.equip(id);
-      step(75);
+      step(Math.round((L.w.equip + 0.5) * 60));
       const mag = L.it.mag,
         r = {};
       I.mb[0] = 1;
