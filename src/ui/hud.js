@@ -262,7 +262,11 @@ export class Hud {
     // the bonus of the colour fills up like a grenade until it can happen again
     const { rest } = me.traits;
     this.cls('ac', 'none', !rest);
-    if (rest) this.ability('ac', 1 - clamp((me.restT - this.game.time) / rest, 0, 1), colourOf(me.kit));
+    if (rest) {
+      const col = colourOf(me.kit);
+      this.ability('ac', 1 - clamp((me.restT - this.game.time) / rest, 0, 1), col);
+      this.sty('ac', '--c', `var(--${col})`);
+    }
     const bare = L.bare();
     this.cls('ap', 'none', !bare);
     if (bare) this.ability('ap', 1, 'plate', 'plate');
