@@ -23,8 +23,7 @@ export const DRIFT = {
 const SHARE = { high: 1, medium: 0.7, low: 0.35 };
 
 const VERT = `attribute vec4 luck; uniform float time,fall,sway,spin,sun,roofed,tall; uniform vec2 box,size,wind; uniform vec4 roofBox;
-uniform sampler2D roof,shade; uniform mat4 sunM; uniform vec3 tint; varying vec4 vC; varying vec4 vS;
-float unpack(vec4 v){return dot(v,vec4(1.,1./256.,1./65536.,1./16777216.)*255./256.);}
+uniform sampler2D roof; uniform mat4 sunM; uniform vec3 tint; varying vec4 vC; varying vec4 vS; varying vec3 vL;
 void main(){
  vec3 B=vec3(box.x,box.y,box.x); float a=luck.w*40.+time*(.5+luck.z*.7);
  vec3 p=position*B+vec3(wind.x,-fall,wind.y)*time*(.7+.6*luck.z)+vec3(sin(a),.25*sin(a*1.7),cos(a*.8))*sway;
@@ -34,18 +33,18 @@ void main(){
  float s=mix(size.x,size.y,luck.x), px=s*tall*projectionMatrix[1][1]/max(.05,-m.z);
  vec3 e=1.-smoothstep(.36,.5,abs(q)/B); float seen=e.x*e.y*e.z*smoothstep(.35,1.1,-m.z);
  if(roofed>.5)seen*=smoothstep(-.1,.15,p.y-texture2D(roof,(p.xz-roofBox.xy)/roofBox.zw).r);
- float lit=1.;
- if(sun>0.){vec4 w=sunM*vec4(p,1.); lit=step(w.z-.001,unpack(texture2D(shade,w.xy))); seen*=mix(1.-sun,1.,lit);}
+ vL=(sunM*vec4(p,1.)).xyz-vec3(0.,0.,.001);
  // what would be smaller than a pixel and a half gets fainter instead
  gl_PointSize=max(px,1.5); seen*=min(1.,px/1.5);
  float r=(luck.y+time*(.3+.5*luck.z))*spin*6.2832; vS=vec4(cos(r),sin(r),.35+.65*abs(sin(r*.7+luck.w*9.)),luck.w);
  vC=vec4(tint*(.75+.5*luck.y),seen); }`;
-const FRAG = `uniform float shape,glow; varying vec4 vC; varying vec4 vS;
+// whether the sun reaches it is asked down here, because Direct3D compares no depths in a vertex shader
+const FRAG = `uniform float shape,glow,sun; uniform sampler2DShadow shade; varying vec4 vC; varying vec4 vS; varying vec3 vL;
 void main(){ vec2 p=gl_PointCoord-.5; float a;
  if(shape<.5||(shape>2.5&&shape<3.5))a=smoothstep(.5,shape<.5?.0:.25,length(p));
  else{ p=mat2(vS.x,vS.y,-vS.y,vS.x)*p; p.x/=vS.z; if(shape>3.5)a=step(abs(p.x),.3)*step(abs(p.y),.4); else{ float w=shape<1.5?.24*(1.-4.*p.y*p.y):.30*(1.-4.*p.y*p.y)*(.75+p.y); a=smoothstep(.04,-.02,abs(p.x)-w)*step(abs(p.y),.5);
   if(shape<1.5)a*=1.-.35*smoothstep(.03,.0,abs(p.x)); } }
- a*=vC.a; if(a<.01)discard; gl_FragColor=vec4(vC.rgb*a,a*(1.-glow)); }`;
+ a*=vC.a; if(sun>0.)a*=mix(1.-sun,1.,textureLod(shade,vL,0.)); if(a<.01)discard; gl_FragColor=vec4(vC.rgb*a,a*(1.-glow)); }`;
 
 export class Drift {
   /** shared: what the materials of the map know about sun, roofs and time */

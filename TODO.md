@@ -302,13 +302,10 @@ Entries with 🗺️ need larger maps. The small maps stay for duels and quick r
 
 ### Code and engine
 
-- [ ] **Fundamental improvements of performance.** Simon wants it: the way the game works gets faster, not only single spots. The steps are a proposal by Claude:
-  - **Measure first,** with twelve players on the heaviest maps: processor, draw calls, corners, uploads and rubbish (`test/perf.mjs`), hitches (`test/stalls.mjs`), time to load and memory. Write down the largest costs in order and begin with the largest.
-  - **A real graphics card has to be measured too,** the tests only draw in software. `Pace` in the bug report says whether the processor or the graphics card holds a match up; Simon and a friend with a weak laptop send one each.
-  - **Where to look:** what is drawn although nobody sees it, how many draw calls maps, soldiers and effects need, how much is worked out for every picture on the processor (bots, simulation, HUD), what is thrown away and has to be cleaned up, what the host sends, size and start of the page.
+- [ ] **Performance on a real graphics card.** Simon wants the game as fast as it can be. What the tests can measure is done (`USUAL` in `test/perf.mjs`), but they draw in software only. `Pace` in the bug report says whether the processor or the graphics card holds a match up:
+  - Simon and a friend with a weak laptop send one each after a match. What it names is next. If it is the graphics card, the most is left in plants (Mill) and soldiers up close.
   - **No visible difference:** nothing gets worse without asking Simon. Pictures before and after are looked at side by side (`test/compare.mjs`).
-  - **Shadows with 4 looks instead of 16** (`12f3e14`, taken back) worked in software only: its shader for dust and leaves (`src/drift.js`) stopped the graphics driver on Windows. If it comes back, that shader compares by itself, and the game is opened once on a real Windows computer before it goes live.
-  - One improvement at a time, each with its number before and after. What is gained goes into `USUAL` in `test/perf.mjs`, so that it does not get lost again.
+  - One improvement at a time, each with its number before and after. What changes a shader or the way something is drawn is opened once on a real Windows computer before it goes live: `node build.mjs` makes one file that can be sent.
 
 ### Later
 

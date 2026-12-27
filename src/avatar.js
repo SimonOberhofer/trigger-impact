@@ -140,7 +140,7 @@ export class Avatar {
       k.castShadow = k.receiveShadow = true;
       k.customDepthMaterial = SHADOW;
       k.onBeforeRender = (r, sc, cam) => this.distance(k, cam);
-      k.onBeforeShadow = (r, o, cam) => this.distance(k, cam); // whoever is only there as a shadow, too
+      k.userData.shadow = geos(true)[m].whole; // see Shade.moving()
       this.g.add(k);
       return [k, m];
     });
@@ -226,6 +226,7 @@ export class Avatar {
     const G = geos(this.far);
     for (const [k, m] of this.meshes) {
       k.geometry = G[m][this.broken ? 'torn' : 'whole'];
+      k.userData.shadow = this.broken ? null : geos(true)[m].whole;
       if (!this.broken) k.boundingSphere.copy(WHOLE);
     }
   }

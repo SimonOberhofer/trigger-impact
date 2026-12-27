@@ -16,6 +16,35 @@ const EDGE = 2,
   ray = new THREE.Vector3(),
   end = new THREE.Vector3();
 
+/** Edge of the picture of the shadows. It holds nothing but depth, and the graphics card compares by itself */
+const picture = ({ width, height }) =>
+  new THREE.WebGLRenderTarget(width, height, {
+    format: THREE.RedFormat, // three.js wants a colour as well: the smallest there is, and nobody writes it
+    depthTexture: Object.assign(new THREE.DepthTexture(width, height, THREE.UnsignedIntType), {
+      compareFunction: THREE.LessEqualCompare,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter
+    })
+  });
+/**
+ * The soft edge of three.js (PCFSoftShadowMap) looks 16 times into the shadow for every pixel of the picture. The card blends four neighbours in one
+ * look, and four of those looks at the right places between the pixels give the same edge: along each side the weights are 1-f, 1, 1 and f.
+ */
+const { shadowmap_pars_fragment: chunk } = THREE.ShaderChunk,
+  soft = /(#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \))[^]*?(#elif defined\( SHADOWMAP_TYPE_VSM \))/;
+THREE.ShaderChunk.shadowmap_pars_fragment = chunk
+  .replace('uniform sampler2D directionalShadowMap', 'uniform sampler2DShadow directionalShadowMap')
+  .replace('float getShadow( sampler2D shadowMap', 'float getShadow( sampler2DShadow shadowMap')
+  .replace(
+    soft,
+    `$1
+     vec2 at=shadowCoord.xy*shadowMapSize+.5,f=fract(at),lo=2.-f,hi=1.+f; at-=f;
+     vec4 q=vec4(at-1.5+1./lo,at+.5+f/hi)/shadowMapSize.xyxy; float z=shadowCoord.z;
+     shadow=(textureLod(shadowMap,vec3(q.xy,z),0.)*lo.x*lo.y+textureLod(shadowMap,vec3(q.zy,z),0.)*hi.x*lo.y
+      +textureLod(shadowMap,vec3(q.xw,z),0.)*lo.x*hi.y+textureLod(shadowMap,vec3(q.zw,z),0.)*hi.x*hi.y)/9.;
+    $2`
+  );
+
 export class Shade {
   /** gl: the renderer, sun: the only light that throws shadows */
   constructor(gl, sun) {
@@ -24,24 +53,43 @@ export class Shade {
     const all = gl.shadowMap,
       { render } = all;
     all.render = (lights, scene, camera) => {
-      const draw = what => render.call(all, lights, what, camera);
+      const draw = what => this.draw(() => render.call(all, lights, what, camera));
       if (!lights.includes(this.sun) || !(all.autoUpdate || all.needsUpdate)) return draw(scene);
       if (this.still) this.keep(draw);
       const { clear } = gl,
         old = this.marks;
       this.look(camera);
-      const { marks, away } = this.moving(scene);
+      const { marks, away, plain } = this.moving(scene);
       this.marks = marks;
       for (const o of away) o.visible = false;
+      const whole = plain.map(k => k.geometry);
+      for (const k of plain) k.geometry = k.userData.shadow;
       // the renderer would wipe everything first
-      gl.clear = () => old.forEach(m => this.copy(this.kept, this.sun.shadow.map, m));
+      gl.clear = () => old.forEach(m => this.copy(this.kept, this.now, m));
       try {
         draw(scene);
       } finally {
         gl.clear = clear;
         for (const o of away) o.visible = true;
+        plain.forEach((k, i) => (k.geometry = whole[i]));
       }
     };
+  }
+  /** what is drawn goes into the depth of `now`, and whoever looks at the shadows gets that depth */
+  draw(render) {
+    const { shadow } = this.sun,
+      { color } = this.gl.state.buffers;
+    this.now ||= picture(shadow.mapSize);
+    shadow.map = this.now;
+    color.setMask(false);
+    color.setLocked(true);
+    try {
+      render();
+    } finally {
+      color.setLocked(false);
+      color.setMask(true);
+      shadow.map = { texture: this.now.depthTexture, dispose() {} };
+    }
   }
   /** another map: this is all of it that never moves, and how deep it goes */
   set(group, low) {
@@ -63,40 +111,44 @@ export class Shade {
     return view.planes.every(p => p.distanceToPoint(c) > -r || p.distanceToPoint(end) > -r);
   }
   keep(draw) {
-    const { gl, sun, still } = this,
+    const { gl, still } = this,
       was = gl.getRenderTarget();
     draw(still);
-    const { map } = sun.shadow,
-      { width, height } = map;
-    this.kept ||= new THREE.WebGLRenderTarget(width, height, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    const { width, height } = this.now;
+    this.kept ||= picture(this.now);
     gl.setRenderTarget(this.kept);
-    this.copy(map, this.kept, [0, 0, width, height]);
+    this.copy(this.now, this.kept, [0, 0, width, height]);
     gl.setRenderTarget(was);
     for (const m of still.children) m.castShadow = false; // it has done so for good
     this.still = null;
     this.marks = [];
   }
-  /** from one picture to the other, which has to be the current target, with the depth. at: left, bottom, right and top */
+  /** the depth of one picture into the other, which has to be the current target. at: left, bottom, right and top */
   copy(from, to, at) {
     const { gl } = this,
       c = gl.getContext(),
       frame = t => gl.properties.get(t).__webglFramebuffer;
     c.bindFramebuffer(c.READ_FRAMEBUFFER, frame(from));
-    c.blitFramebuffer(...at, ...at, c.COLOR_BUFFER_BIT | c.DEPTH_BUFFER_BIT, c.NEAREST);
+    c.blitFramebuffer(...at, ...at, c.DEPTH_BUFFER_BIT, c.NEAREST);
     c.bindFramebuffer(c.READ_FRAMEBUFFER, frame(to)); // three.js expects both to be the same
   }
-  /** where the shadow of everything lies that is not part of the map, one place for each thing in the scene, and what of it nobody can see */
+  /**
+   * Where the shadow of everything lies that is not part of the map, one place for each thing in the scene, what of it nobody can see (away), and what
+   * has a simpler shape for its shadow, `userData.shadow` (plain): the picture of the shadows is too coarse to show the difference
+   */
   moving(scene) {
-    const { matrix, camera, map } = this.sun.shadow,
+    const { matrix, camera, mapSize: map } = this.sun.shadow,
       [sx, sy] = [0, 5].map(i => camera.projectionMatrix.elements[i] / 2),
       marks = [],
-      away = [];
+      away = [],
+      plain = [];
     for (const o of scene.children) {
       if (o === this.map || !o.visible) continue;
       const m = [Infinity, Infinity, -Infinity, -Infinity];
       let seen = false;
       o.traverseVisible(k => {
         if (!k.isMesh || !k.castShadow) return;
+        if (k.userData.shadow) plain.push(k);
         if (!k.boundingSphere && !k.geometry.boundingSphere) k.geometry.computeBoundingSphere();
         const { center: c, radius: r } = ball.copy(k.boundingSphere || k.geometry.boundingSphere).applyMatrix4(k.matrixWorld);
         seen ||= this.seen(ball);
@@ -117,6 +169,6 @@ export class Shade {
       });
       if (x1 > x0 && y1 > y0) marks.push([x0, y0, x1, y1]);
     }
-    return { marks, away };
+    return { marks, away, plain };
   }
 }

@@ -1,5 +1,5 @@
 // node test/stalls.mjs [map] [mode]   nothing is made ready in the middle of a match: no shader is compiled and no model built once it runs, with every
-// weapon, streak and grenade, dying, the films and the podium. Says what was forgotten in src/stock.js
+// weapon, streak and grenade, dying, the films and the podium. Says what was forgotten in src/stock.js. Also finds a vertex shader that Windows refuses
 import { MAPS } from '../src/maps/index.js';
 import { open, ok } from './_page.mjs';
 const [, , map = 'depot', mode = 'tdm'] = process.argv,
@@ -13,6 +13,14 @@ const [, , map = 'depot', mode = 'tdm'] = process.argv,
     P.useProgram = function (p) {
       window.USED.add(p);
       useProgram.call(this, p);
+    };
+    // Direct3D compares no depths in a vertex shader: on Windows the graphics driver stops, and here nobody notices
+    const { shaderSource } = P;
+    window.REFUSED = [];
+    P.shaderSource = function (s, text) {
+      if (/uniform\s+(\w+\s+)?sampler2DShadow/.test(text) && this.getShaderParameter(s, this.SHADER_TYPE) === this.VERTEX_SHADER)
+        window.REFUSED.push(text.match(/.*uniform\s+(\w+\s+)?sampler2DShadow.*/)[0].slice(0, 120));
+      shaderSource.call(this, s, text);
     };
     P.linkProgram = function (p) {
       window.LINKS++;
@@ -125,4 +133,7 @@ const more = await p.evaluate(ids => {
   return out;
 }, MAPS.map(m => m.id).filter(id => id !== map).slice(0, 8)); // prettier-ignore
 ok(!more.length, `no new shaders on other maps ${more.join(', ')}`);
+const refused = await p.evaluate(() => window.REFUSED);
+ok(!refused.length, refused.length ? 'Windows refuses the vertex shader of ' + refused.join(', ') : 'no vertex shader compares depths');
+ok(!p.errors.length, 'no errors');
 await b.close();

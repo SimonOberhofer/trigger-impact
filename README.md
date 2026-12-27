@@ -171,7 +171,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/shade.mjs depot        # shadows out of view are left out, and the picture stays the same to the pixel
     node test/cells.mjs mill         # what is out of view of a map is left out, and the picture stays the same to the pixel
     node test/tree.mjs depot         # rays and bodies find the same walls as with the library that builds the tree, and how much faster
-    node test/stalls.mjs depot tdm   # nothing is compiled or built once a match runs: every weapon, streak, death, the films and the podium
+    node test/stalls.mjs depot tdm   # nothing is compiled or built once a match runs: every weapon, streak, death, the films and the podium; and no shader Windows refuses
     node test/browse.mjs             # looking through the maps: nothing stands still while one is worked out
     node test/plants.mjs             # grass and leaves never pop in or out with the distance
     node test/looks.mjs              # the menu looks the same whatever the system is set to, no outline around buttons

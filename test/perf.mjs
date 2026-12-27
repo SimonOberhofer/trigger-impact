@@ -6,7 +6,7 @@ const [, , maps = 'depot,mill'] = process.argv,
   SEC = 8,
   MATCHES = 5,
   /** for each picture: draw calls, corners in thousands, uploads and rubbish in KB. Mill is the heaviest map, Depot one of the lightest */
-  USUAL = { depot: [167, 1280, 41, 575], mill: [274, 2460, 60, 635] };
+  USUAL = { depot: [171, 1000, 39, 365], mill: [267, 1850, 60, 365] };
 const init = () => {
   const P = WebGL2RenderingContext.prototype,
     C = (window.COUNT = { calls: 0, corners: 0, uploads: 0 }),

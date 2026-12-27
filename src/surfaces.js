@@ -91,7 +91,7 @@ vec3 through(vec3 c,vec3 p){
  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
  if(air.z>0.){
   float far=min(len,24.),o=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),n=0.;
-  for(int i=0;i<10;i++){vec4 q=sunM*vec4(cameraPosition+ray*far*(float(i)+o)*.1,1.); n+=step(q.z,unpackRGBAToDepth(texture2D(directionalShadowMap[0],q.xy)));}
+  for(int i=0;i<10;i++){vec4 q=sunM*vec4(cameraPosition+ray*far*(float(i)+o)*.1,1.); n+=textureLod(directionalShadowMap[0],q.xyz,0.);}
   c+=sunHaze*air.z*n*.1*far*(.35+.65*s*s);
  }
  #endif
