@@ -296,9 +296,7 @@ export const GADGET_EVENTS = {
   },
   gt(e) {
     const g = this.gadgets.get(e.i);
-    if (!g) return;
-    g.tgt = this.players.get(e.t) || null;
-    if (g.tgt) this.sound.play('lock', { pos: g.s.p, vol: 1, vary: 0, quiet: 40, ref: 10 });
+    if (g) g.tgt = this.players.get(e.t) || null;
   },
   gf(e) {
     const g = this.gadgets.get(e.i);

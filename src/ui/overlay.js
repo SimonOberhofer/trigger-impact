@@ -474,15 +474,39 @@ export class Overlay {
   }
   /** wedges towards whoever hurts us, in red, and in orange towards whoever aims at us from where we cannot see them */
   direction(dt) {
+    let seen = 0;
     for (const [p, w] of this.local.watched) {
+      const a = (w.till - this.local.t) / 0.25;
       w.t += dt;
-      this.wedge(p.s.p, w.t, (w.till - this.local.t) / 0.25, 1, ORANGE);
+      this.wedge(p.s.p, w.t, a, 1, ORANGE);
+      seen = Math.max(seen, a);
     }
+    this.eye(seen);
     for (const d of this.dirs) {
       d.t += dt;
       this.wedge(d.p, d.t, (1 - d.t / 1.3) * 1.5, d.w, RED);
     }
     this.dirs = this.dirs.filter(d => d.t < 1.3);
+  }
+  /** the eye of Sixth Sense above the crosshair, inside the ring of the wedges. It beats as long as somebody aims at us */
+  eye(a) {
+    if (a <= 0) return;
+    const { x } = this,
+      { cx, cy, u } = this.view,
+      s = 1.5 * u * (1 + 0.12 * Math.sin(this.local.t * 16)),
+      shape = iconPath('sense');
+    x.save();
+    x.globalAlpha = Math.min(1, a);
+    x.translate(cx, cy - 92 * u);
+    x.scale(s, s);
+    x.translate(-12, -12);
+    x.lineJoin = 'round';
+    x.lineWidth = 2.4;
+    x.strokeStyle = 'rgba(0,0,0,.6)';
+    x.stroke(shape);
+    x.fillStyle = ORANGE;
+    x.fill(shape, 'evenodd');
+    x.restore();
   }
   /** t: seconds since it came, a: how clearly it shows, big: how large it is */
   wedge(p, t, a, big, col) {

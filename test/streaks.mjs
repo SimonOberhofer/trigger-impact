@@ -32,6 +32,10 @@ await p.evaluate(() => {
     }
   };
   T.run(0.3);
+  const { sound } = G,
+    play = sound.play;
+  T.heard = new Set();
+  sound.play = (n, o) => (T.heard.add(n), play.call(sound, n, o));
   T.bots = G.roster.filter(q => q.bot);
   T.brains = T.bots.map(q => q.brain.update);
   for (const q of T.bots) q.brain.update = () => {};
@@ -113,7 +117,9 @@ await p.evaluate(() => {
     .getElementById('big')
     .getAnimations()
     .forEach(a => a.finish()); // the toast waits for the big words of the start
+  T.heard.clear();
   kill();
+  ok(!T.heard.has('heavy'), 'a streak that is ready makes no sound');
   ok(me.got[0] === 'uav' && /UAV ready/.test(document.getElementById('toast').textContent), 'the third kill brings the first: ' + document.getElementById('toast').textContent); // prettier-ignore
   for (const w of ['strike', 'slam', 'sentry', 'drone', 'crate']) kill(w);
   me.crated = true;
@@ -234,7 +240,8 @@ await p.evaluate(() => {
   me.lastHit = G.time;
   cast('ammo');
   T.out();
-  ok(L.it.mag === 30 && L.inv.awm.mag === 4 && L.inv.awm.res === 10 && L.bag.t1 > 0.99 && me.hp + me.sh === 200, 'Resupply fills everything');
+  ok(L.it.mag === 30 && L.inv.awm.mag === 4 && L.inv.awm.res === 10 && L.bag.t1 > 0.99, 'Resupply fills all weapons and grenades');
+  ok(me.hp < 100 && me.sh === 20, 'but brings neither health nor plates: ' + [me.hp, me.sh]);
   ok(L.inv.rpg.mag === 1 && L.inv.rpg.res === 0 && L.bag.spare === 1, 'one rocket for the launcher, and the extra knife stays');
   delete L.inv.rpg;
   L.bag.spare = 0;
@@ -363,6 +370,7 @@ await p.evaluate(() => {
   ok(me.dead === undefined && me.alive, 'and spares its owner');
   place(bots[0], 12);
   run(0.9);
+  ok(g.tgt, 'and turns to the next');
 });
 await shot('sentry');
 await p.evaluate(() => {
@@ -491,6 +499,18 @@ await p.evaluate(() => {
     ok(!G.enemy(me, [...G.gadgets.values()][0]), 'and a sentry spares it');
   } else ok(0, 'no friend');
   return [a, c].length;
+});
+// ---------- no signals
+await p.evaluate(() => {
+  const { game: G } = NG,
+    foe = G.roster.find(q => q.bot && G.enemy(G.me, q));
+  foe.got[0] = 'uav';
+  foe.uavT = 0;
+  G.castStreak(foe, 'uav');
+  T.run(0.1);
+  T.ok(/Enemy/.test(document.getElementById('notes').textContent), 'a line says that an enemy calls one in');
+  const loud = ['beep', 'foe', 'ping'].filter(n => T.heard.has(n));
+  T.ok(T.heard.size > 5 && !loud.length, `no streak of anybody gives a signal, only the ${T.heard.size} noises of what happens: ${loud}`);
 });
 const out = await p.evaluate(() => T.res);
 let bad = p.errors.length;

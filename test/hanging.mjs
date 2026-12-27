@@ -1,5 +1,6 @@
 // node test/hanging.mjs [map id ...]   finds columns, posts and rods that end just short of what they carry, hang from or stand on
 import * as THREE from 'three';
+import { MeshBVH } from 'three-mesh-bvh';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { loadMap, mapIds, piecesOf } from './_pieces.mjs';
 import { buildMap } from '../src/mapkit.js';
@@ -46,7 +47,7 @@ const within = (all, q) => {
   return [1, -1].some(y => {
     ray.direction.set(0.003, y, 0.002).normalize();
     let n = 0;
-    return all.bvh
+    return (all.bvh ||= new MeshBVH(all.geo))
       .raycast(ray, THREE.DoubleSide)
       .sort((a, b) => a.distance - b.distance)
       .some(h => (n += Math.sign(h.face.normal.dot(ray.direction))) > 0);

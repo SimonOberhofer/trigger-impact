@@ -159,7 +159,7 @@ const out = await p.evaluate(() => {
     L.slots[id === 'rpg' ? 2 : 1] = id;
     L.equip(id);
     L.mv.reset(home, best[1]);
-    run(0.8);
+    run(L.w.equip);
     L.yaw = best[1];
     L.pitch = id === 'm79' ? 0.1 : -0.04;
     NG.input.edge.add('M0');
@@ -174,7 +174,7 @@ const out = await p.evaluate(() => {
   L.equip('beam');
   L.mv.reset(home, best[1]);
   L.yaw = best[1];
-  run(0.8);
+  run(L.w.equip);
   L.pitch = Math.atan2(A.s.p.y + 1.1 - o.y, 9);
   NG.input.mb[0] = 1;
   run(0.35);
@@ -282,7 +282,7 @@ const out = await p.evaluate(() => {
   back();
   L.pickup({ y: 'heavy' });
   L.equip('rpg');
-  run(1.2);
+  run(L.w.equip);
   Object.assign(L.it, { mag: 0, res: 0 });
   L.next = L.t;
   me.got[1] = 'slam';
@@ -307,7 +307,7 @@ const out = await p.evaluate(() => {
     back();
     L.pickup({ y: 'heavy' });
     L.equip('rpg');
-    run(1);
+    run(L.w.equip);
     const one = L.it.mag === 1 && L.it.res === 0;
     NG.input.edge.add('M0');
     run(0.1);

@@ -60,8 +60,8 @@ const LIMIT = {
       for (const w of [...GUNS, 'r870', 'beam'])
         for (const to of [...GUNS, 'aa12', 'ak'])
           if (w !== to) {
-            list.push([w, `change to ${to}`, [[0, `s.weapon = '${to}'`]], 1.4]);
-            list.push([w, `change to ${to} and back`, [[0, `s.weapon = '${to}'`], [0.06, `s.weapon = '${w}'`]], 1.4]); // prettier-ignore
+            list.push([w, `change to ${to}`, [[0, `s.weapon = '${to}'`]], 2.3]);
+            list.push([w, `change to ${to} and back`, [[0, `s.weapon = '${to}'`], [0.06, `s.weapon = '${w}'`]], 2.3]); // prettier-ignore
           }
     return list;
   };

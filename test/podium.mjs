@@ -24,6 +24,7 @@ for (const { id } of MAPS.filter(m => !only.length || only.includes(m.id))) {
     G.phase = 'end';
     G.endAt = Infinity;
     G.winners.gather(
+      null,
       G.roster.slice(0, 3).map((q, i) => [q.id, ['mp5', 'r870', 'python'][i]]),
       []
     );

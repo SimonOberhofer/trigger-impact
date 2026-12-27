@@ -199,7 +199,7 @@ export const EVENTS = {
     p.alive = true;
     this.become(p, e.r);
     p.pend = p.resistT = p.preK = p.glowT = 0;
-    p.blindT = p.soakT = p.rushT = 0;
+    p.blindT = p.restT = p.rushT = 0;
     p.tags.clear();
     this.equipped(p, e);
     p.hp = p.traits.health;
@@ -295,7 +295,7 @@ export const EVENTS = {
       e.run = ++mine.run;
       e.rv = his.run;
       his.run = 0;
-      this.thrilled(b, e.w);
+      this.thrilled(b, e.w, !!e.fe);
       b.earn('kill', POINTS.kill);
       b.earn('medal', extra(e));
       for (const id of e.as || []) this.players.get(id)?.earn('assist', POINTS.assist);
@@ -381,7 +381,7 @@ export const EVENTS = {
     if (p.id === this.myId) return;
     if (e.u === 'strike') this.mark(V(...e.p));
     if (e.u === 'crate') this.throwFlare(this.handOf(p), V(...e.p));
-    this.sound.play(e.u === 'slam' ? 'leap' : 'superup', { pos: p.s.p, vol: 1, ref: 10 });
+    if (e.u === 'slam') this.sound.play('leap', { pos: p.s.p, vol: 1, ref: 10 });
     p.glowT = S.resist ? S.dur : 0.6;
     if (S.call) this.ui.called(p, S.call);
   },

@@ -1,6 +1,6 @@
 // Weapon handling of the local player: switching, reloading, trigger logic, recoil and the instant hit feedback.
 import { V, clamp, lerp, smooth, rnd } from '../util.js';
-import { CAUSE, THROWS, WEAPONS, BLADE_CLIPS, FLASHCOL, HIP_MAGNET, QUICK, UNMANNED, hipSpread } from '../weapons/data.js';
+import { CAUSE, THROWS, WEAPONS, BLADE_CLIPS, FLASHCOL, HIP_MAGNET, QUICK, UNMANNED, hipSpread, swapIn } from '../weapons/data.js';
 import { FEEL, ringing } from '../weapons/feel.js';
 import { chestOf, spotOf } from '../game/player.js';
 const D = Math.PI / 180;
@@ -22,7 +22,7 @@ export const Gunplay = {
     this.loose = 1;
     this.wantR = false;
     this.ch?.stop();
-    this.next = Math.max(this.next, this.t + this.w.equip * 0.82 * raise);
+    this.next = Math.max(this.next, this.t + swapIn(id, raise));
   },
   cancelReload() {
     if (['reload', 'reloadE', 'rin', 'rshell', 'rout', 'routp', 'inspect', 'plate', 'plate2'].includes(this.vm.busy)) {
@@ -32,10 +32,10 @@ export const Gunplay = {
       return true;
     }
   },
-  /** the magazine is full, or gets a share of what fits into it */
+  /** the magazine is full, or gets a share of what is missing */
   load(share = 1) {
     const i = this.it,
-      n = Math.min(this.w.mag - i.mag, i.res, Math.ceil(this.w.mag * share));
+      n = Math.min(i.res, Math.ceil((this.w.mag - i.mag) * share));
     i.mag += n;
     i.res -= n;
   },
@@ -467,15 +467,15 @@ export const Gunplay = {
     v.preK = 0;
     this.hud.kill(e, v);
     this.recharge(0.12);
-    const { spare, load, rush } = this.me.traits;
+    const { spare, load } = this.me.traits;
     if (e.w === 'knife' && spare) this.bag.spare = spare;
-    if (load && this.w.mode !== 'blade') {
+    if (e.fe && this.w.mode !== 'blade') {
       this.load(load);
       // a reload that has begun goes on as long as there is room
       if (this.it.mag >= this.w.mag && !/^plate/.test(this.vm.busy)) this.cancelReload();
       this.sound.play('all.dry', { vol: 0.5, rate: 0.8 });
     }
-    if (rush !== 1) this.fovK.kick(12);
+    if (e.fe) this.fovK.kick(12);
     if (e.c && WEAPONS[e.w] && e.w !== 'knife') this.quickT = this.t + QUICK.dur;
   }
 };

@@ -181,7 +181,7 @@ export const CARRY = [
   'uavT',
   'jamT',
   'crated',
-  'soakT',
+  'restT',
   'rushT',
   'plateT',
   'blindT',
@@ -250,7 +250,7 @@ export class Player {
     this.kit = lifeOf(DEFAULT_LOADOUT); // the loadout of this life
     this.traits = TRAITS; // and what it makes of its owner, see perks.js
     this.tags = new Map(); // whom this player has hit, and until when they show through walls because of it
-    this.soakT = 0; // the last plate takes the rest of a hit again from then on
+    this.restT = 0; // the bonus of the colour can happen again from then on
     this.rushT = 0; // faster until then, after a kill
     this.plateT = 0; // the last plate put in by hand
     this.supplyT = 0; // a hit with a grenade recharges it again from then on

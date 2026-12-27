@@ -35,8 +35,9 @@ export class Sound {
     this.held = new Map();
     this.pos = [0, 0, 0];
   }
-  /** makes everything while the game loads, so no sound can stall a fight. Pauses every 50 ms to let the page draw */
-  async load(pause) {
+  /** Makes everything while the game loads, so no sound can stall a fight. Pauses every 50 ms to let the page draw. voices: [weapon, name] of all
+   *  sounds that lead() will be asked for */
+  async load(pause, voices = []) {
     let t = performance.now();
     for (const n in BANK) {
       const takes = (this.buf[n] = []);
@@ -52,6 +53,12 @@ export class Sound {
       }
     }
     for (const { echo } of Object.values(LAYERS)) this.wide(echo[0]);
+    for (const v of voices) {
+      this.lead(...v);
+      if (performance.now() - t < 50) continue;
+      await pause();
+      t = performance.now();
+    }
     this.loaded = true;
     this.ambience();
   }

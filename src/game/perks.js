@@ -27,6 +27,8 @@ export const platesOf = sh => Math.ceil(sh / PLATES.hp - 0.001);
 export const lacks = p => p.traits.hand && p.sh < shieldOf(p);
 /** seconds for one plate by hand */
 export const plateTime = p => PLATES.time * p.traits.pace;
+/** can the bonus of p happen once more? Only the host asks, everybody else learns from its events that it has happened */
+export const rested = (G, p) => G.time >= p.restT;
 /** does q still show through walls for p, because p has hit them? */
 export const tagged = (G, p, q) => p.tags.get(q.id) > G.time;
 /** does p aim at q, and could hit? The way it aims leads past q by no more than AIMED.by metres and AIMED.deg degrees */
@@ -49,7 +51,7 @@ export const Perks = {
     if (BLASTS.has(w)) d *= v.traits.blast;
     d = Math.round(d * this.thick(v));
     const s = Math.min(sh, d),
-      soaked = d > s && sh > 0 && v.traits.soak > 0 && this.time >= v.soakT;
+      soaked = d > s && sh > 0 && v.traits.soak && rested(this, v);
     if (soaked) d = s;
     return { d, hp: Math.max(0, hp - (d - s)), sh: sh - s, soaked };
   },
@@ -59,13 +61,21 @@ export const Perks = {
   },
   /** everybody: a hit of b on p, which `worn` may have softened */
   felt(p, b, e) {
-    if (e.so) p.soakT = this.time + p.traits.soak;
-    if (b && b !== p && b.traits.mark) b.tags.set(p.id, this.time + b.traits.mark);
+    if (e.so) this.spent(p);
+    if (!e.mk || !b) return;
+    b.tags.set(p.id, this.time + b.traits.mark);
+    this.spent(b);
   },
-  /** everybody: b has killed somebody */
-  thrilled(b, w) {
-    b.brain?.thrilled?.(w);
-    if (b.traits.rush !== 1) b.rushT = this.time + RUSH;
+  /** everybody: b has killed somebody, feast: the bonus came with it */
+  thrilled(b, w, feast) {
+    b.brain?.thrilled?.(w, feast);
+    if (!feast) return;
+    b.rushT = this.time + RUSH;
+    this.spent(b);
+  },
+  /** everybody: the bonus of p has just happened and rests */
+  spent(p) {
+    p.restT = this.time + p.traits.rest;
   },
   /** everybody: an assist of p, or a grenade of theirs that has hit somebody */
   supplied(p, hit) {

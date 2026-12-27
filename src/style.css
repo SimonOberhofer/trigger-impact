@@ -299,12 +299,33 @@ body.m:has(#invite:not([hidden])) #notes {
 .st.rdy .ic {
   animation: ready 0.35s var(--slam);
 }
+/* the bonus has the colour of its perks, full once it is ready */
+#ac::before {
+  background: var(--c);
+}
+#ac:not(.rdy)::before {
+  opacity: 0.6;
+}
 /* what a kill has brought, above the grenade that has to wait for it */
 .pile {
   display: grid;
   gap: calc(8 * var(--u));
 }
-#ak::before {
+/* right above the strokes of the plates */
+#ap {
+  position: absolute;
+  left: 50%;
+  bottom: calc(82 * var(--u));
+  width: calc(42 * var(--u));
+  height: calc(46 * var(--u));
+  margin-left: calc(-21 * var(--u));
+}
+#ap .ic {
+  width: calc(21 * var(--u));
+  height: calc(21 * var(--u));
+}
+#ak::before,
+#ap::before {
   animation: glow 0.9s ease-in-out infinite alternate;
 }
 @keyframes glow {

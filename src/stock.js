@@ -46,7 +46,7 @@ export class Stock {
   }
   /** Compiles all shaders. The driver works on all of them at once and beside this thread. Resolves with a function that draws everything once */
   async compile() {
-    const { R, vm, fx, cam, soldier, shelf, rack } = this,
+    const { R, fx, cam, soldier, shelf, rack } = this,
       at = V(0, -50, 0);
     R.scene.add(shelf);
     R.vmScene.add(rack);
@@ -74,19 +74,34 @@ export class Stock {
   }
   /** draws all of it once, wherever the camera looks */
   draw() {
-    const { R, vm, soldier, shelf, rack } = this,
-      guns = Object.keys(WEAPONS).map(id => vm.model(id).group),
+    const { R, soldier, shelf, rack } = this,
       hidden = [],
       culled = [];
-    for (const o of [soldier.g, shelf, rack, ...guns])
+    // of the hands all there is: every weapon, the flash and the cases that fly out
+    for (const o of [soldier.g, shelf, R.vmScene])
       o.traverse(k => {
+        if (k.isLight) return; // another number of lamps would be another shader
         if (!k.visible) hidden.push(k);
         if (k.frustumCulled) culled.push(k);
         k.visible = true;
         k.frustumCulled = false;
       });
-    // a stamp of a picture will do: what counts is that everything has been on the graphics card
-    const stamp = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType });
+    // smoke, fire, burn marks and the like lie in the scene from the start, but empty: a single one of each, somewhere, is enough
+    const empty = [];
+    for (const o of R.scene.children) {
+      if (!o.isMesh) continue;
+      const [q, k] = o.isInstancedMesh ? [o, 'count'] : [o.geometry, 'instanceCount'];
+      empty.push([o, 'visible', o.visible], [o, 'frustumCulled', o.frustumCulled]);
+      o.visible = true;
+      o.frustumCulled = false;
+      if (q[k] !== 0) continue;
+      empty.push([q, k, 0]);
+      q[k] = 1;
+    }
+    // A stamp of a picture will do: what counts is that everything has been on the graphics card. As many samples as in a match, because some
+    // drivers finish a shader anew for another number of them
+    const { samples } = R.comp.renderTarget1,
+      stamp = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType, samples });
     this.world.shade.all = true; // the shadows too
     R.gl.setRenderTarget(stamp);
     R.gl.render(R.vmScene, R.vmCamera);
@@ -101,6 +116,7 @@ export class Stock {
       }
     R.gl.setRenderTarget(null);
     stamp.dispose();
+    for (const [o, k, was] of empty) o[k] = was;
     for (const k of hidden) k.visible = false;
     for (const k of culled) k.frustumCulled = true;
     R.scene.remove(shelf, soldier.g);

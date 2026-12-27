@@ -1,7 +1,7 @@
 // The local player: input to movement, weapon handling, camera and immediate feedback.
 import { V, clamp, lerp, damp, smooth, rnd, dirFrom, Spring } from './util.js';
 import { Mover, STEP } from './physics.js';
-import { WEAPONS, HEAVY, BLAST, DEFAULT_LOADOUT, PUNCH, QUICK, STREAKS, THROWS, UNMANNED } from './weapons/data.js';
+import { WEAPONS, HEAVY, BLAST, DEFAULT_LOADOUT, PUNCH, QUICK, STREAKS, THROWS, UNMANNED, sightStep } from './weapons/data.js';
 import { loudness, ownStep } from './steps.js';
 import { chestOf, headOf } from './game/player.js';
 import { roleOf } from './game/roles.js';
@@ -15,6 +15,8 @@ import { LocalStreaks } from './local/streaks.js';
 import { LocalPerks } from './local/perks.js';
 const D = Math.PI / 180,
   UP = V(0, 1, 0);
+/** a new life takes its weapon up in so much of the usual time: it may fire at once and must not look as if it could not */
+const START = 0.6;
 /** hands and weapon while you are dead */
 const UNSEEN = { ads: 0, speed: 0, vx: 0, vy: 0, vz: 0, grounded: true, dx: 0, dy: 0, sun: 1, mag: 1, hidden: true };
 /** what the hand throws: its place in the kit, and its key. A knife out of a kill goes before the grenade */
@@ -92,6 +94,7 @@ export class Local {
     this.kit = {}; // the grenades of this life, by their place in the loadout
     this.stock();
     this.putT = this.putSh = 0; // see pending()
+    this.bareT = 0; // see bare()
     this.watched = new Map(); // who aims at us from out of view: seconds since then, and until when it is shown
     this.catch = ''; // a grenade out of the air that is about to fly back
     this.useT = this.glare = this.glareN = 0;
@@ -159,6 +162,7 @@ export class Local {
     this.fell = false;
     this.leapT = this.superT = this.driveT = 0;
     this.useT = this.glare = this.putT = 0;
+    this.bareT = this.t;
     this.watched.clear();
     this.stock();
     this.sprintLock = 0;
@@ -186,7 +190,7 @@ export class Local {
     this.heat = this.stabT = 0;
     this.slots = [pri, spe === 'knife' ? null : spe || null, spe ? 'knife' : null, all ? HEAVY : null];
     this.id = pri;
-    this.vm.set(pri);
+    this.vm.set(pri, false, START);
     this.lastId = spe || pri;
   }
   /** Gun Game: this weapon replaces the one in hand, as soon as the hands are free */
@@ -556,8 +560,8 @@ export class Local {
   /** raising and lowering the sights */
   sights(dt, up) {
     const w = this.w;
-    this.ads = clamp(this.ads + ((up ? 1 : -1.25) * dt) / (w.ads * this.me.traits.ads), 0, 1);
-    if (up && this.ads < 0.15 && !this.adsS) {
+    this.ads = sightStep(this.ads, dt, up, this.id, this.me.traits.ads, this.vm.busy === 'draw' ? this.next - this.t : 0);
+    if (up && this.ads > 0 && this.ads < 0.15 && !this.adsS) {
       this.sound.play('cloth', { vol: 0.35, rate: 1.4 });
       if (w.scoped) this.sound.play('scopein', { vol: 0.6, delay: w.ads * 0.5, wet: 0 });
       this.adsS = true;

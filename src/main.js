@@ -7,6 +7,7 @@ import { Blaze } from './blaze.js';
 import { Sound } from './audio.js';
 import { Litter } from './litter.js';
 import { ViewModel } from './weapons/viewmodel.js';
+import { voices } from './weapons/cues.js';
 import { Input } from './input.js';
 import { Capture } from './capture.js';
 import { Net } from './net.js';
@@ -327,9 +328,7 @@ async function boot() {
     },
     /** somebody else calls in a streak */
     called(p, what) {
-      const foe = game.me && game.enemy(game.me, p);
-      ui.note(`${foe ? 'Enemy' : 'Friendly'} ${what}`);
-      if (foe) sound.play('beep', { vol: 0.8, rate: 0.75, wet: 0.2 });
+      ui.note(`${game.me && game.enemy(game.me, p) ? 'Enemy' : 'Friendly'} ${what}`);
     },
     /** something about the goal of the match, in a line and with a sound */
     news(title, sub) {
@@ -596,7 +595,7 @@ async function boot() {
   for (const _ of stock.build()) if (!(++models % 6)) (progress(Math.min(0.75, 0.65 + models * 0.0013)), await breath());
   const ready = stock.compile();
   loading('sounds');
-  await sound.load(breath); // the graphics driver compiles meanwhile
+  await sound.load(breath, voices()); // the graphics driver compiles meanwhile
   loading('graphics');
   Object.assign(hud.icons, await icons);
   (await ready)();

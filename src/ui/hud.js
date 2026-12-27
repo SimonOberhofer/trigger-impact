@@ -1,6 +1,7 @@
 // The HUD: score, health, ammunition, abilities, countdown, kill lines, the replay titles and the kill feed. Canvas parts live in overlay.js.
 import { clamp, damp, esc } from '../util.js';
 import { BONUS, CAUSE, QUICK, RUSH, STREAKS, WEAPONS } from '../weapons/data.js';
+import { colourOf } from '../game/perks.js';
 import { medals } from '../game/medals.js';
 import { ranking, worth } from '../game/points.js';
 import { CASTS, SLOTS } from '../keys.js';
@@ -258,6 +259,17 @@ export class Hud {
     this.cls('ak', 'none', !(spare >= 1));
     this.cls('ag', 'under', spare >= 1);
     if (spare >= 1) this.ability('ak', 1, L.kit.spare, 'grenade', spare);
+    // the bonus of the colour fills up like a grenade until it can happen again
+    const { rest } = me.traits;
+    this.cls('ac', 'none', !rest);
+    if (rest) {
+      const col = colourOf(me.kit);
+      this.ability('ac', 1 - clamp((me.restT - this.game.time) / rest, 0, 1), col);
+      this.sty('ac', '--c', `var(--${col})`);
+    }
+    const bare = L.bare();
+    this.cls('ap', 'none', !bare);
+    if (bare) this.ability('ap', 1, 'plate', 'plate');
     this.streaks(me);
   }
   score(me) {
@@ -371,7 +383,7 @@ export class Hud {
   }
   /** n: how many there are, for what can be counted */
   ability(id, v, picture, action, n) {
-    this.txt(id, `<span>${icon(picture)}${n === undefined ? '' : `<b>${n}</b>`}</span>` + this.input.hint(action, true), true);
+    this.txt(id, `<span>${icon(picture)}${n === undefined ? '' : `<b>${n}</b>`}</span>` + (action ? this.input.hint(action, true) : ''), true);
     this.sty(id, '--p', v.toFixed(2));
     this.cls(id, 'rdy', v >= 1);
   }

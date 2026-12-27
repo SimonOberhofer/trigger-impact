@@ -6,7 +6,7 @@ const [, , maps = 'depot,mill'] = process.argv,
   SEC = 8,
   MATCHES = 5,
   /** for each picture: draw calls, corners in thousands, uploads and rubbish in KB. Mill is the heaviest map, Depot one of the lightest */
-  USUAL = { depot: [167, 1280, 41, 575], mill: [274, 2460, 60, 635] };
+  USUAL = { depot: [171, 1000, 39, 365], mill: [267, 1850, 60, 365] };
 const init = () => {
   const P = WebGL2RenderingContext.prototype,
     C = (window.COUNT = { calls: 0, corners: 0, uploads: 0 }),
@@ -22,6 +22,21 @@ const init = () => {
   watch('drawArrays', a => drawn(a[2]));
   watch('drawElementsInstanced', a => drawn(a[1] * a[4]));
   watch('drawArraysInstanced', a => drawn(a[2] * a[3]));
+  // several pieces in one call, see src/cells.js
+  const get = P.getExtension;
+  P.getExtension = function (name) {
+    const x = get.call(this, name),
+      p = name === 'WEBGL_multi_draw' && x && Object.getPrototypeOf(x);
+    if (p && !p.watched) {
+      const was = p.multiDrawElementsWEBGL;
+      p.watched = true;
+      p.multiDrawElementsWEBGL = function (...a) {
+        drawn(a[1].subarray(a[2], a[2] + a[6]).reduce((n, k) => n + k, 0));
+        return was.apply(this, a);
+      };
+    }
+    return x;
+  };
   watch('bufferData', a => (C.uploads += (a[1]?.byteLength ?? a[1]) / 1024));
   watch('bufferSubData', a => (C.uploads += (a[4] ? a[4] * a[2].BYTES_PER_ELEMENT : a[2].byteLength) / 1024));
 };

@@ -1,5 +1,6 @@
 // node test/scope.mjs [url]   shooting through a scope: nothing may fill the view behind low cover, no jumps in zoom, kills you can feel
 import { open, ok, run, solo } from './_page.mjs';
+import { WEAPONS } from '../src/weapons/data.js';
 const { b, p } = await open({
   ...(process.argv[2] ? { url: process.argv[2] } : {}),
   w: 480,
@@ -71,7 +72,7 @@ for (const [gun, key] of [
     [spot, key]
   );
   const still = 'NG.local.rec=[0,0];NG.local.recT=[0,0];NG.local.shake=0;';
-  await run(p, 1, still, false);
+  await run(p, 0.5 + WEAPONS[gun].equip, still, false);
   const before = await look(),
     was = await p.evaluate(() => [NG.local.id, NG.local.scoped, NG.local.range]);
   ok(was[0] === gun && was[1] === 1 && was[2] < 1.3, `${gun}: aiming at the own cover, ${was[2].toFixed(2)} m away`);
