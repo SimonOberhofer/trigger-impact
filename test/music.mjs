@@ -36,7 +36,7 @@ try {
     await Promise.all([...Object.values(t.pending), ...Object.values(s.back.pending)]);
     await Promise.resolve();
     check(!t.now && s.back.name === 'depot', 'late menu load cannot restart over a match');
-    for (const [name, seconds] of Object.entries({ menu: 96.4, replay: 20, point: 3, start: 3, final: 30, victory: 2.4, defeat: 2.4 }))
+    for (const [name, seconds] of Object.entries({ menu: 58, replay: 20, point: 3, start: 3, final: 30, victory: 2.4, defeat: 2.4 }))
       check(Math.abs(t.ready[name]?.duration - seconds) < 0.04, name + ' decoded at the expected duration');
     const peak = (b, from, to) => {
       const x = b.getChannelData(0),
@@ -65,6 +65,14 @@ try {
     await Promise.resolve();
     await Promise.resolve();
     check(t.name === 'menu' && t.now?.loop && t.vol === 1, 'podium returns to menu theme');
+    const { loopStart, loopEnd, buffer } = t.now.s;
+    check(loopStart === 0.2 && Math.abs(loopEnd - 57.8) < 0.001, 'Dead Air plays all 24 bars between the MP3 handles');
+    for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+      const samples = buffer.getChannelData(ch),
+        first = Math.round(loopStart * buffer.sampleRate),
+        end = Math.round(loopEnd * buffer.sampleRate);
+      check(Math.abs(samples[first] - samples[end - 1]) < 0.01, 'menu loop has no abrupt jump on channel ' + ch);
+    }
     s.setEnding(0, true);
     check(!t.now, 'next match is clear');
     s.setMusic(0);

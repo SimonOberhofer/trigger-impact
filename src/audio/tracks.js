@@ -2,9 +2,9 @@
 // MP3 files beside it on the website (sound/, made by recordings.mjs) and come when they are needed. Without them the game has
 // its wind and local cues. The music is made with the sound generation of ChatGPT. The backgrounds mix Sound details with recordings of
 // wind, water, a city, a hall and machines: npm package sounds-for-focus, the sounds of Moodist, Pixabay Content License or CC0.
-const LOOPS = { menu: 96 }, // seconds until it starts over; the backgrounds take 30
+const LOOPS = { menu: 57.6 }, // seconds until it starts over; the backgrounds take 30
   AROUND = 0.2, // the file goes on for so long before and after the loop, because every browser cuts MP3 files a little differently
-  LEVEL = { menu: 1.35, final: 1.38, start: 1.65, point: 1.4, victory: 1.55, defeat: 1.55, replay: 1.65 },
+  LEVEL = { menu: 1.65, final: 1.38, start: 1.65, point: 1.4, victory: 1.55, defeat: 1.55, replay: 1.65 },
   // Room tone should leave footsteps clear on every map. Values relative to BACKGROUND.
   ROOM = { gallery: 0.62, terminal: 0.86, mill: 1.17, suburb: 1.2, overgrowth: 1.5 },
   BACKGROUND = 0.7;

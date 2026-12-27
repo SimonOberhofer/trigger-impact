@@ -14,7 +14,7 @@ const TAKES = { boom: 2, frag: 3 },
   takesOf = n => MOVES[n]?.[0] || SHOTS[n]?.[0] || TAKES[n] || 1,
   dB = v => Math.pow(10, v / 20);
 /** the interface: [sound, volume]. All of it is about as loud as a click; `equip` is the only one that sounds like a weapon */
-const UI = { move: ['ui', 0.8], press: ['uiok', 0.8], equip: ['all.magin', 0.45], page: ['page', 1.4] };
+const UI = { move: ['ui', 0.8], press: ['uiok', 0.62], equip: ['all.magin', 0.45], page: ['page', 1.15] };
 const WIND = 0.22,
   /** the music of a match; that of the menu comes back at its end */
   MATCH = ['menu', 'start', 'point', 'final', 'victory', 'defeat', 'replay'];
