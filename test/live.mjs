@@ -38,6 +38,7 @@ const r = await p.evaluate(
         }
         seen.set(key, e);
       };
+    NG.world.shade.seen = () => true; // nothing is drawn here, and whoever is out of view would hold still
     // a new life starts somewhere else
     const lives = {},
       on = G.on.bind(G);

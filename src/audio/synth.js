@@ -257,16 +257,17 @@ export function loudest(b) {
   const ear = new Filter(420, 0.5),
     w = Math.round(0.003 * SR),
     e = new Float32Array(b.length);
+  const power = new Float32Array(b.length);
   let sum = 0,
-    max = 0;
-  const power = Float32Array.from(b, v => (ear.go(v), ear.high * ear.high));
-  for (let i = 0; i < b.length; i++) {
+    max = 0,
+    i = 0;
+  for (; i < b.length; i++) {
+    ear.go(b[i]);
+    power[i] = ear.high * ear.high;
     sum += power[i] - (i < w ? 0 : power[i - w]);
     e[i] = sum;
-    max = Math.max(max, sum);
+    if (sum > max) max = sum;
   }
-  return Math.max(
-    0,
-    e.findIndex(v => v >= max / 2)
-  );
+  for (i = 0; i < b.length && !(e[i] >= max / 2); i++);
+  return i < b.length ? i : 0;
 }

@@ -7,6 +7,13 @@ const [, , map = 'depot', mode = 'tdm'] = process.argv,
     const P = WebGL2RenderingContext.prototype,
       { linkProgram, bufferData } = P;
     window.LINKS = window.BYTES = 0;
+    // the driver finishes a shader when something is drawn with it for the first time, however long ago it was compiled
+    const { useProgram } = P;
+    window.USED = new Set();
+    P.useProgram = function (p) {
+      window.USED.add(p);
+      useProgram.call(this, p);
+    };
     P.linkProgram = function (p) {
       window.LINKS++;
       linkProgram.call(this, p);
@@ -26,8 +33,10 @@ const r = await p.evaluate(
     let now = 'the start',
       links = 0;
     R.gl.renderBufferDirect = function (cam, scene, geo, mat, ...o) {
-      const n = window.LINKS;
+      const n = window.LINKS,
+        used = window.USED.size;
       draw.call(this, cam, scene, geo, mat, ...o);
+      if (window.USED.size > used) bad.add(`first use of shader ${mat.type} ${mat.customProgramCacheKey().slice(0, 40)} at ${now}`);
       if (window.LINKS > n) bad.add(`shader ${mat.type} ${mat.customProgramCacheKey().slice(0, 40)} at ${now}`);
       links += window.LINKS - n;
     };

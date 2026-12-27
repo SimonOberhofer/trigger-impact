@@ -85,8 +85,22 @@ export class Stock {
         k.visible = true;
         k.frustumCulled = false;
       });
-    // a stamp of a picture will do: what counts is that everything has been on the graphics card
-    const stamp = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType });
+    // smoke, fire, burn marks and the like lie in the scene from the start, but empty: a single one of each, somewhere, is enough
+    const empty = [];
+    for (const o of R.scene.children) {
+      if (!o.isMesh) continue;
+      const [q, k] = o.isInstancedMesh ? [o, 'count'] : [o.geometry, 'instanceCount'];
+      empty.push([o, 'visible', o.visible], [o, 'frustumCulled', o.frustumCulled]);
+      o.visible = true;
+      o.frustumCulled = false;
+      if (q[k] !== 0) continue;
+      empty.push([q, k, 0]);
+      q[k] = 1;
+    }
+    // A stamp of a picture will do: what counts is that everything has been on the graphics card. As many samples as in a match, because some
+    // drivers finish a shader anew for another number of them
+    const { samples } = R.comp.renderTarget1,
+      stamp = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType, samples });
     this.world.shade.all = true; // the shadows too
     R.gl.setRenderTarget(stamp);
     R.gl.render(R.vmScene, R.vmCamera);
@@ -101,6 +115,7 @@ export class Stock {
       }
     R.gl.setRenderTarget(null);
     stamp.dispose();
+    for (const [o, k, was] of empty) o[k] = was;
     for (const k of hidden) k.visible = false;
     for (const k of culled) k.frustumCulled = true;
     R.scene.remove(shelf, soldier.g);

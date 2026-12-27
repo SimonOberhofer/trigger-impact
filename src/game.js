@@ -359,7 +359,7 @@ export class Game {
     if (p.alive && av.debris) av.revive();
     av.action.kit = p.kit; // which grenades are in its hand
     if (p.alive) av.g.scale.setScalar(s.big || 1); // what falls down stays as large as it was
-    av.update(dt, s, p.alive);
+    av.update(dt, s, p.alive, av.inView(this.world.shade));
     av.through(p.alive && !!this.me?.traits.mark && tagged(this, this.me, p));
     if (!p.alive) return;
     const speed = Math.hypot(s.v.x, s.v.z),

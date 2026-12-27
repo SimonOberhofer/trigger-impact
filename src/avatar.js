@@ -101,7 +101,9 @@ const GLOW = 0.4,
   WHITE = new THREE.Color(1, 1, 1);
 
 /** size of the soft shadow under the feet, see Space.stand */
-const STANDS = 0.5;
+const STANDS = 0.5,
+  /** out of sight a body takes up its pose in every so many pictures, so that it is about right when somebody turns round */
+  REST = 5;
 
 /** what bends has a shader of its own in the shadows too. three.js would share one material with everything stiff, and set it up anew for each */
 const SHADOW = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
@@ -172,6 +174,8 @@ export class Avatar {
     this.setGun('m4');
     this.setColor(color);
     this.phase = rnd(6);
+    this.owed = 0; // seconds since the pose was last worked out
+    this.unseen = 0; // pictures in which nobody saw it
     this.seed = rnd(9); // no two of them stand the same way
     this.st = {
       spd: 0,
@@ -469,7 +473,15 @@ export class Avatar {
     this.g.visible = true;
   }
   /** s: the state of a player, see zero() in game/player.js; `calm` lets the weapon hang while standing in the menu */
-  update(dt, s, visible = true) {
+  /** whether it or its shadow can be in the picture that was drawn last, with some room around it */
+  inView(shade) {
+    BALL.copy(WHOLE).center.add(this.g.position);
+    BALL.radius += 1;
+    return shade.seen(BALL);
+  }
+  /** seen: whether anybody can see it or its shadow. If not, the body takes up its pose only now and then: that is most of the work, and most soldiers are
+   *  behind somebody's back or on the other side of the map */
+  update(dt, s, visible = true, seen = true) {
     // gone before the next bullet of an automatic weapon arrives, so that every single hit shows
     if (!(this.debris?.t < this.debris?.hold)) this.flash = Math.max(0, this.flash - dt * 11);
     this.glow();
@@ -512,6 +524,10 @@ export class Avatar {
     this.g.position.copy(s.p);
     this.g.rotation.set(0, s.yaw, 0);
     this.phase += (dt * S.spd) / (0.75 + 0.42 * S.spd); // in steps: two of them make 1
+    this.owed += dt;
+    if (!seen && ++this.unseen % REST) return;
+    dt = Math.min(this.owed, 0.1);
+    this.owed = 0;
     this.poseBody(s);
     this.poseLegs(dt, s);
     this.poseGun(dt, s);

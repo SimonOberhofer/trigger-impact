@@ -105,7 +105,7 @@ const INSP = {
     parts: { vent: [[0, ...Z], [.34, ...Z], [.38, 0, .014, 0, 0, 0, 0, 'b'], [.66, 0, .014, 0, 0, 0, 0], [.69, ...Z, 'i'], [1, ...Z]] }, glow: [[0, 0], [.1, 0], [.2, 1], [.34, .2], [.5, 2.6], [.64, .3], [.76, 1.4], [.9, 0]],
     ev: [[.02, 's', 'cloth'], [.35, 's', 'cylopen', .6], [.38, 'steam'], [.46, 'steam'], [.68, 's', 'cylclose', .7], [.69, 'k', .3]] }
 };
-const CLIPS = {
+export const CLIPS = {
   knife: KNIFE_CLIPS,
   vector: VECTOR_CLIPS,
   m249: M249_CLIPS,
