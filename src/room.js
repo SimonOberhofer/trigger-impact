@@ -19,7 +19,7 @@ const ERRORS = {
   silent: 'The host does not answer. Please try again.'
 };
 /** notes for this tab only. Without them a reload simply starts on the front page, and joins as somebody new */
-const SEAT = 'impact-seat', // [code, number]
+const SEAT = 'impact-seat', // [code, number, whether the page was left as the host of an empty room]
   ROOM = 'impact-room';
 
 /** What stands behind the `?` belongs to whoever opened the page, not to the game: it is not passed on and does not stay. Only the tests name
@@ -45,16 +45,20 @@ export class Room {
     $('code').oninput = e => (e.target.value = cleanCode(e.target.value));
     $('fJoin').onsubmit = e => {
       e.preventDefault();
-      if (this.busy) this.quit();
+      if (this.busy) this.giveUp();
       else this.join($('code').value);
     };
     addEventListener('hashchange', () => this.invitation());
-    addEventListener('pagehide', () => this.quit());
+    addEventListener('pagehide', () => {
+      if (net.role === 'host' && !net.links.size && tab.read(ROOM) === net.code) tab.write(SEAT, [net.code, game.myId, true]);
+      this.quit();
+    });
   }
   // ---------- in and out
   /** a new room, or an old one that everybody has left */
   async open(old) {
     const { game, menu } = this;
+    this.giveUp();
     game.cfg = this.config();
     game.openLobby(this.me());
     menu.show('lobby');
@@ -81,6 +85,7 @@ export class Room {
       c = cleanCode(code),
       re = this.seat(c);
     if (c.length !== 6) return menu.stat('A room code has six characters.', 1);
+    const way = (this.way = {});
     this.set.named = true;
     this.wait(true);
     net.onStatus = t => menu.stat(t);
@@ -90,10 +95,11 @@ export class Room {
       menu.stat('Connected, waiting for the host');
       await this.hello({ re });
     } catch (x) {
+      if (this.way !== way) return; // given up, and the player may be in another room by now
       net.close();
       game.phase = 'menu';
       this.wait(false);
-      // reloaded the page of a room without anybody else: open it again, the code is already with the friends
+      // reloaded the page of a room that nobody has taken over: open it again, the code is already with the friends
       if (x.message === 'notfound' && re !== undefined) return this.open(c);
       this.away();
       menu.stat(ERRORS[x.message] ?? 'That did not work. Please try again.', 1);
@@ -104,7 +110,16 @@ export class Room {
   wait(on) {
     this.busy = on;
     $('fJoin').lastElementChild.textContent = on ? 'Cancel' : 'Join';
-    $('bSolo').disabled = $('bRange').disabled = $('bHost').disabled = on;
+  }
+  /** the player does not want to wait for a room any longer. The buttons for something else stay open meanwhile and come through here */
+  giveUp() {
+    if (!this.busy) return;
+    this.way = null;
+    this.quit();
+    this.game.phase = 'menu';
+    this.wait(false);
+    this.away();
+    this.menu.stat('');
   }
   /** introduces this player; settles once the host has sent the state of the room */
   hello(more) {
@@ -158,7 +173,11 @@ export class Room {
   /** the page was reloaded in the middle of a room: back into it */
   reloaded() {
     const c = tab.read(ROOM);
-    if (c && performance.getEntriesByType('navigation')[0]?.type === 'reload') this.join(c);
+    if (!c || performance.getEntriesByType('navigation')[0]?.type !== 'reload') return;
+    const [code, , empty] = tab.read(SEAT) || [];
+    if (empty && code === c)
+      this.open(c); // nobody was there to take it over, so there is nothing to look for
+    else this.join(c);
   }
   /** opened through an invite link: straight in, unless this player has no name yet. Returns whether there was one */
   invitation() {

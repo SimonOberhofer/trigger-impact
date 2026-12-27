@@ -72,5 +72,25 @@ await C.waitForFunction('window.READY', null, { timeout: 60000 });
 await skipFrames(C);
 await C.waitForFunction(c => NG.net.role === 'host' && NG.net.code === c, code, { timeout: 25000 });
 ok(1, 'a reload opens the empty room again under the same code');
+ok(await C.evaluate(() => !NG.room.way), 'at once, without looking for it first');
+// a room that is gone, looked for after a reload: the buttons work meanwhile, and the search does not come back
+await C.evaluate(() => document.getElementById('bLeave').click());
+await C.evaluate(() => {
+  sessionStorage.setItem('impact-room', '"QQQQQQ"');
+  sessionStorage.setItem('impact-seat', '["QQQQQQ",3]');
+});
+await C.reload();
+await C.waitForFunction('window.READY', null, { timeout: 60000 });
+await skipFrames(C);
+ok(await C.evaluate(() => NG.room.busy && !document.querySelector('#rows .btn:disabled')), 'while a room is looked for no button is locked');
+const own = await C.evaluate(() => {
+  document.getElementById('bHost').click();
+  return NG.net.code;
+});
+await C.waitForTimeout(10000); // longer than the search would have taken
+ok(
+  await C.evaluate(c => NG.net.role === 'host' && NG.net.code === c && NG.net.sig.up > 0 && !NG.room.busy && NG.game.phase === 'lobby', own),
+  'a new room opens at once and stays open: ' + own
+);
 ok(![H, C].some(p => p.errors.length), 'no errors');
 await closeAll();

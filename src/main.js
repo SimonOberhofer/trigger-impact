@@ -165,7 +165,7 @@ async function boot() {
     if (game.phase === 'lobby') game.goOn();
   };
   const alone = cfg => {
-    if (room.busy) return;
+    room.giveUp();
     net.close();
     game.cfg = { ...config(), rot: S.map ? 0 : 1, ...cfg };
     game.openLobby(me());
@@ -176,7 +176,7 @@ async function boot() {
   $('bSolo').onclick = () => alone({ bots: S.bots, rules: custom.cleanRules({ skill: S.skill }) });
   $('bRange').onclick = () => alone({ mode: 'range', anyMode: false, map: RANGE.id, rot: 0, bots: 7 });
   $('bStart').onclick = begin;
-  $('bHost').onclick = () => room.busy || room.open();
+  $('bHost').onclick = () => room.open();
   const leaveMatch = () => {
     for (const id of ['top', 'board', 'dead', 'cam', 'click', 'finish']) $(id).hidden = true;
     result = null;

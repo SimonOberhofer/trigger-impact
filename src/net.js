@@ -440,8 +440,9 @@ export class Net {
   async join(code, { patience = 15000, tries = 3, every = 2200 } = {}) {
     this.role = 'client';
     this.code = code;
-    const k = await keys(code),
-      tok = (this.jt = {});
+    const tok = (this.jt = {}),
+      k = await keys(code);
+    if (this.jt !== tok) throw new Error('abort');
     this.links.clear();
     const say = s => this.jt === tok && this.onStatus?.(s);
     for (let tr = 0; tr < tries; tr++) {
