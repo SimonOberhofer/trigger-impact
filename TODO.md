@@ -303,7 +303,7 @@ Entries with 🗺️ need larger maps. The small maps stay for duels and quick r
 ### Code and engine
 
 - [ ] **Performance on a real graphics card.** Simon wants the game as fast as it can be. What the tests can measure is done (`USUAL` in `test/perf.mjs`), but they draw in software only. `Pace` in the bug report says whether the processor or the graphics card holds a match up:
-  - Simon and a friend with a weak laptop send one each after a match. What it names is next. If it is the graphics card, the most is left in plants (Mill) and soldiers up close.
+  - Simon's computer holds 239 FPS, the limit of the screen, with 2 ms on the processor. What is missing is the line of a friend with a weak laptop. What it names is next. If it is the graphics card, the most is left in plants (Mill) and soldiers up close.
   - **No visible difference:** nothing gets worse without asking Simon. Pictures before and after are looked at side by side (`test/compare.mjs`).
   - One improvement at a time, each with its number before and after. What changes a shader or the way something is drawn is opened once on a real Windows computer before it goes live: `node build.mjs` makes one file that can be sent.
 
