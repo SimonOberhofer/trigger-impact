@@ -2,7 +2,8 @@
 // MP3 files beside it on the website (sound/, made by recordings.mjs) and come when they are needed. Without them the game has
 // its wind and local cues. The music is made with the sound generation of ChatGPT. The backgrounds mix Sound details with recordings of
 // wind, water, a city, a hall and machines: npm package sounds-for-focus, the sounds of Moodist, Pixabay Content License or CC0.
-const LOOPS = { menu: 57.6 }, // seconds until it starts over; the backgrounds take 30
+const LOOPS = { menu: 38.4 }, // seconds until it starts over; the backgrounds take 30
+  MENU_INTRO = 4.8, // two bars before the loop, only on the first visit to the menu
   AROUND = 0.2, // the file goes on for so long before and after the loop, because every browser cuts MP3 files a little differently
   LEVEL = { menu: 1.65, final: 1.38, start: 1.65, point: 1.4, victory: 1.55, defeat: 1.55, replay: 1.65 },
   // Room tone should leave footsteps clear on every map. Values relative to BACKGROUND.
@@ -37,12 +38,12 @@ export class Tracks {
     return this.ready[name];
   }
   /** goes on until something else comes; null for silence. Tells when it is really there */
-  async loop(name, begun) {
+  async loop(name, begun, intro = false) {
     if (name === this.name) return;
     this.stop(name);
     const request = this.request;
     if (name && (await this.load(name)) && this.request === request) {
-      this.start(name, true);
+      this.start(name, true, 0, intro);
       begun?.();
     }
   }
@@ -69,7 +70,7 @@ export class Tracks {
     s.stop(t + 2);
     this.now = null;
   }
-  start(name, loop, delay = 0) {
+  start(name, loop, delay = 0, intro = false) {
     const s = this.ctx.createBufferSource(),
       g = this.ctx.createGain(),
       t = this.ctx.currentTime + Math.max(0, delay),
@@ -78,11 +79,13 @@ export class Tracks {
     s.connect(g).connect(this.out);
     if (loop) {
       s.loop = true;
-      s.loopStart = AROUND;
+      s.loopStart = AROUND + (name === 'menu' ? MENU_INTRO : 0);
       s.loopEnd = s.loopStart + (LOOPS[name] || 30);
       g.gain.value = 0;
       g.gain.setTargetAtTime(level * this.vol, t, 0.5);
-      s.start(t, AROUND);
+      const opening = intro && name === 'menu' && !this.opened;
+      s.start(t, opening ? AROUND : s.loopStart);
+      if (opening) this.opened = true;
     } else {
       g.gain.value = name === 'replay' ? level * this.vol : level;
       s.start(t);

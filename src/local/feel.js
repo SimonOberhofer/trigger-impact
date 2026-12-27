@@ -12,6 +12,10 @@ const NOWHERE = {
   sentry: ['No room', 'It needs level ground in front of you']
 };
 
+function knifeImpact(sound, heavy) {
+  sound.play(heavy ? 'stab' : 'cut', { vol: heavy ? 1 : 0.8 });
+}
+
 export const Felt = {
   // ---------- the body
   jump() {
@@ -210,12 +214,12 @@ export const Felt = {
     this.shake = Math.min(1, this.shake + (heavy ? 0.2 : 0.1));
     const h = this.world.col.ray(this.cam.position, d, 1.9);
     if (!h) return;
-    this.sound.play('clang', { vol: 0.5 });
+    knifeImpact(this.sound, heavy);
     this.fx.impact(h.point, h.normal, h.mat, 0.7);
     this.vm.sRot.kick(40, rnd(-60, 60), rnd(-60, 60));
   },
   cut(heavy, t, hit, at) {
-    this.sound.play(heavy ? 'stab' : 'cut', { vol: heavy ? 1 : 0.8 });
+    knifeImpact(this.sound, heavy);
     this.shake = Math.min(1, this.shake + (heavy ? 0.55 : 0.3));
     this.input.rumble(heavy ? 0.8 : 0.4, 0.5, heavy ? 120 : 70);
     this.predict(t, hit.d, 'knife', hit.back, at);

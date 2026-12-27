@@ -114,7 +114,7 @@ export class Sound {
       else this.tunes.stop();
       return;
     }
-    this.tunes.loop(v ? 'menu' : null);
+    this.tunes.loop(v ? 'menu' : null, undefined, true);
     this.tunes.swell(1);
   }
   setLow(l) {

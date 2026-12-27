@@ -31,12 +31,18 @@ try {
     s.init();
     await s.load(() => Promise.resolve());
     const t = s.tunes;
+    const offsets = [],
+      start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.buffer === t.ready.menu) offsets.push(args[1]);
+      return start.apply(this, args);
+    };
     s.setScene(null);
     s.setScene('depot');
     await Promise.all([...Object.values(t.pending), ...Object.values(s.back.pending)]);
     await Promise.resolve();
     check(!t.now && s.back.name === 'depot', 'late menu load cannot restart over a match');
-    for (const [name, seconds] of Object.entries({ menu: 58, replay: 20, point: 3, start: 3, final: 30, victory: 2.4, defeat: 2.4 }))
+    for (const [name, seconds] of Object.entries({ menu: 43.6, replay: 20, point: 3, start: 3, final: 30, victory: 2.4, defeat: 2.4 }))
       check(Math.abs(t.ready[name]?.duration - seconds) < 0.04, name + ' decoded at the expected duration');
     const peak = (b, from, to) => {
       const x = b.getChannelData(0),
@@ -53,6 +59,13 @@ try {
     check(Math.abs(peak(t.ready.start, 0, 3) - 1.47) < 0.15, 'start impact near Go');
     check(Math.abs(peak(s.buf.hero[0], 1, 1.55) - 1.25) < 0.09, 'camera accent at slow motion');
     check(!s.buf['awm.casing'] && !s.buf['m4.boltback'] && s.buf['m16.boltback'] && s.buf['m79.casing'], 'shared cuts retained');
+    for (const offset of [0.2, 5]) {
+      s.setScene(null);
+      await Promise.resolve();
+      await Promise.resolve();
+      check(offsets.at(-1) === offset, 'menu starts at ' + offset + ' seconds');
+      s.setScene('depot');
+    }
     s.tune('victory');
     s.setEnding(0, true);
     check(t.name === 'victory', 'result plays through the score screen');
@@ -65,8 +78,9 @@ try {
     await Promise.resolve();
     await Promise.resolve();
     check(t.name === 'menu' && t.now?.loop && t.vol === 1, 'podium returns to menu theme');
+    check(offsets.length === 3 && offsets.at(-1) === 5, 'podium skips the opening');
     const { loopStart, loopEnd, buffer } = t.now.s;
-    check(loopStart === 0.2 && Math.abs(loopEnd - 57.8) < 0.001, 'Dead Air plays all 24 bars between the MP3 handles');
+    check(loopStart === 5 && Math.abs(loopEnd - 43.4) < 0.001, 'Dead Air Signal plays all 16 bars between the MP3 handles');
     for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
       const samples = buffer.getChannelData(ch),
         first = Math.round(loopStart * buffer.sampleRate),
