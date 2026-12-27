@@ -307,6 +307,7 @@ Entries with 🗺️ need larger maps. The small maps stay for duels and quick r
   - **A real graphics card has to be measured too,** the tests only draw in software. `Pace` in the bug report says whether the processor or the graphics card holds a match up; Simon and a friend with a weak laptop send one each.
   - **Where to look:** what is drawn although nobody sees it, how many draw calls maps, soldiers and effects need, how much is worked out for every picture on the processor (bots, simulation, HUD), what is thrown away and has to be cleaned up, what the host sends, size and start of the page.
   - **No visible difference:** nothing gets worse without asking Simon. Pictures before and after are looked at side by side (`test/compare.mjs`).
+  - **Shadows with 4 looks instead of 16** (`12f3e14`, taken back) worked in software only: its shader for dust and leaves (`src/drift.js`) stopped the graphics driver on Windows. If it comes back, that shader compares by itself, and the game is opened once on a real Windows computer before it goes live.
   - One improvement at a time, each with its number before and after. What is gained goes into `USUAL` in `test/perf.mjs`, so that it does not get lost again.
 
 ### Later
