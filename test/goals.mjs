@@ -248,7 +248,7 @@ const TESTS = {
       'm4',
       [0, 0, 0]
     );
-    check(x.hp < hp - 40, 'and is easy to hurt: ' + (hp - x.hp));
+    check(x.hp < hp - 30, 'and is easy to hurt: ' + (hp - x.hp));
     for (const q of G.roster.filter(q => !q.team)) G.kill(q, x, 'knife', false);
     check(G.phase === 'end' && G.teamScore[0] === 0, 'nobody left: the infected have won');
   },
@@ -270,7 +270,7 @@ const TESTS = {
     check(x.team === 1 && G.enemy(me, x) && !G.enemy(me, y) && x.s.big > 1.2 && x.av.g.scale.x > 1.2, 'huge, and against all the others');
     x.safe = 0;
     G.damage(x, me, 200, false, 'm4', [0, 0, 0]);
-    check(x.alive && x.hp + x.sh > 140, `much harder to bring down (${(200 - x.hp - x.sh).toFixed(0)} of 200)`);
+    check(x.alive && x.hp + x.sh > 0.7 * NG.rules.LIFE, `much harder to bring down (${(NG.rules.LIFE - x.hp - x.sh).toFixed(0)} of 200)`);
     x.lastHit = -99;
     const had = x.hp + x.sh;
     run(1);

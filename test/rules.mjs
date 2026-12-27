@@ -42,7 +42,8 @@ const out = await p.evaluate(() => {
   const place = (q, d) => {
     if (!q.alive) G.spawn(q);
     q.safe = 0;
-    q.hp = q.sh = 100;
+    q.hp = 100;
+    q.sh = NG.rules.shieldOf(q);
     const f = L.dir().setY(0).normalize();
     q.s.p.copy(home).addScaledVector(f, d);
     q.brain.mv.pos.copy(q.s.p);
@@ -74,13 +75,14 @@ const out = await p.evaluate(() => {
     run(sec);
     heals.push(`${Math.round(me.hp / 10) * 10}+${Math.round(me.sh / 10) * 10}`);
   }
-  ok(heals.join() === '30+50,100+40,100+40,100+40,100+40', 'healing after a kill and without hits: ' + heals);
+  ok(heals.join() === '30+100,100+40,100+40,100+40,100+40', 'healing after a kill and without hits: ' + heals);
 
   // resistance
   const hit = d => {
-    me.hp = me.sh = 100;
+    me.hp = 100;
+    me.sh = NG.rules.shieldOf(me);
     G.damage(me, B, d, false, 'm4', [0, 0, 0]);
-    return 200 - full(me);
+    return NG.rules.LIFE - full(me);
   };
   ok(hit(60) === 60, 'plain damage');
   me.got[2] = 'drive';
@@ -150,7 +152,7 @@ const out = await p.evaluate(() => {
   const was = A.d;
   run(3.5);
   ok(G.strikes.length === 0 && G.projs.length === 0, 'all shells are down');
-  ok(A.d > was || full(A) < 200, 'airstrike hurts whoever stands in it: ' + (A.d > was ? 'dead' : full(A))); // may stand somewhere else again by then
+  ok(A.d > was || full(A) < NG.rules.LIFE, 'airstrike hurts whoever stands in it: ' + (A.d > was ? 'dead' : full(A))); // may stand somewhere else again by then
 
   // explosive weapons fly and go off
   for (const id of ['m79', 'rpg']) {
@@ -164,7 +166,7 @@ const out = await p.evaluate(() => {
     L.pitch = id === 'm79' ? 0.1 : -0.04;
     NG.input.edge.add('M0');
     run(1.2);
-    ok(!A.alive || full(A) < 200, id + ' hits: ' + (A.alive ? full(A) : 'dead'));
+    ok(!A.alive || full(A) < NG.rules.LIFE, id + ' hits: ' + (A.alive ? full(A) : 'dead'));
   }
   // the beam gets hotter on target
   place(A, 9);
@@ -335,7 +337,7 @@ const out = await p.evaluate(() => {
   L.predict(A, 50, 'm4', false);
   NG.hud.hit = hud;
   G.damage(A, me, 50, false, 'm4', [0, 0, 0]);
-  ok(shown === 10 && full(A) === 190, `right after the countdown a hit does what it shows: ${shown}, ${200 - full(A)}`);
+  ok(shown === 10 && full(A) === NG.rules.LIFE - 10, `right after the countdown a hit does what it shows: ${shown}, ${NG.rules.LIFE - full(A)}`);
   // somebody on the network is seen again after any silence, for example after a while in the lobby
   const real = G.now(),
     says = (sec, x) => {

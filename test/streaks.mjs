@@ -58,7 +58,8 @@ await p.evaluate(() => {
   T.place = (q, d) => {
     if (!q.alive) G.spawn(q);
     q.safe = 0;
-    q.hp = q.sh = 100;
+    q.hp = 100;
+    q.sh = NG.rules.shieldOf(q);
     q.s.p.copy(T.home).addScaledVector(new T.V(-Math.sin(T.yaw), 0, -Math.cos(T.yaw)), d ?? 0);
     if (d === undefined) q.s.p.y = 200;
     q.brain.mv.pos.copy(q.s.p);
@@ -338,7 +339,7 @@ await p.evaluate(() => {
   L.mv.reset(k.p.clone(), T.yaw);
   run(0.6);
   ok(L.inv.rpg && me.crated && !G.picks.has(k.i), 'the rocket launcher is in it');
-  ok(L.inv.awm.res === 10 && L.bag.t1 === 1 && me.hp + me.sh === 200, 'and ammunition, a grenade and full health');
+  ok(L.inv.awm.res === 10 && L.bag.t1 === 1 && me.hp + me.sh === NG.rules.LIFE, 'and ammunition, a grenade and full health');
   G.addPick('crate', T.home, 60, -1, { b: me.id, f: 0.01 });
   L.mv.reset(T.home.clone().setY(150), 0);
   run(0.05);
@@ -397,8 +398,8 @@ await p.evaluate(() => {
   const was = q.pts;
   G.handle(q.id, { k: 'hit', t: g.id, d: 200, c: 0, w: 'm4', q: [0, 0, 1] });
   G.handle(me.id, { k: 'hit', t: g.id, d: 200, c: 0, w: 'm4', q: [0, 0, 1] });
-  ok(Math.round(g.hp) === 350, 'damage counts, but not from its owner: ' + g.hp);
-  G.area(q, g.s.p.clone().add(new V(0.5, 0.3, 0)), { r: 6, dmg: 400, cause: 'grenade' });
+  ok(Math.round(g.hp) === NG.rules.GADGETS.sentry.hp - 200, 'damage counts, but not from its owner: ' + g.hp);
+  G.area(q, g.s.p.clone().add(new V(0.5, 0.3, 0)), { r: 6, dmg: 500, cause: 'grenade' });
   ok(!G.gadgets.size && q.pts === was + 50, 'an explosion ends it and pays points');
 });
 // ---------- Attack Drone

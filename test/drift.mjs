@@ -75,7 +75,7 @@ const play = async (p, run) => {
         for (const { key } of PARTS) q[key] = m[key];
       };
       const traces = q => [colourOf(q.kit) || 'mix', ...new Set([q.kit.spe, q.kit.t1, q.kit.t2])],
-        most = q => 100 + q.traits.plates * 25,
+        most = q => q.traits.health + rules.shieldOf(q),
         full = new Map(), // since when somebody is no longer unhurt
         hurt = new Map();
       let round = 0;

@@ -36,7 +36,7 @@ const shots = await p.evaluate(() => {
       Object.assign(q.s, { crouch: 0, pitch: 0, yaw: 0, sliding: false, sprint: false });
       q.s.p.copy(G.me.s.p).add(new V(0, 0, -6 - 4 * i));
     });
-    kills.length = 0;
+    kills.length = G.me.score = 0; // or the match is won before the last shot
   };
   const fire = (id, hp, by = G.me) => {
     line(hp);
@@ -46,7 +46,7 @@ const shots = await p.evaluate(() => {
     return { n: r.hits.length, d: r.hits.map(h => Math.round(h.d)), kills: kills.map(e => e.co || 0), far: r.ends[0][2] < B[2].s.p.z };
   };
   for (const id of ['awm', 'fal', 'python', 'lever', 'm4', 'r870']) res[id] = fire(id, 12);
-  res.weak = fire('awm', 100);
+  res.weak = fire('awm', 110);
   G.world.col.ray = ray;
   line(100);
   G.on = on;

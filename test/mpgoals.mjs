@@ -97,9 +97,9 @@ if (part('juggernaut')) {
     );
   }, id);
   await C.waitForTimeout(500);
-  const left = await Promise.all([H, C].map(p => p.evaluate(i => (p => Math.round(p.hp + p.sh))(NG.game.players.get(i)), id)));
+  const left = await Promise.all([H, C].map(p => p.evaluate(i => (p => Math.round(p.hp + p.sh - NG.rules.LIFE))(NG.game.players.get(i)), id)));
   ok(
-    big.every(Boolean) && gun && left[0] > 160 && left[0] < 200 && left[0] === left[1],
+    big.every(Boolean) && gun && left[0] > -40 && left[0] < 0 && left[0] === left[1],
     `the guest is the Juggernaut on every screen: ${big} ${gun} ${left}`
   );
 }

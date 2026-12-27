@@ -1,6 +1,6 @@
 // What the own shots and hits feel like: the jolt and the smoke, the instant answer to a hit, what the host says about it later, and a kill.
 import { clamp, rnd } from '../util.js';
-import { UNMANNED } from '../weapons/data.js';
+import { LIFE, UNMANNED } from '../weapons/data.js';
 import { FEEL } from '../weapons/feel.js';
 import { chestOf, spotOf } from '../game/player.js';
 const D = Math.PI / 180;
@@ -53,7 +53,7 @@ export const Hits = {
     if (sh && crit) this.sound.play('shieldhit', { vol: 0.4, wet: 0, vary: 0.02 }); // the head, but the shield still held
     this.sound.play(crit ? 'crit' : sh ? 'shieldhit' : 'hit', {
       vol: crit ? 0.9 : 0.62,
-      rate: 1 - 0.23 * clamp(hp / 200, 0, 1),
+      rate: 1 - 0.23 * clamp(hp / LIFE, 0, 1),
       wet: 0,
       vary: hp > 0 ? 0.015 : 0
     });

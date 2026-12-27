@@ -1,6 +1,8 @@
 // node test/knife.mjs [out.jpg]   the knife in a real match: slashes, stab, backs, walls, slots, V next to it, bots
 import { open, ok, run, solo } from './_page.mjs';
-const out = process.argv[2],
+import { LIFE, WEAPONS } from '../src/weapons/data.js';
+const W = WEAPONS.knife,
+  out = process.argv[2],
   { b, p } = await open({ settings: { map: 'citadel', quality: 'medium' } });
 await solo(p);
 await run(p, 0.6, '', false);
@@ -21,7 +23,8 @@ await p.evaluate(() => {
       q.brain.update = () => {};
       if (!q.alive) G.spawn(q);
       q.safe = 0;
-      q.hp = q.sh = 100;
+      q.hp = 100;
+      q.sh = NG.rules.shieldOf(q);
       q.brain.mv.pos.set(-29, 2.5, 0);
       q.s.p.copy(q.brain.mv.pos);
     }
@@ -45,7 +48,7 @@ await run(p, 0.9, '', false);
 ok((await get('NG.local.id')) === 'knife', 'F draws the knife');
 await key('M0');
 await run(p, 0.45, '', false);
-ok((await get('left()')) === 130, 'a slash takes 70: ' + (await get('left()')));
+ok((await get('left()')) === LIFE - W.body, `a slash takes ${W.body}: ` + (await get('left()')));
 ok(await get(`log.some(e => e.k === 'slap' && e.s === 1) && sounds.includes('cut')`), 'others see the slash, the hit is heard');
 await get('setup(1.9, true)');
 await run(p, 1.5, `NG.input.mb[0] = true`, false);
@@ -53,16 +56,16 @@ await get(`NG.input.mb[0] = false`);
 await run(p, 0.6, '', false);
 const swings = await get(`log.filter(e => e.k === 'slap').map(e => e.s).join('')`);
 ok(/^(12){2,3}$|^(21){2,3}$|^(12)+1$|^(21)+2$/.test(swings), 'held down the slashes take turns: ' + swings);
-ok(!(await get('T.alive')), 'three slashes kill from the front');
+ok(!(await get('T.alive')), 'four slashes kill from the front');
 await get('setup(1.9, false)');
 await key('M0');
 await run(p, 0.45, '', false);
-ok((await get('left()')) === 100, 'a slash in the back takes 100: ' + (await get('left()')));
+ok((await get('left()')) === LIFE - W.crit, `a slash in the back takes ${W.crit}: ` + (await get('left()')));
 await get('setup(3, true)');
 await run(p, 0.5, '', false);
 await key('M2');
 await run(p, 1, '', false);
-ok((await get('left()')) === 70, 'a stab carries the last step and takes 130: ' + (await get('left()')));
+ok((await get('left()')) === LIFE - W.stab.dmg, `a stab carries the last step and takes ${W.stab.dmg}: ` + (await get('left()')));
 await get('setup(1.9, false)');
 await key('M2');
 await run(p, 0.6, '', false);
@@ -74,7 +77,7 @@ await run(p, 0.5, '', false);
 await get('setup(6, true)');
 await key('M0');
 await run(p, 0.5, '', false);
-ok((await get('left()')) === 200, 'nothing happens out of reach');
+ok((await get('left()')) === LIFE, 'nothing happens out of reach');
 await run(p, 1.2, '', false);
 await key('KeyZ');
 await run(p, 1.5);
@@ -121,7 +124,7 @@ ok(
 await get(
   `setup(1.9, true); T.brain.update = think; T.brain.cd = 0; NG.game.me.safe = 0; for (const [k, i] of Object.entries(T.brain.body.inv)) if (k !== 'knife') i.mag = i.res = 0`
 );
-await run(p, 3, `NG.game.me.hp = NG.game.me.sh = 100; NG.game.me.alive && NG.local.mv.pos.set(10, 0.05, 6)`, false);
+await run(p, 3, `NG.game.me.hp = 100; NG.game.me.sh = NG.rules.shieldOf(NG.game.me); NG.game.me.alive && NG.local.mv.pos.set(10, 0.05, 6)`, false);
 ok(await get(`log.some(e => e.k === 'dmg' && e.w === 'knife' && e.t === NG.game.me.id)`), 'an empty bot draws the knife and uses it');
 ok(!p.errors.length, 'no errors');
 await b.close();

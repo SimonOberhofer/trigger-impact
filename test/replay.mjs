@@ -61,7 +61,12 @@ const cam = async () => {
     'nobody walks during the countdown'
   );
   ok(
-    await get(() => (NG.game.damage(NG.game.me, [...NG.game.players.values()][1], 90, false, 'm4', [0, 0, 0]), NG.game.me.sh === 100)),
+    await get(
+      () => (
+        NG.game.damage(NG.game.me, [...NG.game.players.values()][1], 90, false, 'm4', [0, 0, 0]),
+        NG.game.me.sh === NG.rules.shieldOf(NG.game.me)
+      )
+    ),
     'nor gets hurt'
   );
   await run(p, 0.9, 'NG.input.k.add("KeyW")');

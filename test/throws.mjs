@@ -1,6 +1,6 @@
 // node test/throws.mjs [out.jpg]   everything a hand can throw: what each does, the one that is sent back, smoke, fire and the flash
 import { open, solo, ok, run } from './_page.mjs';
-import { AREAS, BLAST } from '../src/weapons/data.js';
+import { AREAS, BLAST, LIFE } from '../src/weapons/data.js';
 const { b, p } = await open({ settings: { mode: 'ffa', bots: 3, map: 'depot', kits: undefined } });
 await solo(p);
 const r = await p.evaluate(() => {
@@ -47,7 +47,7 @@ const r = await p.evaluate(() => {
   const place = () => {
       for (const q of [A, G.me]) if (!q.alive) G.spawn(q);
       step(2);
-      A.hp = A.sh = G.me.hp = G.me.sh = 100;
+      for (const q of [A, G.me]) ((q.hp = 100), (q.sh = NG.rules.shieldOf(q)));
       A.traits = NG.rules.TRAITS; // it may have drawn a perk against explosions
       G.me.safe = A.safe = 0;
       L.mv.reset(me.clone(), Math.atan2(me.x - foe.x, me.z - foe.z));
@@ -169,6 +169,7 @@ const r = await p.evaluate(() => {
   out.beside = { on: !!G.projs[0]?.on };
   step(70);
   out.beside.kill = kills.find(e => e.v === A.id);
+  out.beside.life = A.hp + A.sh;
   // a weak flash after a strong one, and a sticky bomb on somebody who dies and is back before it goes off
   place();
   const flash = s => (G.emit({ k: 'blind', t: A.id, b: G.myId, s }), A.blindT - G.time);
@@ -219,9 +220,12 @@ const r = await p.evaluate(() => {
   G.clearAreas();
   return out;
 });
-ok(r.g.life < 60, `a frag at the body leaves hardly anything of a full life (${Math.round(r.g.life)} of 200)`);
+ok(r.g.life > 0 && r.g.life < 125, `a frag at the body leaves little more than the health of a full life (${Math.round(r.g.life)} of ${LIFE})`);
 ok(r.sticky.kill?.on, 'the one that sticks to somebody kills');
-ok(!r.beside.on && r.beside.kill?.w === 'sticky', 'and it also kills whoever stands right beside it');
+ok(
+  !r.beside.on && !r.beside.kill && r.beside.life > 0 && r.beside.life < 125,
+  `and whoever stands right beside it has little more than the health left (${Math.round(r.beside.life)} of ${LIFE})`
+);
 ok(r.dagger.kill?.w === 'dagger' && r.dagger.picks === 1, 'the throwing knife kills and lies there to be picked up');
 ok(r.fire.areas === 'fire' && r.fire.kill?.w === 'fire', 'fire on the ground burns whoever stays in it');
 ok(r.fire.flames > 20 && !r.g.flames && !r.out, `and it is there to see (${r.fire.flames} flames)`);

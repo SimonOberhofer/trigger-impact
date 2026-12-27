@@ -5,18 +5,18 @@ import { lifeOf } from './loadout.js';
 /**
  * gear    what a life starts with, instead of the own loadout; no streaks
  * speed   times the usual one, size: of the body and of what hits it
- * traits  what is not as in TRAITS, tough: how much health and shield are worth, by the number of enemies (200 is the usual)
+ * traits  what is not as in TRAITS, tough: how much health and shield are worth, by the number of enemies (LIFE is the usual)
  * regen   false: the health does not come back by itself
  * marked  everybody knows where they are
  */
 const ROLES = {
-  infected: { name: 'Infected', gear: { pri: 'knife', t1: 'dagger' }, speed: 1.16, traits: { plates: 0 }, tough: () => 105 },
+  infected: { name: 'Infected', gear: { pri: 'knife', t1: 'dagger' }, speed: 1.16, traits: { plates: 0 }, tough: () => 155 },
   juggernaut: {
     name: 'Juggernaut',
     gear: { pri: 'm249' },
     speed: 0.94,
     size: 1.28,
-    tough: n => 600 + 300 * n,
+    tough: n => 750 + 375 * n,
     regen: false,
     traits: { hand: false, kill: 1, help: 0 },
     marked: true

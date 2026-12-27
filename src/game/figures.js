@@ -1,9 +1,8 @@
 // What the loadout page says about a thing in numbers. Everything is read from the balance data, so a changed value or a new
 // weapon or streak shows up by itself. A line: [name, value in words, length of its bar from 0 to 1, longer is better]
-import { AREAS, BLAST, GADGETS, STREAKS, THROWS, TIERS, WEAPONS } from '../weapons/data.js';
+import { AREAS, BLAST, GADGETS, LIFE, STREAKS, THROWS, TIERS, WEAPONS } from '../weapons/data.js';
 import { reloadTime } from '../weapons/clips.js';
 
-const LEVELS = 200; // life of a player, shield included
 const num = v => String(+v.toFixed(v < 10 ? 1 : 0)),
   metres = v => `${num(v)} m`,
   seconds = v => `${v.toFixed(v < 1 ? 2 : v < 10 ? 1 : 0)} s`,
@@ -11,7 +10,7 @@ const num = v => String(+v.toFixed(v < 10 ? 1 : 0)),
 /** small values would hardly show beside the biggest, so the bars grow with the root */
 const share = (v, most) => Math.min(1, Math.sqrt(v / most));
 
-const damage = (name, v, n = 1) => [name, n > 1 ? `${n} x ${num(v)}` : num(v), share(v * n, LEVELS)],
+const damage = (name, v, n = 1) => [name, n > 1 ? `${n} x ${num(v)}` : num(v), share(v * n, LIFE)],
   range = v => ['Range', metres(v), share(v, 90)],
   blast = b => [damage('Damage', b.dmg), ['Blast radius', metres(b.r), share(b.r, 10)]],
   rate = v => ['Fire rate', `${Math.round(v)} rpm`, share(v, 1100)],
@@ -51,7 +50,7 @@ function streak(id, s) {
   if (s.shells) out.push(['Shells', String(s.shells), share(s.shells, 10)]);
   if (b) out.push(...blast(b));
   if (s.range) out.push(['Called in within', metres(s.range), share(s.range, 90)]);
-  if (g) out.push(['Health', String(g.hp), share(g.hp, 600)], damage('Damage', g.dmg), range(g.range), rate(g.rpm));
+  if (g) out.push(['Health', String(g.hp), share(g.hp, 660)], damage('Damage', g.dmg), range(g.range), rate(g.rpm));
   if (s.stay) out.push(['Waits for', seconds(s.stay), share(s.stay, 60)]);
   if (s.speed) out.push(speed(s.speed));
   if (s.heal) out.push(['Healing', `${s.heal} a second`, share(s.heal, 40)]);
@@ -64,7 +63,7 @@ function throwable({ ty, cd, speed: fast }) {
     out = [];
   if (b.r) out.push(...blast(b));
   if (b.direct) out.push(damage(b.r ? 'On somebody' : 'Damage', b.direct + b.dmg));
-  if (a?.dmg) out.push(['Damage', `${num(a.dmg / a.every)} a second`, share(a.dmg / a.every, LEVELS)]);
+  if (a?.dmg) out.push(['Damage', `${num(a.dmg / a.every)} a second`, share(a.dmg / a.every, LIFE)]);
   if (b.dazzle)
     out.push(
       ['Blinds for', `up to ${seconds(b.dazzle.time)}`, share(b.dazzle.time, 6)],

@@ -1,11 +1,11 @@
 // node test/arsenal.mjs   every weapon in the hands of a player: seconds and shots to a kill, what makes each of them special, Gun Game
 import { open, ok, solo } from './_page.mjs';
-import { PRIMARY, SPECIAL, WEAPONS } from '../src/weapons/data.js';
+import { LIFE, PLATES, PRIMARY, SPECIAL, WEAPONS } from '../src/weapons/data.js';
 import { LADDER } from '../src/game/gungame.js';
 const { b, p } = await open({ w: 480, h: 270, settings: { map: 'depot', bots: 2 } });
 await solo(p);
 /** holds the trigger on somebody who stands still `d` metres away; semi-automatic weapons are tapped */
-const fight = (id, d, head, aim = true, sh = 100) =>
+const fight = (id, d, head, aim = true, sh = LIFE - 100) =>
   p.evaluate(
     ([id, d, head, aim, sh]) => {
       const { game: G, local: L, input: I, world: W } = NG,
@@ -30,7 +30,8 @@ const fight = (id, d, head, aim = true, sh = 100) =>
       foe.sh = sh;
       me.score = me.k = 0; // or the match is won
       const hold = () => {
-        me.hp = me.sh = 100;
+        me.hp = 100;
+        me.sh = NG.rules.shieldOf(me);
         L.mv.pos.copy(at);
         L.mv.vel.set(0, 0, 0);
         foe.s.p.copy(at).addScaledVector(dir, d);
@@ -67,7 +68,7 @@ await p.evaluate(
 );
 const T = {};
 for (const id of [...PRIMARY, ...SPECIAL.filter(k => WEAPONS[k].mode !== 'launch')]) {
-  T[id] = { near: await fight(id, 5, false), mid: await fight(id, 12, false), far: await fight(id, 20, false), head: await fight(id, 5, true) };
+  T[id] = { near: await fight(id, 5, false), mid: await fight(id, 10, false), far: await fight(id, 20, false), head: await fight(id, 5, true) };
   const c = r => (r ? `${r.t.toFixed(2)} s/${String(r.shots).padStart(2)}${r.dead ? '' : ' alive'}` : '-');
   console.log(id.padEnd(8), 'body 5 m', c(T[id].near), ' body 20 m', c(T[id].far), ' head 5 m', c(T[id].head));
 }
@@ -91,21 +92,21 @@ ok(
   'from the hip a fight is only won up close: ' +
     Object.entries(hip).map(([id, [a, b]]) => `${id} ${a.t} s, at 20 m ${b.dead ? b.t + ' s' : 'never'}`)
 );
-ok(T.fal.head.shots === 3 && T.fal.far.shots === 5, 'FAL: three to the head, five to the body');
+ok(T.fal.head.shots === 4 && T.fal.far.shots === 6, 'FAL: four to the head, six to the body');
 ok(T.lever.head.shots === 2 && T.lever.near.shots === 3, 'Model 1894: two to the head, three to the body');
 const touch = await fight('r870', 1.5, false),
-  worn = await fight('r870', 1.5, false, true, 75);
-ok(T.r870.near.shots === 2 && T.r870.mid.shots === 2 && touch.shots === 2 && !T.r870.far.dead, 'the 870 needs two to the body, up to twelve metres');
+  worn = await fight('r870', 1.5, false, true, 3 * PLATES.hp);
+ok(T.r870.near.shots === 2 && T.r870.mid.shots === 2 && touch.shots === 2 && !T.r870.far.dead, 'the 870 needs two to the body, up to ten metres');
 ok(worn.shots === 2, 'also when a plate is missing');
 ok(T.r870.head.shots === 1 && (await fight('r870', 10, true)).shots === 2, 'and one to the head, only up close');
-ok(near('aa12') < 0.8 && !T.aa12.far.dead, 'the AA-12 only works in a room');
+ok(near('aa12') < 0.9 && !T.aa12.far.dead, 'the AA-12 only works in a room');
 
 const r = await p.evaluate(() => {
   const { game: G, local: L, input: I, world: W } = NG,
     out = {},
     step = () => (W.update(1 / 60), NG.step(1 / 60, true), NG.fx.update(1 / 60)),
     wait = s => {
-      for (let i = 0; i < s * 60; i++) ((G.me.hp = G.me.sh = 100), step());
+      for (let i = 0; i < s * 60; i++) ((G.me.hp = 100), step());
     },
     take = (id, mag) => {
       L.inv[id] = { mag, res: 99 };

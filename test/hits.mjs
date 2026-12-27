@@ -51,7 +51,8 @@ const r = await p.evaluate(draw => {
       foe.respawnAt = 0.001;
       step(1);
     }
-    foe.hp = foe.sh = 100;
+    foe.hp = 100;
+    foe.sh = NG.rules.shieldOf(foe);
     foe.av.revive();
     place(2.6);
     step(3);

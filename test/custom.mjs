@@ -218,7 +218,7 @@ if (part('rules')) {
     for (const plates of [0, 2, 6]) {
       const all = T.play({ plates });
       is(
-        all.every(q => q.sh === plates * 25),
+        all.every(q => q.sh === plates * NG.rules.PLATES.hp),
         plates + ' plates'
       );
     }

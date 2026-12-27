@@ -56,7 +56,7 @@ const out = await p.evaluate(() => {
   // ---------- plates
   life(me);
   for (const q of bots) life(q);
-  is(me.hp === 100 && me.sh === 100 && colourOf(me) === undefined && me.traits.hand, 'a life begins with four plates, a mix has no bonus');
+  is(me.hp === 100 && me.sh === 4 * PLATES.hp && colourOf(me) === undefined && me.traits.hand, 'a life begins with four plates, a mix has no bonus');
   me.sh = 0;
   run(9);
   is(me.sh === 0, 'plates never come back by themselves');
@@ -75,35 +75,38 @@ const out = await p.evaluate(() => {
     if (me.sh !== had) at.push(+(G.time - t0).toFixed(2));
     had = me.sh;
   });
-  is(at.length === 4 && at[3] < 4.2 * PLATES.time && me.sh === 100 && !L.vm.busy, 'the key puts in one after the other, four without a pause: ' + at);
-  me.sh = 50;
+  is(
+    at.length === 4 && at[3] < 4.2 * PLATES.time && me.sh === 4 * PLATES.hp && !L.vm.busy,
+    'the key puts in one after the other, four without a pause: ' + at
+  );
+  me.sh = 2 * PLATES.hp;
   run(0.4);
   Object.assign(keys, { fire: true, fireEdge: true });
   run(0.2);
-  is(me.sh === 50 && !L.vm.busy && L.it.mag < 30, 'a shot breaks it off at once, and what was in stays in');
+  is(me.sh === 2 * PLATES.hp && !L.vm.busy && L.it.mag < 30, 'a shot breaks it off at once, and what was in stays in');
   Object.assign(keys, { fire: false, fireEdge: false });
   run(0.3);
   keys.plate = false;
   run(1);
-  is(me.sh === 75, 'let go of the key and the one in the hand still goes in: ' + me.sh);
+  is(me.sh === 3 * PLATES.hp, 'let go of the key and the one in the hand still goes in: ' + me.sh);
   me.sh = 0;
   me.plateT = 0;
   for (let i = 0; i < 6; i++) G.handle(me.id, { k: 'plate' });
-  is(me.sh === 25, 'the host allows no more than one at a time');
+  is(me.sh === PLATES.hp, 'the host allows no more than one at a time');
   me.sh = 0;
   me.hp = 40;
   place(A, 5);
   G.damage(A, B, 50, false, 'm4', [0, 0, 1]);
   B.sh = 0;
   G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
-  is(me.sh === 50 && B.sh === 25, 'a kill brings two plates and an assist one: ' + [me.sh, B.sh]);
+  is(me.sh === 2 * PLATES.hp && B.sh === PLATES.hp, 'a kill brings two plates and an assist one: ' + [me.sh, B.sh]);
   run(1.7);
   is(me.hp === 100, 'and the health comes back at once');
 
   // ---------- red
   life(me, RED);
   life(A);
-  is(colourOf(me) === 'red' && me.sh === 100 && !me.traits.hand, 'three red perks: Bloodrush, and the life begins with all plates');
+  is(colourOf(me) === 'red' && me.sh === 4 * PLATES.hp && !me.traits.hand, 'three red perks: Bloodrush, and the life begins with all plates');
   me.sh = 0;
   G.handle(me.id, { k: 'plate' });
   run(9);
@@ -111,12 +114,12 @@ const out = await p.evaluate(() => {
   L.it.mag = 3;
   G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
   is(
-    me.sh === 100 && L.it.mag === 17 && G.haste(me, 'm4') > 1,
+    me.sh === 4 * PLATES.hp && L.it.mag === 17 && G.haste(me, 'm4') > 1,
     'a kill brings all plates, half of the missing bullets and speed: ' + [me.sh, L.it.mag, G.haste(me, 'm4')]
   );
   life(A);
   G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
-  is(me.sh === 100 && L.it.mag === 17, 'the next one soon after it brings no bullets: ' + L.it.mag);
+  is(me.sh === 4 * PLATES.hp && L.it.mag === 17, 'the next one soon after it brings no bullets: ' + L.it.mag);
   life(A);
   me.sh = 0;
   G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
@@ -132,7 +135,7 @@ const out = await p.evaluate(() => {
   is(filling === 'ab' && full() === 'ab rdy', 'the sign in the HUD fills up until the bonus is back: ' + [filling, full()]);
   life(A);
   G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
-  is(me.sh === 100 && L.it.mag === 24, 'then it happens again, with half of what is still missing: ' + [me.sh, L.it.mag]);
+  is(me.sh === 4 * PLATES.hp && L.it.mag === 24, 'then it happens again, with half of what is still missing: ' + [me.sh, L.it.mag]);
   life(A);
   const lethal = L.bag.t1;
   G.damage(A, me, 400, false, 'knife', [0, 0, 1]);
@@ -209,7 +212,7 @@ const out = await p.evaluate(() => {
   run(0.1);
   me.sh = 0;
   G.damage(A, B, 400, false, 'm4', [0, 0, 1]);
-  is(me.sh === 75, 'and brings plates when somebody else finishes them: ' + me.sh);
+  is(me.sh === 3 * PLATES.hp, 'and brings plates when somebody else finishes them: ' + me.sh);
   run(me.traits.rest);
   life(A);
   G.damage(A, me, 30, false, 'm4', [0, 0, 1]);
@@ -283,11 +286,11 @@ const out = await p.evaluate(() => {
   keys.plate = true;
   run(plateTime(me) * 4.3);
   keys.plate = false;
-  is(me.sh === 100, 'all four in ' + (plateTime(me) * 4.3).toFixed(1) + ' s: ' + me.sh);
+  is(me.sh === 4 * PLATES.hp, 'all four in ' + (plateTime(me) * 4.3).toFixed(1) + ' s: ' + me.sh);
   const hurt = what => {
     life(me, what);
     G.damage(me, B, 100, false, 'grenade', [0, 0, 1]);
-    return 200 - me.hp - me.sh;
+    return rules.LIFE - me.hp - me.sh;
   };
   is(hurt(three('suit', 'sense', 'snap')) < hurt(three('butcher', 'sense', 'snap')), 'Blast Suit: explosions do less');
 
@@ -323,7 +326,7 @@ const out = await p.evaluate(() => {
   A.brain.update = think;
   A.brain.body.it.mag = 30;
   for (let i = 0; i < 60 * 7; i++) G.update(1 / 60, false);
-  is(A.sh === 100, 'a bot nobody bothers puts its plates in: ' + A.sh);
+  is(A.sh === 4 * PLATES.hp, 'a bot nobody bothers puts its plates in: ' + A.sh);
 
   // a role is not touched by perks
   is(

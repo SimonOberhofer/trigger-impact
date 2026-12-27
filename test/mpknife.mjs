@@ -55,8 +55,10 @@ await C.evaluate(yaw => {
 await C.waitForTimeout(1200);
 console.log(JSON.stringify(await H.evaluate(() => ev)));
 ok(
-  await H.evaluate(() => ev.some(e => e.k === 'slap' && e.s === 1) && ev.some(e => e.k === 'dmg' && e.w === 'knife' && e.d === 100 && e.c)),
-  'the host sees the slash and loses 100 from behind'
+  await H.evaluate(
+    () => ev.some(e => e.k === 'slap' && e.s === 1) && ev.some(e => e.k === 'dmg' && e.w === 'knife' && e.d === NG.rules.WEAPONS.knife.crit && e.c)
+  ),
+  'the host sees the slash and loses health from behind'
 );
 await C.evaluate(() => {
   NG.input.edge.add('M2');

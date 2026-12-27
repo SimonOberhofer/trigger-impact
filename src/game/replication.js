@@ -1,7 +1,7 @@
-// Player state on the wire: 25 bytes per player, about 60 times a second, smoothed on arrival.
+// Player state on the wire: 26 bytes per player, about 60 times a second, smoothed on arrival.
 import { V, clamp, lerp, damp, angDiff } from '../util.js';
 import { DEFAULT_LOADOUT, WEAPON_IDS } from '../weapons/data.js';
-const REC = 25;
+const REC = 26;
 
 export const Replication = {
   write(dv, o, p, s, t) {
@@ -21,8 +21,8 @@ export const Replication = {
     dv.setUint8(o + 20, Math.round(s.crouch * 255));
     dv.setUint8(o + 21, WEAPON_IDS.indexOf(s.weapon));
     dv.setUint8(o + 22, Math.round(p.hp));
-    dv.setUint8(o + 23, Math.round(p.sh));
-    dv.setUint8(o + 24, s.act || 0);
+    dv.setUint16(o + 23, Math.round(p.sh)); // six plates are more than a byte holds
+    dv.setUint8(o + 25, s.act || 0);
   },
   read(dv, o) {
     const f = dv.getUint8(o + 19);
@@ -41,8 +41,8 @@ export const Replication = {
       crouch: dv.getUint8(o + 20) / 255,
       weapon: WEAPON_IDS[dv.getUint8(o + 21)] || DEFAULT_LOADOUT.pri,
       hp: dv.getUint8(o + 22),
-      sh: dv.getUint8(o + 23),
-      act: dv.getUint8(o + 24)
+      sh: dv.getUint16(o + 23),
+      act: dv.getUint8(o + 25)
     };
   },
   sendState() {

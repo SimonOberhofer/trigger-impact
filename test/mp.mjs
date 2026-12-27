@@ -47,7 +47,7 @@ await H.evaluate(() => {
   m.reset(m.pos.clone().set(10, 0.05, 6), Math.PI / 2);
   NG.local.yaw = Math.PI / 2;
   NG.game.me.hp = 100;
-  NG.game.me.sh = 100;
+  NG.game.me.sh = NG.rules.shieldOf(NG.game.me);
 });
 await C.waitForFunction(() => NG.game.me?.alive, null, { timeout: 9000 });
 await C.evaluate(() => {
