@@ -836,15 +836,6 @@ body.e #goal,
     transform: scale(1);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  #points,
-  #points .reward,
-  .reward::before,
-  #points .reward > * {
-    animation: none;
-    transition: none;
-  }
-}
 /* the slanted plate used for replay titles, dark, or white for the big one; same cut as the kill feed */
 .chip {
   display: inline-block;

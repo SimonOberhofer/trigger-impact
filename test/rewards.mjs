@@ -5,6 +5,23 @@ const { b, p } = await open({ settings: { map: 'depot', mode: 'ffa', bots: 3 } }
 try {
   await solo(p);
   await run(p, 0.5, '', false);
+  const motion = async reducedMotion => {
+    await p.emulateMedia({ reducedMotion });
+    return p.evaluate(() => {
+      const { hud } = NG;
+      hud.hush();
+      hud.award('Assist', 'Jack', 40);
+      const list = document.getElementById('points');
+      const animations = list.getAnimations({ subtree: true }).map(a => [a.animationName, a.effect.getTiming().duration]);
+      const transitions = getComputedStyle(list.firstElementChild).transitionDuration;
+      hud.hush();
+      return { animations, transitions };
+    });
+  };
+  const plain = await motion('no-preference');
+  assert.ok(plain.animations.some(([name, ms]) => name === 'rewardXP' && ms > 0));
+  assert.notEqual(plain.transitions, '0s');
+  assert.deepEqual(await motion('reduce'), plain);
   const result = await p.evaluate(() => {
     const { game: G, hud: H } = NG,
       list = document.getElementById('points');
