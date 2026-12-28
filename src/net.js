@@ -452,6 +452,14 @@ export class Net {
     if (g > this.gen || (g === this.gen && u > this.uid)) this.onDeposed?.();
     else this.claim();
   }
+  /** Stop accepting messages immediately, but let the reliable channel deliver the reason before closing. */
+  dismiss(id, reason) {
+    const l = this.links.get(id);
+    if (!l || this.role !== 'host') return;
+    this.links.delete(id);
+    l.send({ k: '_bye', r: reason });
+    setTimeout(() => l.end(), 250);
+  }
   /** a player who comes back sits down on the old seat; whoever still holds it is sent away */
   reseat(from, to) {
     const l = this.links.get(from),

@@ -183,12 +183,26 @@ export const Host = {
       this.emit({ k: 'team', id: bots[0].id, t: 1 - t });
     }
   },
-  drop(id) {
+  // Local host controls only. Never dispatch these through REQUESTS.
+  canManage() {
+    return this.isHost && this.phase === 'lobby' && !this.hold && !this.loading;
+  },
+  canKick(p) {
+    return this.canManage() && !!p && !p.bot && p.id !== this.myId && this.players.get(p.id) === p && this.net.links.get(p.id)?.ready;
+  },
+  kick(p) {
+    if (!this.canKick(p)) return;
+    this.net.dismiss(p.id, 'kick');
+    this.drop(p.id, true);
+    this.fillBots();
+    this.net.all(this.keep());
+  },
+  drop(id, kicked = false) {
     const p = this.players.get(id);
     if (!p) return;
-    if (!p.bot) this.gone.set(id, p); // may come back
+    if (!p.bot && !kicked) this.gone.set(id, p); // may come back
     this.awaited.delete(id);
-    this.emit({ k: 'leave', id });
+    this.emit({ k: 'leave', id, kicked });
   },
   init() {
     return {
@@ -262,6 +276,8 @@ export const Host = {
   welcome(id, m) {
     const name = cleanName(m.name) || 'Guest',
       seat = this.seatOf(m, name);
+    // A locked room may recover a lost seat, but must never displace a connected player.
+    if (this.cfg.locked && (!seat || this.net.links.get(seat.id)?.ready)) return this.net.dismiss(id, 'locked');
     if (this.players.size >= SEATS && !this.players.has(seat?.id)) this.evictBot();
     if (seat) {
       Object.assign(seat, cleanLoadout(m));

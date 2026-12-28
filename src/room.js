@@ -13,13 +13,15 @@ const ERRORS = {
   abort: '',
   notfound: 'No room with this code. Is the game still open on the other side?',
   full: 'The room is full.',
+  locked: 'The host has locked this room. Ask them to unlock it.',
+  kick: 'You were kicked from the room by the host.',
   version: 'You have different versions. Reload the page, or get the same file on both sides.',
   offline: 'No connection to the matchmaking service. Check your internet.',
   nat: 'Room found, but the direct connection failed. Try another network, turn off VPN or switch hosts.',
   silent: 'The host does not answer. Please try again.'
 };
 /** notes for this tab only. Without them a reload simply starts on the front page, and joins as somebody new */
-const SEAT = 'impact-seat', // [code, number, whether the page was left as the host of an empty room]
+const SEAT = 'impact-seat', // [code, number, whether the host left an empty room, whether that room was locked]
   ROOM = 'impact-room';
 
 /** What stands behind the `?` belongs to whoever opened the page, not to the game: it is not passed on and does not stay. Only the tests name
@@ -50,16 +52,16 @@ export class Room {
     };
     addEventListener('hashchange', () => this.invitation());
     addEventListener('pagehide', () => {
-      if (net.role === 'host' && !net.links.size && tab.read(ROOM) === net.code) tab.write(SEAT, [net.code, game.myId, true]);
+      if (net.role === 'host' && !net.links.size && tab.read(ROOM) === net.code) tab.write(SEAT, [net.code, game.myId, true, !!game.cfg.locked]);
       this.quit();
     });
   }
   // ---------- in and out
   /** a new room, or an old one that everybody has left */
-  async open(old) {
+  async open(old, locked = false) {
     const { game, menu } = this;
     this.giveUp();
-    game.cfg = this.config();
+    game.cfg = { ...this.config(), locked };
     game.openLobby(this.me());
     menu.show('lobby');
     if (await this.announce(old)) this.seated();
@@ -92,9 +94,9 @@ export class Room {
     try {
       game.joinAs(-1);
       await net.join(c, re === undefined ? {} : { patience: 7000 });
+      if (this.way !== way) return;
       menu.stat('Connected, waiting for the host');
       await this.hello({ re });
-      if (this.way !== way) return;
     } catch (x) {
       if (this.way !== way) return; // given up, and the player may be in another room by now
       net.close();
@@ -175,9 +177,9 @@ export class Room {
   reloaded() {
     const c = tab.read(ROOM);
     if (!c || performance.getEntriesByType('navigation')[0]?.type !== 'reload') return;
-    const [code, , empty] = tab.read(SEAT) || [];
+    const [code, , empty, locked] = tab.read(SEAT) || [];
     if (empty && code === c)
-      this.open(c); // nobody was there to take it over, so there is nothing to look for
+      this.open(c, locked); // nobody was there to take it over, so there is nothing to look for
     else this.join(c);
   }
   /** opened through an invite link: straight in, unless this player has no name yet. Returns whether there was one */
@@ -205,7 +207,11 @@ export class Room {
       game.drop(id);
       if (!game.hold) game.fillBots();
     } else if (id !== 0) return;
-    else if (this.failed) this.failed();
+    else if (bye?.r === 'kick' || bye?.r === 'locked') {
+      if (bye.r === 'kick') tab.write(SEAT, null);
+      if (this.failed) this.failed(bye.r);
+      else this.leave(ERRORS[bye.r]);
+    } else if (this.failed) this.failed();
     else if (bye && !bye.moved) this.leave(bye.r === 'seat' ? 'You are playing in this room in another tab.' : 'The room was closed.');
     else if (game.phase !== 'menu' && game.myId >= 0) this.follow(!!bye);
     else if (game.loading) this.leave('The host has left.'); // in the middle of coming in
@@ -228,14 +234,15 @@ export class Room {
     while (since() < (why === 'offline' || why === 'nat' ? GIVE_UP : mine)) {
       try {
         await net.join(code, { patience: Math.max(1500, mine - since()), tries: 1, every: 800 });
+        if (this.trail !== trail) return;
         await this.hello({ re: game.myId, al: game.me?.alive });
         if (this.trail === trail) this.seated();
         return;
       } catch (x) {
         why = x.message;
         if (this.trail !== trail) return;
-        if (this.trail !== trail) return;
         if (DEV) console.log('follow', why);
+        if (why === 'kick' || why === 'locked') return this.leave(ERRORS[why]);
         if (why === 'version' || why === 'full') break;
         await new Promise(r => setTimeout(r, 300));
         if (this.trail !== trail) return;

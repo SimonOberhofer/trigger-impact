@@ -20,7 +20,8 @@ export class Lobby {
   constructor({ game, net, set, save, menu }) {
     Object.assign(this, { game, net, set, save, menu });
     this.shown = ''; // the code that the player wants to see; a new room starts hidden again
-    this.here = new Map(); // since when somebody has a seat
+    this.here = new Set();
+    this.entering = new Set();
     $('codeB').onclick = () => {
       this.shown = this.open ? '' : net.code;
       this.invite();
@@ -33,8 +34,31 @@ export class Lobby {
       if (b.dataset.vote) return game.req({ k: 'vote', i: +b.dataset.vote });
       if (b.dataset.k && game.isHost) this.choose(b.dataset.k, b.dataset.v);
     };
+    $('lockRoom').onclick = () => {
+      if (game.canManage()) game.setRules({ locked: !game.cfg.locked });
+    };
+    const dialog = $('kickDialog');
+    $('kickCancel').onclick = () => dialog.close();
+    $('kickConfirm').onclick = () => {
+      const p = this.target;
+      dialog.close();
+      game.kick(p);
+    };
+    dialog.onclose = () => {
+      if (!dialog.open) this.target = null;
+    };
     $('roster').onclick = e => {
-      const { out, add, side } = e.target.closest('button')?.dataset || {};
+      const { out, add, side, kick } = e.target.closest('button')?.dataset || {};
+      if (kick) {
+        const p = game.players.get(+kick);
+        if (!game.canKick(p)) return;
+        this.target = p;
+        $('kickTitle').textContent = `Kick ${p.name}?`;
+        $('kickHint').textContent = game.cfg.locked
+          ? 'They can only join again after you unlock the room.'
+          : 'They can rejoin with the code or link. Lock the room first to prevent this.';
+        return dialog.showModal();
+      }
       if (side) game.req({ k: 'team', t: 1 - game.me.team });
       if (out || add) this.bots(+out);
     };
@@ -78,22 +102,30 @@ export class Lobby {
   }
   status() {
     const { game, net } = this;
+    const lock = $('lockRoom');
+    lock.hidden = !game.isHost;
+    lock.disabled = !game.canManage();
+    lock.textContent = game.cfg.locked ? 'Unlock room' : 'Lock room';
+    lock.title = game.cfg.locked ? 'Allow new players to join' : 'Keep new players out, including during the match';
     $('lstat').textContent =
       this.hold ||
-      (!game.isHost
-        ? 'Waiting for the host to start.'
-        : !net.role
-          ? ''
-          : net.sig?.up
-            ? 'Room is open. Send your friends the link, or tell them the code.'
-            : this.offline
-              ? 'No connection to the matchmaking service. Check your internet or ad blocker.'
-              : net.sig?.disconnected
-                ? 'Reconnecting to matchmaking. Current players can keep playing.'
-                : 'Opening the room');
+      (game.cfg.locked
+        ? 'Room locked. Only returning players can join.'
+        : !game.isHost
+          ? 'Waiting for the host to start.'
+          : !net.role
+            ? ''
+            : net.sig?.up
+              ? 'Room is open. Send your friends the link, or tell them the code.'
+              : this.offline
+                ? 'No connection to the matchmaking service. Check your internet or ad blocker.'
+                : net.sig?.disconnected
+                  ? 'Reconnecting to matchmaking. Current players can keep playing.'
+                  : 'Opening the room');
   }
   draw() {
     const { game, menu } = this;
+    if ($('kickDialog').open && !game.canKick(this.target)) $('kickDialog').close();
     if (game.phase !== 'lobby') return;
     const few = game.players.size < 2;
     menu.headline('lobby', (few && game.cfg.mode === 'ffa' ? 'Free for All' : game.mode.name).toUpperCase());
@@ -169,7 +201,7 @@ export class Lobby {
   bots(out) {
     const { game, set } = this,
       now = game.roster.filter(p => p.bot).length;
-    if (!game.isHost) return;
+    if (!game.canManage() || (out && !game.players.get(out)?.bot)) return;
     if (out) game.drop(out);
     set.roomBots = now + (out ? -1 : 1);
     this.save();
@@ -180,20 +212,28 @@ export class Lobby {
   /** only somebody new slides into a seat, and nobody while the page opens */
   seats() {
     fill($('roster'), this.seatsHtml());
-    const now = performance.now(),
-      open = this.menu.screen === 'lobby';
-    this.here = new Map(this.game.roster.map(({ id }) => [id, this.here.get(id) ?? (open ? now : 0)]));
-    // several bots come one by one, but at the same moment: each of them draws the page once more
-    for (const [id, since] of this.here) if (since > now - 50) $('roster').querySelector(`[data-p="${id}"]`)?.classList.add('in');
+    // A single update can add several players and rebuild every seat before the browser paints.
+    const ids = new Set(this.game.players.keys());
+    if (this.menu.screen === 'lobby') {
+      for (const id of ids) if (!this.here.has(id)) this.entering.add(id);
+      for (const id of this.entering) $('roster').querySelector(`[data-p="${id}"]`)?.classList.add('in');
+      if (this.entering.size) queueMicrotask(() => this.entering.clear());
+    }
+    this.here = ids;
   }
   seatsHtml() {
     const { game } = this,
       host = game.isHost,
       L = game.roster.sort((a, b) => a.bot - b.bot || a.id - b.id);
-    const seat = p =>
+    const action = p => {
+        if (game.canKick(p)) return `<button data-kick="${p.id}" aria-label="Kick ${esc(p.name)}" title="Kick player">${icon('leave')}</button>`;
+        if (p.bot && host) return `<button data-out="${p.id}" aria-label="Remove ${esc(p.name)}" title="Remove">${icon('close')}</button>`;
+        return '';
+      },
+      seat = p =>
         `<div class="seat${p.id === game.myId ? ' me' : ''}" data-p="${p.id}" style="--c:${game.colorOf(p)}">${swatch(game.colorOf(p))}<b>${esc(p.name)}</b>${
           p.id === game.hostId ? icon('host') : p.bot && !host ? icon('bot') : ''
-        }${p.bot && host ? `<button data-out="${p.id}" aria-label="Remove ${esc(p.name)}" title="Remove">${icon('close')}</button>` : ''}</div>`,
+        }${action(p)}</div>`,
       /** the first free one is where the host puts another bot */
       free = (n, add) =>
         Array.from({ length: Math.max(0, n) }, (_, i) =>

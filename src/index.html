@@ -143,7 +143,10 @@
             <button id="bStart" class="btn pri"></button><button class="btn" data-go="loadout">Loadout</button
             ><button id="bMaps" class="btn" data-go="maps">Maps</button><button id="bLeave" class="btn">Leave</button>
           </div>
-          <p id="lstat" role="status"></p>
+          <div id="roomAccess">
+            <button class="btn" id="lockRoom" hidden></button>
+            <p id="lstat" role="status"></p>
+          </div>
         </div>
         <div id="roster"></div>
       </section>
@@ -220,6 +223,14 @@
         <p id="shC"></p>
       </aside>
     </main>
+    <dialog id="kickDialog" aria-labelledby="kickTitle" aria-describedby="kickHint">
+      <h2 id="kickTitle"></h2>
+      <p id="kickHint"></p>
+      <div class="acts">
+        <button class="btn" id="kickCancel" autofocus>Cancel</button>
+        <button class="btn" id="kickConfirm">Kick player</button>
+      </div>
+    </dialog>
     <div id="board" hidden></div>
     <canvas id="title" role="img" aria-label="Trigger Impact"></canvas>
     <div id="click" hidden><b>Click to play</b></div>

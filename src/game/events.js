@@ -100,9 +100,10 @@ export const EVENTS = {
     p.av?.dispose();
     for (const g of [...this.gadgets.values()]) if (g.owner === p) this.rmGadget(g);
     this.players.delete(e.id);
+    if (e.kicked && this.vote) delete this.vote.by[e.id];
     for (const q of this.players.values()) q.vs.delete(e.id);
     this.ui.lobby();
-    if (!p.bot) this.ui.note(`${p.name} left`);
+    if (!p.bot) this.ui.note(`${p.name} ${e.kicked ? 'was kicked' : 'left'}`);
   },
   cfg(e) {
     this.cfg = cleanCfg(e.cfg);

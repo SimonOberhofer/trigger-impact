@@ -390,6 +390,7 @@ async function boot() {
   };
   // in a window the browser takes Esc for itself and only frees the mouse; in full screen it arrives here
   input.onKey = e => {
+    if ($('kickDialog').open) return;
     if (e.code !== 'Escape' || game.loading || performance.now() - capture.freed < 250) return;
     if (menu.screen === null) inMatch() && pause();
     else if (menu.screen !== 'pause' && menu.from[menu.screen] === undefined) capture.leave();
@@ -428,7 +429,7 @@ async function boot() {
     safely(() => {
       if (game.isHost) {
         game.handle(id, m);
-        if (m?.k === 'hello') room.seated(); // from now on a reload leads back: somebody is waiting
+        if (m?.k === 'hello' && net.links.size) room.seated(); // from now on a reload leads back: somebody is waiting
       } else if (m && m.k) game.on(m);
     });
   net.onState = (id, b) => safely(() => game.gotState(id, b));

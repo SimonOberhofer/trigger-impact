@@ -102,6 +102,7 @@ export class Menu {
     if (was === 'loadout' && s !== was) this.loadout.leave();
     if (was === 'maps' && s !== was) this.maps.leave();
     if (was === 'sett' && s !== was) this.settings.leave();
+    if (s !== 'lobby' && $('kickDialog').open) $('kickDialog').close();
     this.screen = s;
     for (const q in TITLES) $(q).hidden = q !== s;
     $('tag').hidden = s !== 'home';

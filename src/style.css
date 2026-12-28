@@ -2132,9 +2132,52 @@ body:has(#lobby:not([hidden])) #shade {
   min-width: 13.4em; /* for the longer of its two texts, so nothing beside it moves */
   text-align: center;
 }
-#menu #lstat {
-  min-height: 1.4em;
+#roomAccess {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--m));
   margin-top: min(12 * var(--m), 1.2vh);
+}
+#lockRoom.btn {
+  min-width: 9em;
+  padding: calc(5 * var(--m)) calc(14 * var(--m));
+  font-size: calc(15 * var(--m));
+  flex: none;
+  --cut: calc(7 * var(--m));
+}
+#kickDialog {
+  margin: auto;
+  width: min(92vw, 460 * var(--m));
+  padding: calc(32 * var(--m));
+  border: 1px solid var(--line);
+  background: var(--black);
+  color: var(--white);
+  font: inherit;
+}
+#kickDialog::backdrop {
+  background: rgba(0, 0, 0, 0.72);
+}
+#kickDialog h2 {
+  overflow-wrap: anywhere;
+}
+#kickDialog p {
+  margin: 0.6em 0 1.5em;
+  color: var(--grey);
+}
+#kickDialog .acts {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+#kickConfirm {
+  --base: var(--red);
+  color: var(--black);
+}
+.seat [data-kick]:is(:hover, :focus-visible) .ic {
+  color: var(--red);
+}
+#menu #lstat {
+  flex: 1;
+  min-height: 1.4em;
   font-size: clamp(13 * var(--m), 1.6vh, 16 * var(--m));
 }
 /* all seats in two rows, in a team half of them on each side */
