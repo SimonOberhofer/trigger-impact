@@ -114,7 +114,7 @@ export class MedalShow {
       P = font(800, size * 0.62),
       W = font(600, WHY * u),
       pad = 8 * u,
-      points = '+' + m.points;
+      points = `+${m.points} PTS`;
     x.font = F;
     const wide = x.measureText(m.name).width;
     x.font = P;

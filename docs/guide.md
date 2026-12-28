@@ -143,7 +143,7 @@ Nobody stands on a map while somebody else still builds it, and nothing is left 
 - A hit that breaks a plate has `br` in its `dmg` event: 1, or 2 for the last one. `so` says that the last plate took the rest (Bulwark).
 - Kills by streaks do not count towards the next streak (`BY_STREAK`), else one good life would never end.
 - `lastHitter()` gives a fall over the edge to whoever pushed.
-- **Points are not balance of the fight:** `POINTS` (`src/game/points.js`) and `MEDALS` (`src/game/medals.js`, with tier and reason) only decide ranking and praise. `skill()` picks the medals that say how a kill was done; the title of a replay comes from them.
+- **Match score.** `POINTS` (`src/game/points.js`) and `MEDALS` (`src/game/medals.js`, with tier and reason) determine ranking, medals and the score component of XP. `skill()` picks the medals that say how a kill was done; the title of a replay comes from them.
 
 ### Perks, colours, wildcards
 
@@ -519,6 +519,7 @@ Before and after any effect look at the frame rate: `node test/perf.mjs` says wh
 
 - **Look:** black, white and grey, slanted cuts, the font Anybody whose width moves. Colour belongs to maps and players; red is for danger and the other side. Values are at the top of `src/style.css`, the same ones for the canvas in `src/ui/dom.js`.
 - **Two layers of the HUD:** text and numbers are HTML (`src/ui/hud.js`, `index.html`), what moves every frame is one canvas (`src/ui/overlay.js` with `reticle.js`, `vitals.js`, `medals.js`, `objective.js`, `radar.js`). `Hud.txt()`, `sty()` and `cls()` write to the page only when a value has changed: use them, a write in every frame costs layout.
+- **Rewards below the reticle.** `Hud.award()` shows the latest two events. PTS is the score for one action, including its medals. `Ledger.eventXP()` previews the change in rounded match XP at the current solo or multiplayer rate. Only the match report grants XP. The range shows points alone.
 - **Size:** `--u` is the unit of the HUD, `--m` the pixel of the menus: `calc(14 * var(--m))`, never `14px`. It is one pixel up to a window of 1600 x 900 and grows from there like `--u`, so the pages keep their proportions on a large monitor. `--t` is the text size of the rows on the front page. Bare pixels are only for lines of up to three. `test/layout.mjs` looks at every page in nine sizes.
 - **Edges:** what stands at the left or right edge of a menu page keeps `--edge`, buttons and panels at the bottom keep `--foot`. In the HUD everything on the right ends at 44 units, everything on the left begins at 40. Panels (name, figures, scoreboard) have their top left corner cut off.
 - **Text in the middle:** the font puts its letters too high in a line; `ascent-override` and `descent-override` in `build.mjs` correct that. So the space above and below a text is the same (`padding: 11.5 26`), never one more on one side to make up for it. `test/layout.mjs` measures it.

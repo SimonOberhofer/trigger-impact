@@ -1,5 +1,5 @@
 // The HUD: score, health, ammunition, abilities, countdown, kill lines, the replay titles and the kill feed. Canvas parts live in overlay.js.
-import { clamp, damp, esc } from '../util.js';
+import { clamp, esc } from '../util.js';
 import { BONUS, CAUSE, QUICK, RUSH, STREAKS, WEAPONS } from '../weapons/data.js';
 import { colourOf } from '../game/perks.js';
 import { medals } from '../game/medals.js';
@@ -72,21 +72,31 @@ export class Hud {
   }
   kill(e, v) {
     this.overlay.medals.add(medals(e), m => m.why?.(e, v.name) || '');
-    this.award('Killed', v.name, worth(e));
+    const critical = e.c && e.w !== 'knife';
+    this.award(e.c ? (critical ? 'Headshot' : 'Backstab') : 'Killed', v.name, worth(e), critical ? 'headshot' : 'skull');
   }
-  /** points under the reticle, what they are for and whom, only the last in bold */
-  award(what, whom, points) {
-    if (!(this.t - (this.ptT ?? -9) < 2.4)) {
-      this.ptS = this.ptV = 0;
-      $('ptl').innerHTML = '';
+  /** One line per event. The kill score already includes the medals. */
+  award(what, whom, points, mark = what === 'Assist' ? 'room' : 'check') {
+    const list = $('points'),
+      row = document.createElement('div'),
+      xp = this.game.ledger.eventXP(points),
+      gain = xp ? `<strong>+${xp}<i>XP</i></strong>` : '';
+    row.className = 'reward';
+    row.born = this.t;
+    row.innerHTML = `${icon(mark)}<span>${esc(what)}</span><b dir="auto">${esc(whom)}</b><small>+${points} PTS</small>${gain}`;
+    list.prepend(row);
+    if (list.childElementCount > 2) list.lastChild.remove();
+    this.cls('points', 'low', this.local.scoped > 0.5);
+  }
+  rewards() {
+    const list = $('points');
+    if (!list.firstChild) return;
+    this.cls('points', 'low', this.local.scoped > 0.5);
+    for (const row of list.children) {
+      const age = this.t - row.born;
+      if (age >= 2.1 && !row.classList.contains('out')) row.classList.add('out');
     }
-    this.ptS += points;
-    this.ptT = this.t;
-    $('points').className = 'on';
-    this.last['points.out'] = this.last['points.low'] = false;
-    replay($('ptn'), 'go');
-    $('ptl').insertAdjacentHTML('beforeend', `<div class="pt">${what && esc(what) + ' '}<b>${esc(whom)}</b></div>`);
-    while ($('ptl').children.length > 2) $('ptl').firstChild.remove();
+    while (list.lastChild && this.t - list.lastChild.born >= 2.4) list.lastChild.remove();
   }
   /** a short line; a headline has the place to itself, so the line comes after it */
   toast(a, b) {
@@ -200,8 +210,7 @@ export class Hud {
   /** no points and medals on top of the final scoreboard */
   hush() {
     this.overlay.medals.clear();
-    $('ptl').innerHTML = $('points').className = '';
-    this.ptT = undefined;
+    $('points').replaceChildren();
   }
   /** wipes everything a match leaves behind */
   clear() {
@@ -239,12 +248,7 @@ export class Hud {
     this.sty('toast', 'top', busy ? `calc(${Math.round(end)} * var(--u))` : ''); // the medals have the better place
     this.objective.dom();
     this.countdown();
-    if (this.ptT !== undefined) {
-      this.ptV = damp(this.ptV, this.ptS, 16, dt);
-      this.txt('ptn', '+' + Math.round(this.ptV));
-      this.cls('points', 'out', this.t - this.ptT > 2.1);
-      this.cls('points', 'low', this.local.scoped > 0.5);
-    }
+    this.rewards();
     if (!on || !this.local.it) return;
     this.ammo();
     const L = this.local;
