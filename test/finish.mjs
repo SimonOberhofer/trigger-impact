@@ -171,15 +171,25 @@ ok(await get(() => NG.game.replay.grip > 0.8), 'in slow motion');
 await shot('final');
 ok(await until('G.replay.clip?.kind === "best"', 6), 'then the Play of the Game');
 ok(await get(() => NG.game.replay.outside), 'which begins with a look at who did it');
-await run(p, 0.9);
-ok(
-  await get(() => {
-    const { replay: r } = NG.game,
-      d = r.ghosts.get(r.clip.by).s.p.distanceTo(NG.R.camera.position);
-    return d > 0.8 && d < 3.5;
-  }),
-  'and stands before the camera'
+await run(
+  p,
+  1.9,
+  `const { replay: r } = NG.game, { av } = r.ghosts.get(r.clip.by), p = r.star.p.clone();
+   av.g.updateMatrixWorld();
+   (window.walk ||= []).push({ p, feet: ['ftL', 'ftR'].map(n => av.b[n].getWorldPosition(p.clone())) });`,
+  false
 );
+const came = await get(() => {
+  const way = (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
+    firm = (q, i) => q.feet[i].y - q.p.y < 0.085;
+  let slid = 0;
+  walk.slice(1).forEach((q, k) => [0, 1].forEach(i => firm(q, i) && firm(walk[k], i) && (slid += way(q.feet[i], walk[k].feet[i]))));
+  return { way: way(walk[0].p, walk.at(-1).p), slid };
+});
+ok(came.way > 1.5, `and comes walking, ${came.way.toFixed(1)} m`);
+ok(came.slid < 0.05 * came.way, `on feet that do not slide: ${(came.slid * 100).toFixed(0)} cm`);
+await run(p, 1 / 60);
+ok(await get(() => (d => d > 0.8 && d < 3.5)(NG.game.replay.star.p.distanceTo(NG.R.camera.position))), 'until it is close before the camera');
 await shot('hero');
 ok((await music())?.startsWith('replay'), 'the best play has its own score');
 await until('!G.replay.hero', 3);

@@ -473,7 +473,8 @@ export class Avatar {
     this.feet = null;
     this.g.visible = true;
   }
-  /** s: the state of a player, see zero() in game/player.js; `calm` lets the weapon hang while standing in the menu */
+  /** s: the state of a player, see zero() in game/player.js; `calm` lets the weapon hang while standing in the menu, `stroll` makes it walk at a
+   *  pace nobody has in a match, with strides as long as the way, so that no foot slides */
   /** whether it or its shadow can be in the picture that was drawn last, with some room around it */
   inView(shade) {
     BALL.copy(WHOLE).center.add(this.g.position);
@@ -516,7 +517,7 @@ export class Avatar {
     this.yaw = s.yaw;
     this.tip.step([clamp(S.az * 0.035, -0.12, 0.12), clamp(S.ax * 0.035, -0.12, 0.12)], dt);
     this.lag.step([S.turn * 0.028, clamp(-s.v.y * 0.022, -0.12, 0.12) + clamp(S.speed.crouch * 0.01, -0.08, 0.08)], dt);
-    S.go = smooth(S.spd / 2.2); // 0 standing, 1 on the move
+    S.go = smooth(S.spd / (s.stroll ? 1.2 : 2.2)); // 0 standing, 1 on the move
     if (s.grounded && this.fell < -3) {
       this.dip.kick(clamp(this.fell * 0.16, -2.4, 0));
       this.hx.kick(clamp(-this.fell * 0.45, 0, 5));
@@ -653,7 +654,7 @@ export class Avatar {
       cr = S.crouch,
       kneel = cr * (1 - S.go) * (1 - S.air) * (1 - S.slide),
       duty = lerp(0.62, 0.38, smooth((S.spd - 1.5) / 4.5)),
-      reach = Math.min(0.46 - 0.15 * cr, S.spd * 0.075 + 0.06),
+      reach = Math.min(0.46 - 0.15 * cr, s.stroll ? (duty * (0.75 + 0.42 * S.spd)) / 2 : S.spd * 0.075 + 0.06), // see `phase`
       lift = (0.1 + 0.018 * S.spd) * (1 - 0.3 * cr),
       cl = Math.cos(S.legs),
       sl = Math.sin(S.legs),

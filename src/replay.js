@@ -15,7 +15,8 @@ import { multi, skill } from './game/medals.js';
 import { projMesh, tumble } from './game/projectiles.js';
 import { show } from './game/points.js';
 
-const EVERY = 1 / 40, // seconds between two pictures
+const DOWN = V(0, -1, 0),
+  EVERY = 1 / 40, // seconds between two pictures
   LEN = 520, // pictures kept, thirteen seconds
   F = 15, // numbers per player: id + 1, position, velocity, yaw, pitch, crouch, flags, weapon, what the hands do, health, shield
   ROW = SEATS * F,
@@ -57,10 +58,10 @@ function runtime(from, to, slow) {
 /** the result stands alone for so long before the films start */
 const INTRO = 1.8;
 /**
- * The best kill first shows who did it, from outside. They stand there with the weapon low, turn towards the camera, raise it, and then time
- * stands almost still. The camera comes round them quickly and from further away, and drifts on from there.
+ * The best kill first shows who did it, from outside. They come walking with the weapon low, turn towards the camera, raise it, and then time
+ * stands almost still in the middle of a step. The camera comes round them quickly and from further away, and drifts on from there.
  * time: seconds; far: metres to the camera, and so many more at the start; round: how far it comes round, and how far it drifts (radians);
- * turn: how far they look past the camera, at first and at last; up, aim: seconds until the weapon comes up and goes on to the eye, before it
+ * walk: metres a second, less where there is no room for all of the way, and below `least` they stand; low: metres the camera looks further down at the start of it; turn: how far they look past the camera, at first and at last, which is where they walk; up, aim: seconds until the weapon comes up and goes on to the eye, before it
  * has stopped at the hip, or it would be two movements; slow: from when to when time slows down, and to what, which is when they settle;
  * breath: how fast everybody else still moves;
  * from: the places it may look from, straight ahead being 0
@@ -70,13 +71,22 @@ const HERO = {
   far: 2.5,
   out: 0.7,
   round: [0.75, 0.16],
-  turn: [1.5, 0.4],
+  walk: 1.5,
+  low: 0.65,
+  least: 0.6,
+  turn: [0.95, 0.4],
   up: 0.45,
   aim: 0.85,
   slow: [1.25, 2.2, 0.1],
   breath: 0.12,
   from: [0.55, -0.55, 0.9, -0.9, 0.2, 1.5, -1.5, 2.3, -2.3, 3.1]
 };
+/** how fast the killer moves t seconds after the look at them began */
+const still = t => lerp(1, HERO.slow[2], smooth((t - HERO.slow[0]) / (HERO.slow[1] - HERO.slow[0])));
+/** seconds that pass for them meanwhile */
+const LIVED = Array.from({ length: 100 }, (_, i) => (still(((i + 0.5) / 100) * HERO.time) * HERO.time) / 100).reduce((a, b) => a + b);
+/** between two looks at the ground they walk on, and what it may rise or fall from one to the next: no stairs, their feet would go through */
+const PATH = { step: 0.2, rise: 0.07 };
 /** from the death to the start of the killcam */
 export const CAM_DELAY = 1;
 /** how long people are left with the killcam: whatever flies is shown from the start on */
@@ -445,52 +455,107 @@ export class Replay {
     this.warm(clip);
     if (this.hero) this.pose(clip);
   }
-  /** everybody as they stand in the first picture, and the side from which there is most room to look at the killer */
+  /** everybody as they stand in the first picture, and the side from which there is most room to look at the killer and for them to walk */
   pose(c) {
     for (const [id, g] of this.ghosts) {
       const there = c.who.has(id) && this.at(c, id, this.t, g.s);
       for (let i = 0; there && i < 24; i++) g.av.update(1 / 30, g.s, true);
     }
     const { s } = this.eye,
-      { far, out, round, from } = HERO;
+      { far, out, round, from, walk, least, turn } = HERO;
     this.at(c, c.by, this.t, s);
-    // on their feet, wherever they were running, sliding or flying at that moment
-    const floor = this.world.col.ray(V(s.p.x, s.p.y + 0.5, s.p.z), V(0, -1, 0), 12);
-    this.star = { ...state(), p: floor ? floor.point : s.p.clone(), weapon: WEAPON_IDS.includes(c.e.w) ? c.e.w : s.weapon, hp: s.hp, sh: s.sh };
-    const most = far + out + 0.4,
-      // at the height of the chest, and below it, where a table would stand in the picture
-      room = a => Math.min(...[0.05, -0.2].map(up => this.world.col.ray(chestOf(this.star), dirFrom(s.yaw + a, up), most)?.dist ?? most)),
-      // free all the way that the camera comes round
-      L = from.map(a => ({ a, room: Math.min(...[-round[0], -round[0] / 2, 0, round[1]].map(r => room(a + r))) }));
-    this.side = L.find(q => q.room >= far + 0.3) || L.reduce((a, b) => (b.room > a.room ? b : a));
-    this.side.out = Math.max(0, Math.min(out, room(this.side.a - round[0]) - 0.3 - far));
-    for (let i = 0; i < 24; i++) this.perform(1 / 30, 0);
+    const { col } = this.world,
+      weapon = WEAPON_IDS.includes(c.e.w) ? c.e.w : s.weapon,
+      star = (this.star = { ...state(), weapon, hp: s.hp, sh: s.sh, big: c.who.get(c.by).big }),
+      most = far + out + 0.4,
+      whole = walk * LIVED,
+      others = [...this.ghosts].filter(([id, g]) => id !== c.by && g.av.g.visible).map(([, g]) => g.s.p);
+    let best = null;
+    /** how good it is to end up at p coming from the other side of `dir`, seen from the angle a */
+    const look = (p, a, dir) => {
+      const chest = chestOf({ ...star, p }),
+        // at the height of the chest, and below it, where a table would stand in the picture
+        room = a => Math.min(...[0.05, -0.2].map(up => col.ray(chest, dirFrom(s.yaw + a, up), most)?.dist ?? most)),
+        // free all the way that the camera comes round
+        q = { p, a, dir, room: Math.min(...[-round[0], -round[0] / 2, 0, round[1]].map(r => room(a + r))) },
+        eyes = [-round[0], 0].map(r => chest.clone().addScaledVector(dirFrom(s.yaw + a + r, 0), Math.max(0.6, Math.min(far, q.room - 0.3))));
+      q.way = this.path(p, dir.clone().negate(), whole, others);
+      const lost = q.way.findIndex(w => !eyes.every(e => col.los(e, chestOf({ ...star, p: w })))); // around a corner
+      if (lost > 0) q.way.length = lost;
+      q.long = (q.way.length - 1) * PATH.step;
+      // the camera needs its place first, then they need theirs
+      q.worth = Math.min(1, q.room / (far + 0.3)) * 1.5 + Math.min(1, q.long / whole);
+      if (!best || q.worth > best.worth + 0.01) best = q;
+      return best.worth > 2.49;
+    };
+    // on their feet, wherever they were running, sliding or flying at that moment, or where they are at another moment of the film
+    for (const at of [0, 0.25, 0.5, 0.75, 1]) {
+      if (!this.at(c, c.by, lerp(this.t, c.kill, at), (this.probe ||= state()))) continue;
+      const p = this.probe.p,
+        here = col.ray(V(p.x, p.y + 0.5, p.z), DOWN, 12)?.point ?? p.clone(),
+        ways = from.map(a => [a, dirFrom(s.yaw + a - turn[1], 0)]);
+      if (ways.some(([a, dir]) => look(here, a, dir))) break;
+      // or further along the way, when something is right behind them
+      if (ways.some(([a, dir]) => look(this.path(here, dir, whole, others).at(-1), a, dir))) break;
+    }
+    this.side = best;
+    star.p.copy(best.p);
+    best.out = Math.max(0, Math.min(out, best.room - 0.3 - far));
+    best.pace = Math.min(walk, best.long / LIVED);
+    if (best.pace < least) best.pace = 0;
+    best.left = best.pace * LIVED;
+    star.stroll = best.pace > 0;
+    star.v.copy(best.dir).multiplyScalar(best.pace);
+    for (let i = 0; i < 24; i++) this.perform(1 / 30, 0, 0);
   }
-  /** what the killer does in front of the camera, t seconds after it began */
-  perform(dt, t) {
+  /** the ground from p on in a direction, every PATH.step metres, as far as somebody can walk upright there without running into anybody */
+  path(p, dir, far, others) {
+    const L = [p.clone()],
+      across = V(dir.z, 0, -dir.x),
+      free = (at, side, up) => !this.world.col.ray(V(at.x, at.y + up, at.z).addScaledVector(across, side), dir, PATH.step + 0.35);
+    while ((L.length - 1) * PATH.step < far) {
+      const at = L.at(-1);
+      if (![-0.3, 0, 0.3].every(side => [0.25, 0.9, 1.6].every(up => free(at, side, up)))) break;
+      const next = at.clone().addScaledVector(dir, PATH.step),
+        floor = this.world.col.ray(V(next.x, next.y + 0.5, next.z), DOWN, 1);
+      if (!floor || Math.abs(floor.point.y - at.y) > PATH.rise || others.some(o => o.distanceTo(floor.point) < 0.8)) break;
+      L.push(floor.point);
+    }
+    return L;
+  }
+  /** what the killer does in front of the camera, t seconds after it began; dt: seconds for the body, go: and for the way */
+  perform(dt, t, go = dt) {
     const { star: s, side, clip } = this,
       { turn, up, aim, slow } = HERO;
     s.calm = t < up;
     s.ads = t > aim;
     s.yaw = this.eye.s.yaw + side.a - lerp(turn[0], turn[1], smooth((t - up * 0.5) / (slow[0] - up * 0.5)));
+    side.left = Math.max(0, side.left - side.pace * go);
+    const i = Math.min(side.left / PATH.step, side.way.length - 1),
+      j = Math.floor(i);
+    s.p.copy(side.way[j]).lerp(side.way[Math.min(j + 1, side.way.length - 1)], i - j);
     this.ghosts.get(clip.by).av.update(dt, s, true);
   }
   /** the killer from outside while time stands still */
   introduce(dt, c) {
     this.hero -= dt;
     const { cam, side, eye, star } = this,
-      { time, far, out, round, slow, breath } = HERO,
+      { time, far, round, breath, walk, low } = HERO,
       t = time - this.hero,
       k = t / time;
     for (const [id, g] of this.ghosts) if (id !== c.by) g.av.update(dt * breath, g.s, c.who.has(id) && this.at(c, id, this.t, g.s));
-    this.perform(dt * lerp(1, slow[2], smooth((t - slow[0]) / (slow[1] - slow[0]))), t);
+    this.perform(dt * still(t), t);
     const come = Math.exp(-3.6 * t),
       way = dirFrom(eye.s.yaw + side.a + round[1] * k - round[0] * come, 0),
       at = chestOf(star),
       across = V(way.z, 0, -way.x);
-    cam.position.copy(at).addScaledVector(way, Math.max(0.6, Math.min(far - 0.4 * k, side.room - 0.3) + side.out * come));
+    // it waits where they are going
+    cam.position
+      .copy(chestOf({ ...star, p: side.p }))
+      .addScaledVector(way, Math.max(0.6, Math.min(far - 0.4 * k, side.room - 0.3) + side.out * come));
     cam.position.y += 0.02 - 0.25 * come;
-    cam.lookAt(at.setY(at.y + 0.16).addScaledVector(across, -0.62)); // the name stands beside the figure
+    // the name stands beside the figure, and as long as it is further away its feet are in the picture
+    cam.lookAt(at.setY(at.y + 0.16 - low * (side.left / (walk * LIVED))).addScaledVector(across, -0.62));
     this.R.setFov(1.75);
     cam.updateMatrixWorld();
     this.R.final.u.scope.value = 0;
