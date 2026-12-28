@@ -6,6 +6,7 @@ import fs from 'fs';
 import zlib from 'zlib';
 import { createHash } from 'crypto';
 import { execSync } from 'child_process';
+import { pathToFileURL } from 'url'; // Windows takes no bare path for an import
 import { LOGO } from './src/ui/logo.js';
 import { pictures } from './pictures.mjs';
 const dev = process.argv.includes('--dev'),
@@ -29,9 +30,11 @@ const files = await pictures(dev),
 const packed = new Map(),
   blobs = [];
 let size = 0;
+/** esbuild asks with the slashes of the system, Windows has others */
+const key = path => path.replaceAll('\\', '/');
 const add = (path, data) => {
   blobs.push(data);
-  packed.set(path, [size, (size += data.length)]);
+  packed.set(key(path), [size, (size += data.length)]);
 };
 const bakes = dir =>
   fs
@@ -44,7 +47,7 @@ const packData = {
   async setup(b) {
     for (const f of bakes('src/maps')) {
       const path = `${import.meta.dirname}/src/maps/${f}`,
-        s = (await import(path)).default,
+        s = (await import(pathToFileURL(path))).default,
         a = Buffer.from(s, 'base64'),
         n = a.length / 3,
         out = Buffer.alloc(a.length);
@@ -59,12 +62,12 @@ const packData = {
     // recordings are bytes already
     for (const f of bakes('src/audio')) {
       const path = `${import.meta.dirname}/src/audio/${f}`;
-      add(path, Buffer.from((await import(path)).default, 'base64'));
+      add(path, Buffer.from((await import(pathToFileURL(path))).default, 'base64'));
     }
     for (const f of Object.values(files)) add(f, fs.readFileSync(f));
     b.onLoad({ filter: /\.(bake\.js|webp)$/ }, ({ path }) => {
-      if (!packed.has(path)) throw new Error(`${path} is not in the packed data`); // or the game would read all of it as this one
-      return { contents: `export default globalThis.IMPACT_DATA.subarray(${packed.get(path)})` };
+      if (!packed.has(key(path))) throw new Error(`${path} is not in the packed data`); // or the game would read all of it as this one
+      return { contents: `export default globalThis.IMPACT_DATA.subarray(${packed.get(key(path))})` };
     });
   }
 };
