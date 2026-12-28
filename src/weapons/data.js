@@ -95,7 +95,7 @@ export const WEAPONS = {
   aa12: {
     name: 'AA-12', type: 'Automatic Shotgun', slot: 1, desc: 'Hold the trigger and walk forward.',
     mode: 'auto', rpm: 300, mag: 8, reserve: 8, reserveMax: 24, brick: 8,
-    body: 9, crit: 12, pellets: 8, cone: 3.3, adsCone: 2.8, r0: 6, r1: 14, min: 0.12, zoom: 1.2, ads: 0.31, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.2,
+    body: 9, crit: 12, pellets: 8, cone: 3.3, adsCone: 2.46, r0: 6, r1: 14, min: 0.12, zoom: 1.2, ads: 0.31, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.2,
     kick: [1.5, 0.6], kickRet: 7, vm: { z: 0.07, up: 4, roll: 2.6, y: 0.008 }, move: 0.95, shake: 0.9, equip: 1.4,
     tracer: 'pellet', flash: 1.3, loud: true, reticle: 'spread', bot: [4, 0.05], botUse: [0, 7], force: 7
   },
@@ -114,11 +114,11 @@ export const WEAPONS = {
     tracer: '', flash: 1.2, reticle: 'arc', bot: [13, 0.3], botUse: [9, 20], force: 9
   },
   fusion: {
-    name: 'Fusion Rifle', type: 'Prototype', slot: 1, desc: 'Hold to charge, then seven plasma bolts at once.',
+    name: 'Fusion Rifle', type: 'Prototype', slot: 1, desc: 'Charge a volley. Land all seven bolts up close to kill a fully plated target.',
     mode: 'charge', charge: 0.7, rpm: 90, mag: 4, reserve: 4, reserveMax: 12, brick: 4,
-    body: 38, crit: 38, pellets: 7, boltGap: 0.024, cone: 2.3, adsCone: 0.95, r0: 17, r1: 32, min: 0.35, zoom: 1.45, ads: 0.26, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.1,
+    body: 43, crit: 43, pellets: 7, boltGap: 0.024, cone: 2.3, adsCone: 0.95, r0: 14, r1: 32, min: 0.35, zoom: 1.45, ads: 0.26, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.1,
     kick: [3.4, 0.8], kickRet: 6, vm: { z: 0.11, up: 8, roll: 4, y: 0.016 }, move: 0.98, shake: 1.3, equip: 1.22,
-    tracer: 'fusion', flash: 1.3, reticle: 'charge', bot: [12, 0.2], botUse: [4, 17], force: 5.5
+    tracer: 'fusion', flash: 1.3, reticle: 'charge', bot: [12, 0.2], botUse: [4, 14], force: 5.5
   },
   beam: {
     name: 'Beam Rifle', type: 'Prototype', slot: 1, desc: 'A constant beam that burns hotter the longer it stays on target.',
@@ -202,7 +202,7 @@ export const REGEN = { after: 4, rate: 40 };
 /**
  * The shield: `n` plates of `hp` each, which only come back plate by plate. time: seconds for each one put in by hand. TRAITS says what changes that
  */
-export const PLATES = { n: 4, hp: 50, time: 1.4 };
+export const PLATES = { n: 4, hp: 50, time: 1.2 };
 /** what can end a life besides the weapons */
 export const CAUSE = { ...Object.fromEntries(Object.entries(THROWS).filter(([, t]) => !t.slot).map(([id, t]) => [id, t.name])), slam: 'Shockwave', strike: 'Airstrike', crate: 'Supply Drop', sentry: 'Sentry Gun', drone: 'Attack Drone', bomb: 'Bomb', fall: 'Fall' };
 /**

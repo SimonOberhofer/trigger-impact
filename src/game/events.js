@@ -179,6 +179,7 @@ export const EVENTS = {
         pts: 0,
         from: {},
         dmg: 0,
+        readyNext: false,
         shots: 0,
         hits: 0,
         alive: false,
@@ -212,7 +213,7 @@ export const EVENTS = {
     if (!p) return;
     p.alive = true;
     this.become(p, e.r);
-    p.pend = p.resistT = p.preK = p.glowT = 0;
+    p.pend = p.slamT = p.driveT = p.preK = p.glowT = 0;
     p.blindT = p.restT = p.rushT = 0;
     p.tags.clear();
     this.equipped(p, e);
@@ -366,6 +367,7 @@ export const EVENTS = {
   },
   slap(e) {
     const p = this.players.get(e.id);
+    if (p) p.safe = 0;
     if (p?.av) {
       p.av.slash(e.s);
       this.sound.play('slash', { pos: p.s.p, vol: 0.8 });
@@ -388,10 +390,8 @@ export const EVENTS = {
     if (!p) return;
     const i = p.got.indexOf(e.u);
     if (i >= 0) p.got[i] = null;
-    if (S.resist) {
-      p.resist = S.resist;
-      p.resistT = until;
-    }
+    if (e.u === 'drive') p.driveT = until;
+    if (e.u === 'slam') p.slamT = until;
     if (S.air) p[S.air] = until;
     if (p.id === this.myId) return;
     if (e.u === 'strike') this.mark(V(...e.p));
@@ -423,7 +423,12 @@ export const EVENTS = {
     }
     if (b) this.fx.spawnIn(k.p, k.y === 'brick' ? [0.3, 0.9, 0.4] : [0.8, 0.9, 1]);
   },
+  readyNext(e) {
+    const p = this.players.get(e.id);
+    if (p && this.phase === 'end') p.readyNext = true;
+  },
   end(e) {
+    for (const p of this.players.values()) p.readyNext = false;
     this.phase = 'end';
     this.nextIn = e.s;
     this.wait = 0;

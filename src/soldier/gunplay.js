@@ -113,7 +113,7 @@ export const Gunplay = {
       return;
     }
     if (w.mode === 'charge') return this.charging(dt, held && it.mag > 0 && ready);
-    if (w.mode === 'beam') return this.beam(dt, held && ready && it.mag > 0);
+    if (w.mode === 'beam') return this.beam(dt, held && this.canFire && it.mag > 0);
     if (this.burst > 0) {
       while (this.burst > 0 && this.t >= this.bNext) {
         this.bNext = Math.max(this.bNext + 60 / w.burstRpm, this.t - dt);
@@ -254,6 +254,7 @@ export const Gunplay = {
       this.heat = Math.max(0, this.heat - dt * 2.5);
       return;
     }
+    // The trigger stays down between damage ticks. Only the shot depends on the cooldown.
     while (this.t >= this.next && it.mag > 0) {
       this.next = Math.max(this.next, this.t - dt) + 60 / w.rpm;
       it.mag--;

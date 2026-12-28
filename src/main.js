@@ -523,6 +523,7 @@ async function boot() {
     if (menu.screen !== null || chatOpen || !$('click').hidden) I = input.idle(I);
     if (paused()) return I;
     game.update(dt, vis);
+    if (I.jump && finish.open && finish.gain.done && !I.score && game.phase === 'end' && !game.me?.readyNext) game.req({ k: 'readyNext' });
     if (I.vote >= 0 && finish.open && game.vote) game.req({ k: 'vote', i: I.vote });
     if (inMatch() && !game.hold && !game.loading) local.update(dt, I);
     if (game.phase === 'play' && game.left < 30 && !lastCall) {

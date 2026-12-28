@@ -1,9 +1,10 @@
-// Infection: one of them turns, and whoever goes down turns as well. Knives against guns. Whoever is left when the time is up has won.
+// Infection: one or two turn, and whoever goes down turns as well. Knives against guns. Whoever is left when the time is up has won.
 import { pick } from '../../util.js';
 
 /** seconds everybody has to find a good place, and seconds a bot stays in one */
 const HEAD_START = 6,
   STAY = [12, 24];
+const starters = n => (n >= 8 ? 2 : 1);
 const heads = G => [0, 1].map(t => G.roster.filter(p => p.team === t).length);
 
 export const INFECTION = {
@@ -17,12 +18,15 @@ export const INFECTION = {
   tick() {
     const n = heads(this);
     if (!n[1] && !(this.ms?.at > 0)) {
-      // the first one, or the next one if that has left
-      const p = pick(this.roster.filter(p => p.alive));
-      if (!p) return;
-      this.emit({ k: 'team', id: p.id, t: 1 });
-      this.turn(p, 'infected');
-      this.emit({ k: 'news', id: p.id, w: 'infected' });
+      const pool = this.roster.filter(p => p.alive);
+      const count = Math.min(starters(this.players.size), pool.length);
+      for (let i = 0; i < count; i++) {
+        const p = pick(pool);
+        pool.splice(pool.indexOf(p), 1);
+        this.emit({ k: 'team', id: p.id, t: 1 });
+        this.turn(p, 'infected');
+        this.emit({ k: 'news', id: p.id, w: 'infected' });
+      }
       return;
     }
     if (n.join() === this.teamScore.join()) return;
@@ -58,7 +62,7 @@ export const INFECTION = {
   },
   line() {
     const { ms, me } = this;
-    if (ms?.at > 0) return `<span>Somebody turns in</span><b>${Math.ceil(ms.at)}</b>`;
+    if (ms?.at > 0) return `<span>${starters(this.players.size) > 1 ? 'Two players turn in' : 'Somebody turns in'}</span><b>${Math.ceil(ms.at)}</b>`;
     return me?.team ? '<b>Infected</b><span>Get them all</span>' : '<b>Survive</b><span>until the time is up</span>';
   }
 };

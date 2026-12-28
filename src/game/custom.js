@@ -51,7 +51,7 @@ export const CUSTOM = [
   },
   {
     key: 'refit', block: 'Players', name: 'Plates come back', std: 'all',
-    list: [['all', 'By hand and kills'], ['kills', 'Kills', 'Plates only for kills', { hand: false }], ['none', 'Off', 'Lost plates stay lost', { hand: false, kill: 0, help: 0, owed: 0 }]]
+    list: [['all', 'By hand and kills'], ['kills', 'Kills', 'Plates only for kills', { hand: false }], ['none', 'Off', 'Lost plates stay lost', { hand: false, kill: 0, help: 0, owed: 0, feast: 0 }]]
   },
   { key: 'head', block: 'Players', name: 'Headshots only', std: 0, not: ['gun', 'infection'], list: [[1, 'On', 'Headshots only'], [0, 'Off']] },
   {

@@ -322,7 +322,7 @@ export class Local extends Soldier {
   comeBack(skip) {
     const d = this.dead;
     if (!d || d.went || this.G.phase !== 'play') return;
-    if (skip && d.t > 0.4) d.cam = 'over';
+    if (skip && d.t > 0.3) d.cam = 'over';
     if (!d.cam && d.t > CAM_DELAY) d.cam = this.G.replay.killcam(d.e, d.at) ? 'on' : 'over';
     if (d.cam !== 'over') return;
     if (this.G.mode.rounds) return void this.follow(skip);

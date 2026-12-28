@@ -162,7 +162,14 @@ export class Vitals {
         x.globalAlpha = this.rest;
       }
       slab(px - (full && z / 2), py - (full && z / 2), w * full + (full && z), h + (full && z), SHIELD);
-      if (full >= 1) continue;
+      if (full >= 1) {
+        if (k > 0 && k <= 1 && this.byHand > 0) {
+          x.globalAlpha = this.rest * k * (i === box.n - 1 ? 1 : 0.65);
+          slab(px, py, w, h, WHITE);
+          x.globalAlpha = this.rest;
+        }
+        continue;
+      }
       x.globalAlpha = this.rest * (traits.hand ? 0.75 : 0.4);
       x.strokeStyle = SHIELD;
       path(px, py, w, h);

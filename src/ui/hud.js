@@ -121,7 +121,7 @@ export class Hud {
       .join('');
     $('feed').append(d);
     while ($('feed').children.length > 5) $('feed').firstChild.remove();
-    setTimeout(() => d.remove(), 6500);
+    setTimeout(() => d.remove(), 5000);
   }
   died(e, b) {
     const w = WEAPONS[e.w]?.name || CAUSE[e.w] || '',

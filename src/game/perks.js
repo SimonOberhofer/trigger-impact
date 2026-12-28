@@ -1,6 +1,6 @@
 // Perks and wildcards: what a player is able to in this life, the plates they wear, and what is left of them after a hit.
 import { dirFrom, V } from '../util.js';
-import { AREAS, BLAST, BONUS, PERKS, PLATES, RUSH, TRAITS, WEAPONS, WILDS } from '../weapons/data.js';
+import { AREAS, BLAST, BONUS, PERKS, PLATES, RUSH, STREAKS, TRAITS, WEAPONS, WILDS } from '../weapons/data.js';
 import { chestOf, headOf } from './player.js';
 
 /** everything that goes off or burns */
@@ -46,8 +46,9 @@ export function aimsAt(G, p, q) {
 export const Perks = {
   /** what is left of v after d damage by w, in the head or not, out of `hp` and `sh`. d is what counted in the end, soaked: the last plate took the rest */
   worn(v, d, w, crit, { hp, sh } = v) {
-    if (this.custom('head') && !crit) return { d: 0, hp, sh, soaked: false };
-    if (v.resistT > this.time) d *= v.resist;
+    if (this.custom('head') && (!crit || w === 'knife')) return { d: 0, hp, sh, soaked: false };
+    // Protection never stacks. The longer effect resumes when the stronger one expires.
+    d *= Math.min(v.driveT > this.time ? STREAKS.drive.resist : 1, v.slamT > this.time ? STREAKS.slam.resist : 1);
     if (BLASTS.has(w)) d *= v.traits.blast;
     d = Math.round(d * this.thick(v));
     const s = Math.min(sh, d),

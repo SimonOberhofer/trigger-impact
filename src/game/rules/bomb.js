@@ -10,7 +10,7 @@ import { SEATS, r3 } from '../player.js';
 const PLANT = 3.5,
   DEFUSE = 5,
   BURNS = 35,
-  BREAK = 4.5,
+  BREAK = 3.5,
   REACH = 1.9;
 /** what is heard while hands are at it: [when, 0 to 1, sound, volume] */
 const HANDS = {
@@ -91,12 +91,12 @@ export const BOMB = {
     // sweep() has taken away what lay there
     this.ammoAt = this.world.map.ammo.map(() => 4);
     this.heavyAt = this.matchT + 30;
+    this.countdown(3); // spawn protection starts at GO in every round
     // the first time one after the other: where to look from there is some work
     this.roster.forEach((p, i) => {
       p.respawnAt = n ? 0 : this.time + 0.1 + 0.05 * i;
       if (n) this.spawn(p);
     });
-    this.countdown(3);
   },
   resume() {
     this.roundT = 2;

@@ -93,7 +93,7 @@ const out = await p.evaluate(() => {
   me.lastHit = G.time;
   run(1);
   ok(Math.abs(full(me) - 80) < 2.5, 'overdrive heals 30 a second: ' + full(me).toFixed(1));
-  me.resistT = me.driveT = 0;
+  me.slamT = me.driveT = 0;
 
   // casting through the key, one by one
   const cast = u => {

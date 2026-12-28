@@ -14,12 +14,9 @@ An entry in this list is not an order. It is built when Simon says so; the table
 
 ## First of all: balancing
 
-Simon wants it at the very top: **a lot still has to change here.** What else besides the points below is not settled yet; numbers change only when he asks for it.
+Use the [game design goals](CLAUDE.md#what-the-game-is) when tuning. Track time spent playing separately from loading, highlights and the podium. Check the four-to-six-minute target by mode, map and lobby size. Infection is deliberately shorter.
 
-- [ ] **Putting in plates has to feel more rewarding** (Simon). It means the hand on the key, plate by plate (`plate` and `plate2` in `src/weapons/clips.js`, `plating()` in `src/soldier/freehand.js`).
-  - Where the feeling comes from today: the hand drives the plate home with a jolt, the sound `platein`, and its stroke fills above the health bar (`src/ui/vitals.js`).
-  - Proposals by Claude: a harder click with more weight in hand and picture, a stroke that lights up when it is full, each further plate a little stronger than the one before, and an end of its own for the last one, so that one notices being whole again. No signal tone, Simon has taken those out elsewhere.
-  - To ask Simon when it begins: only the feeling, or also the gain, for example faster from plate to plate (`PLATES.time`)?
+- [ ] Playtest the faster manual plates and the flash on a completed plate with players. Check that the last plate feels distinct without adding a notification sound.
 - [ ] Bots on Normal sometimes kill somebody unhurt with one shot. Measured over two hours of bot matches (`test/drift.mjs all`): 1.6 % of all deaths in Free for All and Team Deathmatch, nearly half of them by an AWM in the head, then the Fusion Rifle with all its bolts and the throwing knife; explosives hardly ever. In Search and Destroy 5 %, most of them by the Fusion Rifle. To decide by Simon: whether bots should hit the head less often with the AWM.
 - [ ] Among bots the Remington 870 is the strongest special weapon (about 1.35 kills for each death), Beam Rifle and Fusion Rifle are the weakest (about 0.6). Players may do better with those two than bots do.
 - [ ] Infection with four players: the survivors win about 1 of 40 rounds, because three of them are down after about 40 seconds of 90. With eight and more it is about every third round.
@@ -50,6 +47,8 @@ A package that is done goes out of this file, row and section.
 **Not planned:** more work on controllers, tutorials or hints for beginners. The game is played with keyboard and mouse.
 
 ### Handover to the next package
+
+For tuning, run `node test/arena.mjs` and check the [balance playtests](#first-of-all-balancing) with human players as well as bots.
 
 What there is: 9 modes, 6 grenades, 9 streaks, 17 weapons, 9 perks with a bonus for each of 3 colours, 3 wildcards, 20 maps, all of them built by the rules for [joints](docs/guide.md#joints), and [custom rules](docs/guide.md#custom-rules) for a room: 24 settings, 8 presets and a ban for every single part of a loadout. Simon has approved all of it as it is, except for the [balance](#first-of-all-balancing). The host can also lock a room and kick guests. An account is a choice: it brings settings and 50 levels along, with prestige, statistics and a player card. Not built, because Simon did not want them yet: gadgets, the relay server.
 

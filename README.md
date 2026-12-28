@@ -151,6 +151,8 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/pings.mjs              # marking enemies and places: who hears of it, limits, bots
     node test/goals.mjs bomb         # the rules of Kill Confirmed, Hardpoint, Search and Destroy, Infection and Juggernaut; without a name all of them
     node test/bots.mjs ffa 3 1 depot # bots alone, simulated minutes
+    node test/arena.mjs              # combat, scoring and next-match votes without a browser
+    node test/colours.mjs            # colour hover and selection in the menu
     node test/balance.mjs 30 1 5 ffa # how strong each perk colour and wildcard is among bots
     node test/drift.mjs              # is the balance still as it was approved? Bot matches against the usual range of every number; a part (`infection`) and `minutes=30` for more
     node test/fit.mjs suburb         # cracks, lips, edges that miss each other and floating pieces on a map; `zfight.mjs`, `nav.mjs` and `climb.mjs` work the same way

@@ -15,9 +15,11 @@ import { RULE_REQUESTS } from './rules.js';
 import { COLORS, MODES, Player, SEATS, cleanName, freeColor, onBody, r2, r3 } from './player.js';
 
 /** seconds the best three stand there after a match and its films */
-const PODIUM_TIME = 12,
+const PODIUM_TIME = 9,
+  /** short matches only need the best play */
+  FULL_REEL_AFTER = 120,
   /** and longer still when the next map is put to the vote */
-  VOTE_TIME = 4;
+  VOTE_TIME = 2;
 const num = x => Number.isFinite(x),
   vec = a => Array.isArray(a) && a.length >= 3 && a.slice(0, 3).every(num);
 
@@ -27,7 +29,15 @@ const REQUESTS = {
   hit(p, m) {
     if (p.voidT > this.time && CAUSE[m.w]) return; // of a grenade that has been caught
     if (this.phase === 'play' && num(m.d) && (Object.hasOwn(WEAPONS, m.w) || Object.hasOwn(CAUSE, m.w)))
-      this.damage(this.target(m.t), p, clamp(m.d, 0, 420), !!m.c, m.w, vec(m.q) ? m.q : [0, 0, 0], m);
+      this.damage(
+        this.target(m.t),
+        p,
+        clamp(m.d, 0, m.w === 'slam' ? BLAST.s.dmg : m.w === 'bomb' ? BLAST.bomb.dmg : 420),
+        !!m.c,
+        m.w,
+        vec(m.q) ? m.q : [0, 0, 0],
+        m
+      );
   },
   fire(p, m) {
     if (Object.hasOwn(WEAPONS, m.w) && Array.isArray(m.h) && m.h.length <= 14 && m.h.every(vec)) {
@@ -65,7 +75,9 @@ const REQUESTS = {
   },
   /** s: which swing of the knife */
   slap(p, m) {
-    if (num(m.s) && BLADE_CLIPS[m.s]) this.emit({ k: 'slap', id: p.id, s: m.s }, p.id);
+    if (!num(m.s) || !BLADE_CLIPS[m.s]) return;
+    p.safe = 0;
+    this.emit({ k: 'slap', id: p.id, s: m.s }, p.id);
   },
   sup(p, m) {
     if (this.phase === 'play' && Object.hasOwn(STREAKS, m.u)) this.castStreak(p, m.u, vec(m.p) ? V(...m.p) : null, num(m.y) ? m.y : 0);
@@ -98,6 +110,9 @@ const REQUESTS = {
   },
   team(p, m) {
     if (this.phase !== 'play' && this.mode.team) this.setTeam(p.id, m.t ? 1 : 0);
+  },
+  readyNext(p) {
+    if (this.phase === 'end' && !p.bot && !p.readyNext && !this.hold && !this.loading) this.emit({ k: 'readyNext', id: p.id });
   },
   vote(p, m) {
     if (this.phase !== 'play') this.castVote(p, m.i);
@@ -444,9 +459,10 @@ export const Host = {
       win = this.rule.over ? this.ask('over') : !done ? undefined : !team ? ranking(this)[0].id : a === b ? -1 : a > b ? 0 : 1;
     if (win === undefined) return;
     this.phase = 'end';
-    const s = this.replay.finaleTime(byKill) + PODIUM_TIME + (this.cfg.rot === 2 ? VOTE_TIME : 0);
+    const finalKill = byKill && (this.matchT >= FULL_REEL_AFTER || !(this.replay.next || this.replay.best));
+    const s = this.replay.finaleTime(finalKill) + PODIUM_TIME + (this.cfg.rot === 2 ? VOTE_TIME : 0);
     this.endAt = this.time + s;
-    this.emit({ k: 'end', s, win, fk: byKill ? 1 : 0, top: this.podium(win), aw: this.awards() });
+    this.emit({ k: 'end', s, win, fk: finalKill ? 1 : 0, top: this.podium(win), aw: this.awards() });
     this.planNext();
   },
   /** what comes after this match, for everybody to see: mode and map, or the mode and three maps to vote for */
@@ -475,7 +491,6 @@ export const Host = {
     this.become(p, this.ask('role', p));
     p.alive = true;
     p.dmgBy.clear();
-    p.driveT = 0;
     p.crated = false;
     p.age = 0;
     this.emit({ k: 'sp', id: p.id, r: p.role, p: r3(s.p), y: r2(this.practice ? s.yaw : (s.look ?? this.nav.outlook(s))), ...this.gear(p) });
@@ -493,7 +508,7 @@ export const Host = {
   },
   tickHost(dt) {
     if (this.phase === 'end') {
-      if (this.time <= this.endAt) return;
+      if (this.time <= this.endAt && this.readyCount <= this.humans / 2) return;
       if (this.players.size < 2)
         this.emit({ k: 'lobby' }); // everybody else has gone
       else this.goOn();

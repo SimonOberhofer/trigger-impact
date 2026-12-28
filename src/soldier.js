@@ -83,10 +83,13 @@ export class Soldier {
   get tied() {
     return ABLE.has(this.hands.busy);
   }
-  /** could the weapon fire right now? */
-  get ready() {
+  /** are the hands free to keep firing, even between shots? */
+  get canFire() {
     const { busy, sprint } = this.hands;
-    return (!busy || (busy === 'draw' && this.t >= this.next) || busy === 'rout') && this.t >= this.next && !sprint;
+    return (!busy || (busy === 'draw' && this.t >= this.next) || busy === 'rout') && !sprint;
+  }
+  get ready() {
+    return this.canFire && this.t >= this.next;
   }
   /** few rounds left, more in the pocket and the hands free */
   get low() {

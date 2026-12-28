@@ -10,7 +10,9 @@ Simon decides, his friends test. Everything in the project is English: answers, 
 
 ## What the game is
 
-A really good arena shooter for quick matches, with more depth for those who want it (modes, levels, looks, an account). Measure every idea against this:
+**Build a fast, competitive arena shooter that feels cinematic.** Aim for four to six minutes of play in a typical match, keep downtime short and give every weapon a clear reason to exist. Let the best moments breathe. Keep deeper choices like modes, levels, cosmetics and accounts optional.
+
+Measure every idea against these principles.
 
 - **From one piece.** A part belongs to the rest in look, sound, words and controls, and uses what is there instead of standing beside it. A feature that is unnecessary or out of place is left out, however good it is by itself.
 - **Quick stays quick.** Depth is a choice: nobody has to sign in, read or click anything more to get into the next match, and nothing of it gets in the way during one.

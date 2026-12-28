@@ -4,6 +4,7 @@ const PICS = process.argv[2],
   { b, p } = await open({ w: PICS ? 1440 : 480, h: PICS ? 810 : 270, settings: { bots: 3, map: 'depot', quality: PICS ? 'medium' : 'low' } });
 await p.evaluate(() => {
   window.__raf = false;
+  NG.input.lock = async () => true; // input comes from the test, even without browser pointer lock
   document.getElementById('bSolo').click();
   NG.game.wait = 0;
   NG.show(null);

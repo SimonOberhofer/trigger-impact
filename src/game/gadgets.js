@@ -16,7 +16,7 @@ const FIRST = 200, // ids stay clear of those of the players and fit into a byte
 
 class Gadget {
   constructor({ i, y, p, yaw, hp, left }, owner, mesh) {
-    Object.assign(this, { id: i, y, owner, hp, left, m: mesh, gadget: true, alive: true, sh: 0, safe: 0, resistT: 0 });
+    Object.assign(this, { id: i, y, owner, hp, left, m: mesh, gadget: true, alive: true, sh: 0, safe: 0 });
     // what moves by itself: head and gun turn, rotors spin
     this.head = mesh.getObjectByName('head');
     this.gun = mesh.getObjectByName('gun');

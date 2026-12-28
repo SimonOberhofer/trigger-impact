@@ -127,7 +127,11 @@ export function withPart(m, key, id) {
 }
 export function randomLoadout() {
   const m = {};
-  for (const part of [...PARTS].reverse()) m[part.key] = pick(idsOf(part, m)); // the wildcard before the weapons
+  // Draw without replacement. Repairing duplicates afterwards would favour the defaults.
+  for (const part of [...PARTS].reverse()) {
+    const ids = idsOf(part, m);
+    m[part.key] = pick(part.alike ? ids.filter(id => !PARTS.some(q => q.alike === part.alike && m[q.key] === id)) : ids);
+  }
   return cleanLoadout(m);
 }
 export const sameLoadout = (a, b) => PARTS.every(({ key }) => a[key] === b[key]);

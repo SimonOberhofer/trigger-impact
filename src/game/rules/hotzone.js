@@ -9,10 +9,10 @@ const SOON = 12,
 const nextOf = (G, i) => pick(G.world.map.zones.map((_, n) => n).filter(n => n !== i));
 
 const rules = {
-  /** ms: i the zone that counts, n the one after it, t: seconds left here */
+  /** ms: i the zone that counts, n the one after it, t: seconds left here, held: unscored time per team */
   begin() {
     const i = nextOf(this, -1);
-    this.say({ i, n: nextOf(this, i), t: this.mode.every });
+    this.say({ i, n: nextOf(this, i), t: this.mode.every, held: [0, 0] });
   },
   spots() {
     return [{ p: this.world.map.zones[this.ms?.i ?? 0], l: LETTERS[this.ms?.i ?? 0] }];
@@ -36,9 +36,10 @@ const rules = {
     z.o = t;
     z.c = t < 0 ? 0 : t * 2 - 1;
     if (t < 0) return;
-    this.hotT = (this.hotT || 0) + dt;
-    if (this.hotT < 1) return;
-    this.hotT -= 1;
+    // A team keeps its own fractional second, even across a change of hill.
+    ms.held[t] += dt;
+    if (ms.held[t] < 1 - 1e-9) return;
+    ms.held[t] -= 1;
     this.teamScore[t]++;
     for (const p of crew[t]) {
       p.score++;

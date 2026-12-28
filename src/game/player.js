@@ -32,10 +32,9 @@ export const SIDES = [
  *  desc reads its numbers from here. unit is what the score counts, time the length of a match in seconds,
  *  back: seconds until somebody who was killed can be back, long enough that a kill opens a gap: least in a duel, most where a zone is held. Chance only picks a mode for at least `from` players, and
  *  a map for it that is made for up to `room` of them or more. limits and times: limit and time by the number of players, bots
- *  included, see forHeads(). They come from measured matches of bots and make one of about five minutes in every mode, with two as well as
- *  with twelve */
+ *  included, see forHeads(). Use bot matches across lobby sizes to tune them towards the goals in CLAUDE.md */
 export const MODES = {
-  ffa: { name: 'Free for All', from: 2, limits: { 2: 10, 4: 12, 6: 20, 8: 20, 12: 25 }, team: false, time: 360, back: 3.5, unit: 'Kills', desc: '' },
+  ffa: { name: 'Free for All', from: 2, limits: { 2: 10, 4: 12, 6: 16, 8: 20, 12: 25 }, team: false, time: 360, back: 3.5, unit: 'Kills', desc: '' },
   gun: {
     name: 'Gun Game',
     from: 2,
@@ -91,10 +90,10 @@ export const MODES = {
   tags: {
     name: 'Kill Confirmed',
     from: 4,
-    limits: { 2: 10, 4: 15, 6: 20, 8: 30, 12: 40 },
+    limits: { 2: 10, 4: 12, 6: 16, 8: 20, 12: 30 },
     team: true,
     point: true,
-    time: 480,
+    time: 360,
     back: 4.5,
     unit: 'Tags',
     get desc() {
@@ -123,7 +122,7 @@ export const MODES = {
     limits: { 2: 2, 12: 12 }, // only for the bars at the top: everybody is still there
     sides: true,
     names: ['Survivors', 'Infected'],
-    times: { 8: 90, 12: 135 }, // among bots somebody is left in about a third of the rounds, any longer and hardly ever
+    times: { 4: 65, 6: 80, 8: 95, 10: 105, 12: 115 },
     back: 4.5,
     unit: 'Players',
     get desc() {
@@ -176,8 +175,7 @@ export const CARRY = [
   'respawnAt',
   'readyAt',
   'safe',
-  'resist',
-  'resistT',
+  'slamT',
   'driveT',
   'uavT',
   'jamT',
@@ -265,8 +263,7 @@ export class Player {
     this.lastHit = -99;
     this.multi = 0;
     this.lastKill = -99;
-    this.resist = 1; // damage scale while a streak runs
-    this.resistT = 0;
+    this.driveT = this.slamT = 0;
     this.uavT = this.jamT = 0; // until when they last
     this.blindT = 0; // sees nothing until then, because of `blindBy`
     this.dry = 0; // lives in a row without a kill
@@ -301,6 +298,7 @@ export class Player {
       color,
       team,
       bot,
+      readyNext: !!this.readyNext,
       alive,
       k,
       d,

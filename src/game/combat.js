@@ -113,6 +113,7 @@ export const Combat = {
   /** Fires one trigger pull worth of rays for a player; returns the hits so the shooter can react instantly. */
   shoot(p, o, dir, id, { spread = 0, cone = 0, magnet = 0, n = 0, mult = 1 } = {}) {
     const w = WEAPONS[id],
+      headOnly = w.pellets > 1 && this.custom('head'),
       count = n || w.pellets || 1,
       h = [],
       hits = new Map(),
@@ -138,7 +139,7 @@ export const Combat = {
         const q = s.hit,
           dm = (q.crit ? w.crit : w.body) * falloff(w, q.t) * left,
           e = hits.get(q.p) || { p: q.p, d: 0, crit: false, pt: q.pt, dir: d };
-        e.d += dm;
+        if (!headOnly || q.crit) e.d += dm;
         e.crit ||= q.crit;
         hits.set(q.p, e);
         past.add(q.p);

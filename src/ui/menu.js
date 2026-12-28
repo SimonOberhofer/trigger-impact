@@ -239,7 +239,26 @@ export class Menu {
     $('cols').innerHTML = COLORS.map(
       (c, i) => `<button style="background:${c}" data-c="${c}" aria-label="Colour ${i + 1}">${icon('check')}</button>`
     ).join('');
-    for (const b of $('cols').children)
+    // Growing a swatch moves its neighbours under the pointer. Only real movement should change the preview.
+    const strip = $('cols');
+    let hot, x, y;
+    const preview = b => {
+      hot?.classList.remove('hot');
+      hot = b;
+      hot?.classList.add('hot');
+    };
+    strip.onpointermove = e => {
+      if (e.pointerType === 'touch' || (x === e.clientX && y === e.clientY)) return;
+      x = e.clientX;
+      y = e.clientY;
+      const b = e.target.closest('button');
+      if (b && b !== hot) preview(b);
+    };
+    strip.onpointerleave = () => {
+      x = y = undefined;
+      preview(null);
+    };
+    for (const b of strip.children)
       b.onclick = () => {
         this.sound.ui('equip');
         S.color = b.dataset.c;

@@ -35,6 +35,8 @@ const shot = async name => {
   await get(() => document.getAnimations().forEach(a => a.effect.getComputedTiming().iterations !== Infinity && a.finish()));
   await p.screenshot({ path: `/tmp/f_${name}.jpg`, type: 'jpeg', quality: 88 });
 };
+// Keyboard input is injected below. A headless browser can deny pointer lock after the first frame.
+await get(() => (NG.input.lock = async () => true));
 await solo(p);
 if (!PICS) await get(() => (NG.R.gl.domElement.style.display = 'none')); // showing it takes a machine without a graphics card longer than everything else
 await run(p, 0.5, '', false);
@@ -139,6 +141,7 @@ const finish = async late => {
     else {
       const [k, v] = late ? [B, A] : [A, C];
       for (const q of [k, v]) q.alive || G.spawn(q);
+      if (late) G.matchT = 150;
       k.score = G.mode.limit - 1;
       G.kill(v, k, 'awm', true);
       if (G.phase === 'play') G.checkEnd(true);
@@ -221,7 +224,7 @@ ok(['VICTORY', 'DEFEAT'].includes(said) && (await paused('')) === `${said},PAUSE
 ok((await paused('NG.menu.announce("DRAW")')) === `${said},PAUSED,DRAW`, 'a result that comes during the pause waits for its end');
 await get(said => NG.menu.announce(said), said);
 await run(p, 2.4);
-ok(await get(() => document.getElementById('finish').classList.contains('in')), 'after three seconds awards and the next match come in');
+ok(await get(() => document.getElementById('finish').classList.contains('in')), 'after two seconds awards and the next match come in');
 const panel = await get(() => ({
   awards: document.querySelectorAll('#awards li').length,
   mode: document.getElementById('nextH').textContent,
@@ -231,7 +234,8 @@ const panel = await get(() => ({
 ok(panel.awards > 0 && panel.awards <= 6 && panel.mode && panel.map, `awards: ${panel.awards}, next: ${panel.mode}`);
 await shot('awards');
 const left = await get(() => NG.game.nextIn);
-ok(left > 6 && left < 11, `time for it: ${left.toFixed(1)} s`);
+const podium = left + (await get(() => NG.game.winners.t));
+ok(Math.abs(podium - 9) < 1.25, `podium including time spent reading awards: ${podium.toFixed(1)} s`);
 await get(() => (NG.game.upNext.mode = 'ffa'));
 panel.up.mode = 'ffa'; // so that a kill can end that one too
 ok(await until('G.phase === "play"', left + 1), 'the next match starts');
@@ -280,7 +284,10 @@ await get(() => NG.input.edge.add('Digit2'));
 await run(p, 0.1);
 ok(await get(() => Object.values(NG.game.vote.by)[0] === 1), 'then the key votes');
 await shot('vote');
-const pick = await get(() => ((NG.game.endAt = NG.game.time), NG.game.vote.m[1]));
+const pick = await get(() => NG.game.vote.m[1]);
+await run(p, 3);
+ok(await get(() => NG.finish.gain.done && NG.game.nextIn > 2), 'there is time left after XP');
+await get(() => NG.input.edge.add('Space'));
 ok(await until('G.phase === "play"', 2), 'the next match starts');
 ok((await get(() => NG.world.def.id)) === pick, 'on the map with the most votes');
 ok(!p.errors.length, 'no errors');

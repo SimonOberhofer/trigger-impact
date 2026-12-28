@@ -10,6 +10,9 @@ export const EVEN = -1;
 
 export const Vote = {
   // ---------- who plays
+  get readyCount() {
+    return this.roster.filter(p => !p.bot && p.readyNext).length;
+  },
   get humans() {
     return this.roster.filter(p => !p.bot).length;
   },

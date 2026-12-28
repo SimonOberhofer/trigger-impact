@@ -11,7 +11,7 @@ import { Gain } from './rise.js';
 import { castFrom, voteHtml } from './vote.js';
 
 /** seconds the best three have the picture to themselves */
-const ALONE = 3;
+const ALONE = 2;
 
 export class Finish {
   constructor({ game, hud, input }) {
@@ -81,6 +81,8 @@ export class Finish {
     if (G.vote) hud.txt('vote', voteHtml(G, this.input), true);
     $('nextM').hidden = !!G.vote || !def;
     if (def && !G.vote) hud.txt('nextM', mapCard(def, 'tabindex="-1"'), true);
-    hud.txt('finK', `${this.input.hint('score')} Scoreboard`, true);
+    const action = G.humans === 1 ? 'Next match' : `Ready ${G.readyCount}/${G.humans}`;
+    const next = this.gain.done ? `${G.me?.readyNext ? '' : this.input.hint('jump')} ${action}` : '';
+    hud.txt('finK', `${next} ${this.input.hint('score')} Scoreboard`, true);
   }
 }
