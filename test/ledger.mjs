@@ -183,6 +183,21 @@ if (part('count') || part('queue')) {
       JSON.stringify((await has(me)).looks) === '{"title":"rookie","banner":"plain"}' && (await get(a, 'P.p.looks.banner')) === 'plain',
       'the card is saved'
     );
+    // Hold the first card upload while another tab edits and starts its own sync.
+    await get(
+      a,
+      `P.send = P.p.ask.bind(P.p);
+      P.p.ask = async (...args) => {
+        if(args[0] === 'save_looks') await new Promise(resolve => P.release = resolve);
+        return P.send(...args);
+      };
+      P.p.wear({title:'first'}); P.upload = P.p.sync(); true`
+    );
+    await a.waitForFunction('P.release !== undefined');
+    await get(b, `P.p.wear({title:'second'}); P.upload = P.p.sync(); true`);
+    await get(a, 'P.release(); P.upload');
+    await get(b, 'P.upload');
+    ok((await has(me)).looks.title === 'second' && (await get(b, 'P.p.copy.worn')) === 0, 'a late save cannot clear the next card edit');
     // many months as a guest
     const g = await tabOf(await browser.newContext()),
       ms = await get(

@@ -108,7 +108,7 @@ export class Room {
       menu.stat(ERRORS[x.message] ?? 'That did not work. Please try again.', 1);
       if (DEV) console.log('join failed', x.message);
     }
-    this.wait(false);
+    if (this.way === way) this.wait(false);
   }
   wait(on) {
     this.busy = on;
@@ -163,8 +163,10 @@ export class Room {
     this.clearAddress();
   }
   seat(code) {
-    const [c, id] = tab.read(SEAT) || [];
-    return c === code ? id : undefined;
+    const seat = tab.read(SEAT);
+    if (!Array.isArray(seat)) return;
+    const [c, id] = seat;
+    return c === code && Number.isInteger(id) && id >= 0 ? id : undefined;
   }
   clearAddress() {
     try {
@@ -176,9 +178,10 @@ export class Room {
   /** the page was reloaded in the middle of a room: back into it */
   reloaded() {
     const c = tab.read(ROOM);
-    if (!c || performance.getEntriesByType('navigation')[0]?.type !== 'reload') return;
-    const [code, , empty, locked] = tab.read(SEAT) || [];
-    if (empty && code === c)
+    if (typeof c !== 'string' || !c || performance.getEntriesByType('navigation')[0]?.type !== 'reload') return;
+    const seat = tab.read(SEAT);
+    const [code, , empty, locked] = Array.isArray(seat) ? seat : [];
+    if (empty === true && code === c)
       this.open(c, locked); // nobody was there to take it over, so there is nothing to look for
     else this.join(c);
   }
@@ -250,7 +253,8 @@ export class Room {
     if (turn < 0 || why !== 'notfound') return this.leave(why === 'notfound' ? 'The host has left and nobody took over.' : ERRORS[why]);
     game.takeOver();
     ui.onHold('The host has left', 'You are the new host');
-    await net.host(code, game.gen, Math.max(game.myId, ...line) + 1);
+    const opened = await net.host(code, game.gen, Math.max(game.myId, ...line) + 1);
+    if (this.trail !== trail || opened !== code || net.code !== code) return;
     this.seated();
     this.lobby.draw();
   }

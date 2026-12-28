@@ -8,7 +8,7 @@ import { kept } from './storage.js';
  *  guest, r: the report, hold: the match it was left in, open: what it takes to go on with it }, balance: the report itself */
 const MATCH = 'impact-match-',
   BALANCE = 'impact-balance-',
-  COPY = 'impact-progress'; // { id, t: totals the account had last, worn: how many changes of the card wait }
+  COPY = 'impact-progress'; // { id, t: totals the account had last, worn: pending card, edit: which change }
 /** ms: calm in the menu before anything is sent; until it is tried again; between two looks at the account */
 const SETTLE = 1500,
   AGAIN = 60000,
@@ -25,6 +25,48 @@ const REFUSED = [400, 422];
 
 const empty = () => ({ xp: 0, prestige: 0, weapons: {}, modes: {}, medals: {}, best: 0, matches: [], looks: {} }),
   MODE = { matches: 0, wins: 0, k: 0, d: 0, a: 0, secs: 0, pts: 0, shots: 0, hits: 0 };
+
+// Local storage can contain an incomplete report or an older shape of the account.
+// Keep good entries and leave unreadable reports on disk for recovery.
+const record = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const number = n => Number.isSafeInteger(n) && n >= 0;
+const name = k => typeof k === 'string' && /^[A-Za-z0-9_.-]+$/.test(k) && !Object.hasOwn(Object.prototype, k);
+const entries = (v, valid) => record(v) && Object.entries(v).every(([k, n]) => name(k) && valid(n));
+const pair = v => Array.isArray(v) && v.length === 2 && number(v[0]) && number(v[1]);
+const stats = ['k', 'd', 'a', 'shots', 'hits', 'pts'];
+const validLine = r =>
+  record(r) &&
+  name(r.id) &&
+  name(r.mode) &&
+  number(r.pts) &&
+  (r.map === undefined || name(r.map)) &&
+  (r.at === undefined || number(r.at)) &&
+  (r.secs === undefined || Number.isFinite(r.secs)) &&
+  stats.every(k => r[k] === undefined || number(r[k])) &&
+  ['done', 'won', 'humans'].every(k => r[k] == null || typeof r[k] === 'boolean');
+const report = r =>
+  validLine(r) && entries(r.weapons === undefined ? {} : r.weapons, pair) && entries(r.medals === undefined ? {} : r.medals, number);
+const resumable = o =>
+  record(o) &&
+  Number.isFinite(o.secs) &&
+  o.secs >= 0 &&
+  typeof o.humans === 'boolean' &&
+  entries(o.score, number) &&
+  entries(o.weapons, pair) &&
+  entries(o.medals, number);
+function readTotals(raw) {
+  const t = empty();
+  for (const key of ['xp', 'prestige', 'best']) if (number(raw[key])) t[key] = raw[key];
+  const clean = (v, ok) => Object.fromEntries(Object.entries(record(v) ? v : {}).filter(([k, x]) => name(k) && ok(x)));
+  t.matches = Array.isArray(raw.matches) ? raw.matches.filter(validLine).slice(0, LAST) : [];
+  t.modes = clean(raw.modes, m => record(m) && number(m.matches));
+  for (const m of Object.values(t.modes)) for (const key in MODE) if (!number(m[key])) m[key] = 0;
+  t.weapons = clean(raw.weapons, pair);
+  t.medals = clean(raw.medals, number);
+  t.looks = clean(raw.looks, name);
+  return t;
+}
+const matches = t => Object.values(t.modes).reduce((sum, m) => sum + m.matches, 0);
 
 /** adds a match to totals, by the rules of report_match() in supabase/migrations */
 export function count(t, r) {
@@ -62,13 +104,14 @@ export class Progress {
   }
   get copy() {
     const c = kept.read(COPY);
-    return c?.t && c.id === this.id ? c : null;
+    if (!record(c?.t) || c.id !== this.id) return null;
+    return { ...c, t: readTotals(c.t), worn: number(c.worn) ? c.worn : 0 };
   }
   /** what the account has and what still waits for it; for a guest what waits. Never changed once given out */
   get totals() {
     const { id } = this;
     if (this.sum?.id === id) return this.sum.t;
-    const t = Object.assign(empty(), structuredClone(this.copy?.t)),
+    const t = this.copy?.t ?? empty(),
       there = new Set(t.matches.map(r => r.id)); // sent, and the tab was closed before the entry was gone
     for (const { r } of this.waiting(id)) if (!there.has(r.id)) count(t, r);
     this.sum = { id, t };
@@ -95,7 +138,7 @@ export class Progress {
     return kept
       .keys(MATCH)
       .map(key => ({ ...kept.read(key), key }))
-      .filter(e => e.r?.id && Number.isFinite(e.r.pts) && (e.to === null || e.to === id))
+      .filter(e => report(e.r) && e.key === MATCH + e.r.id && (e.to === null || e.to === id))
       .sort((a, b) => a.r.at - b.r.at);
   }
   /** something here is different */
@@ -126,8 +169,8 @@ export class Progress {
   /** back in `match`: what it takes to go on with the report, which is none any more until it comes again. In any other match it is done */
   back(id, match) {
     const e = kept.read(MATCH + id);
-    if (!e?.hold) return null;
-    const same = e.hold === match;
+    if (!e?.hold || !report(e.r) || e.r.id !== id || (e.to !== null && e.to !== this.id)) return null;
+    const same = e.hold === match && resumable(e.open);
     kept.write(MATCH + id, same ? null : { to: e.to, r: e.r });
     this.moved();
     return same ? e.open : null;
@@ -199,15 +242,24 @@ export class Progress {
       else if (here()) await this.deliver(key, 'report_match', { p_report: r });
       else return;
     }
-    const { worn, t } = this.copy || {};
-    if (worn && here()) {
-      await this.ask('save_looks', { p_looks: t.looks });
-      const now = this.copy;
-      if (now) kept.write(COPY, { ...now, worn: now.worn - worn });
+    if (here() && this.copy?.worn) {
+      // Only one tab writes the card at a time. Read again after acquiring the lock.
+      const save = async () => {
+        if (!here()) return;
+        const copy = this.copy;
+        if (!copy?.worn) return;
+        await this.ask('save_looks', { p_looks: copy.t.looks });
+        const now = this.copy;
+        if (now?.id === id && now.worn === copy.worn && now.edit === copy.edit) kept.write(COPY, { ...now, worn: 0 });
+        else if (now?.id === id && now.worn) rest = Math.min(rest, SETTLE);
+      };
+      if (globalThis.navigator?.locks) await navigator.locks.request('impact-card', save);
+      else await save();
     }
     if (performance.now() - this.looked > LOOK && here()) {
-      this.got(id, await this.ask('progress', {}), true);
-      this.looked = performance.now();
+      const edit = this.copy?.edit ?? '';
+      this.got(id, await this.ask('progress', {}), edit);
+      if (this.id === id) this.looked = performance.now();
     }
     if (rest < Infinity) this.soon(rest);
   }
@@ -228,14 +280,18 @@ export class Progress {
     kept.write(key, null);
     this.moved();
   }
-  /** totals from the account. asked: they were asked for just now. The answer to a report may have been overtaken by that to a later one of
-   *  another tab, and matches never become fewer */
-  got(id, t, asked) {
-    if (!t?.modes || this.id !== id) return;
-    const { copy } = this,
-      n = x => Object.values(x.modes).reduce((sum, m) => sum + m.matches, 0);
-    if (copy && !asked && n(t) < n(copy.t)) return;
-    kept.write(COPY, { id, t: { ...empty(), ...t, ...(copy?.worn && { looks: copy.t.looks }) }, worn: copy?.worn || 0 });
+  /** Replies can arrive out of order across tabs. Prestige resets XP but never the match count.
+   *  Only an explicit refresh begun after the last edit can replace an existing card. */
+  got(id, raw, edit = null) {
+    if (!record(raw?.modes) || this.id !== id) return;
+    const t = readTotals(raw),
+      copy = this.copy;
+    if (copy) {
+      const old = copy.t;
+      if (matches(t) < matches(old) || t.prestige < old.prestige || (t.prestige === old.prestige && t.xp < old.xp)) return;
+      if (copy.worn || edit === null || edit !== (copy.edit ?? '')) t.looks = old.looks;
+    }
+    kept.write(COPY, { id, t, worn: copy?.worn || 0, edit: copy?.edit });
     this.moved();
   }
 
@@ -244,23 +300,28 @@ export class Progress {
    *  Returns whether it worked */
   async rise() {
     if (!this.canPrestige) return false;
-    await this.sync(true);
     const { id, prestige } = this;
-    if (!this.canPrestige || this.waiting(id).length) return false;
-    const go = async fn => this.got(id, await this.ask(fn, {}), true);
+    await this.sync(true);
+    if (id !== this.id || !this.canPrestige || this.waiting(id).length) return false;
+    const go = async fn => this.got(id, await this.ask(fn, {}));
     try {
       await go('prestige');
     } catch {
       // the answer may have been lost on the way back, after it was done
       await go('progress').catch(() => {});
     }
-    return this.prestige > prestige;
+    return this.id === id && this.prestige > prestige;
   }
   /** looks: { banner, emblem, title }, or some of them */
   wear(looks) {
     const { copy } = this;
     if (!copy) return;
-    kept.write(COPY, { ...copy, t: { ...copy.t, looks: { ...copy.t.looks, ...looks } }, worn: (copy.worn || 0) + 1 });
+    kept.write(COPY, {
+      ...copy,
+      t: { ...copy.t, looks: { ...copy.t.looks, ...looks } },
+      worn: 1,
+      edit: crypto.getRandomValues(new Uint32Array(4)).join('-')
+    });
     this.moved();
     this.soon(SETTLE);
   }

@@ -9,6 +9,8 @@ const LOOPS = { menu: 38.4 }, // seconds until it starts over; the backgrounds t
   // Room tone should leave footsteps clear on every map. Values relative to BACKGROUND.
   ROOM = { gallery: 0.62, terminal: 0.86, mill: 1.17, suburb: 1.2, overgrowth: 1.5 },
   BACKGROUND = 0.7;
+// Delays in ms for the current loop only. A one-shot cue must never arrive late.
+const RETRY = [1500, 5000, 15000];
 const HOME = location.protocol.startsWith('http') ? '' : DEV ? null : SITE || null;
 
 /** one after the other: whatever begins fades out what was there */
@@ -28,7 +30,9 @@ export class Tracks {
   async fetchTrack(name) {
     try {
       const local = globalThis.IMPACT_TRACKS?.[name];
-      const r = await fetch(local ? 'data:audio/mpeg;base64,' + local : `${HOME}sound/${name}.mp3`);
+      const r = await fetch(local ? 'data:audio/mpeg;base64,' + local : `${HOME}sound/${name}.mp3`, {
+        signal: globalThis.AbortSignal?.timeout?.(15000)
+      });
       if (r.ok) this.ready[name] = await this.ctx.decodeAudioData(await r.arrayBuffer());
     } catch {
       // offline
@@ -39,13 +43,21 @@ export class Tracks {
   }
   /** goes on until something else comes; null for silence. Tells when it is really there */
   async loop(name, begun, intro = false) {
-    if (name === this.name) return;
+    if (!name) return this.stop();
+    if (name === this.name && (this.now || this.pending[name])) return;
     this.stop(name);
     const request = this.request;
-    if (name && (await this.load(name)) && this.request === request) {
-      this.start(name, true, 0, intro);
-      begun?.();
-    }
+    const tryPlay = async attempt => {
+      const buffer = await this.load(name);
+      if (this.request !== request) return;
+      if (buffer) {
+        this.start(name, true, 0, intro);
+        begun?.();
+      } else if (HOME !== null && !globalThis.IMPACT_TRACKS?.[name] && attempt < RETRY.length) {
+        this.retry = setTimeout(() => tryPlay(attempt + 1), RETRY[attempt]);
+      }
+    };
+    await tryPlay(0);
   }
   /** louder or softer, 0 to 1 */
   swell(vol) {
@@ -61,6 +73,7 @@ export class Tracks {
     return true;
   }
   stop(next = null) {
+    clearTimeout(this.retry);
     this.request = (this.request || 0) + 1;
     this.name = next;
     if (!this.now) return;

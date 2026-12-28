@@ -194,6 +194,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/loadout.mjs            # five loadouts, the pages of their slots, their key during a match, the points on the scoreboard
     node test/keys.mjs               # changing keys, swaps, and the hints on screen
     node test/account.mjs            # accounts: `sql` who may read and write what, `sync` signing in and settings that follow, `menu` the pages and a match
+    node test/stability.mjs          # damaged saves, late replies, concurrent edits, cancelled host changes and audio retries
     node test/progress.mjs           # the database: XP and levels like in the game, what it refuses, nothing counted twice, prestige, the balance
     node test/ledger.mjs             # `count` what a match is worth, `queue` matches that wait for the account, `match` a real one with its report
     node test/unlock.mjs             # the loadout by level: what stands in for a locked part, where no level is asked, the page, a room and the range; `pics` for pictures
