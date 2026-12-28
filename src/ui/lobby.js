@@ -88,7 +88,9 @@ export class Lobby {
             ? 'Room is open. Send your friends the link, or tell them the code.'
             : this.offline
               ? 'No connection to the matchmaking service. Check your internet or ad blocker.'
-              : 'Opening the room');
+              : net.sig?.disconnected
+                ? 'Reconnecting to matchmaking. Current players can keep playing.'
+                : 'Opening the room');
   }
   draw() {
     const { game, menu } = this;

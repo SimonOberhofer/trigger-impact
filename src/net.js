@@ -94,7 +94,9 @@ class Mqtt {
       }
     };
     w.onclose = () => {
+      const wasUp = this.up;
       this.up = false;
+      if (wasUp && !this.dead) this.onDown?.();
       clearInterval(this.ping);
       if (!this.dead) setTimeout(() => this.open(), Math.min(20000, 1200 * 2 ** this.tries++));
     };
@@ -122,6 +124,7 @@ class Mqtt {
       this.pkt(0x82, [0, 1, s.length >> 8, s.length & 255, ...s, 0]);
       this.ping = setInterval(() => this.pkt(0xc0, []), 25000);
     } else if (t >> 4 === 9) {
+      if (b.length < 3 || b[2] === 128) return this.ws.close();
       this.up = true;
       this.tries = 0;
       this.onUp?.();
@@ -185,7 +188,9 @@ class PeerBox {
       } else this.recv(m);
     };
     w.onclose = () => {
+      const wasUp = this.up;
       this.up = false;
+      if (wasUp && !this.dead) this.onDown?.();
       clearInterval(this.hb);
       if (!this.dead) setTimeout(() => this.open(), Math.min(20000, 1500 * 2 ** this.tries++));
     };
@@ -249,6 +254,9 @@ class Signal {
           r();
           this.onUp?.();
         };
+        c.onDown = () => {
+          if (!this.up) this.onDown?.();
+        };
         this.ch.push(c);
       }
     });
@@ -270,14 +278,20 @@ class Signal {
     for (const c of this.ch) c.close();
   }
 }
-const gathered = (pc, ms) =>
-  new Promise(r => {
-    if (pc.iceGatheringState === 'complete') return r();
-    const f = () => {
-      if (pc.iceGatheringState === 'complete') r();
+// Trickle ICE starts as soon as the description is sent. Give local candidates a short head start.
+const gathered = pc =>
+  new Promise(resolve => {
+    if (pc.iceGatheringState === 'complete') return resolve();
+    const finish = () => {
+      clearTimeout(timer);
+      pc.removeEventListener('icegatheringstatechange', changed);
+      resolve();
     };
-    pc.addEventListener('icegatheringstatechange', f);
-    setTimeout(r, ms);
+    const changed = () => {
+      if (pc.iceGatheringState === 'complete') finish();
+    };
+    const timer = setTimeout(finish, 120);
+    pc.addEventListener('icegatheringstatechange', changed);
   });
 class Link {
   constructor(net, id) {
@@ -293,6 +307,7 @@ class Link {
       if (this.r.readyState === 'open' && this.u.readyState === 'open') this.opened();
     };
     this.r.onmessage = e => {
+      if (this.net.links.get(this.id) !== this) return;
       // the first message can overtake the open event of the other channel, and its answer must not get lost
       this.opened();
       let m;
@@ -304,6 +319,7 @@ class Link {
       if (m && typeof m === 'object') this.net._msg(this, m);
     };
     this.u.onmessage = e => {
+      if (this.net.links.get(this.id) !== this) return;
       this.seen = performance.now();
       if (e.data instanceof ArrayBuffer) this.net.onState?.(this.id, e.data);
     };
@@ -316,10 +332,10 @@ class Link {
     };
   }
   opened() {
-    if (this.open || this.gone) return;
+    if (this.open || this.gone || this.net.links.get(this.id) !== this) return;
     this.open = true;
     clearTimeout(this.to);
-    this.net._open();
+    this.onOpen?.();
   }
   end() {
     if (this.gone) return;
@@ -335,7 +351,8 @@ class Link {
     if (this.open && this.r.readyState === 'open') this.r.send(typeof m === 'string' ? m : JSON.stringify(m));
   }
   sendU(b) {
-    if (this.open && this.u.readyState === 'open' && this.u.bufferedAmount < 20000) this.u.send(b);
+    // Snapshots supersede each other. Keep at most a few frames queued per peer.
+    if (this.open && this.u.readyState === 'open' && this.u.bufferedAmount < Math.max(256, b.byteLength * 4)) this.u.send(b);
   }
 }
 export class Net {
@@ -345,6 +362,7 @@ export class Net {
   }
   /** opens a room, or carries on with an existing one: gen counts how often it has changed hands */
   async host(code = rid(6), gen = 1, nextId = 1) {
+    this.jt = null;
     this.role = 'host';
     this.code = code;
     this.links.clear();
@@ -358,8 +376,8 @@ export class Net {
     const byC = new Map();
     this.byC = byC;
     const early = new Map();
-    this.sig = new Signal(k, 'h', async m => {
-      if (this.uid !== uid) return;
+    const sig = new Signal(k, 'h', async m => {
+      if (this.uid !== uid || sig !== this.sig) return;
       if (m.t === 'host') return this.rival(m);
       if (typeof m.c !== 'string') return;
       const e = byC.get(m.c);
@@ -370,35 +388,51 @@ export class Net {
         return;
       }
       if (m.t !== 'offer') return;
-      if (m.v !== VERSION) return this.sig.send('c' + m.c, { t: 'no', r: 'version' });
+      if (m.v !== VERSION) return sig.send('c' + m.c, { t: 'no', r: 'version' });
       if (e) {
-        if (e.ans) this.sig.send('c' + m.c, { t: 'answer', d: e.ans });
+        if (e.ans && !e.gone) {
+          sig.send('c' + m.c, { t: 'answer', d: e.pc.localDescription.toJSON() });
+          // A candidate can be lost when a broker disconnects during setup.
+          if (!e.open) for (const d of e.late) sig.send('c' + m.c, { t: 'ice', d });
+        }
         return;
       }
-      if (this.count >= SEATS) return this.sig.send('c' + m.c, { t: 'no', r: 'full' });
+      if (this.count >= SEATS) return sig.send('c' + m.c, { t: 'no', r: 'full' });
       const l = new Link(this, this.freshId());
       byC.set(m.c, l);
       l.c = m.c;
+      l.late = [];
       l.to = setTimeout(() => l.end(), 25000);
       this.links.set(l.id, l);
       try {
         l.pc.onicecandidate = ev => {
-          if (ev.candidate && l.ans) this.sig.send('c' + m.c, { t: 'ice', d: ev.candidate.toJSON() });
+          if (!ev.candidate || !l.ans || sig !== this.sig || l.gone || l.open) return;
+          const d = ev.candidate.toJSON();
+          if (l.late.length < 24) l.late.push(d);
+          sig.send('c' + m.c, { t: 'ice', d });
         };
         await l.pc.setRemoteDescription(m.d);
         for (const c of early.get(m.c) || []) l.pc.addIceCandidate(c).catch(() => {});
         early.delete(m.c);
         await l.pc.setLocalDescription(await l.pc.createAnswer());
-        await gathered(l.pc, 900);
+        await gathered(l.pc);
+        if (sig !== this.sig || l.gone) return;
         l.ans = l.pc.localDescription.toJSON();
-        this.sig.send('c' + m.c, { t: 'answer', d: l.ans });
+        sig.send('c' + m.c, { t: 'answer', d: l.ans });
       } catch {
         l.end();
       }
     });
-    this.sig.onUp = () => {
+    this.sig = sig;
+    sig.onDown = () => {
+      sig.disconnected = true;
+      if (this.sig === sig) this.onSignal?.(0);
+    };
+    sig.onUp = () => {
+      if (this.sig !== sig) return;
+      sig.disconnected = false;
       this.claim();
-      this.onSignal?.(this.sig.up);
+      this.onSignal?.(sig.up);
     };
     return code;
   }
@@ -437,7 +471,7 @@ export class Net {
     return 1 + this.links.size;
   }
   /** patience: how long to wait for an answer, tries: how many connections to attempt, every: pause between two knocks */
-  async join(code, { patience = 15000, tries = 3, every = 2200 } = {}) {
+  async join(code, { patience = 15000, tries = 2, every = 1800 } = {}) {
     this.role = 'client';
     this.code = code;
     const tok = (this.jt = {}),
@@ -445,6 +479,7 @@ export class Net {
     if (this.jt !== tok) throw new Error('abort');
     this.links.clear();
     const say = s => this.jt === tok && this.onStatus?.(s);
+    let found = false;
     for (let tr = 0; tr < tries; tr++) {
       const c = rid(12);
       let answered = false,
@@ -456,16 +491,20 @@ export class Net {
         opened = r;
       });
       l.onEnd = () => opened(false);
-      this._onopen = () => opened(true);
-      say(tr ? 'Trying again' : 'Looking for the room');
-      const pend = [];
+      l.onOpen = () => opened(true);
+      say(tr ? `Retrying connection (${tr + 1}/${tries})` : 'Connecting to matchmaking');
+      const pend = [],
+        late = [];
       this.sig?.close();
       const sig = (this.sig = new Signal(k, 'c' + c, async m => {
+        if (this.jt !== tok || this.sig !== sig || l.gone || l.open) return;
         if (m.t === 'no') {
           no = m.r;
           opened(false);
         } else if (m.t === 'answer' && !answered) {
-          answered = true;
+          found = answered = true;
+          clearTimeout(connectTimer);
+          connectTimer = setTimeout(() => opened(false), 12000);
           say('Room found, connecting');
           try {
             await l.pc.setRemoteDescription(m.d);
@@ -475,15 +514,25 @@ export class Net {
           }
         } else if (m.t === 'ice') {
           if (l.pc.remoteDescription) l.pc.addIceCandidate(m.d).catch(() => {});
-          else pend.push(m.d);
+          else if (pend.length < 32) pend.push(m.d);
         }
       }));
-      let sentOffer = false;
+      let sentOffer = false,
+        connectTimer;
       l.pc.onicecandidate = ev => {
-        if (ev.candidate && sentOffer) sig.send('h', { t: 'ice', c, d: ev.candidate.toJSON() });
+        if (!ev.candidate || !sentOffer || sig !== this.sig || l.gone || l.open) return;
+        const d = ev.candidate.toJSON();
+        if (late.length < 24) late.push(d);
+        sig.send('h', { t: 'ice', c, d });
       };
-      await l.pc.setLocalDescription(await l.pc.createOffer());
-      await Promise.all([gathered(l.pc, 900), Promise.race([sig.ready, wait(8000)])]);
+      try {
+        await l.pc.setLocalDescription(await l.pc.createOffer());
+      } catch (error) {
+        sig.close();
+        l.end();
+        throw this.jt === tok ? error : new Error('abort');
+      }
+      await Promise.all([gathered(l.pc), Promise.race([sig.ready, done, wait(8000)])]);
       if (this.jt !== tok) {
         sig.close();
         l.onEnd = null;
@@ -497,8 +546,11 @@ export class Net {
         throw new Error('offline');
       }
       const offer = () => {
-        if (!answered && this.jt === tok) sig.send('h', { t: 'offer', v: VERSION, c, d: l.pc.localDescription.toJSON() });
+        if (this.jt !== tok || l.gone || l.open || this.sig !== sig) return;
+        sig.send('h', { t: 'offer', v: VERSION, c, d: l.pc.localDescription.toJSON() });
+        for (const d of late) sig.send('h', { t: 'ice', c, d });
       };
+      say('Looking for the room');
       offer();
       sentOffer = true;
       sig.onUp = offer;
@@ -506,31 +558,30 @@ export class Net {
       const to = setTimeout(() => {
           if (!answered) opened(false);
         }, patience),
-        to2 = setTimeout(() => opened(false), 25000),
         to3 = setTimeout(() => {
-          if (!answered) say('Still looking. Is the room still open?');
+          say(answered ? 'Room found. Checking the direct connection…' : 'Still looking. Is the room still open?');
         }, 5000);
       const ok = await done;
       clearInterval(iv);
       clearTimeout(to);
-      clearTimeout(to2);
+      clearTimeout(connectTimer);
       clearTimeout(to3);
+      const online = sig.up;
       sig.close();
       l.onEnd = null;
+      l.onOpen = null;
       if (this.jt !== tok) {
         l.end();
         throw new Error('abort');
       }
-      if (ok) return;
+      if (ok && !l.gone) return;
       l.end();
       this.links.delete(0);
       if (no) throw new Error(no);
-      if (!answered) throw new Error('notfound');
+      if (!online) throw new Error('offline');
+      if (!answered) throw new Error(found ? 'nat' : 'notfound');
     }
     throw new Error('nat');
-  }
-  _open() {
-    if (this.role === 'client') this._onopen?.();
   }
   _msg(l, m) {
     l.seen = performance.now();
@@ -548,7 +599,7 @@ export class Net {
   _gone(l) {
     const had = this.links.get(l.id) === l;
     if (had) this.links.delete(l.id);
-    if (l.c) this.byC?.delete(l.c);
+    if (l.c && this.byC?.get(l.c) === l) this.byC.delete(l.c);
     if (l.onEnd) return l.onEnd();
     if (!had || !l.open) return;
     if (this.role === 'host' && !l.bye) this.claim();
@@ -574,7 +625,9 @@ export class Net {
     this.lastPing = n;
     for (const l of [...this.links.values()]) {
       if (!l.open) continue;
-      if (gap < 4000 && l.seen && n - l.seen > (this.role === 'host' ? 9000 : 8000)) {
+      // A suspended tab needs a chance to receive a pong before declaring the peer lost.
+      if (gap >= 4000) l.probeUntil = n + 3000;
+      if (n >= (l.probeUntil || 0) && l.seen && n - l.seen > (this.role === 'host' ? 9000 : 8000)) {
         l.end();
         continue;
       }

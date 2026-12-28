@@ -15,7 +15,7 @@ const ERRORS = {
   full: 'The room is full.',
   version: 'You have different versions. Reload the page, or get the same file on both sides.',
   offline: 'No connection to the matchmaking service. Check your internet.',
-  nat: 'Room found, but your routers refuse a direct connection. Often helps: a phone hotspot on one side, no VPN, or someone else opens the room.',
+  nat: 'Room found, but the direct connection failed. Try another network, turn off VPN or switch hosts.',
   silent: 'The host does not answer. Please try again.'
 };
 /** notes for this tab only. Without them a reload simply starts on the front page, and joins as somebody new */
@@ -94,6 +94,7 @@ export class Room {
       await net.join(c, re === undefined ? {} : { patience: 7000 });
       menu.stat('Connected, waiting for the host');
       await this.hello({ re });
+      if (this.way !== way) return;
     } catch (x) {
       if (this.way !== way) return; // given up, and the player may be in another room by now
       net.close();
@@ -223,7 +224,8 @@ export class Room {
     ui.onHold(moved ? 'The host has left' : 'Connection to the host lost', turn === 0 && moved ? 'You are the new host' : 'Reconnecting');
     net.onStatus = null;
     let why = 'notfound';
-    while (since() < (why === 'offline' ? GIVE_UP : mine)) {
+    // If the host replied, give a new network route time to come up before abandoning the seat.
+    while (since() < (why === 'offline' || why === 'nat' ? GIVE_UP : mine)) {
       try {
         await net.join(code, { patience: Math.max(1500, mine - since()), tries: 1, every: 800 });
         await this.hello({ re: game.myId, al: game.me?.alive });
@@ -231,6 +233,7 @@ export class Room {
         return;
       } catch (x) {
         why = x.message;
+        if (this.trail !== trail) return;
         if (this.trail !== trail) return;
         if (DEV) console.log('follow', why);
         if (why === 'version' || why === 'full') break;
