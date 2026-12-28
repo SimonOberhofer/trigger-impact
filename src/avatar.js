@@ -9,7 +9,7 @@ import { prop } from './weapons/props.js';
 import { FEEL } from './weapons/feel.js';
 import { actOf } from './game/acts.js';
 import { HAND, geos, rimMat } from './avatar/body.js';
-import { BONES, FINGERS, FORE, INVERSE, SHIN, THIGH, UPPER, ik } from './avatar/skeleton.js';
+import { BONES, FINGERS, FORE, INVERSE, SHIN, SIDES, THIGH, UPPER, ik } from './avatar/skeleton.js';
 import { holdOf } from './avatar/holds.js';
 import { Action, STOW } from './avatar/action.js';
 import { clipTime, kindle } from './weapons/clips.js';
@@ -32,12 +32,41 @@ const /** ankle above the ground with the sole flat */
   turned = (x, y, z, out = new THREE.Quaternion()) => out.setFromEuler(EU.set(x, y, z, 'YXZ')),
   wrap = a => angDiff(0, a);
 
+// Third-person stocks sit in the shoulder pocket beside the cheek. Keep the receiver,
+// sight and grip anchors unchanged. The first-person model shares the original geometry.
+const fittedStocks = new WeakMap();
+function fitStock(body, butt) {
+  for (const mesh of body.children) {
+    const source = mesh.geometry;
+    if (!source) continue;
+    if (!fittedStocks.has(source)) {
+      let fitted = source;
+      const pos = source.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const z = pos.getZ(i) + body.position.z;
+        if (z <= 0.08) continue;
+        if (fitted === source) fitted = source.clone();
+        const k = clamp((z - 0.08) / (butt - 0.1), 0, 1);
+        fitted.attributes.position.setXYZ(i, pos.getX(i) + 0.09 * k, pos.getY(i), pos.getZ(i) - 0.045 * k);
+      }
+      if (fitted !== source) {
+        fitted.computeVertexNormals();
+        fitted.computeBoundingSphere();
+      }
+      fittedStocks.set(source, fitted);
+    }
+    mesh.geometry = fittedStocks.get(source);
+  }
+}
+
 /** a fist at the end of a stretched arm: its back in line with the arm, closed around `post` */
 function fist(dir, post, out) {
   const z = dir.clone().negate(),
     y = post.clone().addScaledVector(z, -post.dot(z)).normalize();
   return out.setFromRotationMatrix(mm.makeBasis(y.clone().cross(z), y, z));
 }
+// One cycle is two steps. The same distance drives the footfall clock and the planted part of a stride.
+const cycleLength = speed => 0.75 + 0.42 * speed;
 /**
  * One leg through a step. a: 0..1, on the ground for the first `duty` of it, then swinging forward again.
  * Returns how far the foot is along the way (1 front, -1 back), its height and the angle of the sole.
@@ -45,17 +74,17 @@ function fist(dir, post, out) {
 function stride(a, duty) {
   a -= Math.floor(a);
   const u = (a - duty) / (1 - duty), // through the air
-    off = 0.6 * duty, // the heel comes off the ground
-    top = duty + 0.2 * (1 - duty), // the toes point down the most
+    off = 0.7 * duty, // the heel comes off the ground
+    top = duty + 0.16 * (1 - duty), // the toes point down the most
     r =
       a < off
-        ? 0.35 * (1 - smooth(a / (0.35 * duty)))
+        ? 0.25 * (1 - smooth(a / (0.27 * duty)))
         : a < top
           ? -1.15 * smooth((a - off) / (top - off))
-          : lerp(-1.15, 0.35, smooth((a - top) / (1 - top)));
+          : lerp(-1.15, 0.25, smooth((a - top) / (1 - top)));
   if (u < 0) return { x: 1 - (2 * a) / duty, y: 0, r };
   // it leaves and lands with some of the speed of the ground, so that it neither stops nor jerks at either end
-  const v = (0.9 * (1 - duty)) / duty;
+  const v = Math.min(1.6, (0.9 * (1 - duty)) / duty);
   return { x: -1 + 2 * smooth(u) - v * u * (1 - u) * (1 - 2 * u), y: Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8)), 1.4), r };
 }
 /** where the shoulder joint sits on the chest */
@@ -285,6 +314,10 @@ export class Avatar {
       m.a = anchors(m, id);
       // an arm cannot reach under a long weapon like the gloves of the first person do
       m.a.L.p.add(V(h.L[0], h.L[1], -h.L[2]));
+      if (h.stock) {
+        fitStock(m.parts.body, h.butt);
+        if (m.parts.vent) fitStock(m.parts.vent, h.butt);
+      }
       bare(m);
       this.gunH.add(m.group);
     }
@@ -525,7 +558,7 @@ export class Avatar {
     this.fell = s.grounded ? 0 : Math.min(s.v.y, 0);
     this.g.position.copy(s.p);
     this.g.rotation.set(0, s.yaw, 0);
-    this.phase += (dt * S.spd) / (0.75 + 0.42 * S.spd); // in steps: two of them make 1
+    this.phase += (dt * S.spd) / cycleLength(S.spd);
     this.owed += dt;
     if (!seen && ++this.unseen % REST) return;
     dt = Math.min(this.owed, 0.1);
@@ -590,7 +623,7 @@ export class Avatar {
       // the arms and the shoulders go against the legs: 1 when the left foot is in front, and the right arm with it
       stroke = Math.cos(ph + 0.35),
       swing = stroke * (0.1 + 0.1 * S.sprint) * k,
-      bob = Math.cos(ph * 2) * (0.016 + 0.014 * S.sprint) * k,
+      bob = Math.cos(ph * 2 + 0.55) * (0.016 + 0.014 * S.sprint) * k * (1 - 0.55 * S.crouch),
       sink = Math.hypot(...this.tip.x) * 0.3 * (1 - S.slide), // knees give when it starts, stops or turns back
       y = 0.92 - 0.42 * S.crouch - 0.1 * S.slide + bob + dip * 0.7 - sink - (0.014 * brace + 0.012 * this.push) * (1 - S.crouch),
       z = 0.02 + 0.1 * S.crouch - 0.015 * brace * stand;
@@ -635,14 +668,17 @@ export class Avatar {
       this.feet = null;
     } else {
       // standing: the feet stay where they are until the body has turned too far, then they step after it
-      if (!this.feet) this.feet = { yaw: s.yaw + S.legs, from: 0, turn: 0, t: 1 };
-      const F = this.feet,
-        off = angDiff(s.yaw, F.yaw);
-      if (F.t >= 1 && (Math.abs(off) > 0.75 || (Math.abs(off) > 0.12 && (F.rest = (F.rest || 0) + dt) > 0.5)))
-        Object.assign(F, { from: F.yaw, t: 0, rest: 0 });
+      const F = (this.feet ||= { yaw: s.yaw + S.legs, t: 1, rest: 0 }),
+        turn = angDiff(F.yaw, s.yaw);
+      if (F.t >= 1) {
+        F.rest = Math.abs(turn) > 0.12 ? F.rest + dt : 0;
+        if (Math.abs(turn) > 0.75 || F.rest > 0.5) Object.assign(F, { from: F.yaw, lead: turn > 0 ? -1 : 1, t: 0, rest: 0 });
+      }
       if (F.t < 1) {
+        // Once the leading foot lands, keep its target fixed while the other catches up.
+        if (F.t < 0.5) F.turn = clamp(angDiff(F.from, s.yaw), -1.6, 1.6);
         F.t = Math.min(1, F.t + dt / 0.34);
-        F.yaw = F.from + angDiff(F.from, s.yaw) * smooth(F.t);
+        F.yaw = F.from + F.turn * smooth(F.t);
       }
       S.legs = clamp(angDiff(s.yaw, F.yaw), -1.3, 1.3);
     }
@@ -653,18 +689,18 @@ export class Avatar {
       back = ease(S, 'back', this.reverse ? -1 : 1, 14, dt),
       cr = S.crouch,
       kneel = cr * (1 - S.go) * (1 - S.air) * (1 - S.slide),
-      duty = lerp(0.62, 0.38, smooth((S.spd - 1.5) / 4.5)),
-      reach = Math.min(0.46 - 0.15 * cr, s.stroll ? (duty * (0.75 + 0.42 * S.spd)) / 2 : S.spd * 0.075 + 0.06), // see `phase`
-      lift = (0.1 + 0.018 * S.spd) * (1 - 0.3 * cr),
+      cycle = cycleLength(S.spd),
+      // A planted foot travels back at ground speed. Shorten contact when the leg runs out of reach.
+      reach = Math.min(0.51 - 0.1 * cr, cycle * 0.31),
+      duty = Math.max(0.27, (2 * reach) / cycle),
+      clearance = 1 - 0.55 * cr,
+      lift = (0.08 + 0.019 * S.spd) * clearance,
       cl = Math.cos(S.legs),
       sl = Math.sin(S.legs),
       put = (x, y, z) => V(x * cl + z * sl, y, -x * sl + z * cl), // from the frame of the legs to the frame of the body
       first = ease(S, 'first', +(this.tip.v[0] > 0), 12, dt), // the foot that goes first
       rise = ease(S, 'rise', clamp(s.v.y / 7, -1, 1), 16, dt); // a second jump turns it round at once
-    for (const [n, w] of [
-      ['L', -1],
-      ['R', 1]
-    ]) {
+    for (const [n, w] of SIDES) {
       const right = w > 0,
         hip = V(w * 0.1, -0.05, 0)
           .applyQuaternion(P.quaternion)
@@ -672,9 +708,11 @@ export class Avatar {
         g = stride(this.phase + (right ? 0.5 : 0), duty),
         F = this.feet;
       // on the spot: the left foot in front, the right one turned out behind; one after the other when turning
-      const step = F && F.t < 1 ? Math.sin(Math.PI * clamp(F.t * 2 - (right ? 1 : 0), 0, 1)) : 0,
+      const turning = F && F.t < 1,
+        progress = turning ? clamp(F.t * 2 - (w === F.lead ? 0 : 1), 0, 1) : 0,
+        step = Math.sin(Math.PI * progress),
         wide = 0.125 + 0.03 * cr,
-        t = put(w * wide, ANKLE + step * 0.07, (right ? 1 : -1) * (hold.free ? lerp(0.2, 0.13, S.calm) : 0.13));
+        t = put(w * wide, ANKLE, w * (hold.free ? lerp(0.2, 0.13, S.calm) : 0.13));
       let pitch = -step * 0.3,
         out = right ? -0.42 : 0.06;
       // down on one knee
@@ -683,9 +721,16 @@ export class Avatar {
         if (right) pitch = lerp(pitch, -1.15, kneel);
         out = lerp(out, right ? -0.2 : 0.1, kneel);
       }
+      // Only pivot the lifted boot. The hips turn continuously between the two steps.
+      if (turning) {
+        const pivot = F.turn * (smooth(progress) - smooth(F.t));
+        t.applyAxisAngle(Y, pivot);
+        t.y += step * (0.07 - 0.035 * kneel);
+        out += pivot;
+      }
       // walking and running
       const m = put(w * lerp(0.1, 0.07, S.sprint), ANKLE + g.y * lift, 0.01).add(V(dx * g.x * reach, 0, dz * g.x * reach)),
-        roll = g.r * back * Math.min(1, S.spd / 5);
+        roll = g.r * back * Math.min(1, S.spd / 5) * clearance;
       t.lerp(m, S.go);
       pitch = lerp(pitch, roll, S.go);
       out = lerp(out, -w * 0.07, S.go);
@@ -817,11 +862,17 @@ export class Avatar {
       .applyQuaternion(N.quaternion)
       .add(N.position)
       .add(V(0, 0.065, -0.02).applyQuaternion(H.quaternion));
+    // Clear the goggles at steep angles without changing the direction of the bore.
+    const { sight, hold } = this.gun;
+    if (hold.eyeRelief && s.pitch > 0.85) {
+      const relief = hold.eyeRelief * smooth((s.pitch - 0.85) / 0.7) * (0.25 + 0.75 * near);
+      this.gunH.position.addScaledVector(V(0, 0, -1).applyQuaternion(this.gunH.quaternion), relief);
+      this.gunH.updateMatrix();
+    }
     if (near < 0.001) return;
     // Nobody bends the neck down to a sight: it only leans over a little, as above, and the weapon comes up to the eye. The way is
     // worked out from where the sight rests, not from where it is right now, or the weapon would hold still under recoil and sway
-    const { sight, hold } = this.gun,
-      along = turned(s.pitch, 0, 0, q1),
+    const along = turned(s.pitch, 0, 0, q1),
       to = V(0.034, -0.008, -0.1).applyQuaternion(H.quaternion).add(H.position);
     to.sub(V(hold.x, hold.y, hold.z).applyQuaternion(this.trunk).add(C.position)).applyQuaternion(q2.copy(along).invert());
     to.x -= sight.x;
@@ -885,21 +936,17 @@ export class Avatar {
         at = V(guard[0] + x * 1.3, guard[1] + y * 1.3, guard[2] + z * 1.3)
           .lerp(V(...this.gun.hold.loose), S.calm)
           .applyQuaternion(this.trunk);
-      fistTo.lerp(
-        at
-          .clone()
-          .sub(V(-SHOULDER.x, SHOULDER.y - 0.2, 0.05).applyQuaternion(C.quaternion))
-          .normalize(),
-        1 - run
-      );
+      // Carry the guard along the forearm, including the movement of the elbow through a slash.
+      const shoulder = this.shoulder(-1),
+        target = at.clone().add(C.position),
+        elbow = jointOf(shoulder, target, V(-0.5, -1, 0.05), UPPER, FORE + 0.08);
+      fistTo.lerp(target.sub(elbow).normalize(), 1 - run);
       fistAt.lerp(at, 1 - run);
     }
     fistAt.add(C.position);
     this.yieldTo(dt, s);
-    for (const [n, w] of [
-      ['L', -1],
-      ['R', 1]
-    ]) {
+
+    for (const [n, w] of SIDES) {
       const right = w > 0,
         hand = this.hands[n],
         at = right ? A.rh : A.lh,

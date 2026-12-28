@@ -8,6 +8,7 @@ import { clipTime } from '../src/weapons/clips.js';
 import { WEAPONS } from '../src/weapons/data.js';
 import { wristAt } from '../src/weapons/hands.js';
 import { headOf } from '../src/game/player.js';
+import { MOVE } from '../src/physics.js';
 import { V } from '../src/util.js';
 
 const c = document.createElement('canvas');
@@ -229,6 +230,95 @@ window.joints = jobs => {
     for (const k in worst) bad.push(`${weapon} ${name}: ${k} ${worst[k].toFixed(2)}`);
     a.dispose();
   }
+  return bad;
+};
+/** Follow the actual ankles in world space, including the leg solver and the turn in place. */
+window.checkFeet = () => {
+  const a = new Avatar(scene, '#fff'),
+    s = { p: V(), v: V(), yaw: 0, pitch: 0, grounded: true, sliding: false, sprint: false, ads: true, crouch: 0, weapon: 'm4' },
+    bad = [],
+    dt = 1 / 120,
+    foot = n => a.b['ft' + n].position.clone().applyQuaternion(a.g.quaternion).add(s.p);
+  a.phase = 0;
+  a.seed = a.t = 0;
+  for (const dir of [-1, 1]) {
+    a.settle(s);
+    const support = dir > 0 ? 'R' : 'L',
+      planted = foot(support);
+    s.yaw += dir;
+    for (let i = 0; i < 20; i++) a.update(dt, s);
+    if (foot(support).distanceTo(planted) > 0.02) bad.push('support foot moved during turn ' + dir);
+  }
+  for (const speed of [MOVE.crouch, MOVE.ads, MOVE.walk, MOVE.sprint]) {
+    s.crouch = +(speed === MOVE.crouch);
+    s.sprint = speed === MOVE.sprint;
+    s.ads = speed <= MOVE.ads;
+    s.v.z = -speed;
+    a.settle(s);
+    let slip = 0,
+      samples = 0,
+      peak = 0;
+    for (let i = 0; i < 240; i++) {
+      const prev = foot('L');
+      s.p.addScaledVector(s.v, dt);
+      a.update(dt, s);
+      const next = foot('L');
+      peak = Math.max(peak, next.y);
+      if (Math.max(prev.y, next.y) < 0.09) {
+        slip += Math.abs(next.z - prev.z);
+        samples++;
+      }
+    }
+    if (samples < 20 || slip / (samples * dt) > speed * 0.23) bad.push('foot contact at ' + speed + ' m/s');
+    if (s.crouch && peak > 0.21) bad.push('high step while crouching');
+  }
+  a.dispose();
+  return bad;
+};
+/** Compare the visible weapon vertices to the mask, helmet and goggles in head space. */
+function headContact(a) {
+  const H = a.b.head,
+    head = new THREE.Matrix4().compose(H.position, H.quaternion, H.scale).invert(),
+    local = new THREE.Matrix4(),
+    point = V();
+  let hit = false;
+  a.gun.group.updateWorldMatrix(true, true);
+  head.multiply(a.g.matrixWorld.clone().invert());
+  a.gun.group.traverseVisible(o => {
+    if (!o.isMesh || hit) return;
+    local.multiplyMatrices(head, o.matrixWorld);
+    const vertices = o.geometry.attributes.position;
+    for (let i = 0; i < vertices.count; i++) {
+      const { x, y, z } = point.fromBufferAttribute(vertices, i).applyMatrix4(local);
+      if (Math.abs(z) > 0.15 || Math.abs(x) > 0.13 || Math.abs(y) > 0.17) continue;
+      if (
+        Math.hypot(x / 0.085, (y + 0.042) / 0.111, (z + 0.009) / 0.112) < 1 ||
+        Math.hypot(x / 0.127, (y - 0.058) / 0.103, z / 0.144) < 1 ||
+        Math.hypot(x / 0.095, y / 0.043, (z + 0.085) / 0.059) < 1
+      ) {
+        hit = true;
+        break;
+      }
+    }
+  });
+  return hit;
+}
+window.checkStocks = ids => {
+  const a = new Avatar(scene, '#fff'),
+    s = { p: V(), v: V(), yaw: 0, grounded: true, sliding: false, sprint: false },
+    bad = [];
+  a.seed = a.t = 0;
+  for (const weapon of ids) {
+    a.setGun(weapon);
+    a.action.stop();
+    for (const crouch of [0, 1])
+      for (const ads of [false, true])
+        for (const pitch of [-1.55, -1.2, -0.55, 0, 0.55, 1.2, 1.55]) {
+          a.settle(Object.assign(s, { weapon, crouch, ads, pitch }));
+          if (headContact(a)) bad.push(weapon + ' touches head ' + JSON.stringify({ crouch, ads, pitch }));
+        }
+  }
+  a.dispose();
   return bad;
 };
 window.ok = 1;

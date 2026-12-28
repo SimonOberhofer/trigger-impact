@@ -87,6 +87,8 @@ if (process.argv.length < 3) {
       ...(['m4', 'awm', 'python', 'rpg', 'knife'].includes(g) ? FREE.map(n => [g, n, {}, n]) : [])
     ]).concat(FREE.flatMap(n => [-1, 1].map(pitch => ['m4', n + (pitch > 0 ? ' up' : ' down'), { pitch }, n]))),
     pages = await Promise.all([p, open(), open(), open()]);
+  bad.push(...(await p.evaluate(() => checkFeet())));
+  bad.push(...(await p.evaluate(ids => checkStocks(ids), WEAPON_IDS)));
   bad.push(
     ...(
       await Promise.all(

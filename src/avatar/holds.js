@@ -1,6 +1,8 @@
 // How a soldier carries each weapon. Lengths in metres, angles in radians, x to the right, y up from the collar bone's base.
 
 /**
+ * stock   whether the third-person model has a shoulder stock beside the cheek
+ * eyeRelief   extra clearance along the bore when looking straight up
  * butt    from the grip back to the point that rests against the shoulder; for the revolver the length of the arms
  * x, y, z that point on the body; the weapon turns around it when looking up and down
  * blade   how far the body turns sideways behind the weapon
@@ -17,6 +19,7 @@
  * free    one hand is enough: where the other fist waits while something is going on, `loose` the same while standing around in the menu
  */
 const LONG = {
+  stock: true,
   x: 0.052,
   y: 0.375,
   z: -0.075,
@@ -35,21 +38,22 @@ const LONG = {
 /** a post to hold on to: the hand stays around it as it is */
 const POST = { lay: [0, 0], steep: [0, 0] };
 const HOLDS = {
-  m4: { butt: 0.262, ...POST },
-  mp5: { butt: 0.256, blade: 0.42 },
+  m4: { butt: 0.262, eyeRelief: 0.024, ...POST },
+  mp5: { butt: 0.256, eyeRelief: 0.042, blade: 0.42 },
   ak: { butt: 0.318 },
   m16: { butt: 0.308, L: [0, 0.008, -0.03] },
   r870: { butt: 0.318, L: [0, 0.008, -0.08] },
-  awm: { butt: 0.345, L: [0, 0.008, -0.06], run: [0.13, 0.15, -0.28, 0.5, 0.95, -0.12] },
+  awm: { butt: 0.345, eyeRelief: 0.029, L: [0, 0.008, -0.084], run: [0.13, 0.15, -0.28, 0.5, 0.95, -0.12] },
   m79: { butt: 0.288, blade: 0.36 },
-  fusion: { butt: 0.258 },
-  beam: { butt: 0.28 },
+  fusion: { butt: 0.258, eyeRelief: 0.035 },
+  beam: { butt: 0.28, eyeRelief: 0.066 },
   vector: { butt: 0.303, blade: 0.34, ...POST },
   fal: { butt: 0.316, L: [0, 0.008, -0.03] },
   m249: { butt: 0.288, blade: 0.42, dip: 0.16, L: [0, 0.008, -0.03] },
   lever: { butt: 0.305, blade: 0.42 },
   aa12: { butt: 0.301, blade: 0.36, L: [0, 0.008, -0.03] },
   python: {
+    stock: false,
     ...POST,
     butt: 0.47,
     x: 0.05,
@@ -64,6 +68,7 @@ const HOLDS = {
     one: [0.18, 0.12, -0.3, -0.25, 0.05, 0]
   },
   knife: {
+    stock: false,
     butt: 0.36,
     x: 0.17,
     y: 0.3,
@@ -72,7 +77,7 @@ const HOLDS = {
     blade: 0.3,
     dip: 0.05,
     drop: 0.03,
-    free: [-0.1, 0.27, -0.37],
+    free: [-0.16, 0.22, -0.414],
     loose: [-0.3, -0.17, -0.09],
     low: [0.21, 0.12, -0.28, -0.25, 0.4, 0.1],
     meet: 0,
@@ -82,7 +87,9 @@ const HOLDS = {
     one: null
   },
   rpg: {
+    stock: false,
     butt: 0.3,
+    L: [0, 0.008, -0.033],
     x: 0.2,
     y: 0.492,
     z: 0.0,

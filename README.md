@@ -141,7 +141,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/motion.mjs             # nothing jumps, freezes or pops up, in every clip and when it is broken off, first person and soldier
     node test/live.mjs tdm bazaar    # how everything moves in a running match: jumps, torn off hands, impossible places; mode, map, seconds, seed
     node test/carry.mjs              # the hand has got hold of everything it can hold; `out.jpg [thing ...]` draws a sheet from all sides
-    node test/avatar.mjs             # weapons in both hands and no joint too far in every pose and clip; `out.jpg aim ak` draws a sheet of pictures, `out.jpg calls m4` one of all streaks and throws
+    node test/avatar.mjs             # foot contact, turns, head clearance, weapon grips and joint limits; `out.jpg aim ak` draws a sheet of pictures, `out.jpg calls m4` one of all streaks and throws
     node test/scope.mjs              # shooting through a scope, also from behind low cover
     node test/kill.mjs               # handling times, hit flashes, the blink before a soldier falls apart, recoil that repeats
     node test/reload.mjs             # every weapon shoots again exactly when its reload animation is over

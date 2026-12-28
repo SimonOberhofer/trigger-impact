@@ -700,16 +700,16 @@ body.e #goal,
 /* Each event enters in the same place. Only the previous one moves down. */
 #points {
   left: 50%;
-  top: 64%;
+  top: 71%;
   width: min(94vw, calc(550 * var(--u)));
   transform: translateX(-50%);
   display: grid;
   justify-items: center;
-  font-size: calc(16 * var(--u));
+  font-size: calc(14.4 * var(--u));
   transition: top 0.18s var(--slam);
 }
 #points.low {
-  top: 73%;
+  top: 78%;
 }
 .reward {
   grid-area: 1 / 1;
@@ -725,7 +725,7 @@ body.e #goal,
   white-space: nowrap;
   font-weight: 800;
   transition:
-    transform 0.24s var(--slam),
+    transform 0.19s var(--slam),
     opacity 0.2s;
 }
 .reward::before {
@@ -737,11 +737,22 @@ body.e #goal,
   background: linear-gradient(90deg, rgba(8, 8, 9, 0.73), rgba(8, 8, 9, 0.52) 65%, rgba(8, 8, 9, 0.75));
   border-left: 0.22em solid var(--white);
   transform-origin: left;
-  animation: rewardBand 0.22s var(--slam) both;
+  animation: rewardBand 0.18s var(--slam) backwards;
+}
+.reward::after {
+  content: '';
+  position: absolute;
+  inset: 0.15em 0;
+  z-index: -1;
+  transform: skewX(-14.5deg);
+  background: linear-gradient(105deg, transparent 40%, #fff3, transparent 60%) 0 0 / 250% 100%;
+  animation: rewardGlint 0.38s 0.03s ease-out both;
+}
+.reward + .reward::after {
+  display: none;
 }
 .reward .ic {
   font-size: 1.32em;
-  animation: rewardHit 0.28s var(--slam) both;
 }
 .reward span,
 .reward small {
@@ -773,7 +784,7 @@ body.e #goal,
   font-weight: 900;
   font-stretch: 100%;
   letter-spacing: -0.035em;
-  animation: rewardXP 0.34s 0.075s backwards;
+  animation: rewardXP 0.24s 0.055s ease-out backwards;
 }
 .reward i {
   background: var(--white);
@@ -787,13 +798,8 @@ body.e #goal,
   text-shadow: none;
   letter-spacing: 0;
 }
-.reward span,
-.reward b,
-.reward small {
-  animation: rewardText 0.22s 0.035s var(--slam) both;
-}
-.reward small {
-  animation-delay: 0.06s;
+.reward > :is(.ic, span, b, small) {
+  animation: rewardIn 0.18s 0.025s var(--slam) backwards;
 }
 .reward + .reward {
   transform: translateY(94%) scale(0.84);
@@ -807,36 +813,32 @@ body.e #goal,
 }
 @keyframes rewardBand {
   from {
-    transform: skewX(-14.5deg) scaleX(0.04);
+    transform: skewX(-14.5deg) scaleX(0.68);
     opacity: 0;
   }
 }
-@keyframes rewardHit {
+@keyframes rewardGlint {
   from {
-    transform: scale(1.7);
-    opacity: 0;
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
   }
 }
-@keyframes rewardText {
+@keyframes rewardIn {
   from {
-    transform: translateX(-0.6em);
+    translate: -0.42em 0;
     opacity: 0;
   }
 }
 @keyframes rewardXP {
-  0% {
-    transform: scale(0.7);
+  from {
+    transform: translateY(0.19em) scale(0.9);
     opacity: 0;
   }
-  29% {
-    transform: scale(1.16);
+  55% {
+    transform: scale(1.045);
     opacity: 1;
-  }
-  62% {
-    transform: scale(0.97);
-  }
-  100% {
-    transform: scale(1);
   }
 }
 /* the slanted plate used for replay titles, dark, or white for the big one; same cut as the kill feed */
