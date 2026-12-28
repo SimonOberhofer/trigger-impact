@@ -163,4 +163,6 @@ if (offline) {
   page = page.replace('<body>', () => `<body><script>globalThis.IMPACT_TRACKS=${JSON.stringify(tracks)}</script>`);
 }
 fs.writeFileSync(offline ? 'dist/impact-offline.html' : dev ? 'dist/dev.html' : 'dist/impact.html', page);
+// the account page links to it; it lies beside the game on the website
+fs.writeFileSync('dist/privacy.html', fs.readFileSync('src/privacy.html', 'utf8').replace('<!--REPO-->', REPO));
 console.log(((page.length / 1024) | 0) + ' KB');

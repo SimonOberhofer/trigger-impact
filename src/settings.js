@@ -45,6 +45,17 @@ const DEFAULTS = {
   keyset: KEYSET,
   labels: {}
 };
+/** what belongs to the computer and not to the player: screen, graphics card, loudspeakers, keyboard. Everything else follows the account */
+const HERE = ['vol', 'music', 'quality', 'pace', 'radar', 'showFps', 'full', 'labels'];
+/** the settings that follow the player */
+export const ofPlayer = S =>
+  Object.fromEntries(
+    Object.keys(settingsFrom({}))
+      .filter(k => !HERE.includes(k))
+      .map(k => [k, S[k]])
+  );
+/** puts settings from elsewhere to use, checked like those from the storage */
+export const takeOver = (S, raw) => Object.assign(S, settingsFrom({ ...S, ...ofPlayer({ ...S, ...raw }) }));
 
 /** settings out of anything, wherever it comes from: what is missing, unknown or outdated falls back to the defaults */
 export function settingsFrom(raw) {

@@ -24,6 +24,7 @@ What stands elsewhere is not repeated here: paths, commands and every test are i
 | a sound, music                                        | [14 Sound](#14-sound)                                                                   |
 | killcam, Play of the Game, podium                     | [15 Replays and the end of a match](#15-replays-and-the-end-of-a-match)                 |
 | HUD, menus, keys, settings                            | [16 Interface](#16-interface)                                                           |
+| the account, what is saved in the database            | [19 Account](#19-account)                                                               |
 | the build, a test                                     | [17 Build and tests](#17-build-and-tests)                                               |
 | nothing yet, you want to add something                | [18 Recipes](#18-recipes)                                                               |
 
@@ -81,7 +82,7 @@ Conventions that are easy to break:
 
 **Files:** `src/main.js`, `src/stock.js`, `src/pace.js`, `src/effort.js`, `src/room.js`, `src/capture.js`, `src/ui/loading.js`, `src/game/arrival.js`, `src/ui/veil.js`.
 
-`boot()` creates everything once and connects it: settings, `Renderer`, `Sound`, `World` with a random map that stands behind the menu, `FX`, `ViewModel`, `Net`, `Input`, then `Game`, `Local`, `Hud`, `Stage`, `Menu`, `Lobby`, `Finish`, `Room`, `Capture`. Sounds and silhouettes of the weapons are worked out here too. `Stock` (`src/stock.js`) builds every model there is, compiles every shader and draws all of it once behind the loading screen, because whatever is made in the middle of a fight costs a visible hitch. That goes for what lies in the scene empty until it is needed as well, like smoke, fire and burn marks: a driver finishes a shader only when something is drawn with it. The loudest points of all sounds that belong to a movement (`voices()` in `src/weapons/cues.js`) are looked up there too. Props, weapons and `MAT` get in there by themselves; **a new material anywhere else has to be handed to it** (`samples()`, `ORNAMENTS()`, `sampleZone()`), and `test/stalls.mjs` says what is missing. It keeps one piece of each material for good and pins the shaders: three.js throws a shader away with the last thing that wears it.
+`boot()` creates everything once and connects it: settings, `Account`, `Renderer`, `Sound`, `World` with a random map that stands behind the menu, `FX`, `ViewModel`, `Net`, `Input`, then `Game`, `Local`, `Hud`, `Stage`, `Menu`, `Lobby`, `Finish`, `Room`, `Capture`. Sounds and silhouettes of the weapons are worked out here too. `Stock` (`src/stock.js`) builds every model there is, compiles every shader and draws all of it once behind the loading screen, because whatever is made in the middle of a fight costs a visible hitch. That goes for what lies in the scene empty until it is needed as well, like smoke, fire and burn marks: a driver finishes a shader only when something is drawn with it. The loudest points of all sounds that belong to a movement (`voices()` in `src/weapons/cues.js`) are looked up there too. Props, weapons and `MAT` get in there by themselves; **a new material anywhere else has to be handed to it** (`samples()`, `ORNAMENTS()`, `sampleZone()`), and `test/stalls.mjs` says what is missing. It keeps one piece of each material for good and pins the shaders: three.js throws a shader away with the last thing that wears it.
 
 The match never touches the page. It calls functions of an object `ui` (`onStart`, `onEnd`, `feed`, `replay`, `points`, `chat` …) that `main.js` fills in.
 
@@ -92,7 +93,7 @@ One frame, in this order:
 3. `step()`: a piece of map loading (`game.work()`), `input.poll()`, `game.update()`, `local.update()`.
 4. `hud.draw()`, the camera of the menu and `stage`, `fx.update()`, panels, then `R.render()`. Behind the cover of the way into a match none of this happens.
 
-- **The loading screen says what is loading:** the download in megabytes (`IMPACT_PART` in `build.mjs`), then `STEPS` in `src/ui/loading.js`. Only what really takes place at that moment, and nothing waits for the text. Something further to load, like the account of the player, is a line in `STEPS` and a `loading()` in front of it in `boot()`.
+- **The loading screen says what is loading:** the download in megabytes (`IMPACT_PART` in `build.mjs`), then `STEPS` in `src/ui/loading.js`. Only what really takes place at that moment, and nothing waits for the text. Something further to load is a line in `STEPS` and a `loading()` in front of it in `boot()`.
 - **A hidden tab goes on.** Browsers stop drawing there, so a worker sends a message every 33 ms and the match runs on by `step(dt, false)`. The host may look at another tab without freezing everybody.
 - **Pausing:** a menu stops a match only when nobody else is connected (`net.alone`), and not behind the quick loadout key (`paused()`).
 - **Too slow a machine:** `Effort` (`src/effort.js`) looks at the pace of a match. The resolution goes down in small steps, to `LEAST`, then the quality. After `FINE` seconds with room to spare it tries one step up, and never again if that was too much. What it found is kept in `localStorage` (`impact-effort`), so the next visit does not begin with stutter. It never touches the setting the player has saved; choosing one starts from the top.
@@ -671,3 +672,17 @@ A deck in one piece saves the points of the sides nobody sees, `board()` leaves 
 - **Fire (`src/blaze.js`):** all flames share the same colours (`GLOW`) and the same noise picture. What burns in a hand or on a model gets `flameMesh(height, colour)`, a fireball is `fx.fire()`, splashed petrol and shards are `drops` and `shards` in `BOOMS`. What lies in `AREAS` is drawn only by `showAreas()`, also in the killcam. How many places burn follows from `r` in `AREAS` (`FLAMES` in `src/game/areas.js`), so a wider fire has more flames and no gaps.
 - **Shadows (`src/shade.js`):** the shadow of the map is drawn once and kept, afterwards only where something moves. So everything that stands still belongs in `World.group`, and everything that moves and casts a shadow directly in the scene.
 - **Keys (`src/keys.js`):** the defaults follow Call of Duty on the PC, key X is for the plates. Whoever changes a default key raises `KEYSET` and puts the old key in `BEFORE`, then saved keys move by themselves.
+
+## 19 Account
+
+**Files:** `src/account.js`, `src/ui/account.js`, `src/settings.js`, `supabase/migrations/`, `src/privacy.html`.
+
+- **Never needed.** Nothing waits for the account, and nothing is sent while a match runs (`quiet()` in `src/main.js`). Everything works the same with the database out of reach; the page then says so and `sync()` tries again by itself.
+- **`Account` is the only module that talks to Supabase.** Signing in and refreshing is `@supabase/auth-js`, the rest is `fetch` in `ask()`. The library has no clock of its own here (`autoRefreshToken: false`), because that would go on during a match; asking for the session refreshes it.
+- **Only on the website** (`SERVER`). The file on a disk has no address Google could come back to. The dev build asks nobody but the server `?account=` names, so tests never reach the real one.
+- **Signing in leaves the page**, so the button is only on the front page, outside a room. `returned()` reads the answer out of the address before `Room` looks at it, and puts back the invitation that stood there.
+- **What follows the player** is everything in `DEFAULTS` except `HERE` (`src/settings.js`): screen, graphics card, loudspeakers and keyboard belong to the computer. A new setting follows by itself.
+- **The later change wins**, and the database decides which one that is (`save_profile()`). At the first sign-in on a computer the account wins, or a browser with nothing but defaults would overwrite it. `takeOver()` checks what arrives like everything from the storage, `retell()` (`src/ui/options.js`) tells the running game. Nothing changes under the hands of somebody who is on another page than the front page or the account (`free()`).
+- **Rights:** row level security, everybody reads only their own rows, and writing goes only through functions that check it. Supabase gives away every right on a new table by itself, so each migration takes them back first.
+- **A migration on `main` is applied to the real database.** One that has been pushed is never edited, a correction is a further one. `test/account.mjs sql` runs all of them on a local database first.
+- **`src/privacy.html`** says what is stored. Whoever stores something further writes it there in the same commit.

@@ -134,6 +134,7 @@
       <aside id="tag">
         <label for="name">Your name</label><input id="name" maxlength="16" autocomplete="off" spellcheck="false" />
         <div id="cols"></div>
+        <button id="bAcc" class="btn" data-go="account" hidden></button>
       </aside>
       <section id="lobby" hidden>
         <div id="rules">
@@ -205,6 +206,15 @@
         <p id="keyT" role="status"></p>
         <div class="acts"><button class="btn pri" data-back>Done</button><button id="bKeys" class="btn">Reset keys</button></div>
       </section>
+      <section id="account" hidden>
+        <div id="acL"></div>
+        <p id="acT" role="status"></p>
+        <div class="acts">
+          <button id="acIn" class="btn pri">Sign in with Google</button><button class="btn" data-back>Done</button
+          ><button id="acOut" class="btn">Sign out</button><button id="acDel" class="btn">Delete account</button>
+        </div>
+        <p id="acP"><a id="acPriv" target="_blank" rel="noopener">What is stored, and where</a></p>
+      </section>
       <div id="invite" hidden>
         <button id="codeB"></button><button id="codeC" class="btn">Copy code</button><button id="linkC" class="btn">Copy link</button>
       </div>
@@ -223,12 +233,20 @@
         <p id="shC"></p>
       </aside>
     </main>
-    <dialog id="kickDialog" aria-labelledby="kickTitle" aria-describedby="kickHint">
+    <dialog id="kickDialog" class="ask" aria-labelledby="kickTitle" aria-describedby="kickHint">
       <h2 id="kickTitle"></h2>
       <p id="kickHint"></p>
       <div class="acts">
         <button class="btn" id="kickCancel" autofocus>Cancel</button>
         <button class="btn" id="kickConfirm">Kick player</button>
+      </div>
+    </dialog>
+    <dialog id="eraseDialog" class="ask" aria-labelledby="eraseTitle" aria-describedby="eraseHint">
+      <h2 id="eraseTitle">Delete your account?</h2>
+      <p id="eraseHint">Everything stored for you is deleted for good. The settings on this computer stay, and you can go on playing.</p>
+      <div class="acts">
+        <button class="btn" id="eraseNo" autofocus>Cancel</button>
+        <button class="btn" id="eraseYes">Delete for good</button>
       </div>
     </dialog>
     <div id="board" hidden></div>

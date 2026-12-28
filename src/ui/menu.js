@@ -14,10 +14,11 @@ import { CustomPage } from './custom.js';
 import { Settings, settingOf } from './options.js';
 import { pictureOf } from './mapcard.js';
 import { esc } from '../util.js';
+import { AccountPage } from './account.js';
 import { reportButton } from './report.js';
 
 /** the one of the lobby is the mode that comes next, see lobby.js */
-const TITLES = { home: NAME, lobby: '', loadout: HEADING, maps: 'MAPS', custom: 'CUSTOM', pause: 'PAUSED', sett: 'SETTINGS' };
+const TITLES = { home: NAME, lobby: '', loadout: HEADING, maps: 'MAPS', custom: 'CUSTOM', pause: 'PAUSED', sett: 'SETTINGS', account: 'ACCOUNT' };
 /** [id, name] of every mode, for the pickers */
 export const MODE_LIST = Object.entries(MODES).map(([k, m]) => [k, m.short || m.name]);
 /** how many bots one can ask for */
@@ -46,7 +47,7 @@ const ROWS = [
 
 export class Menu {
   constructor(ctx) {
-    Object.assign(this, ctx); // set, save, sound, net, game, world, local, hud, stage, input, R, pace, capture, resume
+    Object.assign(this, ctx); // set, save, sound, net, game, world, local, hud, stage, input, R, pace, capture, resume, account
     this.screen = 'home';
     this.from = {}; // screen: the one it was opened from
     this.titles = { ...TITLES };
@@ -59,6 +60,7 @@ export class Menu {
     this.loadout = new Loadout(this);
     this.maps = new Maps(this);
     this.custom = new CustomPage(this);
+    this.page = new AccountPage(this);
     for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => this.back();
     document.body.addEventListener('click', e => {
       this.sound.init();
@@ -103,6 +105,7 @@ export class Menu {
     if (was === 'maps' && s !== was) this.maps.leave();
     if (was === 'sett' && s !== was) this.settings.leave();
     if (s !== 'lobby' && $('kickDialog').open) $('kickDialog').close();
+    if (s !== 'account' && $('eraseDialog').open) $('eraseDialog').close();
     this.screen = s;
     for (const q in TITLES) $(q).hidden = q !== s;
     $('tag').hidden = s !== 'home';
@@ -118,6 +121,8 @@ export class Menu {
       if (s === 'maps') this.maps.enter();
       if (s === 'sett') this.settings.enter();
       if (s === 'custom') this.custom.enter();
+      if (s === 'account') this.page.draw();
+      if (s === 'home' || s === 'lobby') this.account.sync(); // what was changed during the match
     } else if (this.banner) this.title.set(this.banner); // back to the result of the match
     if (was !== s && !quick && !(was === 'loadout' && this.loadout.quick && !s)) {
       replay($('wipe'), s ? 'go' : 'go out');

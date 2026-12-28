@@ -2006,6 +2006,41 @@ input:not([type='range']):focus {
   outline-offset: 2px;
 }
 
+#bAcc {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6em;
+  width: 100%;
+  margin-top: calc(16 * var(--m));
+}
+#acL {
+  display: grid;
+  gap: calc(4 * var(--m));
+}
+#account p {
+  max-width: 34em;
+}
+#account #acT:not(:empty) {
+  margin-top: calc(14 * var(--m));
+  color: var(--red);
+}
+#account .set b {
+  grid-column: 2 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#acP {
+  margin-top: calc(22 * var(--m));
+}
+#acP a {
+  color: var(--grey);
+}
+#acP a:is(:hover, :focus-visible) {
+  color: var(--white);
+}
+
 /* the lobby takes the whole window: rules on the left, the way in at the top right, the seats along the bottom, the soldiers between them */
 #menu #lobby {
   left: var(--edge);
@@ -2145,7 +2180,7 @@ body:has(#lobby:not([hidden])) #shade {
   flex: none;
   --cut: calc(7 * var(--m));
 }
-#kickDialog {
+.ask {
   margin: auto;
   width: min(92vw, 460 * var(--m));
   padding: calc(32 * var(--m));
@@ -2154,21 +2189,21 @@ body:has(#lobby:not([hidden])) #shade {
   color: var(--white);
   font: inherit;
 }
-#kickDialog::backdrop {
+.ask::backdrop {
   background: rgba(0, 0, 0, 0.72);
 }
-#kickDialog h2 {
+.ask h2 {
   overflow-wrap: anywhere;
 }
-#kickDialog p {
+.ask p {
   margin: 0.6em 0 1.5em;
   color: var(--grey);
 }
-#kickDialog .acts {
+.ask .acts {
   justify-content: flex-end;
   flex-wrap: wrap;
 }
-#kickConfirm {
+:is(#kickConfirm, #eraseYes) {
   --base: var(--red);
   color: var(--black);
 }

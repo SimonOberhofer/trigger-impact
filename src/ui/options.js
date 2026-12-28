@@ -65,6 +65,12 @@ const TELL = {
   full: ({ capture, set }) => (set.full ? capture.enter() : capture.leave())
 };
 
+/** everything has to hear of new values, because they came from elsewhere. What belongs to the computer has not changed */
+export function retell(menu) {
+  TELL.fov(menu);
+  menu.input.keys.resolve();
+}
+
 export class Settings {
   constructor(menu) {
     this.menu = menu;

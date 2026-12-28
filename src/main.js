@@ -37,7 +37,9 @@ import { Effort } from './effort.js';
 import { Stock } from './stock.js';
 import * as data from './weapons/data.js';
 import * as perks from './game/perks.js';
-import { loadSettings, saveSettings } from './settings.js';
+import { loadSettings, saveSettings, takeOver } from './settings.js';
+import { Account } from './account.js';
+import { retell } from './ui/options.js';
 import { V, esc, pick } from './util.js';
 
 if (!DEV) console.debug = () => {};
@@ -49,8 +51,24 @@ async function boot() {
   loading('map');
   await breath();
   const S = loadSettings(),
-    save = () => saveSettings(S),
+    save = () => {
+      saveSettings(S);
+      account.touched();
+    },
     canvas = $('gl');
+  const account = new Account({
+    set: S,
+    quiet: () => ['menu', 'lobby'].includes(game.phase),
+    free: () => game.phase === 'menu' && ['home', 'account'].includes(menu.screen) && document.activeElement !== $('name'),
+    take: raw => {
+      takeOver(S, raw);
+      saveSettings(S);
+      retell(menu);
+      if (menu.screen === 'home') menu.refresh();
+    },
+    changed: () => menu.page.draw()
+  });
+  account.returned();
   let R;
   try {
     R = new Renderer(canvas);
@@ -84,7 +102,7 @@ async function boot() {
   game.local = local;
   const icons = silhouettes(R.gl).catch(() => ({})); // the game works without the pictures
   const stage = new Stage({ ...ctx, game }),
-    menu = new Menu({ ...ctx, game, local, hud, stage }),
+    menu = new Menu({ ...ctx, game, local, hud, stage, account }),
     lobby = new Lobby({ ...ctx, game, menu }),
     finish = new Finish({ game, hud, input }),
     veil = new Veil(game);
@@ -557,6 +575,7 @@ async function boot() {
   const stock = new Stock({ R, world, fx, vm, cam, game });
   if (DEV)
     window.NG = {
+      account,
       game,
       local,
       net,
@@ -608,6 +627,7 @@ async function boot() {
   menu.show('home');
   menu.frame(0); // the headline has to be there before the loading screen lets go of it
   if (!room.invitation()) room.reloaded();
+  account.start().then(() => account.trouble && menu.screen === 'home' && game.phase === 'menu' && menu.go('account'));
   await breath();
   requestAnimationFrame(t => {
     last = t;
