@@ -3,7 +3,8 @@
 // and streaks show up by themselves.
 // The same page opens from the menu and over the running match, where a single key picks a loadout and leads straight back.
 import { esc } from '../util.js';
-import { EXTRAS, NAME_LENGTH, PARTS, barOf, cleanLoadout, groupsOf, kitOf, sameLoadout, withPart } from '../game/loadout.js';
+import { EXTRAS, NAME_LENGTH, PARTS, barOf, groupsOf, kitOf, played, sameLoadout, withPart } from '../game/loadout.js';
+import { TOP_LEVEL, isOpen, opensAt } from '../game/levels.js';
 import { figures } from '../game/figures.js';
 import { colourOf } from '../game/perks.js';
 import { BONUS, PERKS, WEAPONS, WILDS } from '../weapons/data.js';
@@ -20,8 +21,10 @@ const cols = n => (n === 4 ? 4 : Math.min(3, n));
 const solid = info => info !== PERKS && info !== WILDS;
 
 export class Loadout {
-  constructor({ set, save, sound, game, local, hud, stage, input, title }) {
-    Object.assign(this, { set, save, sound, game, local, hud, stage, input, title });
+  constructor(menu) {
+    const { set, save, sound, game, local, hud, stage, input, title } = menu;
+    Object.assign(this, { menu, set, save, sound, game, local, hud, stage, input, title });
+    this.told = null; // the loadout the host knows of
     this.quick = false; // opened with its key during a match
     this.slot = -1; // the part of PARTS whose page is open, -1: the overview
     this.seen = null; // what is on display: { part, id }
@@ -34,11 +37,12 @@ export class Loadout {
     click('kits', 'kit', i => this.choose(+i));
     click('sum', 'slot', i => this.open(+i));
     click('tabs', 'slot', i => this.open(+i));
-    // a click on a card takes the thing, one more leads back; where there is nothing to choose, it shows it up close like the button does
+    // a click on a card takes the thing, one more leads back, and one on something locked does nothing; where there is nothing to choose, it
+    // shows it up close like the button does
     click('load', 'id', (id, b) => {
       const { key } = this.partOf(id);
       if (b.className !== 'look' || !key) this.inspect(id);
-      else if (this.kit[key] === id) this.open(-1);
+      else if (this.kit[key] === id && this.now[key] === id) this.open(-1);
       else this.equip(id);
     });
     click('view', 'by', by => this.turn(+by));
@@ -70,8 +74,29 @@ export class Loadout {
       this.draw();
     };
   }
+  /** what the player has chosen, locked or not */
   get kit() {
     return kitOf(this.set);
+  }
+  /** and what of it is played */
+  get now() {
+    return this.carried(this.kit);
+  }
+  carried(kit) {
+    return played(kit, this.level, id => this.free(id));
+  }
+  /** without anybody who counts, everything is open */
+  get level() {
+    return this.menu.progress?.level.level ?? TOP_LEVEL;
+  }
+  /** in the menu the rules of the last match are still there and mean nothing */
+  free(id) {
+    return this.game.phase !== 'menu' && this.game.free(id);
+  }
+  /** the level that opens it, 0 if it is open. In a slot that a wildcard opens it takes that one as well */
+  shut(id, part) {
+    const own = isOpen(id, this.level) || this.free(id) ? 0 : opensAt(id);
+    return part?.more?.includes(id) ? Math.max(own, this.shut(this.kit.wild)) : own;
   }
   /** what is on the open page: the part, and what belongs to it without a choice */
   get parts() {
@@ -95,6 +120,10 @@ export class Loadout {
     if (G.phase === 'menu') return '';
     if (WEAPONS[id] && G.custom('guns') === 'random') return 'Random';
     return G.allows(id) ? '' : 'Banned';
+  }
+  /** why it is not there to take: nobody has it here, or its level has not come */
+  closed(id, part) {
+    return !!this.banned(id) || !!this.shut(id, part);
   }
   partOf(id) {
     return this.parts.find(p => this.shown(p).includes(id));
@@ -154,7 +183,7 @@ export class Loadout {
     $('loadout').hidden = this.near;
     $('view').hidden = !this.near;
     this.title.set((this.near ? this.info.name : PARTS[this.slot].name).toUpperCase());
-    if (this.near) $('vEq').focus({ preventScroll: true });
+    if (this.near) $($('vEq').hidden ? 'vBack' : 'vEq').focus({ preventScroll: true });
     else {
       this.draw();
       $('load').querySelector(`.look[data-id="${this.seen.id}"]`)?.focus();
@@ -198,20 +227,43 @@ export class Loadout {
     this.choose((this.set.kit + by + n) % n);
   }
   equip(id) {
-    const { key } = this.partOf(id);
-    if (!key || this.kit[key] === id || barOf(id, this.kit) || this.banned(id)) return;
+    const part = this.partOf(id),
+      { key } = part;
+    if (!key || this.kit[key] === id || barOf(id, this.kit) || this.closed(id, part)) return;
     Object.assign(this.kit, withPart(this.kit, key, id));
     this.changed();
   }
   changed() {
     this.save();
     this.sound.ui('equip');
-    if (this.game.phase !== 'menu') this.game.req({ k: 'load', ...cleanLoadout(this.kit) });
-    this.draw();
-    if (this.seen) this.panel();
+    if (this.game.phase !== 'menu') this.tell();
+    this.redraw();
+  }
+  /** the loadout for the host, who gets it with the name when a room opens or somebody joins, and from tell() whenever it is another one.
+      Asks the rules of the room even before its lobby is there */
+  mine() {
+    return (this.told = played(this.kit, this.level, id => this.game.free(id)));
+  }
+  tell() {
+    const was = this.told,
+      kit = this.mine();
+    if (!was || !sameLoadout(was, kit)) this.game.req({ k: 'load', ...kit });
+  }
+  /** the level or the rules of the room may be others: what is played follows, and so does the page if it is open */
+  refresh() {
+    const { phase, cfg } = this.game;
+    if (phase !== 'menu') this.tell();
+    const state = JSON.stringify([this.level, phase, cfg.mode, cfg.rules]);
+    if (this.state === state) return;
+    this.state = state;
+    if (this.menu.screen === 'loadout') this.redraw();
   }
 
   // ---------- looks
+  redraw() {
+    this.draw();
+    if (this.seen) this.panel();
+  }
   draw() {
     this.kits();
     if (document.activeElement !== $('kitN')) $('kitN').value = this.kit.name;
@@ -230,19 +282,22 @@ export class Loadout {
   }
   /** everything that is carried, on one screen. The first weapon stands in its frame as the model, see Stage.inFrame */
   overview() {
-    const { kit } = this,
-      col = colourOf(kit),
-      own = Object.fromEntries(PARTS.map(p => [p.key, p.info[kit[p.key]]])),
+    const { kit, now } = this,
+      col = colourOf(now),
+      own = Object.fromEntries(PARTS.map(p => [p.key, p.info[now[p.key]]])),
       focus = document.activeElement?.closest?.('#sum [data-slot]')?.dataset.slot,
       slot = (key, more = '') => {
         const i = PARTS.findIndex(p => p.key === key),
           { info, name, more: extra, moreName } = PARTS[i],
-          id = kit[key],
+          id = now[key],
           say = !solid(info),
-          ban = this.banned(id);
+          ban = this.banned(id),
+          shut = this.shut(kit[key], PARTS[i]),
+          // what it stands in for, and until when
+          wait = shut ? `<span class="lk">${icon('lock')}<em>Level ${shut}, ${esc(info[kit[key]].name)}</em></span>` : '';
         return `<button class="slot${say ? ' say' : ''}${ban ? ' out' : ''}" style="grid-area:${key}" data-slot="${i}"${own[key].col ? ` data-col="${own[key].col}"` : ''}>${
           key === 'pri' ? '<i id="sumG"></i>' : picture(id, this.hud.icons)
-        }<small>${ban || (extra?.includes(id) ? moreName : name)}</small><b>${esc(own[key].name)}</b>${say ? `<span>${ban || esc(own[key].desc)}</span>` : more}</button>`;
+        }<small>${ban || (extra?.includes(id) ? moreName : name)}</small><b>${esc(own[key].name)}</b>${say ? `<span>${ban || esc(own[key].desc)}</span>` : wait || more}${say ? wait : ''}</button>`;
       },
       // the three colours: the one that is complete says what it brings, the others only how far they are
       bonus = Object.keys(BONUS)
@@ -256,22 +311,23 @@ export class Loadout {
         .join('') +
       `<div id="bonus">${bonus}</div>`;
     if (focus) $('sum').querySelector(`[data-slot="${focus}"]`).focus({ preventScroll: true });
-    this.stage.show(kit.pri);
+    this.stage.show(now.pri);
     this.stage.inFrame($('sumG'), this.quick ? 0.25 : 0);
   }
   /** how many perks of a colour are in, and with `say` what three of them bring */
   bonus(col, say) {
     const { name, desc, does } = BONUS[col],
-      n = [this.kit.p1, this.kit.p2, this.kit.p3].filter(id => PERKS[id].col === col).length;
+      { now } = this,
+      n = [now.p1, now.p2, now.p3].filter(id => PERKS[id].col === col).length;
     return `<div class="bonus${say ? ' full' : ''}${n === 3 ? ' all' : ''}" data-col="${col}">${icon(col)}<b>${name}</b><i>${'<u></u>'.repeat(n)}${'<s></s>'.repeat(3 - n)}</i>${say ? `<span>${esc(desc)} Recharges in ${does.rest} seconds.</span>` : ''}</div>`;
   }
   /** the page of a slot: the way to all the others, and a card for everything that fits */
   cards() {
-    const { kit, parts } = this;
+    const { kit, now, parts } = this;
     $('tabs').innerHTML = PARTS.map(({ key, name, info }, i) => {
-      const { col, name: what } = info[kit[key]],
+      const { col, name: what } = info[now[key]],
         on = i === this.slot;
-      return `<button data-slot="${i}" class="${on ? 'on' : ''}"${col ? ` data-col="${col}"` : ''} aria-pressed="${on}" title="${name}: ${esc(what)}" aria-label="${name}: ${esc(what)}">${picture(kit[key], this.hud.icons)}</button>`;
+      return `<button data-slot="${i}" class="${on ? 'on' : ''}"${col ? ` data-col="${col}"` : ''} aria-pressed="${on}" title="${name}: ${esc(what)}" aria-label="${name}: ${esc(what)}">${picture(now[key], this.hud.icons)}</button>`;
     }).join('');
     const focus = document.activeElement?.closest?.('#load [data-id]'),
       where = focus && `.${focus.className}[data-id="${focus.dataset.id}"]`,
@@ -284,24 +340,42 @@ export class Loadout {
         .join('') + (ones.length ? `<div class="ones">${ones.map(p => html(p, p)).join('')}</div>` : '');
     if (where) ($('load').querySelector(where) || $('load').querySelector(`.look[data-id="${focus.dataset.id}"]`))?.focus();
   }
-  card({ key, info, alike }, id) {
-    const on = !!key && this.kit[key] === id,
+  card(part, id) {
+    const { key, info, alike } = part,
+      { kit, now } = this,
+      on = !!key && now[key] === id,
+      mine = !!key && kit[key] === id,
       name = esc(info[id].name),
       // it is in another slot already, and the two would change places
-      other = !on && alike && PARTS.find(p => p.alike === alike && this.kit[p.key] === id),
+      other = !on && alike && PARTS.find(p => p.alike === alike && now[p.key] === id),
       ban = !!key && this.banned(id),
-      bar = !!key && barOf(id, this.kit),
-      no = ban || bar,
-      say = ban || (on ? icon('check') : other ? other.name : bar ? 'Not with ' + bar : '');
-    return `<div class="card${on ? ' on' : ban ? ' off' : other ? ' too' : bar ? ' off' : ''}${solid(info) ? '' : ' say'}"><button class="look" data-id="${id}"${key ? ` aria-pressed="${on}"` : ''}${no ? ' aria-disabled="true"' : ''}>${picture(id, this.hud.icons)}<span>${name}</span>${solid(info) ? '' : `<small>${esc(info[id].desc)}</small>`}</button>${say ? `<i class="eq">${say}</i>` : ''}${solid(info) ? `<button class="insp" data-id="${id}" aria-label="Inspect ${name}">Inspect</button>` : ''}</div>`;
+      shut = !!key && !ban && this.shut(id, part),
+      bar = !!key && barOf(id, kit),
+      no = ban || shut || bar,
+      // in the place of one that is locked; a click takes it for good
+      until = on && !mine && this.shut(kit[key], part),
+      say =
+        ban ||
+        (shut
+          ? `${mine ? 'Chosen, level' : 'Level'} ${shut}${icon('lock')}`
+          : until
+            ? `Until level ${until}`
+            : on
+              ? icon('check')
+              : other
+                ? other.name
+                : bar
+                  ? 'Not with ' + bar
+                  : '');
+    return `<div class="card${on ? (until ? ' on until' : ' on') : ban ? ' off' : shut ? ' off shut' : other ? ' too' : bar ? ' off' : ''}${solid(info) ? '' : ' say'}"><button class="look" data-id="${id}"${key ? ` aria-pressed="${on}"` : ''}${no ? ' aria-disabled="true"' : ''}>${picture(id, this.hud.icons)}<span>${name}</span>${solid(info) ? '' : `<small>${esc(info[id].desc)}</small>`}</button>${say ? `<i class="eq${shut ? ' lk' : ''}">${say}</i>` : ''}${solid(info) ? `<button class="insp" data-id="${id}" aria-label="Inspect ${name}">Inspect</button>` : ''}</div>`;
   }
   kits() {
     const guns = PARTS.filter(p => p.info === WEAPONS);
     $('kits').innerHTML = this.set.kits
-      .map(
-        (kit, i) =>
-          `<button data-kit="${i}" class="${i === this.set.kit ? 'on' : ''}" aria-pressed="${i === this.set.kit}"><b><kbd>${i + 1}</kbd><span>${esc(kit.name)}</span></b><em>${guns.map(({ key }) => picture(kit[key], this.hud.icons)).join('')}<i>${[kit.p1, kit.p2, kit.p3].map(id => `<u data-col="${PERKS[id].col}"></u>`).join('')}</i></em></button>`
-      )
+      .map((chosen, i) => {
+        const kit = this.carried(chosen);
+        return `<button data-kit="${i}" class="${i === this.set.kit ? 'on' : ''}" aria-pressed="${i === this.set.kit}"><b><kbd>${i + 1}</kbd><span>${esc(chosen.name)}</span></b><em>${guns.map(({ key }) => picture(kit[key], this.hud.icons)).join('')}<i>${[kit.p1, kit.p2, kit.p3].map(id => `<u data-col="${PERKS[id].col}"></u>`).join('')}</i></em></button>`;
+      })
       .join('');
   }
   /** what is said about the thing on display */
@@ -322,7 +396,9 @@ export class Loadout {
     const { id, part } = this.seen,
       thing = this.info,
       flat = !solid(part.info),
-      own = part.key && this.kit[part.key],
+      own = part.key && this.now[part.key],
+      chosen = part.key && this.kit[part.key],
+      shut = this.shut(id, part),
       rival = own && own !== id && !flat && figures(own),
       lines = flat ? [] : figures(id);
     $('shI').hidden = !flat || this.rows;
@@ -332,6 +408,11 @@ export class Loadout {
       thing.type || (thing.col ? `Perk, ${BONUS[thing.col].name}` : part.streak ? `Streak, ${part.name.toLowerCase()}` : part.name);
     $('shN').textContent = thing.name;
     $('shD').textContent = thing.desc;
+    $('shL').hidden = !shut;
+    $('shL').className = 'lk';
+    $('shL').innerHTML = shut
+      ? `${icon('lock')}Opens at level ${shut}${chosen === id && own ? `. Until then you play ${esc(part.info[own].name)}` : ''}`
+      : '';
     // the same lines stay where they are, so their bars move from one value to the next
     const names = lines.map(l => l[0]).join();
     if (this.lines !== names) $('shB').innerHTML = lines.map(([name]) => `<span>${name}</span><i></i><b></b>`).join('');
@@ -348,8 +429,8 @@ export class Loadout {
     $('shC').textContent = rival ? `${part.info[own].name}, equipped` : '';
     const { ids } = this;
     $('vN').textContent = `${ids.indexOf(id) + 1} / ${ids.length}`;
-    $('vEq').hidden = !part.key || !!barOf(id, this.kit) || !!this.banned(id);
-    $('vEq').disabled = own === id;
-    $('vEq').textContent = own === id ? 'Equipped' : 'Equip';
+    $('vEq').hidden = !part.key || !!barOf(id, this.kit) || this.closed(id, part);
+    $('vEq').disabled = chosen === id;
+    $('vEq').textContent = chosen === id ? 'Equipped' : 'Equip';
   }
 }

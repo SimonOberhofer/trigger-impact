@@ -189,14 +189,13 @@ export class Room {
     if (!c || this.busy || this.game.phase !== 'menu') return false;
     $('code').value = c;
     if (this.set.named) return !!this.join(c);
-    menu.stat('You are invited. Choose your name and press Enter.');
-    $('name').focus();
-    $('name').select();
-    $('name').onkeydown = e => {
-      if (e.key !== 'Enter' || this.busy || this.game.phase !== 'menu' || !invited()) return;
-      e.target.blur();
+    menu.stat('You are invited.');
+    menu.go('account');
+    menu.page.askName('You are invited. Choose your name and press Enter.', () => {
+      if (this.busy || this.game.phase !== 'menu' || !invited()) return;
+      menu.show('home'); // the way in is told there
       this.join(c);
-    };
+    });
     return true;
   }
 

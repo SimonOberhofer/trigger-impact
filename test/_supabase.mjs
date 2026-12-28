@@ -77,7 +77,8 @@ export async function supabase(data) {
       const table = path.match(/^\/rest\/v1\/(\w+)$/)[1];
       return [200, await data.as(id, `select ${s.get('select')} from ${table}`)];
     } catch (x) {
-      return [x.code === '42501' ? 403 : 400, { message: x.message }];
+      const status = /^PT(\d{3})$/.exec(x.code)?.[1]; // PostgREST answers with the number in a code like PT422
+      return [status ? +status : x.code === '42501' ? 403 : 400, { code: x.code, message: x.message }];
     }
   };
   const server = http.createServer(async (r, w) => {

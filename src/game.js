@@ -54,6 +54,7 @@ export class Game {
     this.hostId = 0;
     this.isHost = true;
     this.hold = false; // the match stands still while the room changes hands
+    this.match = ''; // id of the running match, made by its host; guests learn it with `keep`
     this.kept = null; // guests: what the host last told, in case we have to take over
     this.gone = new Map(); // host: people who left during this match
     this.played = []; // maps of the last rounds, the latest first
@@ -251,6 +252,7 @@ export class Game {
     if (this.queue(e)) return;
     if (Object.hasOwn(EVENTS, e.k)) EVENTS[e.k].call(this, e);
     if (FILMED.has(e.k)) this.replay.note(e);
+    this.ledger?.saw(e);
   }
   // ---------- looks
   recolor() {
@@ -278,6 +280,7 @@ export class Game {
     else if (this.phase === 'play' && !this.wait) this.left = Math.max(0, this.left - dt);
     this.wait = Math.max(0, this.wait - dt);
     this.nextIn = Math.max(0, this.nextIn - dt);
+    this.ledger?.step(dt);
     const active = this.phase === 'play' || this.phase === 'end';
     if (active) {
       for (const p of this.players.values()) {

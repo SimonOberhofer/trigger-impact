@@ -4,6 +4,7 @@ import { WEAPONS, BLADE_CLIPS, BLAST, CAUSE, HEAVY, LATE, REGEN, STREAKS, TIERS 
 import { Bot, botName } from '../bots.js';
 import { camTime } from '../replay.js';
 import { MAPS } from '../maps/index.js';
+import { cleanCard } from './cards.js';
 import { cleanLoadout, randomLoadout } from './loadout.js';
 import { Target } from './range.js';
 import { CATCH } from './projectiles.js';
@@ -87,6 +88,10 @@ const REQUESTS = {
   load(p, m) {
     this.emit({ k: 'choice', id: p.id, ...cleanLoadout(m) });
     if (p.alive && this.phase === 'play' && (this.wait || this.practice) && !this.gunGame) this.emit({ k: 'kit', id: p.id, ...this.gear(p) });
+  },
+  /** a level more, or another card */
+  card(p, m) {
+    this.emit({ k: 'card', id: p.id, card: cleanCard(m.card) });
   },
   take(p, m) {
     this.take(p, m.i);
@@ -280,11 +285,16 @@ export const Host = {
     if (this.cfg.locked && (!seat || this.net.links.get(seat.id)?.ready)) return this.net.dismiss(id, 'locked');
     if (this.players.size >= SEATS && !this.players.has(seat?.id)) this.evictBot();
     if (seat) {
-      Object.assign(seat, cleanLoadout(m));
+      Object.assign(seat, cleanLoadout(m), { card: cleanCard(m.card) });
       this.resume(seat, id, m);
       return this.fillBots();
     }
-    const p = this.addPlayer(id, { name, color: COLORS.includes(m.color) ? m.color : freeColor(this.roster, id), ...cleanLoadout(m) });
+    const p = this.addPlayer(id, {
+      name,
+      color: COLORS.includes(m.color) ? m.color : freeColor(this.roster, id),
+      card: cleanCard(m.card),
+      ...cleanLoadout(m)
+    });
     this.net.send(id, { ...this.init(), you: id });
     this.net.ready(id);
     this.emit({ k: 'join', p: p.pub() }, id);

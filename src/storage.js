@@ -17,6 +17,14 @@ const box = where => ({
     } catch {
       // see above
     }
+  },
+  /** the names of everything that begins with it */
+  keys(prefix) {
+    try {
+      return Object.keys(where()).filter(k => k.startsWith(prefix));
+    } catch {
+      return [];
+    }
   }
 });
 // even looking at them may be refused, so that happens inside

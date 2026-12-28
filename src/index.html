@@ -98,6 +98,7 @@
       <input id="chi" maxlength="120" hidden placeholder="Message, Enter to send" aria-label="Chat message" />
     </div>
     <div id="dead" hidden>
+      <div id="deadP"></div>
       <p id="deadT"></p>
       <div>
         <p id="deadW"></p>
@@ -124,6 +125,7 @@
         <div id="vote"></div>
         <div id="nextM"></div>
       </div>
+      <div id="gain" hidden></div>
       <p id="finK"></p>
     </div>
     <div id="count"></div>
@@ -132,10 +134,10 @@
     <main id="menu">
       <section id="home"><div id="rows"></div></section>
       <aside id="tag">
-        <label for="name">Your name</label><input id="name" maxlength="16" autocomplete="off" spellcheck="false" />
+        <p>Your colour</p>
         <div id="cols"></div>
-        <button id="bAcc" class="btn" data-go="account" hidden></button>
       </aside>
+      <button id="bAcc" class="btn" data-go="account"></button>
       <section id="lobby" hidden>
         <div id="rules">
           <p id="lnext"></p>
@@ -207,13 +209,19 @@
         <div class="acts"><button class="btn pri" data-back>Done</button><button id="bKeys" class="btn">Reset keys</button></div>
       </section>
       <section id="account" hidden>
+        <nav id="acTabs" class="tabs"></nav>
+        <div id="acName" hidden><label for="name">Name</label><input id="name" maxlength="16" autocomplete="off" spellcheck="false" /></div>
         <div id="acL"></div>
+        <div id="way" hidden>
+          <button id="roadL" aria-label="Earlier levels"></button>
+          <ol id="road" tabindex="0" aria-label="What each level brings"></ol>
+          <button id="roadR" aria-label="Later levels"></button>
+        </div>
         <p id="acT" role="status"></p>
         <div class="acts">
           <button id="acIn" class="btn pri">Sign in with Google</button><button class="btn" data-back>Done</button
           ><button id="acOut" class="btn">Sign out</button><button id="acDel" class="btn">Delete account</button>
         </div>
-        <p id="acP"><a id="acPriv" target="_blank" rel="noopener">What is stored, and where</a></p>
       </section>
       <div id="invite" hidden>
         <button id="codeB"></button><button id="codeC" class="btn">Copy code</button><button id="linkC" class="btn">Copy link</button>
@@ -229,6 +237,7 @@
         <p id="shT"></p>
         <h3 id="shN"></h3>
         <p id="shD"></p>
+        <p id="shL" hidden></p>
         <div id="shB"></div>
         <p id="shC"></p>
       </aside>
@@ -249,8 +258,23 @@
         <button class="btn" id="eraseYes">Delete for good</button>
       </div>
     </dialog>
+    <dialog id="riseDialog" class="ask" aria-labelledby="riseTitle" aria-describedby="riseHint">
+      <h2 id="riseTitle"></h2>
+      <div id="riseHint">
+        <p>
+          <b>Locked again:</b> every part of the loadout that a level has opened. You are back at level 1, and your loadouts return piece by piece.
+        </p>
+        <p><b>Stays:</b> your statistics, medals and card, and every reward of prestige.</p>
+      </div>
+      <p id="riseT" role="status"></p>
+      <div class="acts">
+        <button class="btn" id="riseNo" autofocus>Cancel</button>
+        <button class="btn pri" id="riseYes">Prestige</button>
+      </div>
+    </dialog>
     <div id="board" hidden></div>
     <canvas id="title" role="img" aria-label="Trigger Impact"></canvas>
+    <div id="rise" hidden></div>
     <div id="click" hidden><b>Click to play</b></div>
     <div id="wipe"><i></i><i></i><i></i><i></i><i></i></div>
     <!--PARTS-->

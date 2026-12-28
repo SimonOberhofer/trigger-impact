@@ -125,6 +125,113 @@ kbd {
   transform: skewX(-14deg);
 }
 
+/* level and prestige beside a name, as high as the text around it */
+.lvl {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  vertical-align: middle;
+  font-style: normal;
+}
+.lvl img {
+  width: 1.25em;
+  height: 1.25em;
+  margin-block: -0.2em;
+}
+.lvl u {
+  flex: none;
+  padding: 0.22em 0.62em;
+  text-decoration: none;
+  font-size: 0.76em;
+  line-height: 1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: rgba(245, 246, 247, 0.16);
+  color: var(--white);
+  clip-path: polygon(0.3em 0, 100% 0, calc(100% - 0.3em) 100%, 0 100%);
+}
+/* on the white line of the player */
+.me .lvl u {
+  background: var(--black);
+}
+/* the player card: 1em is a tenth of its height, everything on it follows */
+.idc {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 48em;
+  height: 10em;
+  font-size: calc(10 * var(--m));
+  padding: 0 1.8em 0 3.2em;
+  background: #17191c center / 100% 100%;
+  color: var(--white);
+  text-shadow: none;
+  text-align: left;
+  white-space: nowrap;
+  clip-path: polygon(3em 0, 100% 0, calc(100% - 3em) 100%, 0 100%);
+}
+.idc img {
+  flex: none;
+  width: 7.8em;
+  height: 7.8em;
+  margin-right: 1.2em;
+}
+.idc figcaption {
+  align-self: stretch;
+  display: grid;
+  align-content: center;
+  isolation: isolate;
+  position: relative;
+}
+/* the words bring their own shade, as wide as they are, so that a short name leaves the picture free */
+.idc figcaption::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 -3.4em 0 -2em;
+  background: linear-gradient(90deg, transparent, rgba(11, 11, 12, 0.7) 2em);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 3em) 100%, 0 100%);
+}
+.idc.rails figcaption::before {
+  inset-block: 0.7em;
+}
+/* without an emblem the words begin beside the strip of colour */
+.idc figcaption:first-child {
+  margin-left: 1.4em;
+}
+.idc figcaption:first-child::before {
+  left: -0.6em;
+}
+.idc strong,
+.idc i {
+  display: block;
+  line-height: 1.15;
+}
+.idc strong {
+  font-weight: 900;
+}
+.idc i {
+  font-size: 1.6em;
+  font-style: normal;
+  font-weight: 700;
+  color: #d5d8dc;
+}
+.idc em {
+  position: relative;
+  margin-left: auto;
+  min-width: 2.6em;
+  padding: 0.28em 0.6em;
+  font-size: 2.4em;
+  line-height: 1;
+  font-style: normal;
+  font-weight: 900;
+  text-align: center;
+  background: var(--white);
+  color: var(--black);
+  clip-path: polygon(0.5em 0, 100% 0, calc(100% - 0.5em) 100%, 0 100%);
+}
+
 /* ---------------------------------------------------------------- HUD */
 #hud,
 #top,
@@ -811,17 +918,9 @@ body.e #goal,
     font-stretch: 50%;
   }
 }
-#cam h3 {
-  display: inline-block;
-  margin: calc(20 * var(--u)) 0 calc(4 * var(--u));
-  padding: calc(4 * var(--u)) calc(26 * var(--u)) calc(4 * var(--u)) calc(20 * var(--u));
-  font-size: calc(42 * var(--u));
-  line-height: 1.15;
-  font-weight: 900;
-  background: linear-gradient(90deg, var(--c) 0 calc(9 * var(--u)), var(--white) 0);
-  color: var(--black);
-  text-shadow: none;
-  clip-path: polygon(calc(10 * var(--u)) 0, 100% 0, calc(100% - 10 * var(--u)) 100%, 0 100%);
+#cam .idc {
+  margin: calc(20 * var(--u)) 0 calc(8 * var(--u));
+  font-size: calc(13 * var(--u));
   animation: feed 0.4s 0.28s var(--slam) backwards;
 }
 #cam section p {
@@ -943,6 +1042,17 @@ body:has(#finish:not([hidden])) #chat {
   min-height: calc(30 * var(--u));
   margin-top: calc(3 * var(--u));
 }
+/* who it was, on the left in the lower bar */
+#dead #deadP {
+  position: absolute;
+  left: var(--edge);
+  bottom: calc(6 * var(--u));
+  margin: 0;
+}
+#deadP .idc {
+  margin: 0;
+  font-size: calc(8.4 * var(--u));
+}
 #deadT {
   font-size: calc(32 * var(--u));
   line-height: 1.1;
@@ -975,7 +1085,7 @@ body:has(#finish:not([hidden])) #chat {
 #deadC span {
   margin-left: calc(14 * var(--u));
 }
-#dead i {
+#dead div > i {
   width: calc(180 * var(--u));
   height: calc(6 * var(--u));
   background: linear-gradient(var(--white), var(--white)) 0 / calc(100% * var(--p, 0)) 100% no-repeat rgba(245, 246, 247, 0.22);
@@ -1241,6 +1351,282 @@ body:has(#finish:not([hidden])) #chat {
   font-weight: 600;
   background: var(--panel);
   clip-path: polygon(calc(8 * var(--u)) 0, 100% 0, calc(100% - 8 * var(--u)) 100%, 0 100%);
+}
+/* what a player has gained (src/ui/rise.js): the strip below the podium, the card in the menu, and prestige. Everything that moves in them is
+   written by the script, from the time */
+#gain {
+  position: absolute;
+  left: 50%;
+  bottom: calc(60 * var(--u));
+  width: min(calc(570 * var(--u)), calc(100vw - 2 * min(330 * var(--u), 26vw) - 124 * var(--u)));
+  display: grid;
+  grid-template: calc(31 * var(--u)) calc(12 * var(--u)) calc(46 * var(--u)) auto / calc(100 * var(--u)) minmax(0, 1fr) auto;
+  gap: calc(7 * var(--u)) calc(16 * var(--u));
+  padding: calc(11 * var(--u)) calc(24 * var(--u)) calc(9 * var(--u)) calc(18 * var(--u));
+  text-shadow: none;
+}
+#gain::before,
+#rise.won::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(11, 11, 12, 0.86);
+  clip-path: polygon(calc(10 * var(--u)) 0, 100% 0, calc(100% - 10 * var(--u)) 100%, 0 100%);
+}
+.lp canvas {
+  position: relative;
+  z-index: 1;
+  display: block;
+  pointer-events: none;
+}
+#gain .lp {
+  grid-area: 1 / 1 / 4 / 2;
+  align-self: center;
+  width: calc(100 * var(--u));
+  height: calc(100 * var(--u));
+}
+#gainH {
+  width: calc(190 * var(--u));
+  height: 100%;
+}
+#gainX {
+  align-self: center;
+  font-size: calc(27 * var(--u));
+  line-height: 1;
+  font-weight: 900;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#gainB {
+  grid-column: 2 / -1;
+  position: relative;
+  overflow: hidden;
+  background: var(--line);
+  transform: skewX(-14deg);
+}
+#gainB :is(i, u) {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+}
+/* what the match has added is bright, and burns a little while it runs */
+#gainB u {
+  z-index: -1;
+  background: linear-gradient(rgba(255, 216, 154, var(--hot, 0)), rgba(255, 216, 154, var(--hot, 0))) var(--white);
+}
+#gainB i {
+  background: var(--dim);
+}
+#gainS,
+#gainO {
+  grid-area: 3 / 2 / 4 / 4;
+  display: flex;
+  align-items: center;
+}
+#gainS {
+  gap: calc(17 * var(--u));
+}
+#gainS b,
+#gainS small {
+  display: block;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+#gainS b {
+  font-size: calc(18 * var(--u));
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+#gainS small {
+  font-size: calc(12.5 * var(--u));
+  color: var(--grey);
+}
+#gain p {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  gap: calc(16 * var(--u));
+  min-height: 1.3em;
+  font-size: calc(13 * var(--u));
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--grey);
+}
+/* what has opened */
+#gainO,
+#rise .got {
+  gap: calc(8 * var(--u));
+}
+:is(#gainO, #rise .got) > div {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  height: calc(40 * var(--u));
+  padding: 0 calc(15 * var(--u)) 0 calc(13 * var(--u));
+  font-size: calc(15 * var(--u));
+  background: rgba(245, 246, 247, 0.14);
+  clip-path: polygon(calc(8 * var(--u)) 0, 100% 0, calc(100% - 8 * var(--u)) 100%, 0 100%);
+}
+:is(#gainO, #rise .got) b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 800;
+}
+:is(#gainO, #rise .got) img {
+  flex: 0 1 auto;
+  height: calc(26 * var(--u));
+}
+:is(#gainO, #rise .got) .ic {
+  width: calc(24 * var(--u));
+  height: calc(24 * var(--u));
+  color: var(--c, var(--white));
+}
+/* the last level has the whole strip to itself */
+#gain.top #gainO > div {
+  background: linear-gradient(100deg, rgba(255, 216, 154, 0.34), rgba(245, 246, 247, 0.12));
+}
+#rise {
+  position: fixed;
+}
+#rise.won {
+  --u: var(--m);
+  right: var(--edge);
+  bottom: calc(max(var(--above, 0px), var(--foot)) + 10 * var(--m));
+  width: calc(306 * var(--m));
+  display: grid;
+  grid-template-columns: calc(66 * var(--m)) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(8 * var(--m)) calc(10 * var(--m));
+  padding: calc(12 * var(--m)) calc(20 * var(--m)) calc(12 * var(--m)) calc(18 * var(--m));
+}
+#rise.won .lp {
+  width: calc(66 * var(--m));
+  height: calc(66 * var(--m));
+}
+#rise.won > b {
+  font-size: calc(23 * var(--m));
+  line-height: 1.1;
+  font-weight: 900;
+  white-space: nowrap;
+}
+#rise.won .got {
+  grid-column: 1 / -1;
+  display: grid;
+}
+#rise.won .btn {
+  grid-area: 1 / 3;
+  padding: calc(8 * var(--m)) calc(15 * var(--m));
+  font-size: calc(14 * var(--m));
+}
+#rise.full {
+  inset: 0;
+  overflow: hidden;
+  cursor: pointer;
+}
+#rise.full > i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 20.2%;
+  background: var(--black);
+}
+#rise.full > i:nth-child(odd) {
+  transform-origin: right;
+}
+#rise.full > i:nth-child(even) {
+  transform-origin: left;
+}
+#rise.full > i:nth-child(2) {
+  top: 20%;
+}
+#rise.full > i:nth-child(3) {
+  top: 40%;
+}
+#rise.full > i:nth-child(4) {
+  top: 60%;
+}
+#rise.full > i:nth-child(5) {
+  top: 80%;
+}
+#riseC {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#riseH {
+  position: absolute;
+  left: 50%;
+  top: 56vh;
+  width: min(80vw, 76vh);
+  height: 11vh;
+}
+#riseW {
+  position: absolute;
+  top: 70vh;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 1.8vh calc(26 * var(--m));
+}
+#riseW > div {
+  display: flex;
+  align-items: center;
+  gap: calc(16 * var(--m));
+  font-size: max(15px, 2.2vh);
+}
+#riseW b {
+  font-weight: 800;
+}
+#riseW img {
+  display: block;
+  height: 8vh;
+  clip-path: polygon(1.8vh 0, 100% 0, calc(100% - 1.8vh) 100%, 0 100%);
+}
+#riseW p {
+  width: 100%;
+  text-align: center;
+  color: var(--grey);
+}
+/* no room above the panel with the name: along the bottom, on one line */
+@media (max-width: 900px) {
+  #rise.won {
+    left: var(--edge);
+    right: auto;
+    bottom: 1vh;
+    width: min(66vw, 520px);
+    grid-template-columns: 36px auto minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 3px 14px 3px 12px;
+  }
+  #rise.won .lp {
+    width: 36px;
+    height: 36px;
+  }
+  #rise.won > b {
+    font-size: 17px;
+  }
+  #rise.won .got {
+    grid-area: 1 / 3;
+    overflow: hidden;
+  }
+  #rise.won .got > div:not(:first-child) {
+    display: none;
+  }
+  #rise.won .got > div {
+    height: 32px;
+    font-size: 13px;
+  }
+  #rise.won .btn {
+    grid-area: 1 / 4;
+    padding: 6px 13px;
+    font-size: 13px;
+  }
 }
 /* a map: its picture in the usual cut, name and players below it. The own choice turns white */
 .map {
@@ -1968,77 +2354,707 @@ input:not([type='range']):focus {
   width: calc(17 * var(--m));
   height: calc(17 * var(--m));
 }
-/* name and colour, under the soldier */
+/* the colour, below the soldier who wears it: one band as wide and as slanted as the strip at the top, in which the chosen one spreads out */
 #tag {
   position: fixed;
   right: var(--edge);
   bottom: 5vh;
-  width: calc(306 * var(--m));
-  padding: calc(14 * var(--m)) calc(20 * var(--m)) calc(18 * var(--m));
-  background: var(--panel);
-  clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut));
+  width: min(31vw, 396 * var(--m)); /* the headline ends at about two thirds */
   animation: land 0.34s var(--slam);
 }
-#tag label {
-  color: var(--grey);
-  font-size: calc(14 * var(--m));
-}
-#name {
-  width: 100%;
-  font-size: calc(22 * var(--m));
+#tag p {
+  margin: 0 0 calc(5 * var(--m)) calc(16 * var(--m));
+  font-size: calc(15 * var(--m));
+  font-weight: 600;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
 }
 #cols {
   display: flex;
-  gap: calc(7 * var(--m));
-  margin-top: calc(14 * var(--m));
+  gap: calc(3 * var(--m));
+  height: calc(54 * var(--m));
+  padding: calc(6 * var(--m)) calc(15 * var(--m));
+  background: var(--panel);
+  clip-path: polygon(calc(14 * var(--m)) 0, 100% 0, calc(100% - 14 * var(--m)) 100%, 0 100%);
 }
 #cols button {
   flex: 1;
-  height: calc(24 * var(--m));
-  transform: skewX(-14deg);
-  transition: transform 0.16s var(--slam);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  transform: skewX(-14.5deg);
+  transition:
+    flex-grow 0.24s var(--slam),
+    filter 0.16s;
 }
-#cols button:hover {
-  transform: skewX(-14deg) translateY(-3px);
+#cols button:is(:hover, :focus-visible) {
+  flex-grow: 1.7;
+  filter: brightness(1.18);
+  outline: 0;
 }
 #cols .on {
-  outline: 2px solid var(--white);
-  outline-offset: 2px;
+  flex-grow: 3.2;
+  box-shadow: inset 0 calc(-4 * var(--m)) var(--white);
+}
+#cols .on:is(:hover, :focus-visible) {
+  flex-grow: 3.2;
+}
+#cols .ic {
+  width: calc(20 * var(--m));
+  height: calc(20 * var(--m));
+  color: var(--black);
+  opacity: 0;
+  transform: skewX(14.5deg) scale(0.4);
+  transition:
+    opacity 0.1s,
+    transform 0.24s var(--slam);
+}
+#cols .on .ic {
+  opacity: 1;
+  transform: skewX(14.5deg);
 }
 
+/* who one is, top right: the way to the account. The emblem, the name, the level in a field of its own, below it the way to the next one */
 #bAcc {
+  --base: var(--panel);
+  z-index: 1; /* the canvas of the headline reaches across the picture */
+  position: fixed;
+  top: 4.2vh;
+  right: var(--edge);
   display: flex;
-  justify-content: center;
   align-items: center;
-  gap: 0.6em;
+  gap: calc(14 * var(--m));
+  width: min(31vw, 396 * var(--m)); /* the headline ends at about two thirds */
+  height: calc(76 * var(--m));
+  padding: 0 0 calc(4 * var(--m)) calc(32 * var(--m));
+  clip-path: polygon(calc(20 * var(--m)) 0, 100% 0, calc(100% - 20 * var(--m)) 100%, 0 100%);
+  text-align: left;
+  font-stretch: 92%;
+  animation: land 0.34s var(--slam);
+}
+#bAcc[hidden] {
+  display: none;
+}
+#bAcc :is(small, em, i) {
+  font-style: normal;
+}
+#bAcc small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: calc(15 * var(--m));
+  font-weight: 600;
+  opacity: 0.68;
+}
+#bAcc img {
+  width: calc(52 * var(--m));
+  height: calc(52 * var(--m));
+}
+#bAcc i {
+  width: calc(40 * var(--m));
+  color: var(--grey);
+}
+#bAcc i svg {
+  display: block;
   width: 100%;
-  margin-top: calc(16 * var(--m));
+  height: auto;
+}
+#bAcc span {
+  flex: 1;
+  min-width: 0;
+}
+#bAcc b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: calc(25 * var(--m));
+  line-height: 1.15;
+}
+#bAcc .long {
+  font-size: calc(22 * var(--m));
+  font-stretch: 72%;
+}
+#bAcc em {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: calc(104 * var(--m));
+  padding-right: calc(14 * var(--m));
+  text-align: center;
+  font-size: calc(36 * var(--m));
+  line-height: 0.95;
+  font-weight: 900;
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  clip-path: polygon(calc(19 * var(--m)) 0, 100% 0, 100% 100%, 0 100%);
+}
+#bAcc em small {
+  font-size: calc(13 * var(--m));
+  line-height: 1.1;
+  font-stretch: 92%;
+}
+#bAcc strong {
+  margin-right: calc(32 * var(--m));
+  padding: calc(10 * var(--m)) calc(22 * var(--m));
+  font-size: calc(17 * var(--m));
+  color: var(--black);
+  background: var(--white);
+  clip-path: polygon(calc(10 * var(--m)) 0, 100% 0, calc(100% - 10 * var(--m)) 100%, 0 100%);
+}
+#bAcc:is(:hover, :focus-visible) strong {
+  color: var(--white);
+  background: var(--black);
+}
+#bAcc u {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(4 * var(--m));
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+#bAcc s {
+  display: block;
+  height: 100%;
+  background: currentColor;
+}
+/* the account: the level as a page of its own, below the tabs one list that scrolls */
+#menu #account {
+  width: min(52vw, 1000 * var(--m));
+}
+#menu #account:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+body:has(#account:not([hidden])) #shade {
+  background:
+    linear-gradient(90deg, rgba(8, 8, 9, 0.9) 0, rgba(8, 8, 9, 0.78) 52%, rgba(8, 8, 9, 0) 72%),
+    linear-gradient(180deg, rgba(8, 8, 9, 0.72) 0, rgba(8, 8, 9, 0.5) 22%, rgba(8, 8, 9, 0) 40%);
+}
+#acTabs {
+  margin-bottom: min(18 * var(--m), 2vh);
+}
+#acTabs button {
+  height: clamp(34 * var(--m), 5.4vh, 56 * var(--m));
+  font-size: clamp(14 * var(--m), min(2.2vh, 1.5vw), 24 * var(--m));
+  font-weight: 800;
 }
 #acL {
-  display: grid;
-  gap: calc(4 * var(--m));
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dim) transparent;
 }
-#account p {
+#menu #acL h2 {
+  margin: min(16 * var(--m), 1.8vh) 0 min(7 * var(--m), 0.8vh);
+  font-size: clamp(14 * var(--m), 1.95vh, 21 * var(--m));
+}
+#menu #acL h2:first-child {
+  margin-top: 0;
+}
+#acL > p {
   max-width: 34em;
-}
-#account #acT:not(:empty) {
   margin-top: calc(14 * var(--m));
-  color: var(--red);
 }
-#account .set b {
+#acL > p:first-child {
+  margin-top: 0;
+}
+#acL a {
+  color: var(--grey);
+}
+#acL a:is(:hover, :focus-visible) {
+  color: var(--white);
+}
+#acL .set b {
   grid-column: 2 / -1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#acP {
-  margin-top: calc(22 * var(--m));
+#menu #acT:not(:empty) {
+  flex: none;
+  margin-top: calc(14 * var(--m));
+  color: var(--red);
 }
-#acP a {
+#account .acts {
+  flex: none;
+  margin-top: auto;
+  padding-top: calc(12 * var(--m));
+}
+/* what somebody is told who was invited is no trouble */
+#acT.say {
+  color: var(--white);
+  font-weight: 700;
+}
+/* the name, the only thing here that is typed */
+#acName {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(18 * var(--m));
+  margin-bottom: calc(6 * var(--m));
+  padding: min(9 * var(--m), 1.1vh) calc(24 * var(--m)) min(9 * var(--m), 1.1vh) calc(20 * var(--m));
+  background: rgba(20, 21, 23, 0.74);
+  clip-path: polygon(calc(8 * var(--m)) 0, 100% 0, calc(100% - 8 * var(--m)) 100%, 0 100%);
+}
+#acName[hidden] {
+  display: none;
+}
+#name {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(24 * var(--m));
+}
+/* the level: emblem, number, and the way to the next one along the bottom */
+#acLv {
+  display: grid;
+  grid-template: 1fr 1fr / auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: calc(16 * var(--m));
+  padding: min(14 * var(--m), 1.6vh) calc(24 * var(--m)) min(14 * var(--m), 1.6vh) calc(20 * var(--m));
+  background: rgba(20, 21, 23, 0.74);
+  clip-path: polygon(calc(12 * var(--m)) 0, 100% 0, calc(100% - 12 * var(--m)) 100%, 0 100%);
+}
+#acLv i {
+  grid-area: 1 / 1 / 3 / 2;
+}
+#acLv canvas {
+  display: block;
+  width: min(104 * var(--m), 13vh);
+  height: min(104 * var(--m), 13vh);
+}
+#acLv > :is(b, u) {
+  grid-column: 2;
+}
+#acLv b {
+  font-size: clamp(26 * var(--m), 5vh, 54 * var(--m));
+  line-height: 1.15;
+  font-weight: 900;
+  font-stretch: 100%;
+  white-space: nowrap;
+}
+#acLv em {
+  grid-column: 3;
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#acLv u {
+  height: calc(8 * var(--m));
+  background: var(--line);
+  transform: skewX(-14deg);
+}
+#acLv s {
+  display: block;
+  height: 100%;
+  background: var(--white);
+}
+#acLv small {
+  font-size: calc(14 * var(--m));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* the road of the levels, across the whole screen; everything else on this page stays in its column */
+#menu #account.wide {
+  width: calc(100vw - 2 * var(--edge));
+  overflow: visible;
+}
+#account.wide > :is(#acTabs, #acName, #acL, #acT) {
+  width: min(52vw, 1000 * var(--m));
+}
+#way {
+  position: relative;
+  flex: none;
+  margin-top: calc(14 * var(--m));
+}
+#way[hidden] {
+  display: none;
+}
+#road {
+  position: relative;
+  display: flex;
+  gap: calc(5 * var(--m));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: auto hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dim) transparent;
+}
+#road li {
+  flex: none;
+  width: clamp(122 * var(--m), 18.6vh, 184 * var(--m));
+}
+#road div {
+  position: relative;
+  height: clamp(92 * var(--m), 15.5vh, 156 * var(--m));
+  padding: calc(10 * var(--m)) calc(16 * var(--m)) calc(8 * var(--m)) calc(18 * var(--m));
+  display: flex;
+  flex-direction: column;
+  background: rgba(20, 21, 23, 0.82);
+  clip-path: polygon(calc(14 * var(--m)) 0, 100% 0, calc(100% - 14 * var(--m)) 100%, 0 100%);
+  transition: background 0.16s;
+}
+#road div > :is(img, q, .ic:not(:first-child)) {
+  flex: 1;
+  min-height: 0;
+  width: 78%;
+  margin: calc(4 * var(--m)) auto;
+  object-fit: contain;
+  opacity: 0.42;
+  color: var(--c, inherit);
+}
+#road q {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  line-height: 1.1;
+  font-weight: 900;
+  font-size: clamp(12 * var(--m), 2vh, 20 * var(--m));
+  quotes: none;
+}
+/* it fades out where it goes on */
+#road {
+  --l: calc(60 * var(--m));
+  --r: calc(60 * var(--m));
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.12), #000 var(--l), #000 calc(100% - var(--r)), rgba(0, 0, 0, 0.12));
+}
+#way:has(#roadL:disabled) #road {
+  --l: 0px;
+}
+#way:has(#roadR:disabled) #road {
+  --r: 0px;
+}
+/* reached or not */
+#road .ic:first-child {
+  position: absolute;
+  top: calc(9 * var(--m));
+  right: calc(12 * var(--m));
+  width: calc(15 * var(--m));
+  height: calc(15 * var(--m));
   color: var(--grey);
 }
-#acP a:is(:hover, :focus-visible) {
+#road small,
+#road b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#road small {
+  flex: none;
+  font-size: clamp(11 * var(--m), 1.6vh, 14 * var(--m));
+  line-height: 1.25;
+  color: var(--grey);
+}
+#road b {
+  flex: none;
+  font-size: clamp(12 * var(--m), 2vh, 18 * var(--m));
+  line-height: 1.25;
+  font-weight: 800;
+  color: var(--grey);
+}
+#road li:hover div {
+  background: rgba(44, 46, 50, 0.9);
+}
+#road :is(.got, .now) div > :is(img, q, .ic:not(:first-child)) {
+  opacity: 1;
+}
+#road .got div {
+  background: rgba(74, 78, 85, 0.8);
+}
+#road .got :is(b, .ic:first-child) {
   color: var(--white);
+}
+#road .now div {
+  background: var(--white);
+}
+#road .now div > :is(b, q, .ic, .ic:not(:first-child)) {
+  color: var(--black);
+}
+#road .now[data-col] div > .ic:not(:first-child) {
+  color: var(--c);
+}
+#road .now small {
+  color: #4a4e55;
+}
+/* the silhouettes of the weapons are white */
+#road .now img:not([data-banner]) {
+  filter: invert(1);
+}
+/* the way itself: a line from number to number, filled as far as one has come */
+#road p {
+  position: relative;
+  height: clamp(24 * var(--m), 3.6vh, 32 * var(--m));
+  margin: calc(5 * var(--m)) 0 calc(6 * var(--m));
+}
+#road p::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: calc(100% + 5 * var(--m));
+  top: 50%;
+  height: calc(4 * var(--m));
+  margin-top: calc(-2 * var(--m));
+  background: linear-gradient(90deg, var(--white) var(--p), rgba(245, 246, 247, 0.22) 0);
+}
+#road li:last-child p::before {
+  display: none;
+}
+#road span {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: calc(40 * var(--m));
+  transform: translateX(-50%);
+  font-size: clamp(12 * var(--m), 1.8vh, 17 * var(--m));
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: #2b2d31;
+  color: var(--grey);
+  clip-path: polygon(calc(7 * var(--m)) 0, 100% 0, calc(100% - 7 * var(--m)) 100%, 0 100%);
+}
+#road .got span {
+  background: #5a6068;
+  color: var(--white);
+}
+#road .now span {
+  background: var(--white);
+  color: var(--black);
+}
+/* beside the road, in the margin of the page */
+#way button {
+  position: absolute;
+  top: 0;
+  right: 100%;
+  width: var(--edge);
+  height: clamp(92 * var(--m), 15.5vh, 156 * var(--m));
+  transition: opacity 0.16s;
+}
+#way #roadR {
+  right: auto;
+  left: 100%;
+}
+#way #roadL .ic {
+  transform: scaleX(-1);
+}
+#way button .ic {
+  width: calc(var(--edge) * 0.5);
+  height: calc(var(--edge) * 0.5);
+}
+#way button:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+/* tiles: the figures of the statistics */
+#acF {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(6 * var(--m));
+}
+#acF > div {
+  position: relative;
+  padding: min(9 * var(--m), 1vh) calc(14 * var(--m)) min(8 * var(--m), 0.9vh) calc(16 * var(--m));
+  background: rgba(245, 246, 247, 0.1);
+  clip-path: polygon(calc(12 * var(--m)) 0, 100% 0, calc(100% - 12 * var(--m)) 100%, 0 100%);
+}
+#acF small {
+  display: block;
+  font-size: clamp(11 * var(--m), min(0.95vw, 1.9vh), 15 * var(--m));
+  line-height: 1.3;
+  color: var(--grey);
+  white-space: nowrap;
+}
+#acF b {
+  display: block;
+  font-size: clamp(13 * var(--m), min(1.35vw, 2.5vh), 23 * var(--m));
+  line-height: 1.25;
+  font-weight: 800;
+  white-space: nowrap;
+}
+#acF i {
+  margin-left: 0.4em;
+  font-size: 0.72em;
+  font-style: normal;
+  font-weight: 500;
+  color: var(--grey);
+}
+/* the favourite weapon is as wide as two, its picture beside the name */
+#acF > div:last-child {
+  grid-column: span 2;
+}
+#acF img {
+  position: absolute;
+  inset: 12% calc(16 * var(--m)) 12% auto;
+  width: 42%;
+  height: 76%;
+  object-fit: contain;
+  object-position: right;
+}
+/* what needs an account, and other lines with a button behind them */
+.need {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(14 * var(--m)) calc(20 * var(--m));
+}
+.need p {
+  flex: 1 1 14em;
+}
+/* the tables are those of the scoreboard in the size of the menu */
+#account table {
+  --u: var(--m);
+}
+#account tbody tr {
+  background-color: rgba(20, 21, 23, 0.74);
+}
+#account td {
+  white-space: nowrap;
+}
+#account td i {
+  flex: none;
+  width: calc(64 * var(--m));
+  height: calc(22 * var(--m));
+}
+#account td i :is(img, .ic) {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: contain;
+}
+/* a medal in its colours, or its shape in the dark */
+#acM {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(104 * var(--m)), 1fr));
+  gap: calc(6 * var(--m));
+}
+#acM > div {
+  display: grid;
+  justify-items: center;
+  padding: calc(8 * var(--m)) calc(4 * var(--m));
+  background: rgba(20, 21, 23, 0.74);
+  clip-path: polygon(calc(9 * var(--m)) 0, 100% 0, calc(100% - 9 * var(--m)) 100%, 0 100%);
+  text-align: center;
+}
+#acM canvas {
+  display: block;
+  width: calc(96 * var(--m));
+  height: calc(96 * var(--m));
+  margin: calc(-12 * var(--m)) calc(-12 * var(--m)) calc(-6 * var(--m));
+}
+#acM b {
+  margin-top: calc(6 * var(--m));
+  font-size: calc(13 * var(--m));
+  line-height: 1.25;
+}
+#acM small {
+  font-size: calc(13 * var(--m));
+  color: var(--grey);
+}
+#acM .none canvas {
+  filter: grayscale(1) brightness(0.3);
+}
+#acM .none b {
+  color: var(--dim);
+}
+/* the own card, which stays in sight, and what there is to put on it */
+#acL:has(#acC) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#acC {
+  flex: none;
+  display: grid;
+  gap: min(12 * var(--m), 1.4vh);
+  margin-bottom: min(12 * var(--m), 1.4vh);
+}
+#acC .idc {
+  font-size: min(11 * var(--m), 1.5vh);
+}
+#acW {
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dim) transparent;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(180 * var(--m)), 1fr));
+  gap: calc(6 * var(--m));
+}
+#acW.emblem {
+  grid-template-columns: repeat(auto-fill, minmax(calc(124 * var(--m)), 1fr));
+}
+#acW button {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: calc(2 * var(--m));
+  padding: calc(10 * var(--m)) calc(12 * var(--m));
+  text-align: left;
+  background: rgba(46, 48, 52, 0.86);
+  clip-path: polygon(calc(9 * var(--m)) 0, 100% 0, calc(100% - 9 * var(--m)) 100%, 0 100%);
+}
+#acW button:hover {
+  background: rgba(80, 83, 89, 0.9);
+}
+#acW .on,
+#acW .on:hover {
+  background: var(--white);
+  color: var(--black);
+}
+#acW .none,
+#acW .none:hover {
+  background: rgba(20, 21, 23, 0.74);
+  cursor: default;
+}
+#acW button:focus-visible {
+  outline-offset: calc(-4 * var(--m));
+}
+#acW .on:focus-visible {
+  outline-color: var(--black);
+}
+#acW img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4.8;
+  background: var(--black);
+  margin-bottom: calc(4 * var(--m));
+}
+#acW i {
+  height: calc(84 * var(--m));
+}
+#acW canvas {
+  display: block;
+  width: calc(84 * var(--m));
+  height: calc(84 * var(--m));
+  margin: 0 auto;
+}
+#acW .none :is(img, canvas) {
+  opacity: 0.35;
+}
+#acW .later canvas {
+  opacity: 0.2;
+}
+#acW b {
+  font-size: calc(15 * var(--m));
+  line-height: 1.25;
+}
+#acW :is(small, em) {
+  font-size: calc(13 * var(--m));
+  line-height: 1.25;
+  font-style: normal;
+  color: var(--grey);
+}
+#riseHint b {
+  color: var(--white);
+}
+#menu ~ .ask #riseT:not(:empty) {
+  color: var(--red);
 }
 
 /* the lobby takes the whole window: rules on the left, the way in at the top right, the seats along the bottom, the soldiers between them */
@@ -3043,7 +4059,7 @@ body.sum #shade {
   transform: none !important; /* only the picture moves under the pointer */
 }
 /* above, the name may need the whole width below */
-:is(.too, .off) .eq {
+:is(.too, .off, .until) .eq {
   top: calc(7 * var(--m));
   bottom: auto;
 }
@@ -3072,6 +4088,56 @@ body.sum #shade {
 }
 .card.on .insp:hover {
   background: var(--dim);
+}
+/* the level for it has not come yet: dark, but still there to read about and to look at */
+.card.shut .look {
+  opacity: 0.6;
+}
+.card.shut .eq {
+  opacity: 1;
+}
+/* what stands at the top needs a line of its own */
+.card:is(.shut, .until, .too):not(.say) .look {
+  padding-top: calc(28 * var(--m));
+}
+.card:is(.shut, .until).say .look {
+  padding-top: calc(22 * var(--m));
+}
+.lk {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+}
+.lk > .ic.ic,
+.shut .eq .ic {
+  flex: none;
+  width: 0.95em;
+  height: 0.95em;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+.slot .lk {
+  min-width: 0;
+}
+.lk em {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-style: normal;
+}
+/* beside the name, the sentence needs the lines below it */
+.slot.say .lk {
+  grid-area: 2 / 2;
+  place-self: center end;
+}
+#menu #shL:not([hidden]) {
+  display: flex;
+  margin: 0 0 min(14 * var(--m), 1.8vh);
+  color: var(--white);
+  font-weight: 700;
 }
 #loadout .acts {
   flex: none;
@@ -3808,7 +4874,7 @@ input[type='range']::-moz-range-thumb {
     height: max(10vh, 62px);
   }
 }
-/* no room for the soldier: one column, with the name between the headline and the rows */
+/* no room for the soldier: one column, with the player and the colour between the headline and the rows */
 @media (max-width: 900px) {
   :root {
     --home: 93vw;
@@ -3817,13 +4883,16 @@ input[type='range']::-moz-range-thumb {
   }
   #menu section,
   #menu #home,
-  #menu #loadout {
+  #menu #loadout,
+  #menu #account,
+  #account.wide > :is(#acTabs, #acName, #acL, #acT) {
     width: 93vw;
   }
   body.m:not(:has(#home:not([hidden]))) #title {
     width: 64vw;
   }
   #shade,
+  body:has(#account:not([hidden])) #shade,
   body:not(.sum, .rows):has(#loadout:not([hidden])) #shade {
     background: rgba(8, 8, 9, 0.78);
   }
@@ -3869,26 +4938,26 @@ input[type='range']::-moz-range-thumb {
   #menu #pause {
     top: calc(19vh + 46px);
   }
-  #tag {
+  #bAcc {
     top: 19.5vh;
     left: var(--edge);
+    right: auto;
+    width: 56vw;
+    height: 9vh;
+    min-height: 54px;
+  }
+  #tag {
+    top: 19.5vh;
     bottom: auto;
-    width: 93vw;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 8px 20px;
+    width: 35vw;
   }
-  #tag label {
-    flex: none;
-  }
-  #name {
-    flex: 1;
-    font-size: 18px;
+  #tag p {
+    display: none;
   }
   #cols {
-    flex: 1;
-    margin: 0;
+    height: 9vh;
+    min-height: 54px;
+    gap: 2px;
   }
   body:not(.near) #show,
   #shI {

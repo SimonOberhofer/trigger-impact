@@ -4,6 +4,7 @@ import { SOURCES, bestPlayer, ranking } from '../game/points.js';
 import { summary } from '../game/custom.js';
 import { icon } from './icons.js';
 import { swatch } from './dom.js';
+import { levelBadge } from './ranks.js';
 
 /** [heading, cell of a player] for everything right of the name: the goal of the match first, then the points */
 function columns(G, online) {
@@ -48,7 +49,7 @@ export function boardHtml(G, net, result) {
     best = result && bestPlayer(G),
     most = team ? Math.max(1, ...L.map(p => p.pts)) : limit;
   const row = p =>
-    `<tr class="${p.id === G.myId ? 'me' : ''}${p.alive || result ? '' : ' out'}" style="--p:${Math.round(clamp((team ? p.pts : p.score) / most, 0, 1) * 100)}%"><td><div>${swatch(G.colorOf(p))}<span>${esc(p.name)}</span>${p === best ? `<em>${icon('star')}MVP</em>` : ''}${p.w ? `<small>${p.w} ${p.w > 1 ? 'wins' : 'win'}</small>` : ''}</div></td>${C.map(c => `<td>${c[1](p)}</td>`).join('')}</tr>`;
+    `<tr class="${p.id === G.myId ? 'me' : ''}${p.alive || result ? '' : ' out'}" style="--p:${Math.round(clamp((team ? p.pts : p.score) / most, 0, 1) * 100)}%"><td><div>${swatch(G.colorOf(p))}${levelBadge(p.card)}<span>${esc(p.name)}</span>${p === best ? `<em>${icon('star')}MVP</em>` : ''}${p.w ? `<small>${p.w} ${p.w > 1 ? 'wins' : 'win'}</small>` : ''}</div></td>${C.map(c => `<td>${c[1](p)}</td>`).join('')}</tr>`;
   const body = team
     ? [G.own, 1 - G.own]
         .map(

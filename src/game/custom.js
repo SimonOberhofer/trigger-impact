@@ -19,6 +19,7 @@ export const CUSTOM = [
     key: 'guns', block: 'Loadout', name: 'Weapons', std: 'own', not: ['gun'],
     list: [['own', 'Own'], ['random', 'Random', 'Random weapons'], ['sniper', 'Snipers', 'Snipers only'], ['shotgun', 'Shotguns', 'Shotguns only'], ['revolver', 'Revolvers', 'Revolvers only'], ['knife', 'Knives', 'Knives only']]
   },
+  { key: 'open', block: 'Loadout', name: 'Everything unlocked', std: 0, not: ['gun'], list: [[1, 'On', 'Everything unlocked'], [0, 'Off']] },
   {
     key: 'nades', block: 'Loadout', name: 'Grenades', std: 'all', not: ['gun'],
     list: [['all', 'All'], ['lethal', 'Lethal', 'Lethal grenades only'], ['tactical', 'Tactical', 'Tactical grenades only'], ['none', 'Off', 'No grenades']]
@@ -161,6 +162,10 @@ export const Custom = {
     if (WILDS[id]) return !!c('wilds');
     if (STREAKS[id]?.air && c('radar') === 'never') return false; // nothing for them to show or to hide
     return !!c('streaks');
+  },
+  /** does nobody ask for the level of that in this match: on the range, in Gun Game, with everything unlocked, or a weapon where the rules choose them */
+  free(id) {
+    return this.practice || this.gunGame || !!this.custom('open') || (!!WEAPONS[id] && this.custom('guns') !== 'own');
   },
   /** the numbers of TRAITS that are others for everybody in this match */
   get altered() {

@@ -3,6 +3,7 @@ import { V } from '../util.js';
 import { WEAPONS, HEAVY, LATE, LAUNCHER, STREAKS, THROWS, UNMANNED } from '../weapons/data.js';
 import { POINTS, extra } from './points.js';
 import { Player, chestOf, spotOf } from './player.js';
+import { cleanCard } from './cards.js';
 import { cleanLoadout } from './loadout.js';
 import { cleanCfg } from './custom.js';
 import { GADGET_EVENTS } from './gadgets.js';
@@ -12,6 +13,7 @@ import { RULE_EVENTS } from './rules.js';
 import { ROLE_EVENTS } from './roles.js';
 import { PERK_EVENTS, shieldOf } from './perks.js';
 import { setAct } from './acts.js';
+import { uuid } from './ledger.js';
 
 /** what stands below the crosshair for it */
 const DEEDS = {
@@ -20,6 +22,9 @@ const DEEDS = {
   defused: ['Defused', 'the bomb'],
   juggernaut: ['Brought down', 'the Juggernaut']
 };
+
+/** which match it is, see ledger.js; another one if the host says something strange */
+const matchId = ({ match }) => (typeof match === 'string' ? match.slice(0, 36) : '');
 
 /** called with the game as `this` */
 export const EVENTS = {
@@ -49,6 +54,7 @@ export const EVENTS = {
     this.myId = e.you;
     this.hostId = e.host;
     this.hold = e.hold;
+    if (!same || e.match) this.match = matchId(e);
     this.vote = e.vote;
     this.upNext = e.nx;
     for (const { p: at, uav, jam, ...o } of e.pl) {
@@ -82,6 +88,7 @@ export const EVENTS = {
   /** goes to guests only, see handover.js */
   keep(e) {
     this.kept = { ...e, at: this.now() };
+    this.match = matchId(e);
   },
   /** the match goes on under its new host */
   moved(e) {
@@ -116,6 +123,11 @@ export const EVENTS = {
   choice(e) {
     const p = this.players.get(e.id);
     if (p) Object.assign(p, cleanLoadout(e));
+  },
+  card(e) {
+    const p = this.players.get(e.id);
+    if (p) p.card = cleanCard(e.card);
+    this.ui.lobby();
   },
   team(e) {
     const p = this.players.get(e.id);
@@ -152,6 +164,7 @@ export const EVENTS = {
     this.arrived();
     this.cfg = cleanCfg(e.cfg);
     this.left = e.left;
+    this.match = this.isHost ? uuid() : '';
     this.vote = this.upNext = null;
     this.phase = 'play';
     this.teamScore = [0, 0];

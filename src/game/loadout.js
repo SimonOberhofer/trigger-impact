@@ -1,6 +1,7 @@
 // Loadouts: what they are made of, and the five a player has at hand.
 import { BONUS, DEFAULT_LOADOUT, HEAVY, PERKS, PRIMARY, SPECIAL, STREAKS, THROWS, TIERS, WEAPONS, WILDS } from '../weapons/data.js';
 import { pick } from '../util.js';
+import { isOpen } from './levels.js';
 
 const thrown = slot => Object.keys(THROWS).filter(id => THROWS[id].slot === slot);
 /** The parts of a loadout in the order of the menu: key in every message and setting, heading, what there is to choose from
@@ -115,6 +116,9 @@ export function cleanLoadout(m, may = () => true) {
   }
   return kit;
 }
+/** what somebody of this level carries of the loadout m: what is still locked has the starting part in its place, or another open one.
+    free: what nobody asks a level for, see custom.js. The loadout itself stays as it was chosen, so all of it comes back with the levels */
+export const played = (m, level, free = () => false) => cleanLoadout(m, id => isOpen(id, level) || free(id));
 /** m with something else in one part. Whatever has it already gets what was here in return */
 export function withPart(m, key, id) {
   const { alike } = PARTS.find(p => p.key === key),

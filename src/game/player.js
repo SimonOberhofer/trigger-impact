@@ -2,6 +2,7 @@
 import { V, clamp } from '../util.js';
 import { DEFAULT_LOADOUT, TRAITS } from '../weapons/data.js';
 import { LADDER } from './gungame.js';
+import { cleanCard } from './cards.js';
 import { cleanLoadout, lifeOf } from './loadout.js';
 
 export const COLORS = [
@@ -241,6 +242,7 @@ export class Player {
         need: [],
         str: [],
         role: '', // see roles.js
+        card: cleanCard(), // level, prestige and looks, see cards.js; without a level for bots
         got: [null, null, null], // earned and not used yet, by tier
         ...DEFAULT_LOADOUT
       },
@@ -292,8 +294,31 @@ export class Player {
     this.from[source] = (this.from[source] || 0) + n;
   }
   pub() {
-    const { id, name, color, team, bot, alive, k, d, a, score, pts, dmg, w, run, need, str, got, role, kit } = this;
-    return { id, name, color, team, bot, alive, k, d, a, score, pts, dmg, w, run, need, str, got, role, kit, ...cleanLoadout(this), p: r3(this.s.p) };
+    const { id, name, color, team, bot, alive, k, d, a, score, pts, dmg, w, run, need, str, got, role, kit, card } = this;
+    return {
+      id,
+      name,
+      color,
+      team,
+      bot,
+      alive,
+      k,
+      d,
+      a,
+      score,
+      pts,
+      dmg,
+      w,
+      run,
+      need,
+      str,
+      got,
+      role,
+      kit,
+      card,
+      ...cleanLoadout(this),
+      p: r3(this.s.p)
+    };
   }
 }
 export function headOf(s, out = V()) {

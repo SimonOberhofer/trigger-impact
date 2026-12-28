@@ -2,7 +2,7 @@
 import { COLORS, MODES, SEATS } from '../game/player.js';
 import { MAPS, mapOf } from '../maps/index.js';
 import { EVEN } from '../game/vote.js';
-import { PARTS, kitOf } from '../game/loadout.js';
+import { PARTS } from '../game/loadout.js';
 import { $, replay } from './dom.js';
 import { icon } from './icons.js';
 import { NAME } from './logo.js';
@@ -16,6 +16,7 @@ import { pictureOf } from './mapcard.js';
 import { esc } from '../util.js';
 import { AccountPage } from './account.js';
 import { reportButton } from './report.js';
+import { Rise } from './rise.js';
 
 /** the one of the lobby is the mode that comes next, see lobby.js */
 const TITLES = { home: NAME, lobby: '', loadout: HEADING, maps: 'MAPS', custom: 'CUSTOM', pause: 'PAUSED', sett: 'SETTINGS', account: 'ACCOUNT' };
@@ -53,7 +54,7 @@ export class Menu {
     this.titles = { ...TITLES };
     this.title = new Shards($('title'));
     this.home();
-    this.who();
+    this.colors();
     $('verT').textContent = RELEASE;
     reportButton(this);
     this.settings = new Settings(this);
@@ -61,6 +62,7 @@ export class Menu {
     this.maps = new Maps(this);
     this.custom = new CustomPage(this);
     this.page = new AccountPage(this);
+    this.rise = new Rise(this);
     for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => this.back();
     document.body.addEventListener('click', e => {
       this.sound.init();
@@ -105,10 +107,10 @@ export class Menu {
     if (was === 'maps' && s !== was) this.maps.leave();
     if (was === 'sett' && s !== was) this.settings.leave();
     if (s !== 'lobby' && $('kickDialog').open) $('kickDialog').close();
-    if (s !== 'account' && $('eraseDialog').open) $('eraseDialog').close();
+    if (was === 'account' && s !== was) this.page.leave();
     this.screen = s;
     for (const q in TITLES) $(q).hidden = q !== s;
-    $('tag').hidden = s !== 'home';
+    $('tag').hidden = $('bAcc').hidden = s !== 'home';
     $('ver').hidden = !['home', 'lobby', 'pause'].includes(s);
     $('invite').hidden = s !== 'lobby' && !(s === 'pause' && this.net.role);
     $('show').hidden = s !== 'loadout';
@@ -121,7 +123,7 @@ export class Menu {
       if (s === 'maps') this.maps.enter();
       if (s === 'sett') this.settings.enter();
       if (s === 'custom') this.custom.enter();
-      if (s === 'account') this.page.draw();
+      if (s === 'account') this.page.enter();
       if (s === 'home' || s === 'lobby') this.account.sync(); // what was changed during the match
     } else if (this.banner) this.title.set(this.banner); // back to the result of the match
     if (was !== s && !quick && !(was === 'loadout' && this.loadout.quick && !s)) {
@@ -169,6 +171,7 @@ export class Menu {
     if (this.screen === 'loadout' && this.loadout.key(e)) return this.back();
     if (this.screen === 'maps') return this.maps.key(e);
     if (this.screen === 'sett') return this.settings.key(e);
+    if (this.screen === 'account') return this.page.key(e);
     if (this.screen !== 'home' || !/^Arrow(Up|Down)$/.test(e.key)) return;
     const L = ROWS.map(r => r[0]),
       i = (L.indexOf(this.on) + (e.key === 'ArrowDown' ? 1 : -1) + L.length) % L.length;
@@ -178,9 +181,9 @@ export class Menu {
   /** everything on the home screen that depends on the settings */
   refresh() {
     const S = this.set,
-      kit = kitOf(S);
-    $('name').value = S.name;
-    for (const b of $('cols').children) b.classList.toggle('on', b.dataset.c === S.color);
+      kit = this.loadout.now;
+    for (const b of $('cols').children) (b.classList.toggle('on', b.dataset.c === S.color), b.setAttribute('aria-pressed', b.dataset.c === S.color));
+    this.page.strip();
     // weapons with their names, all the rest as icons
     const guns = PARTS.filter(p => p.info === WEAPONS),
       show = ({ key, info }) => {
@@ -230,17 +233,15 @@ export class Menu {
         $('quick').querySelector(`[data-k=${k}] [data-d="${b.dataset.d}"]`).focus();
       };
   }
-  /** name and colour, top right */
-  who() {
+  /** the colour, below the soldier who wears it */
+  colors() {
     const S = this.set;
-    $('name').oninput = e => {
-      S.name = e.target.value;
-      S.named = true;
-      this.save();
-    };
-    $('cols').innerHTML = COLORS.map((c, i) => `<button style="background:${c}" data-c="${c}" aria-label="Colour ${i + 1}"></button>`).join('');
+    $('cols').innerHTML = COLORS.map(
+      (c, i) => `<button style="background:${c}" data-c="${c}" aria-label="Colour ${i + 1}">${icon('check')}</button>`
+    ).join('');
     for (const b of $('cols').children)
       b.onclick = () => {
+        this.sound.ui('equip');
         S.color = b.dataset.c;
         this.save();
         this.refresh();
@@ -249,11 +250,12 @@ export class Menu {
 
   /** nothing of the world can be seen right now, so nobody has to draw it */
   get covered() {
-    return this.screen === 'maps' && this.maps.covered;
+    return (this.screen === 'maps' && this.maps.covered) || this.rise.covers;
   }
   frame(dt) {
     if (this.screen === 'maps') this.maps.frame();
     if (this.screen || this.banner) this.title.draw(dt);
+    this.rise.frame(dt);
   }
   /** a word in splinters over the running game, for the end of a match. An open page keeps its own headline until it closes, see show() */
   announce(word) {

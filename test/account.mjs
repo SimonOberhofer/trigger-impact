@@ -3,6 +3,8 @@ import { ROOT, ok, open, solo } from './_page.mjs';
 import { chromium } from 'playwright';
 import esbuild from 'esbuild';
 import { database, supabase } from './_supabase.mjs';
+import { look } from './_look.mjs';
+import { levelOf, startOf } from '../src/game/levels.js';
 const PICS = process.argv.includes('pics'),
   part = n => !['sql', 'sync', 'menu'].some(a => process.argv.includes(a)) || process.argv.includes(n),
   data = await database(),
@@ -146,14 +148,126 @@ if (part('menu')) {
     pic = async n => {
       if (!PICS) return;
       await p.waitForTimeout(700);
+      await p.evaluate(() => NG.R.draw(0.01));
       await p.screenshot({ path: `/tmp/ac_${n}.jpg`, type: 'jpeg', quality: 85 });
+    },
+    TABS = ['overview', 'stats', 'matches', 'medals', 'card'],
+    /** fixed numbers instead of those of the player, so that every page has something to show; null: the real ones again */
+    totals = t =>
+      p.evaluate(
+        ([t, level, first]) => {
+          const { menu } = NG;
+          window.real ??= { p: menu.progress, risen: menu.risen };
+          menu.progress = t
+            ? {
+                totals: t,
+                level,
+                looks: {},
+                canPrestige: true,
+                get prestige() {
+                  return this.totals.prestige;
+                },
+                wear(looks) {
+                  this.looks = looks;
+                },
+                async rise() {
+                  if (!window.reached) return false;
+                  this.totals = { ...this.totals, xp: 0, prestige: this.totals.prestige + 1 };
+                  this.level = first;
+                  return true;
+                }
+              }
+            : window.real.p;
+          menu.page.draw();
+        },
+        [t, t && levelOf(t.xp), levelOf(0)]
+      ),
+    tab = id => p.click(`[data-tab=${id}]`),
+    /** every tab in several window sizes, by the rules of layout.mjs */
+    fits = async who => {
+      const bad = [];
+      for (const [width, height] of [
+        [1920, 1080],
+        [1280, 720],
+        [1024, 768],
+        [800, 600]
+      ]) {
+        // prettier-ignore
+        await p.setViewportSize({ width, height });
+        for (const id of TABS) {
+          await tab(id);
+          await p.waitForTimeout(250);
+          await p.evaluate(() => document.getAnimations().forEach(a => (a.pause(), (a.currentTime = 600))));
+          bad.push(...(await p.evaluate(look)).filter(t => !t.startsWith('note:')).map(t => `${width}x${height} ${id}: ${t}`));
+          if (width === 1280) await pic(`${who}_${id}`);
+        }
+      }
+      await p.setViewportSize({ width: 1000, height: 640 });
+      await tab('overview');
+      for (const t of new Set(bad)) console.log(t);
+      ok(!bad.length, `${who}: every tab fits into every window`);
+    },
+    EMPTY = { xp: 0, prestige: 0, weapons: {}, modes: {}, medals: {}, best: 0, matches: [], looks: {} },
+    line = { matches: 60, wins: 20, k: 900, d: 600, a: 100, secs: 27000, pts: 90000, shots: 9000, hits: 2700 },
+    FULL = {
+      ...EMPTY,
+      xp: 1e6,
+      prestige: 3,
+      best: 14250,
+      weapons: { m4: [500, 120], awm: [1234, 700], fire: [88, 0], knife: [61, 0], strike: [40, 0] },
+      modes: { ffa: line, bomb: line, juggernaut: { ...line, matches: 1, wins: 0 } },
+      medals: { headshot: 820, multi6: 1, spree: 33 },
+      matches: Array.from({ length: 50 }, (_, i) => ({
+        id: 'm' + i,
+        at: Date.now() - i * i * 4e6,
+        mode: ['ffa', 'bomb', 'juggernaut'][i % 3],
+        map: ['overgrowth', 'northwatch', 'terminal'][i % 3],
+        won: [true, false, null][i % 3],
+        done: i !== 4,
+        humans: true,
+        secs: 400,
+        pts: 12345,
+        k: 28,
+        d: 17,
+        a: 11
+      }))
     };
-  if (!PICS) await p.evaluate(() => (NG.R.render = () => {})); // drawing in software takes most of the time
-  ok((await text('bAcc')) === 'Sign in', 'a guest is offered to sign in');
+  // drawing in software takes most of the time, so only the pictures get a drawn world
+  await p.evaluate(() => {
+    NG.R.draw = NG.R.render;
+    NG.R.render = () => {};
+  });
+  ok(/^AnnaLevel 1.*Sign in$/.test(await text('bAcc')), 'a guest is offered to sign in');
   await pic('home');
   await p.click('#bAcc');
   await pic('guest');
   ok(await p.evaluate(() => !document.getElementById('acIn').hidden && document.getElementById('acDel').hidden), 'and has nothing to delete');
+  await totals({ ...EMPTY, xp: startOf(4) + 10 });
+  ok(/Level 4/.test(await text('acL')), 'a guest sees the level');
+  const road = () =>
+    p.evaluate(() => {
+      const L = [...document.querySelectorAll('#road li')],
+        el = document.getElementById('road'),
+        now = L.findIndex(q => q.className === 'now'),
+        [a, b] = [el, L[now]].map(q => q.getBoundingClientRect());
+      return {
+        n: L.length,
+        full: L.every(q => q.querySelector('b').textContent),
+        got: L.filter(q => q.className === 'got').length,
+        now: now + 1,
+        awm: L[4].textContent,
+        seen: b.left >= a.left - 1 && b.right <= a.right + 1
+      };
+    });
+  let R = await road();
+  ok(R.n === 50 && R.full && /WeaponAWM5/.test(R.awm), 'the road has something at every level');
+  ok(R.got === 3 && R.now === 4 && R.seen, 'what is reached has its mark, and the own level can be seen');
+  await fits('guest');
+  await tab('stats');
+  ok(/kept in your account.*Sign in/.test(await text('acL')), 'and what an account is for in the place of the rest');
+  await p.keyboard.press('KeyQ');
+  ok((await p.evaluate(() => document.querySelector('#acTabs .on').dataset.tab)) === 'overview', 'Q and E go through the tabs');
+  await totals(null);
   // as after coming back from Google
   await data.as(me, 'select save_profile($1, $2, $3, $4)', [
     'Berta',
@@ -167,11 +281,50 @@ if (part('menu')) {
     localStorage.setItem('impact-account', JSON.stringify({ id, at: 0, sent: null }));
     return NG.account.sync();
   }, me);
-  ok(/Berta.*Saved/.test(await text('acL')), 'the page says who and that everything is saved');
+  ok(/Saved/.test(await text('acL')) && (await p.inputValue('#name')) === 'Berta', 'the page says who and that everything is saved');
   ok(await p.evaluate(() => NG.R.hfov === 90 && NG.input.keys.map.reload[0] === 'KeyL'), 'the running game has the new view and keys');
   await pic('in');
+  await totals(EMPTY);
+  await fits('empty');
+  await tab('stats');
+  ok(/first match/.test(await text('acL')), 'without a match the statistics are one line');
+  await totals(FULL);
+  await fits('full');
+  await tab('overview');
+  R = await road();
+  ok(R.now === (await p.evaluate(() => NG.menu.progress.level.level)) && R.got === R.now - 1 && R.seen, 'and later on the road begins there');
+  await tab('stats');
+  const stats = await text('acL');
+  ok(/Matches121Wins4033 %K\/D1.50Accuracy30 %Time played22 h 30 min.*AWM/.test(stats), 'the figures are added up from all modes');
+  await tab('card');
+  await p.click('[data-wear=p3]');
+  ok((await p.evaluate(() => NG.menu.progress.looks.banner)) === 'p3', 'a click wears what is earned');
+  await p.click('[data-wear=p4]', { force: true }); // it says that it is locked, a player can still click it
+  ok(
+    await p.evaluate(() => NG.menu.progress.looks.banner === 'p3' && /Reach prestige 4/.test(document.querySelector('[data-wear=p4]').textContent)),
+    'and what is not says how to get it'
+  );
+  await tab('overview');
+  await p.click('[data-rise]');
+  await pic('rise');
+  ok(
+    (await p.evaluate(() => NG.menu.progress.prestige)) === 3 && /Locked again.*Stays/s.test(await text('riseHint')),
+    'prestige says first what it costs'
+  );
+  await p.click('#riseYes');
+  await p.waitForFunction(() => document.getElementById('riseT').textContent);
+  ok(
+    await p.evaluate(() => NG.menu.progress.prestige === 3 && document.getElementById('riseDialog').open),
+    'out of reach nothing changes, and it says so'
+  );
+  await p.evaluate(() => ((window.reached = true), (NG.menu.risen = (a, b) => (window.risen = [a.prestige, b.prestige, b.xp].join()))));
+  await p.click('#riseYes');
+  ok(await until(() => p.evaluate(() => window.risen === '3,4,0')), 'the second click does it, and the animation hears of both sides');
+  ok(/Level 1Prestige 4/.test(await text('acL')), 'and the page begins again');
+  await p.evaluate(() => (NG.menu.risen = window.real.risen));
+  await totals(null);
   await p.click('#account [data-back]');
-  ok((await p.inputValue('#name')) === 'Berta' && (await text('bAcc')) === 'Account', 'so does the front page');
+  ok((await text('bAcc')) === 'BertaLevel1', 'so does the front page');
   await solo(p);
   const n = S.calls.length;
   await p.evaluate(() => ((NG.S.sens = 1.5), NG.menu.save()));

@@ -1,4 +1,5 @@
 // node test/layout.mjs [WxH ...] [pics] [only=loadout,red]   nothing overlaps, nothing is cut off, the text of buttons stands in the middle: every menu page and the match in many window sizes; pics: -> /tmp/l_*.jpg
+import { look } from './_look.mjs';
 import { ok, open } from './_page.mjs';
 const PICS = process.argv.includes('pics'),
   own = process.argv.slice(2).filter(a => /^\d+x\d+$/.test(a)),
@@ -7,84 +8,6 @@ const PICS = process.argv.includes('pics'),
     ?.slice(5)
     .split(','),
   SIZES = own.length ? own : ['1920x1080', '1440x900', '1280x720', '1366x625', '1024x768', '2560x1080', '900x700', '800x600', '1100x520'];
-
-/** runs in the page: every visible piece of text, picture and field; two of them may only meet if one contains the other */
-const look = () => {
-  const out = [],
-    W = innerWidth,
-    H = innerHeight,
-    items = [];
-  const clip = (el, r) => {
-    // what a scrolling or cutting parent leaves of it
-    for (let q = el; q && q !== document.body; q = q.parentElement) {
-      const c = getComputedStyle(q);
-      if (c.overflowX === 'visible' && c.overflowY === 'visible') continue;
-      const b = q.getBoundingClientRect();
-      r = { left: Math.max(r.left, b.left), top: Math.max(r.top, b.top), right: Math.min(r.right, b.right), bottom: Math.min(r.bottom, b.bottom) };
-    }
-    return r;
-  };
-  const scrolls = el => {
-    for (let q = el.parentElement; q; q = q.parentElement)
-      if (/auto|scroll/.test(getComputedStyle(q).overflowY) && q.scrollHeight > q.clientHeight + 1) return true;
-    return false;
-  };
-  for (const el of document.querySelectorAll('body *')) {
-    if (/^(STYLE|SCRIPT|OPTION|path|SPAN)$/.test(el.tagName) && !el.textContent.trim()) continue;
-    if (el.closest('#wipe, #loadS, #click, #mapB, #shade, #gl, #ov') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
-      continue;
-    let opacity = 1;
-    for (let q = el; q; q = q.parentElement) opacity *= getComputedStyle(q).opacity;
-    if (opacity < 0.05) continue;
-    const text = [...el.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()),
-      solid = /^(IMG|svg|INPUT|SELECT|CANVAS)$/.test(el.tagName);
-    if (!text.length && !solid) continue;
-    let r = el.getBoundingClientRect();
-    if (text.length) {
-      const range = document.createRange();
-      range.setStartBefore(text[0]);
-      range.setEndAfter(text.at(-1));
-      r = range.getBoundingClientRect();
-    }
-    if (r.width < 1 || r.height < 1) continue;
-    const c = clip(el, r),
-      name = `${el.closest('[id]')?.id}/${el.tagName.toLowerCase()} "${(el.alt || el.value || el.textContent || '').trim().slice(0, 24)}"`;
-    if (c.right - c.left < 1 || c.bottom - c.top < 1) continue;
-    const cut = getComputedStyle(el).textOverflow === 'ellipsis' || scrolls(el);
-    if (!cut && (r.right - c.right > 1.5 || c.left - r.left > 1.5 || r.bottom - c.bottom > 3 || c.top - r.top > 3)) out.push(`cut off: ${name}`);
-    if (c.left < -1 || c.top < -3 || c.right > W + 1 || c.bottom > H + 1) out.push(`off the screen: ${name}`);
-    items.push({ el, r: c, name, whole: c.bottom - c.top > r.height - 0.5 });
-  }
-  for (let i = 0; i < items.length; i++)
-    for (let j = i + 1; j < items.length; j++) {
-      const a = items[i],
-        b = items[j];
-      if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
-      const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left),
-        h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
-      if (w > 1.5 && h > 3.5) out.push(`overlap ${Math.round(w)}x${Math.round(h)}: ${a.name} and ${b.name}`);
-    }
-  // the text of a button or a strip stands in its middle: every slanted box with a single line and nothing else in it
-  const lines = new Map();
-  for (const { el, r, whole } of items) {
-    if (!whole || /^(IMG|svg|CANVAS)$/.test(el.tagName)) continue;
-    let q = el;
-    while (q && getComputedStyle(q).clipPath === 'none') q = q.parentElement;
-    if (q && !q.querySelector('img, kbd')) lines.set(q, [...(lines.get(q) || []), r]);
-  }
-  for (const [q, L] of lines) {
-    const b = q.getBoundingClientRect(),
-      size = parseFloat(getComputedStyle(q).fontSize),
-      top = Math.min(...L.map(r => r.top)),
-      bottom = Math.max(...L.map(r => r.bottom)),
-      off = (top + bottom - b.top - b.bottom) / 2;
-    if (b.height < size * 3.2 && bottom - top < Math.max(...L.map(r => r.bottom - r.top)) * 1.3 && Math.abs(off) > 1.1)
-      out.push(`not in the middle by ${off.toFixed(1)}: ${q.id || q.className} "${q.textContent.trim().slice(0, 24)}"`);
-  }
-  for (const s of document.querySelectorAll('#menu section:not([hidden])'))
-    if (s.scrollHeight > s.clientHeight + 1) out.push(`note: ${s.id} scrolls by ${s.scrollHeight - s.clientHeight}`);
-  return out;
-};
 
 const PAGES = {
   bots: () => NG.menu.row('bots'),
@@ -111,6 +34,34 @@ const PAGES = {
   nearStreak: () => (NG.menu.back(), NG.menu.loadout.open(10), NG.menu.loadout.inspect('sentry')),
   nearGun: () => (NG.menu.back(), NG.menu.loadout.open(0), NG.menu.loadout.inspect('vector')),
   mapsHome: () => (NG.show('home'), NG.menu.go('maps')),
+  // the account with everything there can be, by its tabs
+  account() {
+    const { menu } = NG,
+      many = L => Object.fromEntries(L.map(id => [id, 12345]));
+    Object.defineProperty(menu.account, 'signedIn', { get: () => true, configurable: true });
+    menu.progress = {
+      known: true,
+      prestige: 12,
+      level: { level: 37, into: 12345, need: 67890 },
+      looks: { banner: 'p10', title: 'furniture' },
+      totals: {
+        xp: 1e6,
+        prestige: 12,
+        best: 123456,
+        weapons: { m4: [12345, 1234], awp: [2345, 234], knife: [345, 0] },
+        modes: { ffa: { matches: 1234, wins: 456, k: 12345, d: 6789, a: 1234, secs: 1e6, pts: 1e7, shots: 1e5, hits: 3e4 } },
+        medals: many(['headshot', 'noscope', 'collateral']),
+        matches: [{ id: 'a', at: Date.now() - 3e6, mode: 'ffa', map: 'depot', won: true, done: true, secs: 400, pts: 12345, k: 28, d: 17, a: 11 }]
+      }
+    };
+    NG.show('home');
+    menu.go('account');
+  },
+  stats: () => NG.menu.page.open('stats'),
+  matches: () => NG.menu.page.open('matches'),
+  medals: () => NG.menu.page.open('medals'),
+  card: () => NG.menu.page.open('card'),
+  homeIn: () => NG.show('home'),
   sett: () => (NG.show('home'), NG.menu.go('sett')),
   keys: () => NG.menu.settings.open('keys'),
   sound: () => NG.menu.settings.open('sound'),
@@ -246,7 +197,7 @@ const run = async size => {
   for (const [name, go] of Object.entries(PAGES)) {
     await p.evaluate(go);
     if (ONLY && !ONLY.includes(name)) continue;
-    await p.waitForTimeout(name === 'end' ? 1500 : 250);
+    await p.waitForTimeout(name === 'end' || name === 'homeIn' ? 1500 : 250); // the splinters of the last headline have to be gone
     await p.evaluate(() => document.getAnimations().forEach(a => (a.pause(), (a.currentTime = 600))));
     const found = [...new Set(await p.evaluate(look))];
     all.push(...found.map(t => `${size} ${name}: ${t}`));

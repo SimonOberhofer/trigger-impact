@@ -8,6 +8,7 @@ import { CASTS, SLOTS } from '../keys.js';
 import { $, replay } from './dom.js';
 import { icon, iconUrl } from './icons.js';
 import { picture } from './emblems.js';
+import { cardHtml } from './ranks.js';
 import { Overlay } from './overlay.js';
 import { Frame } from './frame.js';
 import { Objective } from './objective.js';
@@ -128,6 +129,7 @@ export class Hud {
       other = b && b !== me;
     $('dead').hidden = false;
     $('deadT').innerHTML = other ? `Killed by <b>${esc(b.name)}</b>` : e.w === 'fall' ? 'You fell' : 'You killed yourself';
+    $('deadP').innerHTML = other ? cardHtml(b.card, b.name, this.game.colorOf(b)) : '';
     $('deadW').textContent = other
       ? `${w}${e.c ? (e.w === 'knife' ? ', in the back' : ', headshot') : ''}${e.ds >= 20 ? ` from ${e.ds} m` : ''}. ${e.gh ? 'Was already dead' : `${e.hp} health left`}`
       : e.w === 'fall'
@@ -173,7 +175,7 @@ export class Hud {
         ? chip('Killcam', 1)
         : `${chip(best ? 'Play of the Game' : 'Final Kill', 1)}<div><b><span>${esc(r.name)}</span></b><p>${best && r.kills > 1 ? `<i class="pips">${'<u></u>'.repeat(r.kills)}</i>` : ''}${esc([weapon, ...medals.map(m => m.name)].join(', '))}</p><p>${this.skip()}Skip</p></div>` +
           (best
-            ? `<section style="--c:${esc(r.color)}"><h2><span>Play of</span><span>the Game</span></h2><h3>${esc(r.name)}</h3><p>${r.kills > 1 ? `${r.kills} kills, ` : ''}${esc(weapon)}</p></section>`
+            ? `<section><h2><span>Play of</span><span>the Game</span></h2>${cardHtml(r.card, r.name, r.color)}<p>${r.kills > 1 ? `${r.kills} kills, ` : ''}${esc(weapon)}</p></section>`
             : '');
     for (const at of $('cam').querySelectorAll('div b, section')) for (const m of medals) if (r.kind !== 'cam') at.append(picture(m.id));
   }

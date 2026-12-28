@@ -1,10 +1,13 @@
 // The end of a match around the podium: names on the blocks, after a moment the awards on the left and what comes next on the right.
+// What the player has gained in the match stands with them, see rise.js.
 import { esc } from '../util.js';
 import { AWARDS } from '../game/awards.js';
 import { MODES } from '../game/player.js';
 import { mapOf } from '../maps/index.js';
 import { $, swatch } from './dom.js';
 import { mapCard } from './mapcard.js';
+import { levelBadge } from './ranks.js';
+import { Gain } from './rise.js';
 import { castFrom, voteHtml } from './vote.js';
 
 /** seconds the best three have the picture to themselves */
@@ -14,6 +17,8 @@ export class Finish {
   constructor({ game, hud, input }) {
     Object.assign(this, { game, hud, input });
     this.open = false; // the vote can be seen, so the keys count
+    this.gained = null; // { before, after, r } from Progress.add(), null: this match gives nothing
+    this.gain = new Gain({ game, hud });
     castFrom($('next'), game);
   }
   /** on: the films are over and no menu is in the way; board: the scoreboard covers everything */
@@ -30,11 +35,14 @@ export class Finish {
     hud.txt('finS', result.sub);
     this.plates();
     hud.cls('finish', 'in', beside);
-    if (beside) this.next();
+    if (!beside) return;
+    this.next();
+    this.gain.draw();
   }
   /** what does not change any more */
   enter() {
     const { winners: stand } = this.game;
+    this.gain.start(this.gained);
     $('awards').innerHTML = stand.awards
       .map(
         (a, i) =>
@@ -56,7 +64,11 @@ export class Finish {
       const team = this.game.teamWin,
         n = team ? c.pts : c.score,
         unit = team ? 'points' : mode.unit === 'Kills' ? (n === 1 ? 'kill' : 'kills') : mode.unit.toLowerCase();
-      this.hud.txt(`plate${i}`, `<i>${i + 1}</i><b>${esc(c.name)}</b><small>${unit === 'weapon' ? `${unit} ${n}` : `${n} ${unit}`}</small>`, true);
+      this.hud.txt(
+        `plate${i}`,
+        `<i>${i + 1}</i><b>${esc(c.name)}</b>${levelBadge(c.card)}<small>${unit === 'weapon' ? `${unit} ${n}` : `${n} ${unit}`}</small>`,
+        true
+      );
     }
   }
   next() {

@@ -28,25 +28,44 @@
     <h1>What is stored, and where</h1>
     <p>You can play without an account. This page says what the game keeps in either case.</p>
     <h2>Without an account</h2>
-    <p>Your settings, name and loadouts stay in your own browser. They are not sent to a server. In a match, the other players see your name.</p>
+    <p>
+      Your settings, name, loadouts and finished matches stay in your own browser. If you sign in later, the matches move to your account. In a match,
+      the other players see your name, your level and your player card.
+    </p>
     <p>
       Players connect to each other directly, so they can see each other's IP address. Public relays pass on the first contact, encrypted with a key
       made from the room code.
+    </p>
+    <p>
+      After a match, the computer that hosted it sends a summary so that we can balance the game: mode, map, length, result, rules, how many people
+      and bots played, and how often each weapon was used and how well it did. It has no names, no accounts and no room codes.
     </p>
     <h2>With an account</h2>
     <p>You sign in with Google. After that, these things are stored so that they follow you to every computer:</p>
     <ul>
       <li>the name and colour you chose in the game</li>
       <li>your loadouts, keys, sensitivity and other habits, and when you last changed them</li>
+      <li>your XP and prestige, and the banner, emblem and title of your player card</li>
+      <li>your statistics: kills and headshots with each weapon, results in each mode, medals</li>
+      <li>your last 50 matches, one by one: when, mode, map, result and your own numbers</li>
+      <li>for every match you played, when it began and ended, so that none is counted twice</li>
     </ul>
     <p>
       The sign-in service also keeps what Google passes on: your e-mail address, and the name and picture of your Google account. The game does not
-      show or copy them. No other player can see anything of your account.
+      show or copy them. Other players only see your name, colour, level and player card while you play with them.
     </p>
     <h2>Where</h2>
     <p>The database and the sign-in service are run by <a href="https://supabase.com/privacy">Supabase</a>, with the data stored in Ireland.</p>
+    <p>
+      Once a week we make an encrypted copy in case something breaks. It is stored with
+      <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>
+      and deleted after 90 days. Only we can open it.
+    </p>
     <h2>Deleting it</h2>
-    <p>Open Account on the front page of the game and choose Delete account. Everything named above is deleted at once and for good.</p>
+    <p>
+      Click your name at the top right of the front page and choose Delete account. Everything your account holds is deleted from the database at once
+      and for good. It is gone from the encrypted copies after 90 days at the latest.
+    </p>
     <h2>Questions</h2>
     <p>Write to us on <a href="<!--REPO-->/issues">GitHub</a>. What you write there is public.</p>
   </body>

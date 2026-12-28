@@ -2,6 +2,8 @@
 import { ok, open, run, solo } from './_page.mjs';
 const { b, p } = await open({ w: 640, h: 360, settings: { bots: 3, map: 'depot', pri: 'ak', spe: 'awm', ult: 'strike' } });
 await p.evaluate(() => (NG.R.render = () => {}));
+// everything is open here, what a level locks is in unlock.mjs
+await p.evaluate(() => Object.defineProperty(NG.menu.loadout, 'level', { value: 50 }));
 const js = f => p.evaluate(f),
   gun = () => js(() => NG.local.slots.slice(0, 2).join()),
   press = async c => {

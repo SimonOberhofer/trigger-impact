@@ -23,7 +23,7 @@ export class Podium {
     const { players } = this.game,
       who = (id, more) => {
         const p = players.get(id);
-        return p ? [{ id, name: p.name, color: p.color, team: p.team, score: p.score, pts: p.pts, ...more }] : [];
+        return p ? [{ id, name: p.name, color: p.color, card: p.card, team: p.team, score: p.score, pts: p.pts, ...more }] : [];
       };
     this.show({
       win,

@@ -1,0 +1,41 @@
+# A copy of all accounts once a week, because the free plan of Supabase keeps none. Everybody can load the files of a public repository's
+# workflows, so it is encrypted before it is stored, with a key that can only close: the one that opens it is with Simon and never here.
+# Does nothing until both secrets are set. GitHub switches the clock off after 60 days without a commit and says so by e-mail.
+#   BACKUP_DATABASE    the address of the database with its password: Supabase, Connect, "Session pooler"
+#   BACKUP_PUBLIC_KEY  the whole public key, from "-----BEGIN PGP PUBLIC KEY BLOCK-----" to the end
+# How to make the key and how to restore: docs/guide.md, chapter Account
+name: Backup
+on:
+  schedule:
+    - cron: '17 4 * * 1' # not on the full hour, when GitHub has the most to do
+  workflow_dispatch:
+permissions: {}
+concurrency: backup
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE: ${{ secrets.BACKUP_DATABASE }}
+      PUBLIC_KEY: ${{ secrets.BACKUP_PUBLIC_KEY }}
+    steps:
+      - id: copy
+        if: env.DATABASE != '' && env.PUBLIC_KEY != ''
+        # Rows only, the tables themselves are supabase/migrations/. auth.users and auth.identities say which Google account is whose: without
+        # them nobody would find their own row again. Nothing readable ever touches the disk, and a dump that breaks off stops the job
+        run: |
+          set -euo pipefail
+          if [[ $PUBLIC_KEY == *PRIVATE* ]]; then echo "BACKUP_PUBLIC_KEY holds the private key: replace it, and make a new pair"; exit 1; fi
+          printf '%s\n' "$PUBLIC_KEY" > public.asc
+          docker pull --quiet postgres:17-alpine
+          docker run --rm --env DATABASE --env PGSSLMODE=require postgres:17-alpine sh -c 'exec pg_dump --dbname="$DATABASE" --data-only --no-owner --no-privileges \
+            --table=auth.users --table=auth.identities --table="public.*" --table="private.*"' \
+            | gpg --batch --encrypt --recipient-file public.asc --output backup.sql.gpg
+          echo "made=true" >> "$GITHUB_OUTPUT"
+      - if: steps.copy.outputs.made
+        uses: actions/upload-artifact@v7
+        with:
+          name: backup-${{ github.run_id }}-${{ github.run_attempt }}
+          path: backup.sql.gpg
+          if-no-files-found: error
+          retention-days: 90 # the longest there is

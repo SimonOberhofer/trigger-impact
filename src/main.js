@@ -17,6 +17,7 @@ import { Local } from './local.js';
 import { MAPS, RANGE } from './maps/index.js';
 import { LETTERS } from './game/zones.js';
 import * as loadouts from './game/loadout.js';
+import { cardOf, cleanLooks } from './game/cards.js';
 import { cleanName } from './game/player.js';
 import * as custom from './game/custom.js';
 import { POINTS, ranking } from './game/points.js';
@@ -31,7 +32,8 @@ import { Veil } from './ui/veil.js';
 import { silhouettes } from './ui/silhouettes.js';
 import { $, FONT, replay } from './ui/dom.js';
 import { icon } from './ui/icons.js';
-import { breath, failed, loaded, progress, step as loading } from './ui/loading.js';
+import { cardHtml } from './ui/ranks.js';
+import { breath, failed, loaded, progress as loadedTo, step as loading } from './ui/loading.js';
 import { Pace, Tally } from './pace.js';
 import { Effort } from './effort.js';
 import { Stock } from './stock.js';
@@ -39,6 +41,8 @@ import * as data from './weapons/data.js';
 import * as perks from './game/perks.js';
 import { loadSettings, saveSettings, takeOver } from './settings.js';
 import { Account } from './account.js';
+import { Progress } from './progress.js';
+import { Ledger } from './game/ledger.js';
 import { retell } from './ui/options.js';
 import { V, esc, pick } from './util.js';
 
@@ -56,9 +60,12 @@ async function boot() {
       account.touched();
     },
     canvas = $('gl');
+  // the page can be left or another tab can sign in while all of this is only being made
+  let made = false;
+  const quiet = () => made && ['menu', 'lobby'].includes(game.phase);
   const account = new Account({
     set: S,
-    quiet: () => ['menu', 'lobby'].includes(game.phase),
+    quiet,
     free: () => game.phase === 'menu' && ['home', 'account'].includes(menu.screen) && document.activeElement !== $('name'),
     take: raw => {
       takeOver(S, raw);
@@ -66,7 +73,14 @@ async function boot() {
       retell(menu);
       if (menu.screen === 'home') menu.refresh();
     },
-    changed: () => menu.page.draw()
+    changed: () => {
+      if (!made) return;
+      menu.page.draw();
+      progress.follow();
+    },
+    calm: () => progress.follow(),
+    parting: () => progress.sync(true),
+    erased: id => progress.purge(id)
   });
   account.returned();
   let R;
@@ -92,7 +106,8 @@ async function boot() {
     tally = new Tally(),
     haze = new Haze(R.scene, cam, world),
     blaze = new Blaze(R.scene, cam),
-    ctx = { R, world, fx, haze, blaze, sound, vm, net, input, cam, pace, effort, tally, set: S, save },
+    progress = new Progress({ account, quiet, changed: () => made && (menu.page.draw(), menu.loadout.refresh(), tellCard()) }),
+    ctx = { R, world, fx, haze, blaze, sound, vm, net, input, cam, pace, effort, tally, set: S, save, progress },
     ui = {},
     game = new Game({ ...ctx, ui }),
     local = new Local({ ...ctx, game, hud: null }),
@@ -100,21 +115,31 @@ async function boot() {
   fx.litter = new Litter(R.scene, world, sound);
   local.hud = hud;
   game.local = local;
+  const ledger = (game.ledger = new Ledger({ game, progress }));
   const icons = silhouettes(R.gl).catch(() => ({})); // the game works without the pictures
   const stage = new Stage({ ...ctx, game }),
     menu = new Menu({ ...ctx, game, local, hud, stage, account }),
     lobby = new Lobby({ ...ctx, game, menu }),
     finish = new Finish({ game, hud, input }),
     veil = new Veil(game);
+  stage.kit = () => menu.loadout.now;
 
   const inMatch = () => game.phase === 'play' || game.phase === 'end',
-    me = () => ({ name: cleanName(S.name) || 'Player', color: S.color, ...loadouts.cleanLoadout(loadouts.kitOf(S)) });
+    card = () => cardOf(cleanLooks(progress.looks, progress.totals), progress.level.level, progress.prestige),
+    /** drawing a card for the first time takes a moment, so all of them are drawn before somebody dies */
+    drawCards = () => game.players.forEach(p => cardHtml(p.card, p.name, game.colorOf(p))),
+    /** the others in the room see a level more or another card at once */
+    tellCard = () => {
+      const now = card();
+      if (game.me && JSON.stringify(now) !== JSON.stringify(game.me.card)) game.req({ k: 'card', card: now });
+    },
+    me = () => ({ name: cleanName(S.name) || 'Player', color: S.color, card: card(), ...menu.loadout.mine() });
   let chatOpen = false,
     result = null,
     matchPoint = false,
     lastCall = false; // both are announced once per match
   const fresh = () => {
-    result = null;
+    result = finish.gained = null;
     matchPoint = lastCall = false;
   };
 
@@ -203,6 +228,7 @@ async function boot() {
     hud.clear();
   };
   const leave = msg => {
+    ledger.leave();
     room.quit();
     room.away();
     game.clear();
@@ -242,6 +268,8 @@ async function boot() {
     /** the map could not be built. Rather out in the open than half a match */
     onStuck: () => leave('The map could not be loaded. Please reload the page.'),
     lobby() {
+      menu.loadout.refresh(); // another rule can open or lock a part
+      drawCards();
       lobby.draw();
       if (menu.screen === 'maps') menu.maps.draw();
       if (menu.screen === 'custom') menu.custom.draw();
@@ -269,9 +297,11 @@ async function boot() {
     onInit() {
       room.arrived?.();
       room.seated();
+      menu.loadout.refresh();
       ui.onHold(null);
       menu.stat('');
       if (inMatch()) {
+        drawCards();
         remember({ game, world, net });
         tally.clear();
         $('top').hidden = false;
@@ -292,6 +322,8 @@ async function boot() {
       }
     },
     onStart() {
+      menu.loadout.refresh(); // the mode may only be drawn now
+      drawCards();
       stage.clear();
       local.reset();
       fresh();
@@ -315,6 +347,10 @@ async function boot() {
         text: team && w < 0 ? 'DRAW' : won ? 'VICTORY' : 'DEFEAT',
         sub: won && !game.mode.names ? 'You win' : outcome(w, game.players.get(w)?.name)
       };
+      const report = ledger.end(team && w < 0 ? null : won),
+        balance = ledger.book.end(w);
+      finish.gained = report && progress.add(report); // for the end of the match
+      if (balance) progress.balance(balance);
       if (!sound.tune(won ? 'victory' : 'defeat')) sound.play(won ? 'win' : 'lose', { vol: 0.9 });
       $('dead').hidden = true;
       hud.hush();
@@ -576,6 +612,9 @@ async function boot() {
   if (DEV)
     window.NG = {
       account,
+      progress,
+      ledger,
+      finish,
       game,
       local,
       net,
@@ -612,7 +651,7 @@ async function boot() {
   await breath();
   menuView(0.001); // puts the soldier on the stage, so that he is warmed up as well
   let models = 0;
-  for (const _ of stock.build()) if (!(++models % 6)) (progress(Math.min(0.75, 0.65 + models * 0.0013)), await breath());
+  for (const _ of stock.build()) if (!(++models % 6)) (loadedTo(Math.min(0.75, 0.65 + models * 0.0013)), await breath());
   const ready = stock.compile();
   loading('sounds');
   await sound.load(breath, voices()); // the graphics driver compiles meanwhile
@@ -627,6 +666,7 @@ async function boot() {
   menu.show('home');
   menu.frame(0); // the headline has to be there before the loading screen lets go of it
   if (!room.invitation()) room.reloaded();
+  made = true;
   account.start().then(() => account.trouble && menu.screen === 'home' && game.phase === 'menu' && menu.go('account'));
   await breath();
   requestAnimationFrame(t => {

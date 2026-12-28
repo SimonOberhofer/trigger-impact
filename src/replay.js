@@ -237,7 +237,7 @@ export class Replay {
       G = this.game;
     at.forEach((i, k) => data.set(this.data.subarray(i * ROW, (i + 1) * ROW), k * ROW));
     for (const p of G.players.values())
-      who.set(p.id, { name: p.name, color: p.color, team: p.team, bot: p.bot, big: p.s.big, traits: p.traits, ...p.kit });
+      who.set(p.id, { name: p.name, color: p.color, team: p.team, bot: p.bot, card: p.card, big: p.s.big, traits: p.traits, ...p.kit });
     const clip = {
       kind,
       e,
@@ -435,6 +435,7 @@ export class Replay {
       kind: clip.kind,
       name: by.name,
       color: G.colorOf(by),
+      card: by.card,
       weapon: clip.e.w,
       medals: this.titles(clip.run),
       kills: clip.run.length,

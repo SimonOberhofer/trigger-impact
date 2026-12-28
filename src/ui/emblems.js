@@ -15,7 +15,7 @@ const FAMILY = {
   steel: { col: ['#93a5b8', '#43566b', '#141c25'], half: [[0, -45], [28, -34], [40, -10], [30, 28], [0, 46]] } // prettier-ignore
 };
 /** metal of the rim by tier: in the dark and in the light */
-const METAL = [null, [[62, 70, 80], [236, 242, 248]], [[112, 66, 14], [255, 232, 160]], [[126, 96, 60], [255, 250, 232]]]; // prettier-ignore
+export const METAL = [null, [[62, 70, 80], [236, 242, 248]], [[112, 66, 14], [255, 232, 160]], [[126, 96, 60], [255, 250, 232]]]; // prettier-ignore
 const LIGHT = [-0.5, -0.87];
 
 const P = d => new Path2D(d);
@@ -34,7 +34,7 @@ const KNIFE = P('M12 0L15.2 5.500V14.500H8.800V5.500zM6.500 15.500H17.500V18H13.
   HORNS = P('M-9 -8L-15 -11 -16.500 -19 -10.500 -14.500 -5 -13zM9 -8L15 -11 16.500 -19 10.500 -14.500 5 -13z');
 
 /** a symbol with light from above and its shadow on the enamel; s: size, turn: degrees */
-function sym(x, path, s = 2.2, { dx = 0, dy = 0, turn = 0, mid = 12, tint } = {}) {
+export function sym(x, path, s = 2.2, { dx = 0, dy = 0, turn = 0, mid = 12, tint } = {}) {
   x.save();
   x.translate(dx, dy);
   x.rotate((turn * Math.PI) / 180);
@@ -56,7 +56,7 @@ function sym(x, path, s = 2.2, { dx = 0, dy = 0, turn = 0, mid = 12, tint } = {}
   x.restore();
 }
 /** the skull of this game, s: size; dark: what is dark in it */
-function skull(x, s, dx, dy, dark, crack) {
+export function skull(x, s, dx, dy, dark, crack) {
   x.save();
   x.translate(dx, dy);
   x.scale(s, s);
@@ -153,7 +153,7 @@ function wings(x) {
     }
 }
 
-const outline = half => [...half, ...half.filter(([x]) => x).reverse().map(([x, y]) => [-x, y])], // prettier-ignore
+export const outline = half => [...half, ...half.filter(([x]) => x).reverse().map(([x, y]) => [-x, y])], // prettier-ignore
   shrink = (L, k) => L.map(([x, y]) => [x * k, y * k]),
   trace = (x, L) => {
     x.beginPath();
@@ -163,7 +163,7 @@ const outline = half => [...half, ...half.filter(([x]) => x).reverse().map(([x, 
   mix = ([a, b], k) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k))})`;
 
 /** a rim out of one flat piece per edge, each as bright as it faces the light; dent: it leads inwards */
-function rim(x, from, to, metal, dent) {
+export function rim(x, from, to, metal, dent) {
   from.forEach((a, i) => {
     const j = (i + 1) % from.length,
       b = from[j],
@@ -177,6 +177,69 @@ function rim(x, from, to, metal, dent) {
     x.stroke();
   });
 }
+// ---------- single pieces of the same metal, for what is not a plate: the emblems of prestige and the banners.
+// A piece is [points clockwise, where each of them goes on the ridge]
+const BLACK = '#0b0b0c';
+const turned = (L, deg, [cx, cy]) => {
+  const a = (deg * Math.PI) / 180,
+    [c, s] = [Math.cos(a), Math.sin(a)];
+  return L.map(([x, y]) => [x * c - y * s + cx, x * s + y * c + cy]);
+};
+/** the same piece on the other side of x = 0; turned round, so that the light still comes from the same side */
+const mirrored = piece => piece.map(L => L.map(([x, y]) => [-x, y]).reverse());
+/** how far a stroke leans, as on the logo */
+export const LEAN = 0.3;
+/** a blade that points away from `at`: from r to R, w: half its width */
+export const blade = (deg, r, R, w, at = [0, 0]) => {
+  const m = r + (R - r) * 0.3;
+  return [turned([[r, 0], [m, -w], [R, 0], [m, w]], deg, at), turned([[r, 0], [m, 0], [R, 0], [m, 0]], deg, at)]; // prettier-ignore
+};
+/** a feather: narrow at its root, its end cut at a slant */
+export const feather = (deg, r, R, w, at = [0, 0]) => [
+  turned([[r, -w * 0.5], [R, -w], [R - w * 1.8, w], [r, w * 0.6]], deg, at), // prettier-ignore
+  turned([[r + w, 0], [R - w * 0.9, 0], [R - w * 1.7, w * 0.35], [r + w, w * 0.1]], deg, at) // prettier-ignore
+];
+/** a stroke of the logo, h: half its height, w: half its width */
+export const stroke = (cx, h, w, cy = 0) => {
+  const at = (y, side) => [cx - y * LEAN + side, y + cy];
+  return [
+    [at(-h, -w), at(-h, w), at(h, w), at(h, -w)],
+    [at(w - h, 0), at(w - h, 0), at(h - w, 0), at(h - w, 0)]
+  ];
+};
+/** pieces with a black edge around each; colors: one of METAL */
+export function pieces(x, colors, L, edge = 5) {
+  for (const [out, ridge] of L) {
+    trace(x, out);
+    x.strokeStyle = BLACK;
+    x.lineWidth = edge;
+    x.stroke();
+    rim(x, out, ridge, colors);
+  }
+}
+export const pairs = L => L.flatMap(p => [p, mirrored(p)]);
+/** plates and stones: half their outline, from the top to the bottom */
+export const DIAMOND = [[0, -1], [0.8, 0], [0, 1]], // prettier-ignore
+  OCTAGON = [[0, -1], [0.42, -1], [1, -0.42], [1, 0.42], [0.42, 1], [0, 1]]; // prettier-ignore
+/** a black stone in a setting, R: half its height */
+export function stone(x, R, [cx, cy], setting, half = DIAMOND) {
+  const out = outline(half),
+    at = k => out.map(([px, py]) => [px * R * k + cx, py * R * k + cy]);
+  pieces(x, setting, [[at(1), at(0.84)]]);
+  rim(x, at(0.84), at(0.74), setting, true);
+  trace(x, at(0.74));
+  x.fillStyle = dark(x, R, cx, cy);
+  x.fill();
+}
+/** light on something black */
+export function dark(x, R, cx, cy) {
+  const g = x.createLinearGradient(cx - R * 0.5, cy - R * 0.6, cx + R * 0.4, cy + R * 0.6);
+  g.addColorStop(0, '#3c424b');
+  g.addColorStop(0.5, '#15171a');
+  g.addColorStop(1, '#050506');
+  return g;
+}
+
 /** what sticks out behind the plate of a rare medal: splinters, more of them for an epic one */
 function splinters(x, tier, metal, col) {
   const blades = tier > 2 ? [[-58, 36, 7], [-30, 43, 9], [-2, 45, 9], [26, 40, 8]] : [[-26, 38, 7], [2, 42, 8], [28, 36, 7]]; // prettier-ignore

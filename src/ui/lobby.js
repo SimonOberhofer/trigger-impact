@@ -6,6 +6,7 @@ import { EVEN } from '../game/vote.js';
 import { mapOf } from '../maps/index.js';
 import { cleanRules, summary } from '../game/custom.js';
 import { $, fill, seg as choices, swatch } from './dom.js';
+import { levelBadge } from './ranks.js';
 import { icon } from './icons.js';
 import { BOTS, MODE_LIST } from './menu.js';
 import { mapCard } from './mapcard.js';
@@ -231,7 +232,7 @@ export class Lobby {
         return '';
       },
       seat = p =>
-        `<div class="seat${p.id === game.myId ? ' me' : ''}" data-p="${p.id}" style="--c:${game.colorOf(p)}">${swatch(game.colorOf(p))}<b>${esc(p.name)}</b>${
+        `<div class="seat${p.id === game.myId ? ' me' : ''}" data-p="${p.id}" style="--c:${game.colorOf(p)}">${swatch(game.colorOf(p))}<b>${esc(p.name)}</b>${levelBadge(p.card)}${
           p.id === game.hostId ? icon('host') : p.bot && !host ? icon('bot') : ''
         }${action(p)}</div>`,
       /** the first free one is where the host puts another bot */

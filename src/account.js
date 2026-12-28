@@ -27,9 +27,11 @@ export class Account {
   /**
    * set: the settings; quiet: () => nothing runs that could be disturbed; free: () => the settings may change under the player's hands;
    * take: settings from the account, to be put to use; changed: something to show is different
+   * calm: the menu is there, a good moment for whoever else has something to send; parting: that has to go now, before signing out;
+   * erased: the account with this id is no more
    */
-  constructor({ set, quiet, free, take, changed }) {
-    Object.assign(this, { set, quiet, free, take, changed });
+  constructor({ set, quiet, free, take, changed, calm = () => {}, parting = () => {}, erased = () => {} }) {
+    Object.assign(this, { set, quiet, free, take, changed, calm, parting, erased });
     this.on = !!SERVER;
     this.state = 'saved'; // or 'saving', 'away' while the account cannot be reached
     this.trouble = ''; // why signing in or deleting did not work
@@ -116,6 +118,7 @@ export class Account {
   /** The settings stay on the computer, the account keeps its own */
   async signOut() {
     if (this.link?.at > this.link?.sent) await this.sync();
+    await this.parting();
     await this.auth.signOut({ scope: 'local' }).catch(() => {});
     this.forget();
   }
@@ -128,12 +131,14 @@ export class Account {
   /** for good, with everything that is stored. Returns whether it worked */
   async erase() {
     this.trouble = '';
+    const { id } = this.link;
     try {
       await this.ask('rpc/delete_account', {});
     } catch {
       this.fail('Your account was not deleted, because it cannot be reached. Please try again.');
       return false;
     }
+    this.erased(id);
     this.forget();
     return true;
   }
@@ -164,7 +169,9 @@ export class Account {
    */
   async sync() {
     const link = this.link;
-    if (!link || !this.quiet()) return;
+    if (!this.quiet()) return;
+    this.calm();
+    if (!link) return;
     const first = link.sent === null,
       mine = link.at > link.sent && !first;
     if (this.busy) return void (this.more = true);
@@ -206,16 +213,17 @@ export class Account {
     const { name, color, ...settings } = ofPlayer(this.set);
     return this.ask('rpc/save_profile', { p_name: cleanName(name), p_color: color, p_settings: settings, p_changed: at });
   }
-  /** a question to the database, with a body a call. Throws 'out' if this account is signed in no longer */
-  async ask(path, body) {
-    const { data, error } = await this.auth.getSession();
-    if (!data.session) throw new Error(error && isAuthRetryableFetchError(error) ? 'no answer' : 'out');
-    const r = await get(`${SERVER}/rest/v1/${path}`, {
-      method: body ? 'POST' : 'GET',
-      headers: { apikey: KEY, authorization: `Bearer ${data.session.access_token}`, 'content-type': 'application/json' },
-      body: body && JSON.stringify(body)
-    });
-    if (!r.ok) throw new Error(`answer ${r.status}`);
+  /** a question to the database, with a body a call. open: one that everybody may ask, so it does not say who it is. Throws 'out' if this
+   *  account is signed in no longer, and with a `status` what the database does not like */
+  async ask(path, body, open) {
+    const headers = { apikey: KEY, 'content-type': 'application/json' };
+    if (!open) {
+      const { data, error } = await this.auth.getSession();
+      if (!data.session) throw new Error(error && isAuthRetryableFetchError(error) ? 'no answer' : 'out');
+      headers.authorization = `Bearer ${data.session.access_token}`;
+    }
+    const r = await get(`${SERVER}/rest/v1/${path}`, { method: body ? 'POST' : 'GET', headers, body: body && JSON.stringify(body) });
+    if (!r.ok) throw Object.assign(new Error(`answer ${r.status}`), { status: r.status });
     return r.status === 204 ? null : r.json();
   }
 }

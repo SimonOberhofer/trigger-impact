@@ -12,6 +12,7 @@ export const Handover = {
     return {
       k: 'keep',
       gen: this.net.gen,
+      match: this.match, // so that whoever comes back knows whether it is still the same one, see ledger.js
       heirs: this.heirs(),
       t: this.time,
       mt: this.matchT,
@@ -112,7 +113,7 @@ export const Handover = {
     // both sides have to agree on who is alive, a new life settles it
     if (p.alive !== !!m.al) p.alive = false;
     if (!p.alive && !(p.respawnAt > this.time)) p.respawnAt = this.time + 0.6;
-    this.net.send(p.id, { ...this.init(), you: p.id });
+    this.net.send(p.id, { ...this.init(), you: p.id, match: this.match });
     this.net.ready(p.id);
     if (!known) this.emit({ k: 'join', p: p.pub() }, p.id);
   }

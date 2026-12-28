@@ -8,7 +8,6 @@ import { deviceOf } from '../weapons/clips.js';
 import { SCREENS, VIEW, paint, planOf } from '../weapons/screens.js';
 import { bare, weaponModel } from '../weapons/models.js';
 import { prop } from '../weapons/props.js';
-import { kitOf } from '../game/loadout.js';
 import { $, font } from './dom.js';
 const UP = V(0, 1, 0),
   STILL = V(),
@@ -136,7 +135,7 @@ export class Stage {
       }
       return L.map((p, i) => ({ key: p.id, color: G.colorOf(p), weapon: p.pri, name: p.name, at: places[i] }));
     }
-    return [{ key: 'me', color: this.set.color, weapon: kitOf(this.set).pri, at: PLACES[0] }];
+    return [{ key: 'me', color: this.set.color, weapon: this.kit().pri, at: PLACES[0] }];
   }
   /** the whole map from the place its picture is taken from; the camera sways a little and follows the pointer */
   survey(dt) {
