@@ -307,7 +307,10 @@ const out = await p.evaluate(() => {
   is(rules.withPart(me.kit, 't1', 'sticky').t2 === 'grenade', 'never the same one twice');
   is(rules.withPart(me.kit, 'wild', 'ghost').t2 === 'flash', 'and with another wildcard it is a tactical one again');
   life(me, { wild: 'both', spe: 'ak' });
-  is(L.slots[1] === 'ak' && L.inv.ak.res === Infinity && !L.needsAmmo(), 'Gunrunner: a second primary weapon');
+  is(
+    L.slots[1] === 'ak' && L.inv.ak.res === rules.WEAPONS.ak.reserve && L.fed.length === 2,
+    'Gunrunner: a second primary weapon with its own ammunition'
+  );
   life(me, { wild: 'ghost', spe: 'ak' });
   is(L.slots[1] !== 'ak', 'without it there is none');
   me.s.v.set(0, 0, 0);

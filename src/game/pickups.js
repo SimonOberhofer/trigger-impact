@@ -10,6 +10,8 @@ import { r3 } from './player.js';
 const FLARE = 0.7; // seconds until a flare lies there, about
 /** metres from the feet in which something is picked up */
 const REACH = { wide: 1.35, high: 1.7 };
+/** metres around the place of a box within which somebody counts as waiting for the next one */
+const WAITS = 12;
 
 export const Pickups = {
   dropSpot(p) {
@@ -28,10 +30,20 @@ export const Pickups = {
     k.slot = slot;
     return k;
   },
+  /** host: a place of the map gets its next box, but not while whoever took the last one waits there for it: nobody can live on one box */
+  restock() {
+    this.ammoAt.forEach((t, i) => {
+      const at = this.world.map.ammo[i],
+        by = this.players.get(this.ammoBy[i]);
+      if (!t || this.matchT <= t || (by?.alive && by.s.p.distanceTo(at) < WAITS)) return;
+      this.ammoAt[i] = 0;
+      this.addPick('brick', at, 0, i);
+    });
+  },
   take(p, i) {
     const k = this.picks.get(i);
     if (!k || k.fall > 0 || !p.alive || p.s.p.distanceTo(k.p) > 4 || !this.fits(p, k)) return;
-    if (k.slot >= 0) this.ammoAt[k.slot] = this.matchT + 22;
+    if (k.slot >= 0) [this.ammoAt[k.slot], this.ammoBy[k.slot]] = [this.matchT + 22, p.id];
     if (k.y === 'heavy') this.heavyAt = this.matchT + 70;
     if (k.y === 'heavy' || k.y === 'crate') p.crated = k.y === 'crate';
     this.emit({ k: 'pk-', i, b: p.id });

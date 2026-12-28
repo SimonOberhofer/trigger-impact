@@ -55,6 +55,8 @@ const sightFrom = w => clamp(0.2 / Math.tan(Math.max(0.01, w.spread - w.adsSprea
 
 /** by so many metres the distance has to be wrong for the weapon in hand before a bot changes it: that costs time it may not have */
 const STAY = 4;
+/** how much an ammunition box is worth to a bot whose reserve is empty, against somebody it could go for, see goal() */
+const NEEDY = 20;
 /** seconds from the key until a slash arrives */
 const CUT = clipTime('knife', 'slash') * clipOf('knife', 'slash').ev.find(e => e[1] === 'cut')[0];
 const TIMERS = ['think', 'cd', 'wait', 'strT', 'repath', 'hop', 'crouchT', 'sightT', 'lone'];
@@ -150,10 +152,13 @@ export class Bot {
     });
     this.safe.copy(pos);
   }
-  /** does its special weapon have less than it came with? */
-  get short() {
-    const id = this.body.slots[1];
-    return !!id && this.body.inv[id].res < WEAPONS[id].reserve;
+  /** the way to the nearest ammunition once the first weapon is down to its last rounds; null if there is no need or none lies anywhere */
+  supplies() {
+    const { G, p, body } = this,
+      i = body.inv[body.slots[0]];
+    if (i.res > 0 || i.mag > WEAPONS[body.slots[0]].mag / 2) return null;
+    const far = k => k.p.distanceTo(this.mv.pos);
+    return [...G.picks.values()].filter(k => k.y === 'brick' && G.fits(p, k)).sort((a, b) => far(a) - far(b))[0]?.p;
   }
   goal() {
     const G = this.G,
@@ -161,7 +166,7 @@ export class Bot {
       me = this.mv.pos;
     if (this.call && (G.time > this.call.till || this.call.p.distanceTo(me) < 2.5)) this.call = null;
     if (this.call) return this.call.p;
-    const at = G.ask('aim', p, this); // what the mode is about
+    const at = this.supplies() || G.ask('aim', p, this); // what the mode is about
     if (at) return at;
     if (G.zones.length && !(this.mem && this.mem.p.distanceTo(me) < 12)) return this.zoneGoal();
     let best = null,
@@ -174,7 +179,7 @@ export class Bot {
       }
     };
     for (const k of G.picks.values())
-      c(k.p, !G.fits(p, k) || !this.body.wants(k.y) ? 0 : k.y !== 'brick' ? (THROWS[k.y] ? 20 : 60) : this.short ? 14 : 4);
+      c(k.p, !G.fits(p, k) || !this.body.wants(k.y) ? 0 : k.y !== 'brick' ? (THROWS[k.y] ? 20 : 60) : 4 + NEEDY * this.body.need);
     // look where somebody was last seen, but do not wait around once there
     if (this.mem && (G.time - this.mem.t > 7 || this.mem.p.distanceTo(me) < 1.8)) this.mem = null;
     if (this.mem) c(this.mem.p, 40);
@@ -522,7 +527,7 @@ export class Bot {
   wants(u, T, d) {
     if (this.G.airspace(this.p, u)) return false;
     if (u === 'uav' || u === 'jam') return !T; // nobody looks at a phone in a fight
-    if (u === 'ammo') return (this.short || ['t1', 't2'].every(k => this.body.bag[k] < 0.5)) && (!T || d > 12);
+    if (u === 'ammo') return (this.body.need > 0.5 || ['t1', 't2'].every(k => this.body.bag[k] < 0.5)) && (!T || d > 12);
     if (u === 'drive') return T && d < 26;
     if (u === 'slam') return T && d < 6.5 && this.mv.grounded;
     if (u === 'strike') return T && d > 10 && this.seen > 0.6;
@@ -613,6 +618,8 @@ export class Bot {
         stay = now === S ? STAY : 0;
       if (d > from - stay && d < to + stay && may(S)) w = S;
     }
+    // the last round is gone: the other one, or the blade
+    if (body.out(w)) w = body.slots.slice(0, 2).find(id => id && !body.out(id)) || 'knife';
     // not in the middle of a reload, and not before the last one is up
     if (w !== now && (!busy || busy === 'draw') && body.t >= body.next) this.other = w;
   }

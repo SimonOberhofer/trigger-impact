@@ -272,6 +272,7 @@ export const Host = {
     if (this.mode.sides) for (const p of this.players.values()) if (p.team) this.emit({ k: 'team', id: p.id, t: 0 });
     this.emit({ k: 'start', cfg: this.cfg, left: this.left });
     this.ammoAt = this.gunGame ? [] : this.world.map.ammo.map(() => 4); // the event has loaded the new map
+    this.ammoBy = []; // who took the last one there
     let i = 0;
     for (const p of this.players.values()) p.respawnAt = this.time + 0.1 + 0.05 * i++;
     this.ask('begin');
@@ -543,12 +544,7 @@ export const Host = {
       this.heavyAt = 0;
       if (this.world.map.heavy && this.allows(HEAVY)) this.addPick('heavy', this.world.map.heavy);
     }
-    this.ammoAt.forEach((t, i) => {
-      if (t && this.matchT > t) {
-        this.ammoAt[i] = 0;
-        this.addPick('brick', this.world.map.ammo[i], 0, i);
-      }
-    });
+    this.restock();
     for (const k of this.picks.values()) if (k.ttl && this.time > k.ttl) this.emit({ k: 'pk-', i: k.i, b: -1 });
   }
 };

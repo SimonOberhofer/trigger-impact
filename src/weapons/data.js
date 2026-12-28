@@ -13,41 +13,42 @@
 // force      how hard a kill throws the pieces
 // equip      seconds to take it up; it fires a little before the hands are done, see swapIn()
 // shell      rounds go in one by one
+// reserve    rounds in the pocket at the start of a life, brick: how many an ammunition box brings, reserveMax: how many there is room for
 // pierce     share of the damage that is left behind every body the bullet goes through; without it the first one stops it
 // How a weapon kicks in the hand, its flash, smoke and spent cases are in feel.js.
 // How long a reload takes is not written here: it lasts as long as its animation, see `dur` in clips.js.
 export const WEAPONS = {
   m4: {
     name: 'M4A1', type: 'Assault Rifle', slot: 0, desc: 'Steady, accurate, good at everything.',
-    mode: 'auto', rpm: 650, mag: 30,
+    mode: 'auto', rpm: 650, mag: 30, reserve: 120, reserveMax: 180, brick: 60,
     body: 21, crit: 31, r0: 22, r1: 42, min: 0.55, zoom: 1.5, ads: 0.26, spread: 1.15, adsSpread: 0.1, bloom: 0.22, bloomMax: 1.6, magnet: 1,
     kick: [0.42, 0.22], kickRet: 9, vm: { z: 0.026, up: 2.3, roll: 1.4, y: 0.002 }, move: 1, shake: 0.34, equip: 1.17,
     tracer: 'rifle', flash: 0.8, reticle: 'cross', bot: [14, 0], force: 4
   },
   mp5: {
     name: 'MP5', type: 'Submachine Gun', slot: 0, desc: 'Fast hands, fast feet. Rules close quarters.',
-    mode: 'auto', rpm: 800, mag: 30,
+    mode: 'auto', rpm: 800, mag: 30, reserve: 150, reserveMax: 210, brick: 60,
     body: 18, crit: 24, r0: 13, r1: 28, min: 0.45, zoom: 1.35, ads: 0.19, spread: 0.8, adsSpread: 0.2, bloom: 0.13, bloomMax: 1.2, magnet: 1.15,
     kick: [0.24, 0.17], kickRet: 11, vm: { z: 0.018, up: 1.5, roll: 1.1, y: 0.001 }, move: 1.07, shake: 0.24, equip: 0.92,
     tracer: 'pistol', flash: 0.6, reticle: 'cross', bot: [9, 0], force: 4
   },
   vector: {
     name: 'KRISS Vector', type: 'Submachine Gun', slot: 0, desc: 'Nothing kills faster up close, and nothing is empty sooner.',
-    mode: 'auto', rpm: 1100, mag: 25,
+    mode: 'auto', rpm: 1100, mag: 25, reserve: 175, reserveMax: 250, brick: 75,
     body: 17, crit: 20, r0: 9, r1: 21, min: 0.5, zoom: 1.3, ads: 0.18, spread: 0.95, adsSpread: 0.3, bloom: 0.09, bloomMax: 1.3, magnet: 1.3,
     kick: [0.13, 0.2], kickRet: 12, vm: { z: 0.012, up: 0.8, roll: 1, y: 0.001 }, move: 1.06, shake: 0.2, equip: 0.97,
     tracer: 'pistol', flash: 0.55, reticle: 'cross', bot: [6, 0], force: 3.5
   },
   ak: {
     name: 'AK-47', type: 'Assault Rifle', slot: 0, desc: 'Hits like a truck and kicks like one.',
-    mode: 'auto', rpm: 540, mag: 30,
+    mode: 'auto', rpm: 540, mag: 30, reserve: 90, reserveMax: 135, brick: 45,
     body: 26, crit: 39, r0: 26, r1: 50, min: 0.6, zoom: 1.45, ads: 0.31, spread: 1.65, adsSpread: 0.1, bloom: 0.36, bloomMax: 2.4, magnet: 0.9,
     kick: [0.95, 0.42], kickRet: 6.5, vm: { z: 0.042, up: 4.4, roll: 2.6, y: 0.004 }, move: 0.97, shake: 0.58, equip: 1.37,
     tracer: 'rifle', flash: 1.05, reticle: 'cross', bot: [16, 0.02], force: 5
   },
   m16: {
     name: 'M16A4', type: 'Burst Rifle', slot: 0, desc: 'Three rounds per pull, best through the ACOG.',
-    mode: 'burst', burst: 3, burstRpm: 950, rpm: 156, mag: 30,
+    mode: 'burst', burst: 3, burstRpm: 950, rpm: 156, mag: 30, reserve: 90, reserveMax: 135, brick: 45,
     body: 26, crit: 39, r0: 34, r1: 58, min: 0.6, zoom: 2.1, ads: 0.33, spread: 1.1, adsSpread: 0.05, bloom: 0.3, bloomMax: 1.8, magnet: 0.85,
     kick: [0.62, 0.2], kickRet: 8, vm: { z: 0.032, up: 3.4, roll: 1.6, y: 0.003 }, move: 0.98, shake: 0.42, equip: 1.29, scoped: true,
     tracer: 'rifle', flash: 0.85, reticle: 'chevron', bot: [24, 0], force: 4
@@ -55,7 +56,7 @@ export const WEAPONS = {
   // semi-automatic: as fast as the finger, but every shot has to come back down first
   fal: {
     name: 'FN FAL', type: 'Battle Rifle', slot: 0, desc: 'One heavy round per pull. Finds its rhythm at range.',
-    mode: 'semi', rpm: 260, mag: 20,
+    mode: 'semi', rpm: 260, mag: 20, reserve: 60, reserveMax: 80, brick: 20,
     body: 50, crit: 75, r0: 36, r1: 64, min: 0.7, zoom: 1.75, ads: 0.31, spread: 1.4, adsSpread: 0.03, bloom: 0.8, bloomMax: 2.6, magnet: 0.85,
     kick: [1.45, 0.4], kickRet: 8.5, vm: { z: 0.06, up: 6, roll: 2.6, y: 0.006 }, move: 0.97, shake: 0.66, equip: 1.34, pierce: 0.6,
     tracer: 'rifle', flash: 1.15, reticle: 'chevron', bot: [23, 0.12], force: 5.5
@@ -63,14 +64,14 @@ export const WEAPONS = {
   // steady: rounds of sustained fire after which spread and recoil are down to `steadyTo`
   m249: {
     name: 'M249', type: 'Light Machine Gun', slot: 0, desc: 'A hundred rounds. The longer it fires, the steadier it gets.',
-    mode: 'auto', rpm: 720, mag: 100, steady: 14, steadyTo: 0.35,
+    mode: 'auto', rpm: 720, mag: 100, reserve: 100, reserveMax: 175, brick: 75, steady: 14, steadyTo: 0.35,
     body: 18, crit: 25, r0: 28, r1: 54, min: 0.65, zoom: 1.5, ads: 0.48, spread: 3.2, adsSpread: 0.75, bloom: 0, bloomMax: 0, magnet: 0.9,
     kick: [0.72, 0.42], kickRet: 8, vm: { z: 0.032, up: 2.2, roll: 2, y: 0.003 }, move: 0.88, shake: 0.44, equip: 1.85,
     tracer: 'rifle', flash: 1.1, reticle: 'cross', bot: [18, 0], force: 4.5
   },
   python: {
     name: 'Colt Python', type: 'Revolver', slot: 0, desc: 'Six rounds of .357. Four shots, if one hits the head.',
-    mode: 'semi', rpm: 165, mag: 6,
+    mode: 'semi', rpm: 165, mag: 6, reserve: 42, reserveMax: 60, brick: 18,
     body: 64, crit: 108, r0: 26, r1: 48, min: 0.55, zoom: 1.45, ads: 0.24, spread: 0.9, adsSpread: 0.02, bloom: 1.5, bloomMax: 3, magnet: 1.15,
     kick: [2.6, 0.55], kickRet: 7, vm: { z: 0.085, up: 17, roll: 5, y: 0.012 }, move: 1.02, shake: 1, equip: 1.1, pierce: 0.6,
     tracer: 'pistol', flash: 1.35, drum: true, reticle: 'ring', bot: [17, 0.12], force: 5.5
@@ -78,7 +79,7 @@ export const WEAPONS = {
   // no scope and no spread to speak of: three shots do it, two if both are headshots. Rounds go in one by one
   lever: {
     name: 'Model 1894', type: 'Lever-Action Rifle', slot: 0, desc: 'Three shots, two if both hit the head. The steadiest rifle from the hip.',
-    mode: 'semi', rpm: 86, mag: 8, shell: true,
+    mode: 'semi', rpm: 86, mag: 8, reserve: 24, reserveMax: 36, brick: 12, shell: true,
     body: 100, crit: 165, r0: 30, r1: 54, min: 0.7, zoom: 1.65, ads: 0.24, spread: 0.45, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 0.95,
     kick: [3.1, 0.5], kickRet: 7, vm: { z: 0.1, up: 9, roll: 3.5, y: 0.012 }, move: 1.03, shake: 1.05, equip: 1.1, bolt: true, pierce: 0.7,
     tracer: 'rifle', flash: 1.3, reticle: 'ring', bot: [20, 0.18], force: 6.5

@@ -48,6 +48,7 @@ export const Handover = {
     this.matchT = e.mt;
     this.heavyAt = e.hv;
     this.ammoAt = e.am || [];
+    this.ammoBy = [];
     this.endAt = e.end;
     this.played = e.last;
     this.playedMode = e.lastMode;

@@ -81,7 +81,12 @@ for (const spe of ['newLauncher', 'm79', 'awm']) {
   const b = bot(1);
   Object.assign(b.G, { time: 0 });
   Object.assign(b, { p: { kit: { pri: 'm4', spe }, s: {}, traits: traitsOf({}) }, mindTill: 0 });
-  Object.assign(b.body, { mv: { pos: V(0, 0, spe === 'awm' ? 15 : 0) }, id: 'm4', inv: { m4: { mag: 30, res: 9 }, [spe]: { mag: 1, res: 9 } } });
+  Object.assign(b.body, {
+    out: () => false,
+    mv: { pos: V(0, 0, spe === 'awm' ? 15 : 0) },
+    id: 'm4',
+    inv: { m4: { mag: 30, res: 9 }, [spe]: { mag: 1, res: 9 } }
+  });
   let up = 0,
     shots = 0;
   for (let i = 0; i < 40000; i++) {

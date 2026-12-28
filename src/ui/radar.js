@@ -3,6 +3,8 @@ import { V, clamp } from '../util.js';
 import { zoneView } from '../game/zones.js';
 import { roleOf } from '../game/roles.js';
 import { BLUE, RED, WHITE, font } from './dom.js';
+/** an ammunition box: green like the light it leaves behind when it is taken */
+const AMMO = '#4de666';
 
 /** radius on the screen at size 1, which the style sheet knows as well, and how many metres it covers: more on a large map */
 const SIZE = 66,
@@ -207,8 +209,10 @@ export class Radar {
       } else x.arc(px, py, s, 0, 7);
       x.fill();
     };
+    // ammunition only shows for whoever is running out of it
     for (const k of G.picks.values())
-      if (k.y !== 'brick' && k.p.distanceTo(me.s.p) < R * 1.6) pt(k.p, k.y === 'tag' ? G.side(k.team).color : WHITE, 3 * u, 0);
+      if ((k.y !== 'brick' || this.local.need > 0.5) && k.p.distanceTo(me.s.p) < R * 1.6)
+        pt(k.p, k.y === 'tag' ? G.side(k.team).color : k.y === 'brick' ? AMMO : WHITE, (k.y === 'brick' ? 2.4 : 3) * u, 0);
     for (const q of zoneView(G)) {
       pt(q.z.p, q.own, 7.5 * u, 0);
       const { x: zx, y: zy } = pt;

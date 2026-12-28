@@ -335,6 +335,7 @@ export class Hud {
     this.sty('mag', '--w', Math.round(62 + 58 * Math.min(1, it.mag / w.mag)) + '%'); // digits get squeezed as the magazine empties
     this.cls('mag', 'low', !blade && it.mag <= w.mag * 0.25);
     this.txt('res', blade || it.res === Infinity ? '' : String(it.res));
+    this.cls('res', 'low', it.res < w.reserve / 2); // from here on the radar shows the boxes
     this.txt('wn', w.name);
     const [what, over] = [
       [STREAKS.drive.name, (L.driveT - L.t) / STREAKS.drive.dur],

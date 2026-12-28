@@ -122,6 +122,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/perks.mjs              # plates by hand and by kills, every perk, bonus and wildcard
     node test/custom.mjs             # custom rules: every setting for player and bot, every preset in a match, the page; one part alone with `rules`, `presets` or `lobby`
     node test/range.mjs              # the shooting range: targets, times, endless ammo
+    node test/ammo.mjs               # the reserve and its boxes, then bot matches: who runs dry, and is there always a box near; `minutes=12 depot` for more on one map
     node test/gunplay.mjs            # every weapon alone: flash, spent cases, the tilt of the view; `out.jpg` for a sheet of all flashes
     node test/rewards.mjs            # points and XP below the reticle, rounding, stacking, expiry and system motion preferences
     node test/medals.mjs             # bullets that go through enemies, every medal and its order; `out/` for pictures of a full screen

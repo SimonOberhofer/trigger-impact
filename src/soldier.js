@@ -130,16 +130,20 @@ export class Soldier {
     this.wantR = false;
     this.quickT = 0;
     this.gift = null;
-    const all = this.G.practice; // no end of ammunition, and the heavy weapon belongs to it
-    this.inv = { [pri]: { mag: WEAPONS[pri].mag, res: Infinity } };
-    if (spe) this.inv[spe] = { mag: WEAPONS[spe].mag, res: all ? Infinity : (WEAPONS[spe].reserve ?? Infinity) };
-    if (all) this.inv[HEAVY] = { mag: WEAPONS[HEAVY].mag, res: Infinity };
-    this.inv.knife = { mag: 1, res: Infinity };
+    const all = this.G.practice; // the heavy weapon belongs to it
+    this.inv = {};
+    for (const id of [pri, spe, all && HEAVY, 'knife']) if (id) this.inv[id] = this.loaded(id);
     this.heat = this.stabT = 0;
     this.slots = [pri, spe === 'knife' ? null : spe || null, spe ? 'knife' : null, all ? HEAVY : null];
     this.id = pri;
     this.hands.set(pri, false, START);
     this.lastId = spe || pri;
+  }
+  /** a weapon as it comes into the hand. Where nobody can pick up ammunition there is no end of it */
+  loaded(id) {
+    const { mag, reserve = Infinity } = WEAPONS[id],
+      { practice, gunGame } = this.G;
+    return { mag, res: practice || gunGame || roleOf(this.me).endless ? Infinity : reserve };
   }
   /** Gun Game: this weapon replaces the one in hand, as soon as the hands are free */
   give(id) {
@@ -149,15 +153,27 @@ export class Soldier {
     const id = this.gift;
     this.gift = null;
     this.cancelReload();
-    this.inv = { [id]: { mag: WEAPONS[id].mag, res: Infinity } };
+    this.inv = { [id]: this.loaded(id) };
     this.slots = [id, null, null, null];
     this.equip(id);
     this.lastId = id;
     this.feel('gift');
   }
+  /** the weapons that take ammunition out of a box */
+  get fed() {
+    return this.slots.slice(0, 2).filter(s => this.inv[s]?.res < Infinity);
+  }
   needsAmmo() {
-    const s = this.slots?.[1];
-    return s && this.inv[s].res < WEAPONS[s].reserveMax;
+    return this.fed.some(s => this.inv[s].res < WEAPONS[s].reserveMax);
+  }
+  /** how much of the ammunition it came with a weapon has used up, 0 to 1, for the one that has least left */
+  get need() {
+    return Math.max(0, ...this.fed.map(s => 1 - this.inv[s].res / WEAPONS[s].reserve));
+  }
+  /** not a single round left for this weapon */
+  out(id) {
+    const i = this.inv[id];
+    return !i || (i.mag <= 0 && i.res <= 0);
   }
   /** is there room for what lies there? */
   wants(y) {
@@ -176,11 +192,15 @@ export class Soldier {
       const key = this.free(k.y);
       if (key) this.bag[key] = Math.min(1, this.bag[key] + 1);
     } else if (k.y === 'brick') {
-      const i = this.inv[this.slots[1]],
-        w = WEAPONS[this.slots[1]];
-      if (!i) return; // another life since asking for it, see roles.js
-      i.res = Math.min(w.reserveMax, i.res + w.brick);
-      this.feel('rounds', w);
+      const got = [];
+      for (const s of this.fed) {
+        const i = this.inv[s],
+          { reserveMax, brick } = WEAPONS[s],
+          n = Math.min(brick, reserveMax - i.res);
+        if (n > 0) got.push([s, n]);
+        i.res += Math.max(0, n);
+      }
+      if (got.length) this.feel('rounds', got); // nothing if this is another life since asking for it, see roles.js
     } else {
       if (this.G.allows(HEAVY)) {
         this.inv[HEAVY] = { mag: WEAPONS[HEAVY].mag, res: WEAPONS[HEAVY].reserve };

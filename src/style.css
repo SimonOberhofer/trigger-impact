@@ -492,6 +492,9 @@ body.m:has(#invite:not([hidden])) #notes {
   color: var(--grey);
   margin-bottom: calc(5 * var(--u));
 }
+#res.low {
+  color: var(--red);
+}
 #res:empty {
   display: none;
 }

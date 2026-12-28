@@ -7,6 +7,7 @@ import { lifeOf } from './loadout.js';
  * speed   times the usual one, size: of the body and of what hits it
  * traits  what is not as in TRAITS, tough: how much health and shield are worth, by the number of enemies (LIFE is the usual)
  * regen   false: the health does not come back by itself
+ * endless no end of ammunition, because they cannot pick any up
  * marked  everybody knows where they are
  */
 const ROLES = {
@@ -18,6 +19,7 @@ const ROLES = {
     size: 1.28,
     tough: n => 750 + 375 * n,
     regen: false,
+    endless: true,
     traits: { hand: false, kill: 1, help: 0 },
     marked: true
   }

@@ -99,8 +99,9 @@ export const Felt = {
   pickup(y) {
     this.sound.play(y === 'tag' ? 'tags' : THROWS[y]?.ready || 'pickup', { vol: 0.8 });
   },
-  rounds(w) {
-    this.hud.toast('Ammo', `${w.name} +${w.brick}`);
+  /** got: [weapon, rounds] for each one that had room */
+  rounds(got) {
+    this.hud.toast('Ammo', got.map(([id, n]) => `${WEAPONS[id].name} +${n}`).join(', '));
   },
   heavy() {
     this.hud.toast(WEAPONS[HEAVY].name, this.input.press('heavy'));
