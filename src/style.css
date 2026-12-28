@@ -731,7 +731,7 @@ body.e #goal,
   inset: 0.15em 0;
   z-index: -1;
   transform: skewX(-14.5deg);
-  background: linear-gradient(90deg, rgba(8, 8, 9, 0.85), rgba(8, 8, 9, 0.64) 65%, rgba(8, 8, 9, 0.87));
+  background: linear-gradient(90deg, rgba(8, 8, 9, 0.73), rgba(8, 8, 9, 0.52) 65%, rgba(8, 8, 9, 0.75));
   border-left: 0.22em solid var(--white);
   transform-origin: left;
   animation: rewardBand 0.22s var(--slam) both;
