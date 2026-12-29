@@ -9,7 +9,7 @@ import { prop } from './weapons/props.js';
 import { FEEL } from './weapons/feel.js';
 import { actOf } from './game/acts.js';
 import { HAND, geos, rimMat } from './avatar/body.js';
-import { BONES, FINGERS, FORE, INVERSE, SHIN, SIDES, THIGH, UPPER, CLOTH, drape, ik } from './avatar/skeleton.js';
+import { BONES, FINGERS, FORE, INVERSE, SHIN, SIDES, THIGH, UPPER, ik } from './avatar/skeleton.js';
 import { holdOf } from './avatar/holds.js';
 import { Action, STOW } from './avatar/action.js';
 import { clipTime, kindle } from './weapons/clips.js';
@@ -197,7 +197,6 @@ export class Avatar {
     this.goL = new Blend(); // the free hand on its way from one thing to the next
     this.goG = new Blend(); // the weapon, when the next one is held another way
     this.next = ''; // the weapon that comes up as soon as this one is down at the hip
-    this.guardPose = Array(21).fill(0);
     this.hands = Object.fromEntries(
       ['L', 'R'].map(n => [n, { p: V(), q: new THREE.Quaternion(), fingers: Array(21).fill(0), shown: Array(21).fill(99) }])
     );
@@ -444,7 +443,7 @@ export class Avatar {
       weight: how.weight,
       burn: how.burn || ASH,
       burst: how.burst,
-      L: [...Object.entries(this.b).filter(([n]) => !CLOTH[n] && (n.length < 4 || !n.startsWith('hd'))), ['gun', this.gunH]].map(([n, o]) => {
+      L: [...Object.entries(this.b).filter(([n]) => n.length < 4 || !n.startsWith('hd')), ['gun', this.gunH]].map(([n, o]) => {
         const p = V(),
           q = new THREE.Quaternion(),
           s = V();
@@ -569,7 +568,6 @@ export class Avatar {
     this.poseGun(dt, s);
     this.poseHead(dt, s);
     this.poseArms(dt, s);
-    drape(this.b);
   }
   /** moves everything that has to do with aiming on, see AIM */
   takeAim(dt, s) {
@@ -634,12 +632,7 @@ export class Avatar {
     this.swing = swing;
     this.stroke = stroke;
     // the hips turn towards the way the legs go and sink a little on the run; the back makes up for it
-    const kneel = S.crouch * stand * (1 - S.slide);
-    P.position.set(
-      shift * 0.016 * stand,
-      y + 0.018 * kneel - 0.035 * k * (1 - 2 * S.crouch) + dip * 0.5 - 0.012 * stand - 0.075 * S.slide,
-      z - 0.05 * S.slide
-    );
+    P.position.set(shift * 0.016 * stand, y - 0.035 * k * (1 - 2 * S.crouch) + dip * 0.5 - 0.012 * stand - 0.075 * S.slide, z - 0.05 * S.slide);
     turned(-this.lean * 0.45, S.legs * 0.6 - swing, roll + Math.sin(ph) * 0.05 * k + shift * 0.045 * stand, P.quaternion);
     C.position.set(P.position.x * 0.5, y + 0.09 + breath * 0.005 * stand, z);
     this.nod = -Math.cos(ph * 2 - 0.6) * 0.03 * S.sprint * k;
@@ -724,8 +717,8 @@ export class Avatar {
         out = right ? -0.42 : 0.06;
       // down on one knee
       if (kneel > 0.01) {
-        t.lerp(right ? put(0.15, 0.198, 0.567) : put(-0.13, ANKLE, -0.24), kneel);
-        if (right) pitch = lerp(pitch, -1.32, kneel);
+        t.lerp(right ? put(0.15, 0.115, 0.42) : put(-0.13, ANKLE, -0.24), kneel);
+        if (right) pitch = lerp(pitch, -1.15, kneel);
         out = lerp(out, right ? -0.2 : 0.1, kneel);
       }
       // Only pivot the lifted boot. The hips turn continuously between the two steps.
@@ -762,8 +755,7 @@ export class Avatar {
       // a tilted sole lifts the ankle over the toes or the heel
       t.y += (Math.max(0, -Math.sin(pitch)) * 0.12 + Math.max(0, Math.sin(pitch)) * 0.05) * (1 - S.air) * (1 - (right ? kneel : 0));
       const pole = put(w * (0.16 + 0.12 * cr) + (right ? 0.1 : 0) * (1 - S.go), 0.12, -1);
-      if (right) pole.lerp(put(0.095, 0.12, -1), kneel);
-      else pole.lerp(V(-0.8, 0.75, -0.5), S.slide);
+      if (!right) pole.lerp(V(-0.8, 0.75, -0.5), S.slide);
       const ankle = ik(hip, t, pole, THIGH, SHIN, this.b['th' + n], this.b['sh' + n], -1),
         foot = this.b['ft' + n];
       foot.position.copy(ankle);
@@ -944,11 +936,6 @@ export class Avatar {
         at = V(guard[0] + x * 1.3, guard[1] + y * 1.3, guard[2] + z * 1.3)
           .lerp(V(...this.gun.hold.loose), S.calm)
           .applyQuaternion(this.trunk);
-      // Counter the stride with a loose guard, leaving the slash in control.
-      const counter = S.go * (1 - S.air) * (1 - S.crouch) * (1 - S.slide) * (1 - A.work);
-      at.y -= counter * (0.057 + 0.034 * this.stroke);
-      at.z += counter * (0.044 + 0.072 * this.stroke);
-      at.x -= counter * (0.036 + 0.022 * this.stroke);
       // Carry the guard along the forearm, including the movement of the elbow through a slash.
       const shoulder = this.shoulder(-1),
         target = at.clone().add(C.position),
@@ -1071,11 +1058,7 @@ export class Avatar {
       let P = at.fingers;
       if (!right) {
         const it = A.arm.held && carry(A.arm.held);
-        if (guard) {
-          const curl = lerp(0.39 + 0.18 * S.go, 0.84, run) * (1 - S.calm);
-          P = this.guardPose;
-          for (let i = 0; i < P.length; i++) P[i] = lerp(POSES.ward[i], POSES.fist[i], curl);
-        } else if (free > 0.5) P = POSES.fist;
+        if (free > 0.5) P = guard && run < 0.5 && S.calm < 0.5 ? POSES.ward : POSES.fist;
         if (A.arm.k > 0.3) P = it?.pose || (A.arm.fist ? POSES.fist : POSES.open);
         if (it?.above && P === it.pose) P = tapping(it, A.arm.thumb, this.t);
       }

@@ -249,12 +249,6 @@ window.checkFeet = () => {
     for (let i = 0; i < 20; i++) a.update(dt, s);
     if (foot(support).distanceTo(planted) > 0.02) bad.push('support foot moved during turn ' + dir);
   }
-  // The rear knee pad and toe should both come down to the floor.
-  s.yaw = 0;
-  s.crouch = 1;
-  a.settle(s);
-  const toe = V(0, -0.056, -0.186).applyQuaternion(a.b.ftR.quaternion).add(a.b.ftR.position);
-  if (Math.abs(toe.y) > 0.012 || Math.abs(a.b.shR.position.y - 0.078) > 0.018) bad.push('kneeling contact');
   for (const speed of [MOVE.crouch, MOVE.ads, MOVE.walk, MOVE.sprint]) {
     s.crouch = +(speed === MOVE.crouch);
     s.sprint = speed === MOVE.sprint;
@@ -314,29 +308,6 @@ window.checkStocks = ids => {
     s = { p: V(), v: V(), yaw: 0, grounded: true, sliding: false, sprint: false },
     bad = [];
   a.seed = a.t = 0;
-  // Check the actual stock against a tapered forearm in weapon space.
-  a.settle({ ...s, weapon: 'ak', pitch: 0, ads: false, crouch: 0, calm: true });
-  a.gun.group.updateWorldMatrix(true, true);
-  const inv = a.gunH.matrixWorld.clone().invert(),
-    fore = a.b.faR,
-    elbow = fore.position.clone().applyMatrix4(inv),
-    wrist = wristAt(1, a.b.hdR.position, a.b.hdR.quaternion, HAND).applyMatrix4(inv),
-    line = new THREE.Line3(wrist, elbow),
-    v = V(),
-    near = V();
-  let clearance = Infinity;
-  a.gun.group.traverseVisible(o => {
-    if (!o.isMesh) return;
-    const m = inv.clone().multiply(o.matrixWorld),
-      pos = o.geometry.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i).applyMatrix4(m);
-      if (v.z <= 0.08) continue;
-      const t = line.closestPointToPointParameter(v, true);
-      clearance = Math.min(clearance, line.at(t, near).distanceTo(v) - (0.041 + 0.018 * t));
-    }
-  });
-  if (!Number.isFinite(clearance) || clearance < -0.003) bad.push('AK stock in sleeve: ' + clearance);
   for (const weapon of ids) {
     a.setGun(weapon);
     a.action.stop();
