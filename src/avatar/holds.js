@@ -40,7 +40,7 @@ const POST = { lay: [0, 0], steep: [0, 0] };
 const HOLDS = {
   m4: { butt: 0.262, eyeRelief: 0.024, ...POST },
   mp5: { butt: 0.256, eyeRelief: 0.042, blade: 0.42 },
-  ak: { butt: 0.318 },
+  ak: { butt: 0.318, rest: [0.15, 0.15, -0.342, 0.54, 1, -0.69] },
   m16: { butt: 0.308, L: [0, 0.008, -0.03] },
   r870: { butt: 0.318, L: [0, 0.008, -0.08] },
   awm: { butt: 0.345, eyeRelief: 0.029, L: [0, 0.008, -0.084], run: [0.13, 0.15, -0.28, 0.5, 0.95, -0.12] },

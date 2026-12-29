@@ -5,7 +5,7 @@ import { wearMat } from '../weapons/materials.js';
 import { WRIST, plain } from '../weapons/handshape.js';
 import { band, box, cable, fine, folds, loft, plate, sculpt, setDetail, strap, wrinkle } from './shape.js';
 import { occlude } from './occlude.js';
-import { BONES, FIT, FORE, SIDES, UPPER } from './skeleton.js';
+import { BONES, CLOTH, FIT, FORE, SIDES, UPPER } from './skeleton.js';
 import { weld } from '../weld.js';
 import { clamp, lerp, smooth } from '../util.js';
 
@@ -77,7 +77,7 @@ function attach(g, hold) {
       weight.push(...L.map(l => l[1]), 0, 0);
     }
     const [most] = hold(q).sort((a, b) => b[1] - a[1])[0];
-    for (let k = 0; k < 3; k++) torn.push(BONES.indexOf(most), 0, 0, 0);
+    for (let k = 0; k < 3; k++) torn.push(BONES.indexOf(CLOTH[most] || most), 0, 0, 0);
   }
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(index, 4));
   g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
@@ -182,9 +182,9 @@ function torso(add, cloth) {
         [0.1, 0.153, 0.109],
         [0.17, 0.169, 0.115],
         [0.24, 0.185, 0.12],
-        [0.3, 0.197, 0.117],
-        [0.345, 0.187, 0.109, 0, 0.004],
-        [0.385, 0.151, 0.094, 0, 0.008],
+        [0.3, 0.207, 0.119],
+        [0.345, 0.214, 0.113, 0, 0.004],
+        [0.385, 0.164, 0.094, 0, 0.008],
         [0.415, 0.098, 0.078, 0, 0.01]
       ],
       { n: 28, m: 24, sq: 2.35, fold: folds(wrinkle(0.02, 0.1, 0.01, 75), wrinkle(0.3, 0.12, 0.008, 60, 1)) }
@@ -331,6 +331,11 @@ function head(add, cloth) {
   for (const s of [-1, 1]) add('head', 'team', strap([[0.094, 0.004, -0.068, 1, 0.1, -0.6], [0.105, 0.035, -0.058, 1, 0, -0.6], [0.113, 0.07, -0.044, 1, 0, -0.5]], 0.026, 0.006, { side: s, n: 8 })); // prettier-ignore
 }
 
+// Two smooth intervals meeting at a shared pivot keep two weights per vertex.
+function draped(t, root, pivot, limb) {
+  return t < 0 ? blend(t, -1, 0, root, pivot) : blend(t, 0, 1, pivot, limb);
+}
+
 /** one sleeve from the neck over the shoulder and the elbow to the wrist, so that no joint shows a seam */
 function sleeve(cloth, n, s) {
   const A = FIT['ua' + n],
@@ -374,15 +379,15 @@ function sleeve(cloth, n, s) {
       [0.22, 0.067, 0.074],
       [0.265, 0.069, 0.081],
       [0.31, 0.067, 0.086, 0.002],
-      [0.36, 0.062, 0.085, 0.004],
-      [0.42, 0.048, 0.074, 0.004],
-      [0.47, 0.02, 0.04, 0.002]
+      [0.36, 0.061, 0.089, 0.004],
+      [0.42, 0.061, 0.09, 0.004],
+      [0.47, 0.044, 0.068, 0.002]
     ].map(([y, ...o]) => [y - UPPER, ...o]),
     {
       side: s,
       n: 22,
       m: 64,
-      fold: folds(wrinkle(-UPPER - 0.01, 0.12, 0.011, 90), wrinkle(-0.1, 0.09, 0.007, 75), wrinkle(-UPPER - 0.19, 0.07, 0.009, 105))
+      fold: folds(wrinkle(-UPPER - 0.01, 0.12, 0.006, 90), wrinkle(-0.1, 0.09, 0.004, 75), wrinkle(-UPPER - 0.19, 0.07, 0.005, 105))
     }
   );
   // from a straight sleeve to the bent one
@@ -404,21 +409,21 @@ function sleeve(cloth, n, s) {
     mid = up.clone().add(low).normalize();
   const hold = p => {
     const elbow = b.copy(p).sub(B.position).dot(mid);
-    if (elbow < 0.075) return blend(elbow, -0.05, 0.05, 'fa' + n, 'ua' + n);
+    if (elbow < 0.085) return blend(elbow, -0.076, 0.076, 'fa' + n, 'ua' + n);
     const along = -a.copy(p).sub(A.position).dot(up);
     const arm = smooth((p.x * s - 0.11) / 0.11);
-    return blend(along, lerp(0.035, -0.045, arm), 0.1, 'chest', 'ua' + n);
+    return draped((along - 0.066 * (1 - arm)) / 0.11, 'chest', 'cap' + n, 'ua' + n);
   };
   cloth('shirt', g, hold);
   // the elbow pad bends with the cloth; it is mirrored after bending, so it is bent on the other side
   const pad = [
     [-0.35, 0.0535, 0.0585, 0, 0, 148, 212],
-    [-0.305, 0.055, 0.06, 0, 0, 128, 232],
+    [-0.305, 0.054, 0.058, 0, 0, 134, 226],
     [-0.25, 0.055, 0.0605, 0, 0, 144, 216]
   ];
   cloth(
     'hard',
-    plate(pad, { t: 0.013, bevel: 0.008, n: 8, m: 8, sq: 2.1, side: s, bend: p => (s < 0 && (p.x *= -1), onArm(p), s < 0 && (p.x *= -1)) }),
+    plate(pad, { t: 0.009, bevel: 0.005, n: 8, m: 8, sq: 2.1, side: s, bend: p => (s < 0 && (p.x *= -1), onArm(p), s < 0 && (p.x *= -1)) }),
     hold
   );
 }
@@ -525,7 +530,9 @@ function trouser(cloth, n, s) {
   // the crotch stays with the hips while the thighs swing, otherwise a gap opens between the legs
   const hip = p => {
     const k = smooth((p.x * s) / 0.075);
-    return blend(p.y, lerp(0.69, 0.735, k), lerp(0.775, 0.935, k), 'th' + n, 'pelvis');
+    const top = lerp(0.775, 0.95, k),
+      bottom = lerp(0.665, 0.718, k);
+    return draped(1 - (2 * (p.y - bottom)) / (top - bottom), 'pelvis', 'hip' + n, 'th' + n);
   };
   cloth('trousers', g, p => (p.y > 0.6 ? hip(p) : blend(p.y, 0.37, 0.48, 'sh' + n, 'th' + n)));
 }
@@ -566,18 +573,18 @@ function leg(add, cloth, n, s) {
         [
           [-0.25, 0.08, 0.088, 0, -0.004, 62, 118],
           [-0.19, 0.088, 0.096, 0, -0.004, 48, 132],
-          [-0.05, 0.096, 0.106, 0, 0, 56, 124]
+          [-0.102, 0.094, 0.102, 0, 0, 63, 117]
         ],
         { t: 0.011, bevel: 0.006, n: 6, m: 5 }
       ),
-      band(-0.205, 0.022, 0.087, 0.098, 0.01, 0, 0),
-      band(-0.115, 0.022, 0.094, 0.107, 0.01, -0.002, 0.004)
+      band(-0.223, 0.019, 0.084, 0.094, 0.006, 0, 0),
+      band(-0.146, 0.019, 0.091, 0.103, 0.006, -0.002, 0.003)
     );
     add(
       'th' + n,
       'hard',
       box(0.034, 0.145, 0.06, 0.01, 0.119, -0.158, 0, [0.08, 0, 0.05]),
-      box(0.026, 0.066, 0.034, 0.008, 0.122, -0.06, 0.026, [0.38, 0, 0.05])
+      box(0.026, 0.066, 0.034, 0.008, 0.119, -0.079, 0.026, [0.38, 0, 0.05])
     );
   }
 }
