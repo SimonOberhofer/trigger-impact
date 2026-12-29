@@ -6,7 +6,7 @@ import { clamp, smooth } from '../util.js';
 /** how finely everything below is built: 1 for close up, less for soldiers in the distance */
 let detail = 1;
 export const setDetail = k => (detail = k);
-const fine = (n, least) => Math.max(least, Math.round(n * detail));
+export const fine = (n, least) => Math.max(least, Math.round(n * detail));
 
 /** the value of keyframes [y, ...] at place t (0 to 1 over all of them), without corners */
 function at(keys, t, i) {

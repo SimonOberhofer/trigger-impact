@@ -5,7 +5,7 @@
 // by rubberduck, both from opengameart.org, .357 and Winchester Magnum from BigSoundBank and a 12 gauge by duesto (freesound.org 156904).
 import DATA from './shots.bake.js';
 import { bank } from './recorded.js';
-import { shot } from './synth.js';
+import { Filter, SR, shot } from './synth.js';
 
 /** weapon: [takes, seconds of one take, peak, how many times fewer samples], and what was recorded. After a change: node recordings.mjs <folder with the recordings> shots */
 export const SHOTS = {
@@ -38,7 +38,7 @@ export const LAYERS = {
   fusion: { echo: ['rifle', 0.62] },
   m4: { echo: ['rifle', 0.5], bolt: 1 },
   m16: { echo: ['rifle', 0.38], bolt: 0.9 },
-  ak: { echo: ['rifle', 0.8], bolt: 1.1 },
+  ak: { echo: ['rifle', 0.59], bolt: 0.83 },
   fal: { echo: ['heavy', 1.25], bolt: 1.3 },
   m249: { echo: ['rifle', 0.55], bolt: 1.2 },
   mp5: { echo: ['small', 0.34], bolt: 0.8 },
@@ -52,8 +52,27 @@ export const LAYERS = {
   rpg: { echo: ['heavy', 0.9] }
 };
 
+const recordings = bank(DATA, SHOTS);
+
+// Keep the AK's initial low punch. Ease the upper mids and pull the tail
+// down before the next shot (111 ms). Process each take only at load time.
+function akShot() {
+  const take = recordings.ak(),
+    bite = new Filter(3150, 0.85),
+    body = new Filter(560, 0.7);
+  for (let i = 0; i < take.length; i++) {
+    const x = take[i],
+      low = body.go(x),
+      tail = Math.min(1, Math.max(0, (i / SR - 0.028) / 0.076));
+    bite.go(x);
+    take[i] = (0.76 * x + 0.24 * low - 0.16 * bite.band) * (1 - 0.48 * tail);
+  }
+  return take;
+}
+
 export const GUNS = {
-  ...bank(DATA, SHOTS),
+  ...recordings,
+  ak: akShot,
   // thump: from, to, how fast it falls, decay, volume
   boom: () => shot({ bands: [[70, 450, 0.28, 1.7], [400, 1800, 0.17, 1.3], [1700, 6500, 0.075, 1.05], [6000, 16000, 0.018, 0.86]], rough: 0.9, thump: [125, 34, 9, 0.3, 1.9], drive: 2.6, tail: 0.5, tailV: 0.192, len: 2.1, loud: -10.2 }),
   // the same blast from a small case in the hand: shorter, harder, higher

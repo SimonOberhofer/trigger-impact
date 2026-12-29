@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { wearMat } from '../weapons/materials.js';
 import { WRIST, plain } from '../weapons/handshape.js';
-import { band, box, cable, folds, loft, plate, sculpt, setDetail, strap, wrinkle } from './shape.js';
+import { band, box, cable, fine, folds, loft, plate, sculpt, setDetail, strap, wrinkle } from './shape.js';
 import { occlude } from './occlude.js';
 import { BONES, FIT, FORE, SIDES, UPPER } from './skeleton.js';
 import { weld } from '../weld.js';
@@ -166,6 +166,7 @@ export function geos(far = false) {
 function hips(add) {
   // the belt; the trousers below it belong to the legs
   add('pelvis', 'gear', band(0.078, 0.044, 0.155, 0.115, 0.015, 0, 0.003, { n: 26, sq: 2.35 }));
+  for (const s of [-1, 1]) add('pelvis', 'vest', box(0.019, 0.051, 0.013, 0.003, s * 0.072, 0.078, -0.117, [0, -s * 0.32, 0]));
   add('pelvis', 'metal', box(0.05, 0.034, 0.012, 0.004, 0, 0.078, -0.129));
 }
 
@@ -181,9 +182,9 @@ function torso(add, cloth) {
         [0.1, 0.153, 0.109],
         [0.17, 0.169, 0.115],
         [0.24, 0.185, 0.12],
-        [0.3, 0.188, 0.117],
-        [0.345, 0.172, 0.105, 0, 0.004],
-        [0.385, 0.138, 0.09, 0, 0.008],
+        [0.3, 0.197, 0.117],
+        [0.345, 0.187, 0.109, 0, 0.004],
+        [0.385, 0.151, 0.094, 0, 0.008],
         [0.415, 0.098, 0.078, 0, 0.01]
       ],
       { n: 28, m: 24, sq: 2.35, fold: folds(wrinkle(0.02, 0.1, 0.01, 75), wrinkle(0.3, 0.12, 0.008, 60, 1)) }
@@ -230,19 +231,19 @@ function torso(add, cloth) {
       'vest',
       strap(
         [
-          [0.093, 0.32, -0.142, 0, 0.1, -1],
+          [0.093, 0.312, -0.142, 0, 0.1, -1],
           [0.098, 0.362, -0.112, 0.15, 0.6, -0.8],
-          [0.102, 0.398, -0.056, 0.45, 1, -0.3],
-          [0.104, 0.405, 0.012, 0.5, 1, 0.1],
+          [0.106, 0.401, -0.056, 0.45, 1, -0.3],
+          [0.108, 0.409, 0.012, 0.5, 1, 0.1],
           [0.102, 0.378, 0.078, 0.35, 0.8, 0.6],
           [0.095, 0.3, 0.138, 0, 0.05, 1]
         ],
-        0.062,
+        0.067,
         0.02,
         { side: s, n: 14 }
       )
     );
-    add('chest', 'gear', box(0.05, 0.012, 0.008, 0.003, s * 0.094, 0.322, -0.152, [-0.25, 0, 0]));
+    add('chest', 'gear', box(0.072, 0.014, 0.013, 0.003, s * 0.094, 0.328, -0.147, [0.42, 0, 0]));
   }
   // three magazines in their pouches, webbing above
   for (const x of [-0.076, 0, 0.076]) {
@@ -257,7 +258,7 @@ function torso(add, cloth) {
   // badges in front and behind, radio with its aerial
   add('chest', 'team', box(0.1, 0.036, 0.009, 0.003, 0, 0.292, -0.158, [0.05, 0, 0]), box(0.2, 0.062, 0.009, 0.003, 0, 0.27, 0.156, [-0.02, 0, 0]));
   add('chest', 'hard', box(0.046, 0.088, 0.034, 0.007, -0.16, 0.235, -0.088, [0, 0.95, 0]));
-  add('chest', 'gear', new THREE.CylinderGeometry(0.004, 0.0055, 0.15, 6).translate(-0.17, 0.35, -0.08));
+  add('chest', 'gear', new THREE.CylinderGeometry(0.004, 0.0055, 0.088, 8).translate(-0.153, 0.317, -0.113));
 }
 
 function head(add, cloth) {
@@ -371,10 +372,10 @@ function sleeve(cloth, n, s) {
       [0.09, 0.056, 0.062],
       [0.16, 0.061, 0.067],
       [0.22, 0.067, 0.074],
-      [0.265, 0.07, 0.08],
-      [0.31, 0.067, 0.082, 0.002],
-      [0.36, 0.055, 0.076, 0.004],
-      [0.42, 0.038, 0.062, 0.004],
+      [0.265, 0.069, 0.081],
+      [0.31, 0.067, 0.086, 0.002],
+      [0.36, 0.062, 0.085, 0.004],
+      [0.42, 0.048, 0.074, 0.004],
       [0.47, 0.02, 0.04, 0.002]
     ].map(([y, ...o]) => [y - UPPER, ...o]),
     {
@@ -404,7 +405,9 @@ function sleeve(cloth, n, s) {
   const hold = p => {
     const elbow = b.copy(p).sub(B.position).dot(mid);
     if (elbow < 0.075) return blend(elbow, -0.05, 0.05, 'fa' + n, 'ua' + n);
-    return blend(-a.copy(p).sub(A.position).dot(up), -0.05, 0.085, 'chest', 'ua' + n);
+    const along = -a.copy(p).sub(A.position).dot(up);
+    const arm = smooth((p.x * s - 0.11) / 0.11);
+    return blend(along, lerp(0.035, -0.045, arm), 0.1, 'chest', 'ua' + n);
   };
   cloth('shirt', g, hold);
   // the elbow pad bends with the cloth; it is mirrored after bending, so it is bent on the other side
@@ -433,61 +436,96 @@ function arm(add, hand, n, s) {
 
 /** one leg of the trousers: half of the hips from the belt to the crotch, then a tube down to the boot */
 function trouser(cloth, n, s) {
-  const g = loft(
-    [
-      [0.152, 0.04, 0.044, 0.1, 0.006],
-      [0.158, 0.06, 0.067, 0.1, 0.008],
-      [0.186, 0.068, 0.076, 0.1, 0.011],
-      [0.245, 0.064, 0.074, 0.1, 0.015],
-      [0.33, 0.065, 0.077, 0.1, 0.014],
-      [0.4, 0.064, 0.072, 0.1, 0.004],
-      [0.44, 0.065, 0.071, 0.1, 0],
-      [0.5, 0.068, 0.075, 0.1, -0.003],
-      [0.58, 0.077, 0.086, 0.102, -0.003],
-      [0.67, 0.088, 0.099, 0.101, 0.001],
-      [0.75, 0.095, 0.109, 0.097, 0.005],
-      [0.8, 0.1, 0.115, 0.088, 0.008],
-      [0.845, 0.115, 0.119, 0.066, 0.01],
-      [0.89, 0.138, 0.119, 0.03, 0.009],
-      [0.93, 0.157, 0.117, 0.004, 0.007],
-      [0.965, 0.157, 0.116, 0, 0.004],
-      [1.0, 0.15, 0.11, 0, 0.002],
-      [1.02, 0.13, 0.095, 0, 0]
-    ],
-    {
-      side: s,
-      n: 28,
-      m: 84,
-      sq: 2.15,
-      fold: folds(
-        wrinkle(0.22, 0.08, 0.0125, 90),
-        wrinkle(0.43, 0.11, 0.0105, 85),
-        wrinkle(0.64, 0.13, 0.005, 42, 1),
-        (a, y) => 0.006 * Math.sin((y - 0.84) * 95 + Math.sin(a) * 2.6) * Math.exp(-(((y - 0.83) / 0.05) ** 2)) * Math.max(0, Math.cos(a))
-      )
-    }
-  );
-  // both legs meet in the middle of the body and overlap a little, without a seam in front and behind
+  const segments = 28,
+    g = loft(
+      [
+        [0.152, 0.04, 0.044, 0.1, 0.006],
+        [0.158, 0.06, 0.067, 0.1, 0.008],
+        [0.186, 0.068, 0.076, 0.1, 0.011],
+        [0.245, 0.064, 0.074, 0.1, 0.015],
+        [0.33, 0.065, 0.077, 0.1, 0.014],
+        [0.4, 0.064, 0.072, 0.1, 0.004],
+        [0.44, 0.065, 0.071, 0.1, 0],
+        [0.5, 0.068, 0.075, 0.1, -0.003],
+        [0.58, 0.077, 0.086, 0.102, -0.003],
+        [0.67, 0.088, 0.099, 0.101, 0.001],
+        [0.735, 0.093, 0.106, 0.098, 0.005],
+        [0.78, 0.096, 0.109, 0.096, 0.007],
+        [0.825, 0.105, 0.113, 0.082, 0.009],
+        [0.87, 0.13, 0.117, 0.047, 0.01],
+        [0.92, 0.152, 0.116, 0.012, 0.007],
+        [0.965, 0.157, 0.116, 0, 0.004],
+        [1.0, 0.15, 0.11, 0, 0.002],
+        [1.02, 0.13, 0.095, 0, 0]
+      ],
+      {
+        side: s,
+        n: segments,
+        m: 85,
+        sq: 2.15,
+        fold: folds(
+          wrinkle(0.22, 0.08, 0.0125, 90),
+          wrinkle(0.43, 0.11, 0.0105, 85),
+          wrinkle(0.64, 0.13, 0.005, 42, 1),
+          wrinkle(0.795, 0.088, 0.004, 68, 1)
+        )
+      }
+    );
+  // The inside of each leg meets its mirror along one seam. Above the
+  // saddle only the outward arc continues, flattening into the waistband.
   const P = g.attributes.position,
-    inner = [];
-  for (let i = 0; i < P.count; i++) if (P.getX(i) * s < 0.001 && P.getY(i) > 0.8) (P.setX(i, -0.0012 * s), inner.push(i));
+    C = g.attributes.color,
+    count = fine(segments, 7),
+    edge = Math.round(count / 7),
+    end = count / 2 + 2 * edge,
+    saddle = Math.fround(0.78);
+  for (let i = 0; i < P.count; i++) {
+    const y = P.getY(i);
+    if (y < 0.69) continue;
+    const j = (i + edge) % count,
+      inner = j >= end || !j,
+      join = smooth((y - 0.69) / (saddle - 0.69)),
+      waist = smooth((y - 0.78) / 0.175),
+      a = Math.PI * Math.min(j / end, 1),
+      x = P.getX(i) * s,
+      z = P.getZ(i),
+      spread = Math.sin(a),
+      taper = smooth((y - 0.965) / 0.055),
+      width = lerp(0.192, 0.157, waist) - taper * 0.027,
+      depth = lerp(0.067, 0.116, smooth((y - 0.78) / 0.13)) - taper * 0.021,
+      centre = lerp(0.008, 0.004, waist);
+    const side = inner ? 0 : width * spread,
+      front =
+        j >= end
+          ? centre + depth * Math.cos((Math.PI * (j - end)) / (count - end))
+          : centre - Math.cos(a) * (depth + (0.116 - depth) * Math.sin(a * 2) ** 2);
+    // A soft diagonal pull from each thigh, fading out at the centre.
+    const pull = y - 0.806 - side * 0.19,
+      crease = Math.sin(pull * 80) * Math.exp(-((pull / 0.047) ** 2)) * spread * Math.max(0, Math.cos(a));
+    P.setX(i, y >= saddle ? s * side : s * lerp(x, side, join));
+    P.setZ(i, lerp(z, front - 0.005 * crease, join));
+    const shade = lerp(C.getX(i), 1 + 0.27 * crease, join);
+    C.setXYZ(i, shade, shade, shade);
+  }
+  const index = g.index.array,
+    faces = [],
+    onSeam = i => P.getX(i) === 0 && P.getY(i) >= saddle;
+  for (let i = 0; i < index.length; i += 3) {
+    const a = index[i],
+      b = index[i + 1],
+      c = index[i + 2];
+    if (!onSeam(a) || !onSeam(b) || !onSeam(c)) faces.push(a, b, c);
+  }
+  g.setIndex(faces);
   g.computeVertexNormals();
   const N = g.attributes.normal;
-  for (const i of inner) {
-    const z = N.getZ(i),
-      y = N.getY(i),
-      L = Math.hypot(y, z);
-    if (L > 0.05) N.setXYZ(i, 0, y / L, z / L);
-  }
-  // the wall between them is never seen, only its edge would shine through as a line
-  const wall = new Set(inner),
-    I = [...g.index.array];
-  g.setIndex(I.filter((_, i) => !I.slice(i - (i % 3), i - (i % 3) + 3).every(k => wall.has(k))));
+  for (let i = 0; i < P.count; i++) if (onSeam(i)) N.setX(i, 0);
+  g.normalizeNormals();
   g.translate(0, 0, 0.02);
   // the crotch stays with the hips while the thighs swing, otherwise a gap opens between the legs
   const hip = p => {
     const k = smooth((p.x * s) / 0.075);
-    return blend(p.y, lerp(0.71, 0.74, k), lerp(0.795, 0.93, k), 'th' + n, 'pelvis');
+    return blend(p.y, lerp(0.69, 0.735, k), lerp(0.775, 0.935, k), 'th' + n, 'pelvis');
   };
   cloth('trousers', g, p => (p.y > 0.6 ? hip(p) : blend(p.y, 0.37, 0.48, 'sh' + n, 'th' + n)));
 }
