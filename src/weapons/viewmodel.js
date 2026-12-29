@@ -33,7 +33,7 @@ const D = Math.PI / 180,
     knife: { at: [0.02, -0.04, 0.025, 4, 6, 8], one: true, swing: 0.032 }
   },
   /** the free fist while the other hand runs with the weapon: the top and the bottom of its swing, as [x, y, z, rx, ry, rz] */
-  UP = [-0.15, -0.15, -0.36, 44, -34, 16],
+  UP = [-0.23, -0.37, -0.25, 4, -18, 8],
   DOWN = [-0.27, -0.44, -0.14, 10, -10, 0],
   /** which of the six numbers of a track are degrees */
   TURNS = [0, 0, 0, 1, 1, 1],
@@ -638,8 +638,8 @@ export class ViewModel extends HandClock {
     this.placeHand(this.hr, pose.rh, 'R');
     this.placeHand(left, pose.lh, 'L');
     if (this.m.guard) {
-      // nothing to hold on to: the free fist stays up in front of the body
-      const c = this.ward.step(pose.ward || Z, s.dt).map((v, i) => v + this.m.guard[i]);
+      // Rest beside the hip. A small counter-movement leaves the full reach for equipment.
+      const c = this.ward.step(pose.ward || Z, s.dt).map((v, i) => this.m.guard[i] + v * (i < 3 ? 0.3 : 0.5));
       c[0] += (this.gun.position.x - this.m.hip[0]) * 0.12 + this.bob[0];
       c[1] += (this.gun.position.y - this.m.hip[1]) * 0.12 + this.bob[1];
       c[3] += this.bob[3];
@@ -656,8 +656,7 @@ export class ViewModel extends HandClock {
     if (pose.hold !== this.shown && pose.hold && !this.main?.on && this.goL.off > 0.12) pose.hold = '';
     this.shown = pose.hold;
     if (this.pump > 0.01) {
-      // running with one hand: the other one swings below the picture, where it does not get in the way. With a knife, which needs little
-      // room, both arms pump, and the fist comes into view at the top of its swing
+      // The free arm swings below the picture, opposite the knife.
       const out = smooth(this.pump),
         up = (RUN[this.id]?.swing ? 0.5 : 0) * (1 - Math.sin(this.phase - 0.2));
       this.freeHand(

@@ -205,7 +205,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/monkey.mjs 1 2         # random keys through whole matches
     node test/release.mjs            # the packed file of `npm run build`: starts, plays, logs nothing
     node test/solid.mjs [map]        # nothing is see-through from one side: maps from where people stand, weapons, things and soldiers from all around
-    node test/geometry.mjs           # broken normals; `floating.mjs` finds loose pieces of weapons, `artifacts.mjs` broken pixels, `hands.mjs` checks every clip
+    node test/geometry.mjs           # broken normals; `floating.mjs` finds loose pieces of weapons, `artifacts.mjs` broken pixels, `hands.mjs` checks every clip and the free hand during a sprint
     node test/hud.mjs                # a match in stills, and the bars beside the score are as long as it says; `solo.mjs`, `feel.mjs`, `guns.mjs` and `pose.mjs` make other pictures to look at
 
 `test/capture.mjs` checks full screen and the mouse in a real browser window; its first line says how to start it.

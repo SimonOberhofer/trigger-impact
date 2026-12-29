@@ -141,7 +141,7 @@ export function knifeModel() {
     L: [-0.2, -0.02, 0.05, 'M', 0, 0, 0],
     Lm: [0, 0.05, 0.05, 'P', 0, 0, 0],
     hip: HIP,
-    guard: [-0.18, -0.154, -0.445, 37, -22, 38],
+    guard: [-0.255, -0.405, -0.19, 10, -12, 8],
     ads: 0.3,
     len: 0.36,
     turn: LEAN - Math.PI / 2 // lays it flat for pictures from the side
