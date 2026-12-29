@@ -1,6 +1,7 @@
 // The cover over everything that takes a while once the game runs: a match that begins, a room one comes into in the middle of a match. It shows
 // where one is going. Like the loading screen it only moves what the browser animates by itself. What is worked out behind an open menu
 // only gets a thin line at the top edge.
+import { COVER } from './flow.js';
 import { mapOf } from '../maps/index.js';
 import { MODES } from '../game/player.js';
 import { summary } from '../game/custom.js';
@@ -29,6 +30,7 @@ export class Veil {
   /** covers the screen while l (see game/arrival.js) goes on; null opens it again */
   show(l) {
     if (this.dead) return;
+    if (l && !this.load) this.game.sound.ui(COVER.cue);
     this.load = l;
     $('veil').classList.toggle('on', !!l);
     if (!l) return;

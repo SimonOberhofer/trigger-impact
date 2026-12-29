@@ -1,14 +1,15 @@
 // Dead, or watching a replay: the picture gets black bars at the top and bottom. They fall shut like an eyelid for every cut
 // between the match, the killcam and the next life, so the view never jumps. Drawn on the HUD canvas, texts sit in the bars.
+import { CUT } from './flow.js';
 import { clamp, damp, lerp, smooth } from '../util.js';
 
 /** height of the open bars, in parts of the screen */
 export const TOP = 0.095;
 export const BOTTOM = 0.18;
 /** seconds the lid takes to fall shut and to open */
-export const CLOSE = 0.24;
-const OPEN = 0.45,
-  QUICK = 0.3; // back in the match
+export const CLOSE = CUT.close;
+const OPEN = CUT.open,
+  QUICK = CUT.quick; // back in the match
 
 export class Frame {
   bars = 0;
@@ -20,11 +21,12 @@ export class Frame {
     this.fresh = true;
   }
   reset() {
+    this.fresh = false;
     this.bars = this.lid = this.film = 0;
   }
   /** on: bars wanted, shut: a cut is about to happen, film: 0 colour, 1 grey */
   update(dt, on, shut, film) {
-    this.bars = clamp(this.bars + (on ? dt / 0.45 : -dt / QUICK), 0, 1);
+    this.bars = clamp(this.bars + (on ? dt / OPEN : -dt / QUICK), 0, 1);
     this.lid = clamp(this.lid + (shut ? dt / CLOSE : this.fresh ? 0 : -dt / (on ? OPEN : QUICK)), 0, 1);
     this.film = this.fresh ? film : damp(this.film, film, 5, dt);
     this.fresh = false; // black for one whole picture

@@ -1,5 +1,6 @@
 // The HUD: score, health, ammunition, abilities, countdown, kill lines, the replay titles and the kill feed. Canvas parts live in overlay.js.
-import { clamp, esc } from '../util.js';
+import { CUT } from './flow.js';
+import { clamp, esc, smooth } from '../util.js';
 import { BONUS, CAUSE, QUICK, RUSH, STREAKS, WEAPONS } from '../weapons/data.js';
 import { colourOf } from '../game/perks.js';
 import { medals } from '../game/medals.js';
@@ -167,11 +168,14 @@ export class Hud {
     this.hush();
     this.overlay.wipe();
     this.frame.cut();
-    if (r?.on) return $('cam').classList.remove('hero');
     // `hero` lasts as long as the look at who did it, so it goes with it when that is skipped.
     this.opening?.stop();
-    this.opening = r?.hero ? this.sound.play('hero', { vol: 0.8, vary: 0, wet: 0.1 }) : null;
-    if (r && !this.opening) this.sound.play('whoosh2', { vol: 0.3, rate: 0.6, wet: 0.3 });
+    if (r?.on) {
+      this.opening = null;
+      return $('cam').classList.remove('hero');
+    }
+    this.opening = r?.hero ? this.sound.play(CUT.opener, { vol: 0.8, vary: 0, wet: 0.1 }) : null;
+    if (r && !this.opening) this.sound.play(CUT.cue, { vol: 0.3, rate: 0.6, wet: 0.3 });
     $('cam').hidden = !r;
     this.cls('dead', 'cam', r?.kind === 'cam');
     if (!r) return;
@@ -236,6 +240,12 @@ export class Hud {
       film = clip ? { cam: 1, final: 0.6 * G.replay.grip, best: 0 }[clip.kind] : lost ? 0.6 : 0;
     this.frame.update(dt, lost || !!clip, G.replay.closing, film);
     this.R.final.u.film.value = this.frame.film;
+    if (this.frame.lid !== this.lastLid) {
+      this.lastLid = this.frame.lid;
+      const opacity = (1 - smooth(this.frame.lid * 1.45)).toFixed(3);
+      for (const id of ['cam', 'dead', 'finish']) this.sty(id, 'opacity', opacity);
+      this.sty('title', '--reveal', opacity);
+    }
     this.cls('top', 'film', lost || !!clip || G.winners.on);
     this.overlay.draw(dt);
     if (G.phase !== 'play' && G.phase !== 'end') return;

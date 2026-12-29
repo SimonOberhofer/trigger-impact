@@ -1,5 +1,6 @@
 // Headline made of splinters. The word is cut into triangles that fly apart when something hits them
 // and spring back into place. Every menu screen reuses the same field, so headings break into one another.
+import { PAGE } from './flow.js';
 import { clamp } from '../util.js';
 import { FONT, WHITE } from './dom.js';
 import { LOGO, NAME, SPOKEN } from './logo.js';
@@ -16,14 +17,14 @@ export class Shards {
     this.old = [];
     this.still = false;
   }
-  resize() {
+  resize(rebuild = true) {
     const r = this.c.getBoundingClientRect(),
       d = Math.min(2, devicePixelRatio || 1);
-    if (!r.width || (this.w === r.width * d && this.h === r.height * d)) return;
+    if (!r.width || (this.w === Math.round(r.width * d) && this.h === Math.round(r.height * d))) return;
     this.d = d;
     this.c.width = this.w = Math.round(r.width * d);
     this.c.height = this.h = Math.round(r.height * d);
-    if (this.word) this.build(false);
+    if (rebuild && this.word) this.build(false);
   }
   /** shows a new word: the old splinters burst away, the new ones slam in. The first one stands already, the loading screen showed it */
   set(word) {
@@ -31,7 +32,7 @@ export class Shards {
     const fly = !!this.word;
     this.word = word;
     this.c.setAttribute('aria-label', word === NAME ? SPOKEN : word);
-    this.resize();
+    this.resize(false);
     if (!this.w) return;
     this.old = !fly
       ? []
@@ -118,7 +119,7 @@ export class Shards {
             c.ox = (Math.random() - 0.2) * w * 0.35;
             c.oy = -h * (0.6 + Math.random() * 1.2);
             c.r = (Math.random() - 0.5) * 5;
-            c.wait = (cx / w) * 0.12;
+            c.wait = PAGE.exit * (0.35 + (cx / w) * 0.65);
           }
           this.cells.push(c);
         }
@@ -163,7 +164,7 @@ export class Shards {
     const x = this.x;
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.clearRect(0, 0, this.w, this.h);
-    this.old = this.old.filter(c => (c.life -= dt * 3.2) > 0);
+    this.old = this.old.filter(c => (c.life -= dt / PAGE.exit) > 0);
     for (const c of this.old) {
       c.vy += 2600 * dt;
       c.ox += c.vx * dt;

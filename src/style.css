@@ -970,7 +970,7 @@ body.e #goal,
   left: 8vw;
   bottom: 27vh;
   text-align: left;
-  animation: drift 4s linear;
+  animation: drift var(--cut-hero) linear forwards;
 }
 @keyframes drift {
   to {
@@ -987,37 +987,56 @@ body.e #goal,
 }
 #cam h2 span {
   display: block;
-  animation: hero 0.5s var(--slam) backwards;
+  animation: hero var(--cut-open) var(--page-ease) 0.12s backwards;
 }
 #cam h2 span + span {
-  animation-delay: 0.09s;
+  animation-delay: var(--cut-close);
 }
 @keyframes hero {
   from {
-    transform: translateX(-9vw);
+    transform: translateX(-2.8vw);
     opacity: 0;
-    font-stretch: 50%;
+    clip-path: polygon(0 0, 12% 0, 6% 100%, 0 100%);
+  }
+  to {
+    clip-path: polygon(-5% -10%, 108% -10%, 102% 110%, -5% 110%);
   }
 }
 #cam .idc {
   margin: calc(20 * var(--u)) 0 calc(8 * var(--u));
   font-size: calc(13 * var(--u));
-  animation: feed 0.4s 0.28s var(--slam) backwards;
+  animation: liftIn var(--cut-open) var(--page-ease) var(--cut-open) backwards;
 }
 #cam section p {
   font-size: calc(21 * var(--u));
   font-weight: 700;
   color: var(--white);
-  animation: rise 0.4s 0.45s backwards;
+  animation: liftIn var(--cut-open) var(--page-ease) 0.58s backwards;
 }
 #cam section .medal {
   height: calc(74 * var(--u));
   margin: calc(6 * var(--u)) 0 0 calc(-8 * var(--u));
-  animation: rise 0.4s 0.6s backwards;
+  animation: liftIn var(--cut-quick) var(--page-ease) var(--cut-hit) backwards;
 }
-#cam,
+#cam section .medal + .medal {
+  animation-delay: calc(var(--cut-hit) + var(--stand-step));
+}
+#cam section .medal + .medal + .medal {
+  animation-delay: calc(var(--cut-hit) + 2 * var(--stand-step));
+}
+#cam:not(.hero) > :is(div, .chip),
+#finS,
+#plates > div {
+  animation: liftIn var(--cut-quick) var(--page-ease) backwards;
+}
+#plates #plate1 {
+  animation-delay: var(--stand-step);
+}
+#plates #plate2 {
+  animation-delay: calc(2 * var(--stand-step));
+}
 #dead {
-  animation: rise 0.4s 0.15s ease-out backwards;
+  animation: rise var(--cut-quick) ease-out backwards;
 }
 @keyframes rise {
   from {
@@ -1355,7 +1374,7 @@ body:has(#finish:not([hidden])) #chat {
 }
 #finish.in #awards li {
   animation: feed 0.35s var(--slam) backwards;
-  animation-delay: calc(0.12s + var(--i) * 70ms);
+  animation-delay: calc(var(--stand-first) + var(--i) * var(--stand-step));
 }
 /* a room full of people, each of them with a title */
 #awards:has(li:nth-child(9)) {
@@ -2010,6 +2029,7 @@ body.m:not(:has(#home:not([hidden]))) #title {
   height: 13vh;
 }
 body.e:not(.m) #title {
+  opacity: var(--reveal, 1);
   left: calc(50vw - 330 * var(--u));
   width: calc(660 * var(--u));
   height: 17vh;
@@ -2032,7 +2052,7 @@ body.m #menu {
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: var(--dim) transparent;
-  animation: land 0.28s var(--slam);
+  animation: pageIn var(--page-time) var(--page-ease);
 }
 #menu #home {
   top: 21vh;
@@ -4738,48 +4758,41 @@ input[type='range']::-moz-range-thumb {
   flex: none;
 }
 
-/* five slabs that slam shut and rip open between screens */
+/* A single translucent edge follows the page. */
 #wipe {
   position: fixed;
   inset: 0;
-  display: grid;
   pointer-events: none;
-  overflow: hidden;
-}
-#wipe i {
   background: var(--black);
-  transform: scaleX(0);
-}
-#wipe.go i {
-  animation: slab 0.36s cubic-bezier(0.7, 0, 0.2, 1) backwards;
-}
-#wipe.go i:nth-child(even) {
-  background: #17181a;
-}
-#wipe.go i:nth-child(odd) {
+  opacity: 0;
   transform-origin: right;
 }
-#wipe.go i:nth-child(even) {
+#wipe.go {
+  animation: slab var(--page-time) var(--page-ease);
+}
+#wipe.out {
   transform-origin: left;
-}
-#wipe i:nth-child(2) {
-  animation-delay: 0.05s;
-}
-#wipe i:nth-child(3) {
-  animation-delay: 0.02s;
-}
-#wipe i:nth-child(4) {
-  animation-delay: 0.08s;
-}
-#wipe i:nth-child(5) {
-  animation-delay: 0.04s;
 }
 @keyframes slab {
   from {
-    transform: scaleX(1);
+    opacity: 0.52;
+    transform: scaleX(1.12) skewX(-10deg);
   }
   to {
-    transform: scaleX(0);
+    opacity: 0;
+    transform: scaleX(0) skewX(-10deg);
+  }
+}
+@keyframes pageIn {
+  from {
+    opacity: 0.32;
+    translate: var(--shift, 0px) 0;
+  }
+}
+@keyframes liftIn {
+  from {
+    opacity: 0;
+    translate: 0 var(--cover-lift);
   }
 }
 /* the headline has the place and size that Shards gives it in #title, the bar runs where the menu will open */
@@ -4863,13 +4876,18 @@ input[type='range']::-moz-range-thumb {
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 0.35s,
-    visibility 0s 0.35s;
+    opacity var(--cover-open) ease-out,
+    visibility 0s var(--cover-open);
+  pointer-events: none;
 }
 #veil.on {
   opacity: 1;
   visibility: visible;
-  transition: opacity 0.18s;
+  transition: opacity var(--cover-close) ease-in;
+  pointer-events: auto;
+}
+#veil.on div {
+  animation: liftIn var(--cover-open) var(--page-ease);
 }
 /* the picture is made for a card. Blurred it does not look coarse on a whole screen; larger than that, as the blur fades out at the edges */
 #veil img {

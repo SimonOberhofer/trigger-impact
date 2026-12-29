@@ -154,9 +154,9 @@ async function boot() {
       if (!input.locked && menu.screen === null && !input.usingPad) $('click').hidden = false;
     }
   });
-  const resume = () => {
+  const resume = (covered = false) => {
     sound.init();
-    menu.show(null);
+    menu.show(null, covered === true);
     $('click').hidden = true;
     input.edge.clear(); // the key that closed the menu does nothing in the match
     return capture.take();
@@ -202,7 +202,7 @@ async function boot() {
   });
   const begin = async () => {
     stage.clear();
-    const taken = resume();
+    const taken = resume(true);
     // loading the map keeps the page busy, and the click must not grow old before it has opened full screen
     if (S.full && !capture.full) await Promise.race([taken, new Promise(r => setTimeout(r, 2500))]);
     if (game.phase === 'lobby') game.goOn();
@@ -314,7 +314,7 @@ async function boot() {
           result = { text: 'MATCH OVER', sub: outcome(end.win, end.name) };
           menu.announce(result.text);
         }
-        menu.show(null);
+        menu.show(null, true);
         $('click').hidden = false;
       } else {
         lobby.draw();
@@ -333,7 +333,7 @@ async function boot() {
       $('feed').innerHTML = '';
       menu.begun();
       if (['lobby', 'maps', 'custom'].includes(menu.screen)) {
-        menu.show(null);
+        menu.show(null, true);
         capture.take();
       }
       remember({ game, world, net });

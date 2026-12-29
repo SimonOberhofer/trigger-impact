@@ -1,5 +1,6 @@
 // The end of a match around the podium: names on the blocks, after a moment the awards on the left and what comes next on the right.
 // What the player has gained in the match stands with them, see rise.js.
+import { STAND } from './flow.js';
 import { esc } from '../util.js';
 import { AWARDS } from '../game/awards.js';
 import { MODES } from '../game/player.js';
@@ -11,7 +12,7 @@ import { Gain } from './rise.js';
 import { castFrom, voteHtml } from './vote.js';
 
 /** seconds the best three have the picture to themselves */
-const ALONE = 2;
+const ALONE = STAND.alone;
 
 export class Finish {
   constructor({ game, hud, input }) {
@@ -29,7 +30,7 @@ export class Finish {
     $('finish').hidden = !show;
     if (!on) return void (this.open = false);
     const beside = !stand.on || stand.t > ALONE;
-    if (beside && !this.open) this.enter();
+    if (beside && show && this.presented !== stand.awards) this.enter();
     this.open = beside;
     if (!show) return;
     hud.txt('finS', result.sub);
@@ -42,6 +43,7 @@ export class Finish {
   /** what does not change any more */
   enter() {
     const { winners: stand } = this.game;
+    this.presented = stand.awards;
     this.gain.start(this.gained);
     $('awards').innerHTML = stand.awards
       .map(
@@ -50,7 +52,9 @@ export class Finish {
       )
       .join('');
     // each of them locks in place, as they come in style.css
-    stand.awards.forEach((_, i) => this.game.sound.play('plate', { vol: 0.8, delay: 0.25 + i * 0.07, vary: 0.06, wet: 0.1 }));
+    stand.awards.forEach((_, i) =>
+      this.game.sound.play(STAND.cue, { vol: 0.8, delay: STAND.first + STAND.impact + i * STAND.step, vary: 0.06, wet: 0.1 })
+    );
   }
   plates() {
     const { winners: stand, mode } = this.game,

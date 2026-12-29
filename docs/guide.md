@@ -524,6 +524,15 @@ Before and after any effect look at the frame rate: `node test/perf.mjs` says wh
 
 **Files:** `src/ui/*.js`, `src/style.css`, `src/index.html`, `src/keys.js`, `src/settings.js`.
 
+**Transitions.** Keep beats in `src/ui/flow.js` in seconds. `Menu` publishes them as CSS variables once. The existing screen, load and replay states own the timing. A click changes state immediately, including during an animation.
+
+| Owner | Movement and timing | Sound |
+| --- | --- | --- |
+| `Menu.show` and `Shards` | Onward pages enter from the right, Back mirrors them. A translucent diagonal edge retreats over 240 ms with a fast ease-out. Old letters scatter for 150 ms. Quick loadout bypasses the wipe. | One page cue per switch |
+| `Veil` | Ease in over 180 ms, lift the map caption, ease out over 350 ms. Keep the existing 40 ms safety margin before building. Guests drop the lobby under the same cover. | One page cue when covering, countdown and start track keep the match clock |
+| `Frame` | Top and bottom close to centre in 240 ms and open in 450 ms (300 ms back to play), with smoothstep. Text fades with the lid. Keep a complete closed frame even on skip or a direct cut to the podium. | Cut whoosh or the 3.4 s hero cue. Stop the cue on skip. |
+| `Replay` and `Finish` | Result for 1.8 s, available films in order. Reveal the two title lines, player card, then medals on the 850 ms aim beat. Move towards the podium for 3 s. After 2 s bring in awards at 70 ms intervals alongside XP and voting. | Ease the score down into the film. Trigger each plate once, 130 ms into its entrance. |
+
 - **Look:** black, white and grey, slanted cuts, the font Anybody whose width moves. Colour belongs to maps and players; red is for danger and the other side. Values are at the top of `src/style.css`, the same ones for the canvas in `src/ui/dom.js`.
 - **Two layers of the HUD:** text and numbers are HTML (`src/ui/hud.js`, `index.html`), what moves every frame is one canvas (`src/ui/overlay.js` with `reticle.js`, `vitals.js`, `medals.js`, `objective.js`, `radar.js`). `Hud.txt()`, `sty()` and `cls()` write to the page only when a value has changed: use them, a write in every frame costs layout.
 - **Rewards below the reticle.** `Hud.award()` shows the latest two events. PTS is the score for one action, including its medals. `Ledger.eventXP()` previews the change in rounded match XP at the current solo or multiplayer rate. Only the match report grants XP. The range shows points alone. The translucent band is darkest behind the icon and XP badge. The band opens from the left at 71% of the screen height (78% in a scope). A single highlight crosses the newest row as the XP amount settles. The entry, stacking and fade animations use the same timing under both system motion preferences.

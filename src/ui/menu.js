@@ -1,4 +1,5 @@
 // Menu screens and the way between them: home, loadout, maps, pause, settings.
+import { PAGE, styleFlow } from './flow.js';
 import { COLORS, MODES, SEATS } from '../game/player.js';
 import { MAPS, mapOf } from '../maps/index.js';
 import { EVEN } from '../game/vote.js';
@@ -49,6 +50,7 @@ const ROWS = [
 export class Menu {
   constructor(ctx) {
     Object.assign(this, ctx); // set, save, sound, net, game, world, local, hud, stage, input, R, pace, capture, resume, account
+    styleFlow();
     this.screen = 'home';
     this.from = {}; // screen: the one it was opened from
     this.titles = { ...TITLES };
@@ -100,7 +102,7 @@ export class Menu {
     for (const s in this.from) if (this.from[s] === 'lobby') this.from[s] = null;
   }
   /** null hides the menu */
-  show(s) {
+  show(s, covered = false) {
     const was = this.screen,
       quick = s === 'loadout' && this.from.loadout === null;
     if (was === 'loadout' && s !== was) this.loadout.leave();
@@ -126,9 +128,11 @@ export class Menu {
       if (s === 'account') this.page.enter();
       if (s === 'home' || s === 'lobby') this.account.sync(); // what was changed during the match
     } else if (this.banner) this.title.set(this.banner); // back to the result of the match
-    if (was !== s && !quick && !(was === 'loadout' && this.loadout.quick && !s)) {
-      replay($('wipe'), s ? 'go' : 'go out');
-      this.sound.ui('page');
+    const back = !s || this.from[was] === s;
+    $('menu').style.setProperty('--shift', quick ? '0px' : back ? '-' + PAGE.travel : PAGE.travel);
+    if (!covered && was !== s && !quick && !(was === 'loadout' && this.loadout.quick && !s)) {
+      replay($('wipe'), back ? 'go out' : 'go');
+      this.sound.ui(PAGE.cue);
     }
   }
   /** another headline for a page, also while it is open */

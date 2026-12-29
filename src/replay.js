@@ -1,5 +1,6 @@
 // Killcam, and after the match the kill that ended it and the best one of all. Every machine films the match as it sees it and plays it back through the killer's eyes,
 // so nothing extra goes over the wire.
+import { CUT } from './ui/flow.js';
 import { V, angDiff, clamp, damp, lerp, smooth, dirFrom, Spring } from './util.js';
 import { Avatar } from './avatar.js';
 import { AREAS, BLADE_CLIPS, BLAST, HEAVY, LAUNCHER, PUNCH, QUICK, UNMANNED, WEAPONS, WEAPON_IDS } from './weapons/data.js';
@@ -56,7 +57,7 @@ function runtime(from, to, slow) {
   return n / 120;
 }
 /** the result stands alone for so long before the films start */
-const INTRO = 1.8;
+const INTRO = CUT.intro;
 /**
  * The best kill first shows who did it, from outside. They come walking with the weapon low, turn towards the camera, raise it, and then time
  * stands almost still in the middle of a step. The camera comes round them quickly and from further away, and drifts on from there.
@@ -67,7 +68,7 @@ const INTRO = 1.8;
  * from: the places it may look from, straight ahead being 0
  */
 const HERO = {
-  time: 3.4,
+  time: CUT.hero,
   far: 2.5,
   out: 0.7,
   round: [0.75, 0.16],
@@ -76,7 +77,7 @@ const HERO = {
   least: 0.6,
   turn: [0.95, 0.4],
   up: 0.45,
-  aim: 0.85,
+  aim: CUT.hit,
   slow: [1.25, 2.2, 0.1],
   breath: 0.12,
   from: [0.55, -0.55, 0.9, -0.9, 0.2, 1.5, -1.5, 2.3, -2.3, 3.1]
@@ -134,7 +135,8 @@ export class Replay {
   /** how loud the music goes along with the film, 0 for none */
   get backing() {
     if (this.clip?.kind !== 'best') return 0;
-    return this.hero > 0 ? BACKING.hero : lerp(BACKING.film, BACKING.slow, this.grip);
+    const film = lerp(BACKING.film, BACKING.slow, this.grip);
+    return lerp(film, BACKING.hero, smooth(this.hero / CLOSE));
   }
   /** a cut is due within the time the lid of the picture needs to fall shut */
   get closing() {

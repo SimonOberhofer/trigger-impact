@@ -233,6 +233,7 @@ const panel = await get(() => ({
 }));
 ok(panel.awards > 0 && panel.awards <= 6 && panel.mode && panel.map, `awards: ${panel.awards}, next: ${panel.mode}`);
 await shot('awards');
+await paused('NG.finish.draw(false, false)'); // coming back must not sound the awards again
 const left = await get(() => NG.game.nextIn);
 const podium = left + (await get(() => NG.game.winners.t));
 ok(Math.abs(podium - 9) < 1.25, `podium including time spent reading awards: ${podium.toFixed(1)} s`);

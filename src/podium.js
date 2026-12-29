@@ -1,5 +1,6 @@
 // The best three of a match, standing in front of what their map is known for, on plinths.js. They stay there until the next match starts, while the
 // camera goes round them slowly. What stands beside them on the screen is in ui/finish.js.
+import { STAND } from './ui/flow.js';
 import * as THREE from 'three';
 import { Avatar } from './avatar.js';
 import { HEIGHTS, SIZE } from './plinths.js';
@@ -9,7 +10,7 @@ import { V, clamp, rnd, smooth, times } from './util.js';
 const { places: PLACES, far: FAR, arc: ARC } = WINNERS,
   /** seconds for the way from one side to the other, and for the first steps towards them */
   ROUND = 22,
-  NEAR = 3,
+  NEAR = STAND.approach,
   STILL = V();
 
 export class Podium {
@@ -100,7 +101,11 @@ export class Podium {
   step(dt) {
     const { game: G, cam, fx } = this;
     if (G.phase !== 'end' || !this.cast?.length || !this.spot) return false;
-    if (!this.on) this.build();
+    if (!this.on) {
+      // Also cover the change of camera when there was no film to close the bars.
+      G.local.hud.frame.cut();
+      this.build();
+    }
     this.t += dt;
     for (const p of G.players.values()) if (p.av) p.av.g.visible = false;
     const { feet, f } = this.spot,
