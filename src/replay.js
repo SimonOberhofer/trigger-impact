@@ -352,8 +352,9 @@ export class Replay {
     const best = this.next || this.best,
       last = byKill && this.final;
     // a best kill that is the last one as well shows as much of what led up to it
-    if (last && this.next?.kill === last.kill) this.next.from = Math.min(this.next.from, last.from);
-    return [last && last.kill !== best?.kill && last, best].filter(Boolean);
+    // A guest can receive two different kills between frames. Both cuts keep the original event.
+    if (last && this.next?.e === last.e) this.next.from = Math.min(this.next.from, last.from);
+    return [last && last.e !== best?.e && last, best].filter(Boolean);
   }
   /** seconds all of that takes */
   finaleTime(byKill) {

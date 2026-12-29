@@ -1,5 +1,15 @@
 // node test/finish.mjs [pics]   the end of a match: who gets which award, then final kill, Play of the Game and podium in this order, the panels beside it, the vote, and the next match; pics: one picture of each -> /tmp/f_*.jpg
 import { ok, open, run, solo } from './_page.mjs';
+import { Replay } from '../src/replay.js';
+
+// Guest packets can arrive together even when two different players made the kills.
+const last = { e: { b: 2 }, kill: 10, from: 6 },
+  highlight = { e: { b: 1 }, kill: 10, from: 8 };
+ok(
+  Replay.prototype.programme.call({ final: last, next: highlight }, true).length === 2 && highlight.from === 8,
+  'two kills in one frame keep both films'
+);
+ok(Replay.prototype.programme.call({ final: last, next: { ...last } }, true).length === 1, 'one event still plays once');
 const PICS = process.argv.includes('pics');
 const { b, p } = await open({ w: 1440, h: 810, settings: { quality: PICS ? 'high' : 'low', bots: 5, map: 'blossom', killcam: false } });
 const get = (f, a) => p.evaluate(f, a);

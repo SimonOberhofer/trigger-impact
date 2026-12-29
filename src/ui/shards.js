@@ -34,15 +34,18 @@ export class Shards {
     this.c.setAttribute('aria-label', word === NAME ? SPOKEN : word);
     this.resize(false);
     if (!this.w) return;
-    this.old = !fly
-      ? []
-      : this.cells.map(c => ({
-          ...c,
-          life: 1,
-          vx: c.vx + (c.cx - this.w * 0.3) * 1.6,
-          vy: c.vy + (Math.random() - 0.7) * 900,
-          vr: (Math.random() - 0.5) * 14
-        }));
+    this.old =
+      !fly || !this.cells.length
+        ? []
+        : this.cells.map(c => ({
+            ...c,
+            life: 1,
+            vx: c.vx + (c.cx - this.w * 0.3) * 1.6,
+            vy: c.vy + (Math.random() - 0.7) * 900,
+            vr: (Math.random() - 0.5) * 14
+          }));
+    // The front-page logo has a wider canvas than a page heading.
+    this.oldScale = Math.min(1, this.w / this.src.width, this.h / this.src.height);
     this.oldSrc = this.src;
     this.src = document.createElement('canvas');
     this.build(fly);
@@ -145,12 +148,12 @@ export class Shards {
       this.still = false;
     }
   }
-  piece(c, src, alpha) {
+  piece(c, src, alpha, scale = 1) {
     const x = this.x,
-      cos = Math.cos(c.r),
-      sin = Math.sin(c.r);
+      cos = Math.cos(c.r) * scale,
+      sin = Math.sin(c.r) * scale;
     x.globalAlpha = alpha;
-    x.setTransform(cos, sin, -sin, cos, c.cx + c.ox, c.cy + c.oy);
+    x.setTransform(cos, sin, -sin, cos, (c.cx + c.ox) * scale, (c.cy + c.oy) * scale);
     x.save();
     x.beginPath();
     for (const p of c.p) x.lineTo(p[0], p[1]);
@@ -170,7 +173,7 @@ export class Shards {
       c.ox += c.vx * dt;
       c.oy += c.vy * dt;
       c.r += c.vr * dt;
-      this.piece(c, this.oldSrc, Math.min(1, c.life * 1.6));
+      this.piece(c, this.oldSrc, c.life, this.oldScale);
     }
     x.globalAlpha = 1;
     if (this.still) {

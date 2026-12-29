@@ -180,17 +180,6 @@ Entries with 🗺️ need larger maps. The small maps stay for duels and quick r
 
 ## Outside the packages
 
-### Menus and transitions: one clean flow
-
-- [ ] **Everything around the fight runs in one flow.** Simon wants the whole menu experience flawless, so that the game as a whole feels great: transitions that are controlled and better animated everywhere, **above all around the Play of the Game**, consistent from the first page to the next match. It is about interface and menus, not about the fight. The steps are a proposal by Claude:
-  - **Look first, then change.** Go through a typical evening once and film it: start of the game, front page, loadout, lobby, cover with the map, countdown, death, killcam, next life, last kill, Final Kill, Play of the Game, podium with awards, XP and vote, next match, and back to the menu. Alone against bots, and in a room as host and as guest. Write down every place where something jumps, flickers, stands still, overlaps, comes too early or too late, or moves differently from the rest, the worst first.
-  - **One set of rules for all transitions,** written into the [guide](docs/guide.md#16-interface): few kinds (between pages, into and out of a match, cut to a film), each with its duration, curve, direction and sound in one place in the code. What leaves makes room before the next thing comes, and nothing just appears or disappears.
-  - **Play of the Game as the centrepiece:** from the last kill over the bars, the title and the look at the player into the film, and from there to the podium, as one movement in which picture, text, sound and music land together (`src/ui/frame.js`, `src/ui/hud.js`, `src/replay.js`, `src/podium.js`, `src/ui/finish.js`).
-  - **Then the rest in the order of a match,** with what is there: `Menu.show()`, `Veil`, `Frame`, `src/ui/shards.js`. No second system beside it.
-  - **Quick stays quick:** no transition makes anybody wait longer for the next match, a click counts at once also while something still moves, and what can be skipped stays so.
-  - **Check:** the same way through the game filmed again and shown to Simon beside the first film, `test/screens.mjs`, `test/layout.mjs`, `test/finish.mjs`, `test/arrival.mjs`, and `test/stalls.mjs`, because a hitch spoils every transition.
-  - Together with the [medals](#medals), or after them, so that nothing is animated twice.
-
 ### During the match
 
 - [ ] **Better bots**, for example with character: one camps, one rushes, one keeps throwing grenades
