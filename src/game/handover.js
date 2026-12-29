@@ -44,6 +44,7 @@ export const Handover = {
     this.hostId = this.myId;
     this.kept = null;
     this.gone = new Map();
+    const previous = this.time;
     this.time = e.t + (this.now() - e.at) / 1000;
     this.matchT = e.mt;
     this.heavyAt = e.hv;
@@ -56,7 +57,16 @@ export const Handover = {
     if (e.md !== undefined) this.setModeState?.(e.md);
     for (const [id, vals] of e.pl) {
       const p = this.players.get(id);
-      if (p) CARRY.forEach((f, i) => vals[i] != null && (p[f] = vals[i]));
+      if (!p) continue;
+      // The last snapshot can predate a death we have already seen.
+      const waiting = !p.bot && !p.alive && p.readyAt && !p.respawnAt;
+      const left = p.readyAt - previous;
+      CARRY.forEach((f, i) => vals[i] != null && (p[f] = vals[i]));
+      if (waiting) {
+        p.readyAt = this.time + Math.max(0, left);
+        p.respawnAt = 0;
+        if (p.id === this.myId && this.local.dead) this.local.dead.went = false;
+      }
     }
     for (const [i, ttl, slot] of e.pk) {
       const k = this.picks.get(i);
@@ -76,7 +86,7 @@ export const Handover = {
         p.brain.spawn(p.s.p, p.s.yaw, { ...p.kit, ...(this.gunGame && { pri: this.rung(p) }) });
       }
       if (p.alive) p.respawnAt = 0;
-      else p.respawnAt ||= this.time + 1;
+      else if (p.bot || !p.readyAt) p.respawnAt ||= this.time + 1;
     }
     this.ask('resume');
     this.hold = true;
@@ -113,8 +123,9 @@ export const Handover = {
     this.net.reseat(id, p.id);
     // both sides have to agree on who is alive, a new life settles it
     if (p.alive !== !!m.al) p.alive = false;
-    if (!p.alive && !(p.respawnAt > this.time)) p.respawnAt = this.time + 0.6;
-    this.net.send(p.id, { ...this.init(), you: p.id, match: this.match });
+    const waiting = this.phase === 'play' && !this.mode.rounds && !p.alive && p.readyAt && !p.respawnAt;
+    if (!waiting && !p.alive && !(p.respawnAt > this.time)) p.respawnAt = this.time + 0.6;
+    this.net.send(p.id, { ...this.init(), you: p.id, match: this.match, back: waiting ? Math.max(0, p.readyAt - this.time) : null });
     this.net.ready(p.id);
     if (!known) this.emit({ k: 'join', p: p.pub() }, p.id);
   }

@@ -7,6 +7,8 @@ const { b, p } = await open({
   settings: { quality: 'medium', bots: process.argv[2] === 'end' ? 5 : 1, map: process.argv[3] || 'depot', skill: 2 }
 });
 const part = process.argv[2];
+// Headless Chromium may deny pointer lock after the first frame and block the injected controls.
+await p.evaluate(() => (NG.input.lock = async () => true));
 const shot = async n => {
   await p.evaluate(() =>
     document.getAnimations().forEach(a => {
@@ -102,7 +104,11 @@ const cam = async () => {
   const { off, w, rode } = await get(() => ({ off: (view.angleTo(aim) * 180) / Math.PI, w: aim.w, rode }));
   if (rode) ok(['grenade', 'm79', 'rpg'].includes(w), `the killcam follows what flew (${w})`);
   else ok(off < 4, `the killcam looks where the killer (${w}) looked when it happened: ${off.toFixed(1)} degrees off`);
-  ok(await until('G.me.alive', 3), 'back in the match afterwards');
+  await until('!G.replay.busy && G.time >= G.me.readyAt', 6);
+  await run(p, 2, '', false);
+  ok(await get(() => !NG.game.me.alive && !NG.game.me.respawnAt), 'the killcam never requests a life');
+  await get(() => NG.input.edge.add('Space'));
+  ok(await until('G.me.alive', 3), 'Space brings the player back');
   ok(await get(() => !NG.game.replay.busy && !NG.fx.mute && !NG.sound.mute), 'nothing left of the replay');
   // every weapon can show whatever hands may be busy with
   ok(
@@ -126,25 +132,53 @@ const cam = async () => {
 };
 const skipping = async () => {
   await solo(p);
+  // Give the replay enough history and keep the killer alive for each clip.
+  await run(p, 0.6, '', false);
+  await get(() => {
+    for (const q of NG.game.roster) if (q.bot) q.brain.update = () => {};
+  });
+  const eliminate = async () => {
+    await run(p, 4, '', false);
+    await get(() => {
+      const G = NG.game;
+      if (!G.me.alive) throw Error('Expected a new life before the next test');
+      G.kill(
+        G.me,
+        G.roster.find(q => q.bot && q.alive),
+        'm4',
+        true
+      );
+    });
+  };
   const skip = async key => {
-    await die();
-    await until('G.replay.clip', 2);
-    await run(p, 0.4);
+    await eliminate();
+    ok(await until('G.replay.clip', 2), 'the killcam starts before skip');
+    await run(p, 0.4, '', false);
     await p.evaluate(k => NG.input.edge.add(k), key);
-    const t = await get(() => NG.game.time);
-    await run(p, 0.05);
-    const off = await get(() => !NG.game.replay.clip);
-    await until('G.me.alive', 5);
-    const e = await get(() => NG.game.time);
-    ok(off && e - t < 1.3, `${key} skips the killcam, back after ${(e - t).toFixed(2)} s`);
+    await run(p, 0.05, '', false);
+    ok(await get(() => !NG.game.replay.clip), `${key} skips the killcam`);
+    await run(p, 7, '', false);
+    ok(
+      await get(() => !NG.game.me.alive && !NG.game.me.respawnAt && document.getElementById('deadC').textContent.includes('Respawn')),
+      'still waiting for confirmation'
+    );
+    await get(() => NG.input.edge.add('Space'));
+    ok(await until('G.me.alive', 2), 'a fresh Space press respawns');
   };
   await get(() => (NG.game.me.safe = 0));
   await skip('Space');
   await skip('M0');
   await get(() => (NG.S.killcam = false));
-  await die();
-  await run(p, 1.2);
-  ok(await get(() => !NG.game.replay.clip), 'switched off in the settings it stays away');
+  await eliminate();
+  await run(p, 0.4, '', false);
+  await get(() => NG.input.edge.add('Space'));
+  await run(p, 7, '', false);
+  ok(await get(() => !NG.game.replay.clip && !NG.game.me.alive), 'no killcam and no buffered respawn');
+  await get(() => NG.input.edge.add('M0'));
+  await run(p, 0.2, '', false);
+  ok(await get(() => !NG.game.me.alive), 'fire cannot respawn');
+  await get(() => NG.input.edge.add('Space'));
+  ok(await until('G.me.alive', 2), 'manual return without killcam');
   await get(() => (NG.S.killcam = true));
 };
 /** a bot throws a grenade: the arm goes back first, and the killcam starts early enough to show it */

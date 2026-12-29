@@ -139,7 +139,7 @@ export class Hud {
       me = this.game.me,
       other = b && b !== me;
     $('dead').hidden = false;
-    $('deadT').innerHTML = other ? `Killed by <b>${esc(b.name)}</b>` : e.w === 'fall' ? 'You fell' : 'You killed yourself';
+    $('deadT').innerHTML = other ? `Killed by <b>${esc(b.name)}</b>` : e.w === 'fall' ? 'You fell' : e.w ? 'You killed yourself' : 'You are out';
     $('deadP').innerHTML = other ? cardHtml(b.card, b.name, this.game.colorOf(b)) : '';
     $('deadW').textContent = other
       ? `${w}${e.c ? (e.w === 'knife' ? ', in the back' : ', headshot') : ''}${e.ds >= 20 ? ` from ${e.ds} m` : ''}. ${e.gh ? 'Was already dead' : `${e.hp} health left`}`
@@ -154,7 +154,7 @@ export class Hud {
         (his.run > 1 ? `<small>Killed you ${his.run === 2 ? 'twice' : his.run + ' times'} in a row</small>` : '');
     } else $('deadV').innerHTML = '';
     this.deadAt = this.t;
-    this.respawn = e.rs || this.game.mode.back;
+    this.respawn = e.rs ?? this.game.mode.back;
   }
   /** the keys that skip a replay */
   skip() {
@@ -319,21 +319,22 @@ export class Hud {
   }
   death(me) {
     if ($('dead').hidden || !me) return;
-    const s = Math.max(0, this.respawn - (this.t - this.deadAt)),
-      ready = s <= 0.05;
+    const s = Math.max(0, me.readyAt - this.game.time);
     const cam = this.game.replay.busy ? this.skip() : '',
       text = me.alive
         ? ''
         : this.game.mode.rounds
           ? `${cam && cam + 'Skip. '}You are out until the next round`
-          : !ready
-            ? `${cam && cam + 'Skip. '}Respawn in ${s.toFixed(1)}`
-            : cam
-              ? cam + 'Respawn'
-              : 'Respawning';
+          : cam
+            ? cam + 'Skip'
+            : s > 0
+              ? `Respawn available in ${(Math.ceil(s * 10) / 10).toFixed(1)}`
+              : this.local.dead?.went
+                ? 'Respawning'
+                : `${this.input.hint('jump')} Respawn`;
     const kit = !me.alive && !this.game.gunGame && this.input.hint('loadout');
     this.txt('deadC', text + (kit ? ` <span>${kit} Loadout</span>` : ''), true);
-    this.sty('dead', '--p', clamp(1 - s / this.respawn, 0, 1).toFixed(3));
+    this.sty('dead', '--p', s ? clamp(1 - s / this.respawn, 0, 1).toFixed(3) : '1');
     if (me.alive || this.game.phase !== 'play') $('dead').hidden = true;
   }
   ammo() {

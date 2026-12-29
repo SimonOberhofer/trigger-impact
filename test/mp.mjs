@@ -110,6 +110,8 @@ const off = await H.evaluate(async () => {
   return best;
 });
 ok(off < 6, `killcam through the eyes of the client: ${off.toFixed(1)} degrees off`);
+await H.waitForFunction(() => !NG.game.replay.busy && NG.game.time >= NG.game.me.readyAt);
+await H.keyboard.press('Space');
 await H.waitForFunction(() => NG.game.me.alive, null, { timeout: 9000 });
 ok(1, 'host respawns');
 // everybody sees what the hands of the others are doing
@@ -137,6 +139,9 @@ await C.evaluate(() => {
 });
 await C.waitForFunction(() => !NG.game.me.alive, null, { timeout: 5000 });
 ok(1, 'falling kills');
+await C.waitForFunction(() => NG.game.time >= NG.game.me.readyAt);
+ok(await H.evaluate(i => !NG.game.players.get(i).respawnAt, cid), 'the host waits for the guest');
+await C.keyboard.press('Space');
 await C.waitForFunction(() => NG.game.me.alive, null, { timeout: 9000 });
 ok(1, 'client respawns');
 await C.evaluate(() => NG.game.req({ k: 'chat', t: '<b>hi</b>' }));

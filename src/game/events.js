@@ -82,6 +82,11 @@ export const EVENTS = {
       if (e.fin) this.winners.show(e.fin);
       this.ui.onInit();
     }
+    if (e.back != null) {
+      this.me.readyAt = this.time + e.back;
+      if (!this.local.dead) this.local.waitToReturn(e.back);
+      else this.local.dead.went = false;
+    }
     this.ahead(this.vote ? this.elected : this.upNext?.map);
     this.req({ k: 'ready', m: e.cfg.map });
   },
@@ -180,6 +185,7 @@ export const EVENTS = {
         from: {},
         dmg: 0,
         readyNext: false,
+        readyAt: 0,
         shots: 0,
         hits: 0,
         alive: false,
@@ -212,6 +218,7 @@ export const EVENTS = {
     const p = this.players.get(e.id);
     if (!p) return;
     p.alive = true;
+    p.readyAt = p.respawnAt = 0;
     this.become(p, e.r);
     p.pend = p.slamT = p.driveT = p.preK = p.glowT = 0;
     p.blindT = p.restT = p.rushT = 0;
@@ -302,6 +309,9 @@ export const EVENTS = {
     if (!v) return;
     v.alive = false;
     v.hp = 0;
+    // Only bots schedule a new life on death. People confirm after the delay.
+    v.readyAt = this.time + e.rs;
+    v.respawnAt = v.bot ? v.readyAt : 0;
     if (b && b !== v && !e.tk) {
       // everybody keeps the same tally of who owes whom
       const mine = b.against(v.id),

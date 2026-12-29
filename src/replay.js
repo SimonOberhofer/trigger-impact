@@ -90,8 +90,6 @@ const LIVED = Array.from({ length: 100 }, (_, i) => (still(((i + 0.5) / 100) * H
 const PATH = { step: 0.2, rise: 0.07 };
 /** from the death to the start of the killcam */
 export const CAM_DELAY = 0.75;
-/** how long people are left with the killcam: whatever flies is shown from the start on */
-export const camTime = w => CAM_DELAY + runtime(flies(w) ? -KILL.longest : -KILL.before, KILL.after, slowed('cam', [0]));
 
 export class Replay {
   constructor(ctx) {

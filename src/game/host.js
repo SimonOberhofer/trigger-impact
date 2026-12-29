@@ -2,7 +2,6 @@
 import { V, clamp, rnd, pick } from '../util.js';
 import { WEAPONS, BLADE_CLIPS, BLAST, CAUSE, HEAVY, LATE, REGEN, STREAKS, TIERS } from '../weapons/data.js';
 import { Bot, botName } from '../bots.js';
-import { camTime } from '../replay.js';
 import { MAPS } from '../maps/index.js';
 import { cleanCard } from './cards.js';
 import { cleanLoadout, randomLoadout } from './loadout.js';
@@ -92,9 +91,9 @@ const REQUESTS = {
   ready(p, m) {
     if (m.m === this.cfg.map) this.awaited.delete(p.id);
   },
-  /** seen enough of the killcam, back into the match as soon as the rules allow */
+  /** Only a confirmed death can schedule another life. The host owns the minimum delay. */
   go(p) {
-    if (!p.alive && p.respawnAt) p.respawnAt = Math.min(p.respawnAt, Math.max(p.readyAt || 0, this.time));
+    if (this.phase === 'play' && !this.mode.rounds && !p.alive && p.readyAt && !p.respawnAt) p.respawnAt = Math.max(p.readyAt, this.time);
   },
   /** counts from the next life on, or at once while everybody still waits for the start and on the range */
   load(p, m) {
@@ -383,9 +382,6 @@ export const Host = {
     v.dry = v.streak || v.run ? 0 : v.dry + 1;
     v.streak = 0;
     v.dmgBy.clear();
-    v.readyAt = this.time + e.rs;
-    // people get the time to watch the killcam to its end, whoever skips it is back at `readyAt`
-    v.respawnAt = v.bot || !by || by === v || !this.custom('killcam') ? v.readyAt : Math.max(v.readyAt, this.time + camTime(w) + 0.6);
     this.emit(e);
     this.ask('killed', v, by, e);
     this.scores();

@@ -176,7 +176,7 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
     node test/screens.mjs            # pictures of every menu
     node test/loading.mjs            # the headline does not move between the loading screen and the menu, and the screen says what is loading
     node test/still.mjs              # bots stand still after the match and in the countdown, a menu stops a match against bots
-    node test/replay.mjs cam         # countdown and killcam; `skip`: skipping it, `throw`: a grenade in it and none from the last life, `end`: scoreboard and best kill
+    node test/replay.mjs cam         # countdown and killcam; `skip`: skipping and manual respawn, `throw`: a grenade in it and none from the last life, `end`: scoreboard and best kill
     node test/finish.mjs             # the end of a match: awards across pauses, final kill, Play of the Game, podium, vote; `pics` for pictures
     node test/lobby.mjs              # what chance draws, bots, uneven teams, and nothing moves under the mouse or while a room opens; `pics` for pictures
     node test/botcam.mjs             # bots fight, every killcam is held against what happened: crosshair on the hit, camera behind grenades

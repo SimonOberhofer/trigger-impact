@@ -263,7 +263,7 @@ Order in `act()`: look → walk → throws and streaks → plates → change of 
 - **Feel of a kill:** `killFeel()`. A kill by a hit in the head makes the next reloads faster for a few seconds (`QUICK`).
 - **Calling a streak:** `CAST` for those that act on the own body, `PLACE` for those that need a spot, `NOWHERE` for what the player reads when there is none, `OUT` for what happens at the moment it goes out. The Airstrike has two steps: first the laser pointer comes out, then the trigger picks the spot: the dot stays on it, the ground lights up once, and the call goes out. A streak is only spent when it goes out, so a call can be broken off; the two in `CAST` go out at once.
 - **Plates:** `plating()` in `src/soldier/freehand.js` starts the clip `plate`, and `plate2` for every further one without lifting the weapon in between. Both are one function in `src/weapons/clips.js`: all keys are shares of `PLATES.time`, and the way of the plate is counted in metres it still has to go into the vest (`over()`). The host hears of each and allows one per `plateTime()`.
-- **After a death:** killcam, then a request `go`; in modes with rounds one watches the own side.
+- **After a death:** the killcam can be skipped. Once the delay has elapsed and the film has ended, a fresh jump press (Space by default) sends `go`. The host waits for confirmation even after a fall or a disconnect. Bots return automatically. Round modes keep team spectating.
 
 ## 7 Weapons as data
 
@@ -579,7 +579,7 @@ Before and after any effect look at the frame rate: `node test/perf.mjs` says wh
 
 ### A new mode
 
-- **Numbers:** an entry in `MODES` (`src/game/player.js`). `point: true` means every kill or pickup is a point (for "Match point"), `sides` sides instead of teams with `names` of their own, `rounds` rounds without respawn, `back` the seconds until somebody who was killed can be back. Whoever watches the killcam to its end is back right after it (`camTime()`), if that is later.
+- **Numbers:** an entry in `MODES` (`src/game/player.js`). `point: true` means every kill or pickup is a point (for "Match point"), `sides` sides instead of teams with `names` of their own, `rounds` rounds without respawn, `back` the seconds until somebody who was killed can be back. For human players this unlocks the respawn prompt. Skipping a film never queues a respawn.
 - **Rules:** a file in `src/game/rules/`, registered in `src/game/rules.js`, where the hooks are listed at the top. No other code asks for the name of a mode.
 - **State:** `this.ms`, changed only with `say({ … })` on the host. It reaches everybody by itself, also latecomers and the next host. What only the host knows is set up anew by `resume()` after a change of host.
 - **Special players:** a line in `ROLES` (`src/game/roles.js`) with speed, size, gear and toughness.

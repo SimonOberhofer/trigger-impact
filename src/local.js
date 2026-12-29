@@ -68,6 +68,7 @@ export class Local extends Soldier {
     return this.cam.position.clone();
   }
   reset() {
+    this.dead = null;
     this.stock();
   }
   spawn(p, yaw, e) {
@@ -88,10 +89,11 @@ export class Local extends Soldier {
     this.t += dt;
     const { me, G } = this;
     this.pain(dt, me);
+    const watching = !!G.replay.clip;
     if (G.replay.step(dt, I.jump || I.fireEdge)) return;
     if (!G.replay.busy && G.winners.step(dt)) return;
     if (!me?.alive) {
-      this.comeBack(I.jump);
+      this.comeBack(!watching && I.jump);
       this.R.final.u.scope.value = this.scoped = 0;
       this.deathCam(dt);
       this.vm.update(dt, { ...UNSEEN, sunDir: this.world.sun });
@@ -318,14 +320,25 @@ export class Local extends Soldier {
     this.hud.died(e, b);
     this.input.rumble(1, 1, 250);
   }
-  /** dead: first the killcam, then back into the match; a jump or a click skips it */
-  comeBack(skip) {
+  /** Rejoining a seat after a reload has no recorded death or killcam. */
+  waitToReturn(seconds) {
+    const p = this.me.s.p.clone(),
+      dir = this.dir();
+    this.dead = { t: 0, at: this.G.time, cam: 'over', p, dir, look: p.clone().addScaledVector(dir, 6) };
+    this.hud.died({ rs: seconds });
+  }
+  /** A skip consumes the press. The next jump after the cooldown requests a life. */
+  comeBack(press) {
     const d = this.dead;
     if (!d || d.went || this.G.phase !== 'play') return;
-    if (skip && d.t > 0.3) d.cam = 'over';
+    if (press && !d.cam && d.t > 0.3) {
+      d.cam = 'over';
+      return;
+    }
     if (!d.cam && d.t > CAM_DELAY) d.cam = this.G.replay.killcam(d.e, d.at) ? 'on' : 'over';
     if (d.cam !== 'over') return;
-    if (this.G.mode.rounds) return void this.follow(skip);
+    if (this.G.mode.rounds) return void this.follow(press);
+    if (!press || this.me.readyAt > this.G.time) return;
     d.went = true;
     this.req({ k: 'go' });
   }
@@ -397,7 +410,7 @@ export class Local extends Soldier {
     }
     c.position.copy(to);
     const target =
-      d.by?.alive && d.t > 0.5
+      d.by?.alive && d.t > 0.5 && d.t < 2
         ? chestOf(d.by.s)
         : base
             .clone()

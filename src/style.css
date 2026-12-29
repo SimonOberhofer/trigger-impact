@@ -1151,7 +1151,7 @@ body:has(#finish:not([hidden])) #chat {
 }
 #deadP .idc {
   margin: 0;
-  font-size: calc(8.4 * var(--u));
+  font-size: min(calc(8.4 * var(--u)), 0.52vw);
 }
 #deadT {
   font-size: calc(32 * var(--u));
