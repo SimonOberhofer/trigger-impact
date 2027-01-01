@@ -13,6 +13,7 @@ export default {
   steps: { body: 'stone', top: 'dark' },
   theme: {
     sun: [0.42, 0.72, 0.34],
+    wet: 0.5,
     sunCol: [3.0, 2.45, 1.75],
     sky: {
       horizon: [0.64, 0.74, 0.82],

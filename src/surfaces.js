@@ -85,7 +85,7 @@ void main(){
  gl_FragColor=vec4(clamp(s.y,0.,1.),clamp(s.z,0.,1.),clamp(s.w,0.,1.),1.);}`;
 
 /** what the shade gets of the baked light (2.1 would be all of it): less than in nature, so that sun and shade stay apart on every map */
-const FILL = '1.8',
+const FILL = '2.25',
   /** the baked light of a corner; blue sky makes blue shade, but the eye takes half of that away again */
   SHADE = `vec3 shade(vec3 q){q*=q*${FILL};return mix(vec3(dot(q,vec3(.3,.59,.11))),q,.72);}`;
 
@@ -173,7 +173,7 @@ const WATER = f =>
        float foam=smoothstep(.30,.02,bank+(lap-.5)*.34+.05*sin(time*1.1+vWp.x+vWp.z))*step(.5,vWn.y);
        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.68,.7),foam*.75); diffuseColor.a=mix(mix(diffuseColor.a*.62,diffuseColor.a,smoothstep(.05,.5,bank)),.92,foam); float dirt=`
     )
-    .replace('clamp(tx.g,.06,1.)', 'mix(.07,.8,foam)')
+    .replace('clamp(tx.g-.12*bare,.06,1.)', 'mix(.07,.8,foam)')
     .replace(
       '#include <normal_fragment_maps>',
       `vec2 ra=texture2D(normalMap,vWp.xz*.21+vec2(time*.021,time*.013)).xy+texture2D(normalMap,vWp.zx*.13-vec2(time*.017,-time*.011)).xy-1.;
@@ -183,6 +183,20 @@ const WATER = f =>
       '#include <opaque_fragment>',
       `float glance=1.-max(0.,dot(normal,normalize(vViewPosition))); diffuseColor.a=mix(diffuseColor.a,1.,glance*glance*glance*glance*.8);\n#include <opaque_fragment>`
     );
+
+/**
+ * Puddles where rain would stay: on level ground without a roof, in the hollows, with a damp edge around them. The joints fill first.
+ * pool: how much of a pixel is under water
+ */
+const POOLS = `if(pools.x*rich>0.&&up.y>.97){
+   vec2 at=(vWp.xz+(texture2D(grit,vWp.zx*.11).xy-.5)*1.6-roofBox.xy)/roofBox.zw; float dry=max(step(vWp.y+1.2,texture2D(roof,at).r),max(step(.5,abs(at.x-.5)),step(.5,abs(at.y-.5))));
+   float deep=texture2D(grit,vWp.xz*.043+.37).a*.72+texture2D(grit,vWp.zx*.19).a*.28-(tx.r-.8)*.12-dry;
+   pool=smoothstep(pools.y,pools.y+.035,deep); float damp=max(smoothstep(pools.y-.13,pools.y+.01,deep)*.75,pool);
+   diffuseColor.rgb*=1.-.40*damp-.22*pool; tx.g*=1.-.45*damp; }`,
+  /** what a puddle shows: a wall where one is in the way of the mirrored look, or else the sky. It feels its way through the distances to the next wall */
+  MIRROR = `if(pool>.02){ vec3 R=normalize((vec4(reflect(-normalize(vViewPosition),normal),0.)*viewMatrix).xyz),p=vWp+vec3(0.,.2,0.); float s=.12,wall=0.;
+   for(int i=0;i<22;i++){ float d=near(p+R*s); wall=max(wall,smoothstep(.2,.06,d)*smoothstep(17.,11.,s)); if(wall>.98||s>17.)break; s+=max(d*.8,.07); }
+   radiance=mix(radiance,mix(sky,vGi*.34,wall),pool); }`;
 
 /** Owns the texture cache and one material per slot. */
 export class Surfaces {
@@ -199,6 +213,7 @@ export class Surfaces {
       air: { value: new THREE.Vector4() },
       sown: { value: new THREE.Vector4() }, // share, near, thin and reach, see flora.js
       grit: { value: null }, // see grain() above
+      pools: { value: new THREE.Vector2(0, 2) }, // `wet` of the map: how much of the open ground is under water, see POOLS
       rich: { value: 1 } // 0 on low quality: no grain up close, no runs on walls, no worn edges
     };
     this.plants = {};
@@ -262,6 +277,7 @@ export class Surfaces {
     // only a front with windows has lit windows, not a slot that wears shingles or bark
     this.lamp.value.setRGB(...(T.tex.facade === 'facade' ? T.windowCol : [0, 0, 0]));
     this.shared.airCol.value.setRGB(...T.fog.col);
+    this.shared.pools.value.set(T.wet, 0.66 - 0.2 * T.wet);
     this.shared.sunHaze.value.setRGB(...T.sky.halo);
     this.shared.air.value.set(T.fog.haze, T.fog.thin, T.fog.shafts, 0);
     for (const m in this.u) {
@@ -322,7 +338,7 @@ export class Surfaces {
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
-          `#include <common>\nvarying vec3 vGi,vWp,vWn; uniform vec3 cA,cB,lamp; uniform vec4 wear; uniform float sharp,time,fine,rich; uniform sampler2D grit; vec3 tx; vec4 gr; float bare=0.; ${NOISE} ${SPACE}`
+          `#include <common>\nvarying vec3 vGi,vWp,vWn; uniform vec3 cA,cB,lamp; uniform vec4 wear; uniform float sharp,time,fine,rich; uniform vec2 pools; uniform sampler2D grit,roof; uniform vec4 roofBox; float pool=0.; vec3 tx; vec4 gr; float bare=0.; ${NOISE} ${SPACE}`
         )
         .replace('void main() {', `${AIR}\nvoid main() {`)
         .replace(
@@ -345,6 +361,7 @@ export class Surfaces {
           float turn=length(fwidth(vWn))/max(length(fwidth(vWp)),1e-4); bare=rich*wear.w*smoothstep(9.,30.,turn)*smoothstep(.40,.58,gr.z*.55+macro*.45);
           diffuseColor.rgb=mix(diffuseColor.rgb,wear.rgb*(.8+.4*gr.z),bare);`
           }
+          ${soft || round ? '' : POOLS}
           // light goes back and forth between bright walls, so their corners stay brighter than dark ones and take on their colour
           vec3 al=min(diffuseColor.rgb*1.4,vec3(1.)),nook=max(vec3(open),((open*(2.0404*al-.3324)+(.6417-4.7951*al))*open+(2.7552*al+.6903))*open);`
         )
@@ -355,7 +372,8 @@ export class Surfaces {
           '#include <lights_fragment_maps>',
           `#include <lights_fragment_maps>
           #if defined(USE_ENVMAP)
-          iblIrradiance=vec3(0.); radiance*=clamp(dot(vGi,vec3(.333))*2.6,0.05,1.)*open;
+          iblIrradiance=vec3(0.); ${soft || round ? '' : 'vec3 sky=radiance;'} radiance*=clamp(dot(vGi,vec3(.333))*2.6,0.05,1.)*open;
+          ${soft || round ? '' : MIRROR}
           #endif
           // the light of the sky comes from above and from the side of the sun, so grooves and bumps are seen in the shade as well
           float relief=clamp(1.+.95*dot(normal-nonPerturbedNormal,normalize((viewMatrix*vec4(sunV+vec3(0.,.7,0.),0.)).xyz)),.4,1.5);
@@ -386,7 +404,7 @@ export class Surfaces {
       else
         s.fragmentShader = s.fragmentShader.replace(
           '#include <normal_fragment_maps>',
-          '#include <normal_fragment_maps>\n normal=normalize(normal+tbn*vec3((gr.xy*2.-1.)*fine*rich*.34,0.)); roughnessFactor=min(1.,sqrt(roughnessFactor*roughnessFactor+1.6*max(0.,.985-length(texture2D(normalMap,vNormalMapUv).xyz*2.-1.))));'
+          '#include <normal_fragment_maps>\n normal=normalize(mix(normal+tbn*vec3((gr.xy*2.-1.)*fine*rich*.34,0.),nonPerturbedNormal,pool)); roughnessFactor=min(1.,sqrt(roughnessFactor*roughnessFactor+1.6*max(0.,.985-length(texture2D(normalMap,vNormalMapUv).xyz*2.-1.)))); if(pool>0.)roughnessFactor=mix(roughnessFactor,.05,pool);'
         );
       if (name === 'facade')
         s.fragmentShader = s.fragmentShader.replace(

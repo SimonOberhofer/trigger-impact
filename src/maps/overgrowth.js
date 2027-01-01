@@ -32,8 +32,8 @@ export default {
       puffs: 0.55
     },
     sea: { lo: [0.3, 0.44, 0.38], hi: [0.92, 1.0, 0.82] },
-    fog: { col: [0.42, 0.56, 0.48], density: 0.0045, haze: 0.0055, shafts: 0.007 },
-    grade: { lo: [0.94, 1.02, 0.98], hi: [1.04, 1.01, 0.93] },
+    fog: { col: [0.47, 0.55, 0.49], density: 0.0036, haze: 0.0042, shafts: 0.007 },
+    grade: { lo: [0.96, 1.01, 1], hi: [1.03, 1, 0.95] },
     glowCol: [0.5, 3.2, 2.6],
     bannerCol: [0.62, 0.3, 0.04],
     land: 'mountains',

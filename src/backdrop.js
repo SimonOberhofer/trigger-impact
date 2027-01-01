@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { NOISE } from './surfaces.js';
-import { V, rng } from './util.js';
+import { V, lerp, rng, smooth } from './util.js';
 
 const SKYFRAG = `precision highp float; varying vec3 vD; uniform float time; uniform vec3 sun; uniform float env,planet,stars,puffs; uniform vec3 kH,kM,kZ,kG,kS,kA,kL,kU; ${NOISE}
 float cl(vec2 p){return fbm(p,256.);}
@@ -37,25 +37,48 @@ const colour = () => ({ value: new THREE.Color() });
 /** uniform of the sky shader for each colour of a theme's sky */
 const SKY = { kH: 'horizon', kM: 'mid', kZ: 'zenith', kG: 'ground', kS: 'glow', kA: 'halo', kL: 'cloudLo', kU: 'cloudHi' };
 
-/** a ring of land around the map: `rise(distance 0..1, noise)` is its height above a foot that is hidden below the clouds */
+/** soft noise over the ground, 0 to 1 */
+const noise = (x, z) => {
+  const X = Math.floor(x),
+    Z = Math.floor(z),
+    at = (i, k) => {
+      const q = Math.sin((X + i) * 127.1 + (Z + k) * 311.7) * 43758.5453;
+      return q - Math.floor(q);
+    },
+    u = smooth(x - X),
+    v = smooth(z - Z);
+  return lerp(lerp(at(0, 0), at(1, 0), u), lerp(at(0, 1), at(1, 1), u), v);
+};
+/** ridges with gullies between them, -1 to 1: every finer layer shows most on what is high already, as if water had run down there */
+const ridges = (x, z) => {
+  let sum = 0,
+    all = 0,
+    a = 1,
+    w = 1;
+  for (let i = 0, f = 1 / 128; i < 5; i++, f *= 2.13, a *= 0.44) {
+    const n = (1 - Math.abs(noise(x * f + i * 19.3, z * f - i * 7.7) * 2 - 1)) ** 1.5;
+    sum += n * a * w;
+    all += a;
+    w = Math.min(1, n * 1.7);
+  }
+  return (sum / all) * 2.1 - 1;
+};
+/** a ring of land around the map: `rise(distance 0..1, ridges, soft waves)` is its height above a foot that is hidden below the clouds */
 const range = (near, far, rise) => {
-  const n = 180,
-    rows = 14,
+  const n = 320,
+    rows = 26,
     g = new THREE.PlaneGeometry(1, 1, n, rows),
     p = g.attributes.position,
     // whole multiples of the angle, so that both ends of the ring meet
-    bumps = (a, k) =>
-      Math.sin(a * 5 + k * 3) * 0.3 +
-      Math.sin(a * 11 + k * 7 + 2) * 0.26 +
-      Math.sin(a * 23 - k * 9 + 1) * 0.2 +
-      Math.sin(a * 47 + k * 17) * 0.13 +
-      Math.sin(a * 83 - k * 31 + 4) * 0.08;
+    waves = (a, k) => Math.sin(a * 5 + k * 3) * 0.4 + Math.sin(a * 11 + k * 7 + 2) * 0.35 + Math.sin(a * 23 - k * 9 + 1) * 0.25;
   g.deleteAttribute('uv');
   for (let i = 0; i < p.count; i++) {
     const a = ((i % (n + 1)) / n) * Math.PI * 2,
+      b = i % (n + 1) === n ? 0 : a, // both ends of the ring are the same place to the last bit
       k = Math.floor(i / (n + 1)) / rows,
-      R = near + (far - near) * k + Math.sin(a * 7) * 14;
-    p.setXYZ(i, Math.cos(a) * R, rise(k, bumps(a, k)) - 50, Math.sin(a) * R);
+      R = near + (far - near) * k + Math.sin(b * 7) * 14,
+      [x, z] = [Math.cos(b) * R, Math.sin(b) * R];
+    p.setXYZ(i, x, rise(k, ridges(x, z), waves(b, k)) - 50, z);
   }
   // triangles face up
   const x = g.index;
@@ -66,7 +89,20 @@ const range = (near, far, rise) => {
   }
   g.computeVertexNormals();
   const N = g.attributes.normal;
-  for (let j = 0, m = n + 1; j <= rows; j++) N.setXYZ(j * m + n, N.getX(j * m), N.getY(j * m), N.getZ(j * m));
+  for (let j = 0, m = n + 1; j <= rows; j++) {
+    const [a, b] = [j * m, j * m + n],
+      v = V(N.getX(a) + N.getX(b), N.getY(a) + N.getY(b), N.getZ(a) + N.getZ(b)).normalize();
+    for (const i of [a, b]) N.setXYZ(i, v.x, v.y, v.z);
+  }
+  return g;
+};
+/** colours the ground by paint(height, how level it is 0..1, x, z) */
+const painted = (g, paint) => {
+  const p = g.attributes.position,
+    N = g.attributes.normal,
+    c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) c.set(paint(p.getY(i), N.getY(i), p.getX(i), p.getZ(i)), i * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
   return g;
 };
 /** `n` places around the map, each handed to `put` with x, z, a random number generator and its distance */
@@ -78,8 +114,14 @@ const around = (n, near, far, seed, put) => {
     put(Math.cos(a) * R, Math.sin(a) * R, r, R);
   }
 };
-/** upright block with its foot below the clouds */
-const block = (geos, x, z, w, d, top) => geos.push(new THREE.BoxGeometry(w, top + 60, d).translate(x, top / 2 - 30, z));
+/** upright block with its foot below the clouds. face: what its walls are like, see `FACES`, tint: times the colour of the land */
+const block = (geos, x, z, w, d, top, face = 0, rgb) => {
+  const g = dressed(new THREE.BoxGeometry(w, top + 60, d).translate(x, top / 2 - 30, z), face);
+  geos.push(rgb ? tint(g, rgb) : g);
+};
+/** what a wall of a building in the distance is like, drawn by `LANDFRAG`: nothing, single windows, bands of windows, or all of glass */
+const FACES = { plain: 0, holes: 1, bands: 2, glass: 3 };
+const dressed = (g, face) => g.setAttribute('face', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(face), 1));
 const pyramid = (geos, x, z, w, y, h) => {
   const g = new THREE.ConeGeometry(w * Math.SQRT1_2, h, 4, 1, true, Math.PI / 4).toNonIndexed();
   g.computeVertexNormals();
@@ -89,7 +131,10 @@ const pyramid = (geos, x, z, w, y, h) => {
 const merged = geos => {
   const list = geos.map(g => (g.deleteAttribute('uv'), g.index ? g.toNonIndexed() : g)),
     some = list.some(g => g.attributes.color);
-  if (some) for (const g of list) if (!g.attributes.color) tint(g, [1, 1, 1]);
+  for (const g of list) {
+    if (some && !g.attributes.color) tint(g, [1, 1, 1]);
+    if (!g.attributes.face) dressed(g, 0);
+  }
   return mergeGeometries(list);
 };
 const tint = (g, rgb) => {
@@ -201,15 +246,34 @@ const garden = (geos, cx, y, cz, s, r) => {
   }
   put(fall.translate(0, -h / 2, 0), x * 0.2, -0.06, 0.9, [2.2, 2.5, 2.8]);
 };
+/** a city: slabs, towers that step back, and a few of glass, the taller the further away. Every roof has something on it */
 const towers = () => {
-  const geos = [];
-  around(90, 90, 330, 5, (x, z, r, R) => {
-    const w = 12 + r() * 14,
-      d = 12 + r() * 14,
-      top = 4 + (R / 5) * (0.35 + r());
-    block(geos, x, z, w, d, top);
-    if (r() < 0.6) block(geos, x, z, w * 0.6, d * 0.6, top + 5 + r() * 9);
-    if (r() < 0.25) block(geos, x, z, 0.7, 0.7, top + 24);
+  const geos = [],
+    { holes, bands, glass } = FACES;
+  around(104, 92, 340, 5, (x, z, r, R) => {
+    const w = 13 + r() * 15,
+      d = 13 + r() * 15,
+      top = 2 + (R / 5) * (0.3 + r() * r() * 1.25),
+      face = r() < 0.24 ? glass : r() < 0.45 ? bands : holes,
+      k = 0.78 + r() * 0.42,
+      warm = (r() - 0.5) * 0.16,
+      rgb = face === glass ? [k * 0.72, k * 0.84, k * 0.96] : [k * (1 + warm), k, k * (1 - warm)],
+      roof = rgb.map(v => v * 0.8);
+    block(geos, x, z, w, d, top, face, rgb);
+    let [a, b, y] = [w, d, top];
+    for (let n = r() < 0.6 ? 1 + Math.floor(r() * 2) : 0; n > 0; n--) {
+      a *= 0.6 + r() * 0.2;
+      b *= 0.6 + r() * 0.2;
+      block(geos, x, z, a, b, (y += 6 + r() * 16), face, rgb);
+    }
+    // the edge of the roof, the house of the lift, and a cooler or two
+    block(geos, x, z, a + 0.7, b + 0.7, y + 0.5, 0, roof);
+    block(geos, x + a * 0.15, z - b * 0.1, a * 0.34, b * 0.3, y + 3.6, 0, roof);
+    for (let n = Math.floor(r() * 3); n > 0; n--) block(geos, x + (r() - 0.5) * a * 0.7, z + (r() - 0.5) * b * 0.7, 2.2, 2.8, y + 2, 0, roof);
+    if (r() < 0.22) {
+      block(geos, x + a * 0.15, z - b * 0.1, 1.1, 1.1, y + 12, 0, roof);
+      block(geos, x + a * 0.15, z - b * 0.1, 0.4, 0.4, y + 22, 0, roof);
+    }
   });
   return geos;
 };
@@ -250,32 +314,36 @@ export const LANDS = {
   islands: () => merged(floating(ruins)),
   /** the same rocks with red trees, white gates and waterfalls */
   gardens: () => merged(floating(garden)),
-  mountains: () => range(130, 420, (k, b) => Math.sin(Math.min(1, k * 1.25) * 1.57) * (78 + b * 74)),
+  /** ridges of rock: bare and dark where they are steep, lighter where something could settle */
+  mountains: () =>
+    painted(
+      range(130, 430, (k, b) => Math.sin(Math.min(1, k * 1.25) * 1.57) * (70 + b * 62)),
+      (y, level, x, z) => {
+        const v = lerp(0.72, 1.12, smooth((level - 0.5) / 0.4)) * (0.92 + 0.16 * noise(x / 21, z / 21));
+        return [v, v, v * 1.02];
+      }
+    ),
   /** woods at the foot, then rock, and snow on sharp ridges */
-  alps() {
-    const g = range(150, 430, (k, b) => 34 + Math.sin(Math.min(1, k * 1.2) * 1.57) * (62 + (1 - Math.abs(b) * 1.9) * 78)),
-      p = g.attributes.position,
-      N = g.attributes.normal,
-      c = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) {
-      const y = p.getY(i) + Math.sin(p.getX(i) * 0.09) * 5 + Math.sin(p.getZ(i) * 0.13) * 5,
-        rgb = y > 52 + (1 - N.getY(i)) * 26 ? [3.4, 3.6, 3.9] : y > 24 ? [1.15, 1.12, 1.15] : [0.42, 0.72, 0.36];
-      c.set(rgb, i * 3);
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    return g;
-  },
+  alps: () =>
+    painted(
+      range(150, 440, (k, b) => 30 + Math.sin(Math.min(1, k * 1.2) * 1.57) * (70 + b * 68)),
+      (y, level, x, z) => {
+        const at = y + (noise(x / 17, z / 17) - 0.5) * 22;
+        return at > 46 + (1 - level) * 40 ? [2.5, 2.65, 2.85] : at > 22 ? [1.15, 1.12, 1.15] : [0.42, 0.72, 0.36];
+      }
+    ),
   /** dunes with flat-topped rocks */
   mesas() {
-    const geos = [range(110, 420, (k, b) => 30 + k * 12 + b * 9)];
+    const geos = [range(110, 420, (k, _, b) => 30 + k * 12 + b * 9)];
     around(34, 130, 340, 12, (x, z, r, R) => {
       const w = 12 + r() * 26,
         put = (r0, r1, y0, y1) => {
-          const g = new THREE.CylinderGeometry(r1, r0, y1 - y0, 11, 3),
+          const g = new THREE.CylinderGeometry(r1, r0, y1 - y0, 26, 5),
             p = g.attributes.position;
           // the wall is worn differently all the way round
           for (let i = 0; i < p.count; i++) {
-            const f = 1 + Math.sin(Math.atan2(p.getX(i), p.getZ(i)) * 3 + x) * 0.22;
+            const a = Math.atan2(p.getX(i), p.getZ(i)),
+              f = 1 + Math.sin(a * 3 + x) * 0.17 + Math.sin(a * 7 - z) * 0.06 + (noise(p.getY(i) * 0.3 + x, 2) - 0.5) * 0.12;
             p.setX(i, p.getX(i) * f);
             p.setZ(i, p.getZ(i) * f);
           }
@@ -303,30 +371,61 @@ export const LANDS = {
       crane(geos, x, z, turn, s);
     return merged(geos);
   },
-  /** roofs of an old town with a few bell towers */
+  /** an old town: plastered houses under steep tiled roofs with chimneys, and a few bell towers */
   town() {
-    const geos = [];
-    around(120, 80, 260, 9, (x, z, r) => {
-      const w = 12 + r() * 9,
-        top = 4 + r() * 9;
-      block(geos, x, z, w, w, top);
-      pyramid(geos, x, z, w * 1.08, top, 4 + r() * 2);
+    const geos = [],
+      tile = [0.92, 0.52, 0.42],
+      roofed = (x, z, w, y, h, rgb) => {
+        pyramid(geos, x, z, w, y, h);
+        tint(geos.at(-1), rgb);
+      };
+    around(150, 78, 270, 9, (x, z, r) => {
+      const w = 11 + r() * 9,
+        top = 3 + r() * 10,
+        k = 0.86 + r() * 0.34,
+        h = 4.5 + r() * 3.5,
+        slate = r() < 0.3;
+      block(geos, x, z, w, w, top, FACES.holes, [k * 1.05, k, k * 0.9]);
+      roofed(x, z, w * 1.1, top, h, slate ? [0.5, 0.53, 0.6] : tile.map(v => v * (0.8 + r() * 0.4)));
+      block(geos, x + w * 0.24, z + w * 0.1, 1.3, 1.3, top + h * 0.75, 0, [0.7, 0.55, 0.48]);
     });
     around(9, 85, 190, 4, (x, z, r) => {
       const h = 34 + r() * 16;
-      block(geos, x, z, 6, 6, h);
-      block(geos, x, z, 7, 7, h - 7);
-      pyramid(geos, x, z, 6.6, h, 11);
+      block(geos, x, z, 6, 6, h, 0, [1.05, 1, 0.92]);
+      for (const y of [h - 7, h - 17]) block(geos, x, z, 6.9, 6.9, y, 0, [0.9, 0.86, 0.8]);
+      block(geos, x, z, 6.9, 6.9, h + 0.6, 0, [0.9, 0.86, 0.8]);
+      roofed(x, z, 6.8, h + 0.6, 12, [0.42, 0.62, 0.56]);
+      block(geos, x, z, 0.3, 0.3, h + 15.5, 0, [0.6, 0.6, 0.6]);
     });
     return merged(geos);
   }
 };
+/** the land gets what one would see from far away: windows with their sills, rows of floors, grain in rock. `dusk`: how many of them have a light on */
+const LANDFRAG = `
+float seen=length(fwidth(vAt)),side=step(abs(vUp),.5)*step(.5,vFace),pane=0.,lamp=0.;
+if(side>.5){
+  float u=abs(vFacing.x)>abs(vFacing.z)?vAt.z:vAt.x,glass=step(2.5,vFace),band=step(1.5,vFace)*(1.-glass);
+  vec2 size=mix(mix(vec2(3.1,3.5),vec2(6.2,3.7),band),vec2(2.3,3.6),glass),q=vec2(u,vAt.y)/size,i=floor(q),f=abs(fract(q)-.5),w=fwidth(q)*.75+.001,
+  open=mix(mix(vec2(.24,.29),vec2(.47,.25),band),vec2(.455,.43),glass);
+  pane=(1.-smoothstep(open.x-w.x,open.x+w.x,f.x))*(1.-smoothstep(open.y-w.y,open.y+w.y,f.y));
+  // too small to tell apart: their share of the wall
+  pane=mix(pane,4.*open.x*open.y,smoothstep(.45,1.1,max(w.x,w.y)));
+  float one=h21(i+floor(vAt.xz*vec2(abs(vFacing.x),abs(vFacing.z))*.1)*7.);
+  lamp=step(1.-.34*dusk,one)*pane*step(.05,dusk);
+  vec3 dark=mix(diffuseColor.rgb*.34,vec3(.10,.125,.15),.55);
+  diffuseColor.rgb=mix(diffuseColor.rgb*(.94+.06*h21(i.yy)),dark*(.75+.5*one),pane*.82);
+}else if(vFace<.5){
+  // layers of stone that lie a little aslant, and gullies down the slope
+  float y=vAt.y+fbm(vAt.xz*.02,256.)*16.,rock=vn(vec2(y*.42,3.),256.)*.45+vn(vec2(y*1.5,9.),256.)*.11+fbm(vec2(vAt.x-vAt.z,vAt.x+vAt.z)*.11,256.)*.35;
+  diffuseColor.rgb*=.56+.88*mix(rock,.5,clamp(smoothstep(2.,7.,seen)+.7*smoothstep(.45,.85,abs(vUp)),0.,1.));
+}`;
 
 export class Backdrop {
   /** time and sun are shared with the rest of the world */
   constructor(scene, time, sun) {
     this.time = time;
     this.sun = { value: sun };
+    this.dusk = { value: 0 }; // 1 when it is dark enough for lights in the windows
     this.skyU = { time, sun: this.sun, planet: { value: 1 }, stars: { value: 1 }, puffs: { value: 0 } };
     for (const k in SKY) this.skyU[k] = colour();
     this.seaU = { time, sun: this.sun, lo: colour(), hi: colour(), hz: colour(), glow: colour() };
@@ -336,7 +435,7 @@ export class Backdrop {
   }
   /** the land with and without colours of its own, which are two shaders, see stock.js */
   samples() {
-    return [true, false].map(vertexColors => Object.assign(this.far.material.clone(), { vertexColors }));
+    return [true, false].map(vertexColors => Object.assign(this.landMat(), { vertexColors }));
   }
   apply(T) {
     const K = T.sky,
@@ -351,6 +450,7 @@ export class Backdrop {
     this.seaU.hz.value.setRGB(...K.horizon).lerp(new THREE.Color(...K.glow), 0.25);
     set(this.seaU.glow, K.halo);
     this.far.material.color.setRGB(...T.far);
+    this.dusk.value = T.dusk;
     this.far.visible = !!T.land;
     if (!T.land) return;
     const g = (this.far.geometry = this.lands[T.land] ||= LANDS[T.land]()),
@@ -407,9 +507,25 @@ export class Backdrop {
       scene.add(c);
     }
   }
+  landMat() {
+    const m = new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.8 });
+    m.onBeforeCompile = s => {
+      s.uniforms.dusk = this.dusk;
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float face;varying float vFace,vUp;varying vec3 vAt,vFacing;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFace=face;vAt=position;vFacing=normal;vUp=normal.y;');
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', `#include <common>\nuniform float dusk;varying float vFace,vUp;varying vec3 vAt,vFacing;${NOISE}`)
+        .replace('#include <color_fragment>', `#include <color_fragment>\n${LANDFRAG}`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,.22,pane);')
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vec3(1.,.72,.42)*lamp*.9*dusk;');
+    };
+    m.customProgramCacheKey = () => 'land';
+    return m;
+  }
   /** the land on the horizon, built when a map first asks for it */
   addLand(scene) {
-    this.far = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.8 }));
+    this.far = new THREE.Mesh(new THREE.BufferGeometry(), this.landMat());
     this.lands = {};
     scene.add(this.far);
   }

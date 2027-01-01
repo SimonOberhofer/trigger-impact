@@ -17,6 +17,7 @@ export default {
   steps: { body: 'rock', top: 'stone' },
   theme: {
     sun: [-0.4, 0.78, 0.34],
+    wet: 0.25,
     sunCol: [1.95, 1.65, 1.24],
     sky: {
       horizon: [0.56, 0.78, 0.9],

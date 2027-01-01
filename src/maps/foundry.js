@@ -21,6 +21,7 @@ export default {
   steps: { body: 'stone', top: 'copper' },
   theme: {
     sun: [0.44, 0.62, 0.52],
+    wet: 0.35,
     sunCol: [3.0, 2.3, 1.55],
     sky: {
       horizon: [0.92, 0.8, 0.66],
