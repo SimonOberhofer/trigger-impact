@@ -142,7 +142,8 @@ export function knifeModel() {
     hip: HIP,
     guard: [-0.255, -0.405, -0.19, 10, -12, 8],
     ads: 0.3,
-    len: 0.36,
+    kg: 0.35,
+    held: 'blade',
     turn: LEAN - Math.PI / 2 // lays it flat for pictures from the side
   });
 }

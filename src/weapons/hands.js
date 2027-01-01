@@ -114,6 +114,18 @@ export const POSES = {
   ward: [14, 21, 12, 6, 19, 26, 14, 1, 26, 34, 17, -4, 34, 42, 21, -9, 30, 10, -26, 12, 18, 0, 0, 0]
 };
 const B = (x, y, z) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(...x), V(...y), V(...z)));
+/**
+ * A left hand around a bar that runs ahead, such as a handguard. tilt: how far the palm lies to the near side instead of straight below, slant: how far
+ * the fingers point ahead instead of straight across, both in degrees. The forearm comes from behind, so the bar lies aslant in the hand and the
+ * thumb along its near side
+ */
+function bar(tilt, slant) {
+  const [a, b] = [tilt, slant].map(v => (v * Math.PI) / 180),
+    palm = V(Math.sin(a), Math.cos(a), 0),
+    wrist = V(-Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b)),
+    thumb = wrist.clone().cross(palm);
+  return B(palm.toArray(), thumb.toArray(), wrist.toArray());
+}
 /** Hand bases: how the grip post (local y) and wrist direction (local z) sit in gun space. */
 const BASIS = {
   R: B([1, 0, 0], [0, 1, 0], [0, 0, 1]),
@@ -122,6 +134,7 @@ const BASIS = {
   M: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -0.7, 0)), // left hand around a magazine, wrist to the left/back
   H: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -0.55, 0)), // support hand over the right hand
   P: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.5, -1.0, 0.5)), // pinch from the left
+  G: bar(10, 42), // around a handguard
   S: B([0, 1, 0], [0, 0, -1], [-1, 0, 0]),
   A: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.3, 0.85, 'YXZ')).multiply(B([0, 1, 0], [0, 0, -1], [-1, 0, 0])), // left hand around the weapon from below, to its right side
   B: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.2, 0.5, -0.3))

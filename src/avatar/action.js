@@ -6,7 +6,7 @@ import { POCKET, PUT, THROW, clipOf, clipTime, gripAt, heldAt, inHand, litAt, re
 import { carry } from '../weapons/carry.js';
 import { cues } from '../weapons/cues.js';
 import { trackFingers, trackHand } from '../weapons/hands.js';
-import { FEEL } from '../weapons/feel.js';
+import { wayOf } from '../weapons/hold.js';
 import { V, ease } from '../util.js';
 import { Follow } from '../motion.js';
 
@@ -486,7 +486,7 @@ export class Action {
     this.free = arm.held ? stash(arm.held) : null;
   }
   play(id, name) {
-    this.heft.tune(2.7 + 0.42 * FEEL[id].push[0], 0.58);
+    this.heft.tune(2.5 + 0.5 * wayOf(id).move, 0.58);
     const free = clipOf(id, name),
       on = this.free?.c?.next === name; // the second half of what it is doing
     if (!on && name !== 'fire' && !(name === 'draw' && this.free?.loose)) this.putBy();

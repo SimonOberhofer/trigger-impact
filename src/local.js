@@ -144,6 +144,7 @@ export class Local extends Soldier {
       vx: side,
       vy: mv.vel.y,
       vz: mv.vel.x * sinY + mv.vel.z * cosY,
+      sink: this.sink,
       grounded: mv.grounded,
       sprint: mv.sprinting || !!this.rope,
       raise: me.traits.raise,
@@ -238,7 +239,9 @@ export class Local extends Soldier {
     this.quake = Math.max(0, this.quake - dt * 1.15);
     this.roll = damp(this.roll, clamp(-side * 0.0022, -0.02, 0.02) + (mv.sliding ? 0.045 : 0), 9, dt);
     this.sprF = damp(this.sprF, mv.sprinting ? 1 : mv.sliding || mv.tow ? 1.4 : 0, 8, dt);
-    this.eyeH = damp(this.eyeH || mv.eye, mv.eye, 30, dt);
+    const eye = this.eyeH || mv.eye;
+    this.eyeH = damp(eye, mv.eye, 30, dt);
+    this.sink = dt > 0 ? (this.eyeH - eye) / dt : 0; // ducking and getting up again go through the hands
     cam.position.lerpVectors(mv.prev, mv.pos, mv.acc / STEP);
     cam.position.y += this.eyeH * (this.me.s.big || 1) + this.dip.x * 0.09 * (1 - 0.5 * this.ads);
     const sh = this.shake * this.shake * (this.set.shake ?? 1),

@@ -83,10 +83,13 @@ window.check = (ids, states) => {
         worst.L = Math.max(worst.L, a.gapL);
         worst.R = Math.max(worst.R, a.gapR);
         worst.head = Math.max(worst.head, a.b.head.position.distanceTo(headOf(s)));
-        // no hand hangs in the air: both are where they hold the weapon, unless one is enough for it
+        // no hand hangs in the air: both are where they hold the weapon, unless one is enough for it. Along a barrel it may lie further back
         if (!a.gun.hold.free && !(a.single && o.sprint) && !o.shoot)
-          for (const n of ['L', 'R'])
-            worst.empty = Math.max(worst.empty, a.gun.a[n].p.clone().applyMatrix4(a.gunH.matrix).distanceTo(a.b['hd' + n].position)); // prettier-ignore
+          for (const n of ['L', 'R']) {
+            const off = a.b['hd' + n].position.clone().applyMatrix4(a.gunH.matrix.clone().invert()).sub(a.gun.a[n].p);
+            if (n === 'L' && a.gun.bar) off.z -= Math.min(0.09, Math.max(0, off.z));
+            worst.empty = Math.max(worst.empty, off.length());
+          }
         // the head sits on the neck, and the eye looks through the sight
         const { head, neck } = a.b,
           at = p => p.applyQuaternion(head.quaternion).add(head.position);

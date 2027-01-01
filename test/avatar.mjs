@@ -32,7 +32,7 @@ const each = (g, state, views, more = '') => views.map(v => `{s:{weapon:'${g}',$
     hold: g => each(g, '', ['front', 'side', 'right', 'back']),
     aim: g => each(g, 'ads:true', ['front', 'side', 'right', 'face'], ',at:1.32,zoom:1.45'),
     rest: g => each(g, 'calm:true', ['front', 'side', 'right', 'face']),
-    run: g => [0, 0.25, 0.5, 0.75].map(k => `{s:{weapon:'${g}',sprint:true},go:[0,9],run:1,act:a=>{a.phase=${k}},view:'front',then:0.02}`),
+    run: g => [0, 0.25, 0.5, 0.75].map(k => `{s:{weapon:'${g}',sprint:true},go:[0,9],run:1,act:a=>{a.phase=${k};a.steps={}},view:'front',then:0.02}`),
     calls: g =>
       CALLS.flatMap(n =>
         [0.15, 0.3, 0.45, 0.65].map(

@@ -79,6 +79,7 @@ export class Game {
     this.flares = [];
     this.planes = new Map(); // UAVs in the sky, see planes.js
     this.picks = new Map();
+    this.leaving = []; // what somebody has just picked up, see pickups.js
     this.gadgets = new Map(); // sentries and drones, see gadgets.js
     this.zones = [];
     this.ms = null; // state of the mode, see rules.js
@@ -269,8 +270,7 @@ export class Game {
     this.toldAt = null;
     this.beacons = [];
     this.clearFlares();
-    for (const k of this.picks.values()) this.world.scene.remove(k.m);
-    this.picks.clear();
+    this.clearPicks();
     this.clearAreas();
     this.clearRules();
     this.clearGadgets();
