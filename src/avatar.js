@@ -426,6 +426,17 @@ export class Avatar {
     this.action.play(this.gid, 'fire');
     if (this.gid === HEAVY) this.spent = 1.8;
   }
+  /** the free hand throws the hook of the grapple and holds on to the rope, until `on` is false. Returns where the rope begins then, in the world */
+  holdRope(on) {
+    if (on !== !!this.roped) {
+      if (on) this.action.play(this.gid, 'hook');
+      else this.action.letGo();
+    }
+    this.roped = on;
+    if (!on || this.action.arm.k < 0.5 || !this.g.visible) return null;
+    this.b.hdL.updateWorldMatrix(true, false);
+    return V(0.03, 0.03, 0).applyMatrix4(this.b.hdL.matrixWorld);
+  }
   /** a swing of the knife: `s` as in a `slap` event */
   slash(s) {
     if (this.next) this.setGun(this.next);
@@ -512,7 +523,7 @@ export class Avatar {
   revive() {
     this.g.userData.stands = STANDS;
     this.debris = null;
-    this.broken = false;
+    this.broken = this.roped = false;
     this.dress();
     for (const s of this.springs) s.reset();
     for (const f of [this.tip, this.lag]) f.set([0, 0]);
@@ -527,6 +538,7 @@ export class Avatar {
     this.act = -1;
     this.hot = this.st.air = this.st.slide = 0;
     this.feet = null;
+    this.steps = {};
     this.g.visible = true;
   }
   /** s: the state of a player, see zero() in game/player.js; `calm` lets the weapon hang while standing in the menu, `stroll` makes it walk at a
@@ -616,6 +628,7 @@ export class Avatar {
   /** put down somewhere else at once: the feet are there already, nothing steps or swings after them */
   plant() {
     this.feet = null;
+    this.steps = {};
     this.st.legs = this.st.turn = 0;
     this.yaw = undefined;
   }
@@ -644,7 +657,8 @@ export class Avatar {
       hold = this.gun.hold,
       dip = clamp(this.dip.x, -0.12, 0.04),
       breath = Math.sin(this.t * 1.7) * 0.8 + sway(this.t, this.seed) * 0.3,
-      shift = sway(this.t * 0.6, this.seed + 2); // from one leg to the other
+      // from one leg to the other. Whoever just stands around rests on one of them for a while, everybody in their own time
+      shift = sway(this.t * 0.6, this.seed + 2) + S.calm * 1.5 * Math.tanh(3 * Math.sin(this.t * 0.16 + this.seed * 7));
     const [ahead, aside] = this.tip.x;
     const brace = (hold.free ? 1 - S.calm : S.body) * (1 - S.sprint) * (1 - S.slide) * (1 - S.air); // behind the sight, or on guard with a knife
     this.lean = 0.06 + 0.035 * brace + 0.16 * S.sprint + 0.1 * S.crouch - 0.5 * S.slide - (S.lz * 0.008 + ahead) * (1 - S.slide);
@@ -845,7 +859,23 @@ export class Avatar {
       q.slerp(turned(rx + s.pitch * look, ry, rz, q1), k);
     };
     if (h.low) lead(h.low, 1 - S.aim, 0.5);
-    lead(h.rest, S.calm * (1 - work), 0);
+    if (S.calm > 0.004) {
+      // the arms are never quite still, and no two soldiers hold it the same
+      const [x, y, z, rx, ry, rz] = h.rest,
+        own = Math.sin(this.seed * 5);
+      lead(
+        [
+          x,
+          y + 0.006 * Math.sin(this.t * 1.7 - 0.6),
+          z,
+          rx + 0.07 * own + 0.03 * sway(this.t * 0.5, this.seed + 9),
+          ry + 0.06 * Math.sin(this.seed * 9) + 0.03 * sway(this.t * 0.4, this.seed + 11),
+          rz
+        ],
+        S.calm * (1 - work),
+        0
+      );
+    }
     if (S.sprint > 0.004) {
       const [x, y, z, rx, ry, rz] = h.run,
         a = this.stroke,
@@ -1136,6 +1166,13 @@ export class Avatar {
         q.slerp(q2.copy(fix).multiply(q3), off);
         goal.copy(wristAt(w, p, q, HAND));
       } else fix.identity();
+      // a hand that gave way has its wrist somewhere else, and a free one never leaves its arm for that
+      const lacks = goal.distanceTo(sh) - (UPPER + FORE) * 0.999;
+      if (off > 0.01 && lacks > 0) {
+        const back = sh.clone().sub(goal).setLength(lacks);
+        p.add(back);
+        goal.add(back);
+      }
       const end = ik(sh, goal, e, UPPER, FORE, this.b['ua' + n], this.b['fa' + n], 1),
         o = this.b['hd' + n];
       o.quaternion.copy(q);

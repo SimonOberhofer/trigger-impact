@@ -147,6 +147,7 @@ export class Local extends Soldier {
       sink: this.sink,
       grounded: mv.grounded,
       sprint: mv.sprinting || !!this.rope,
+      rope: !!this.rope,
       raise: me.traits.raise,
       sliding: mv.sliding,
       dx: clamp(turned.yaw * perSec, -8, 8),

@@ -468,6 +468,26 @@ export class ViewModel extends HandClock {
     });
     return pose;
   }
+  /** the free hand throws the hook and holds on to its rope. rope: whether there is one; a clip goes first */
+  holdRope(dt, rope, pose) {
+    const on = !!rope && !this.main,
+      c = clipOf(this.id, 'hook');
+    if (on !== this.roped) this.goL.cut(on ? 30 : 17);
+    this.roped = on;
+    if (!on) return void (this.ropeT = 0);
+    this.ropeT += dt;
+    pose.cam = track(c.cam, Math.min(1, this.ropeT / c.dur), [...Z]);
+    pose.fist = true;
+  }
+  /** the middle of the free fist in the world, corrected like muzzleWorld(), or null while it holds no rope */
+  ropeWorld(cam) {
+    if (!this.roped) return null;
+    const p = V(0.03, 0.03, 0).applyQuaternion(this.hl.quaternion).add(this.hl.position),
+      k = Math.tan((cam.fov * D) / 2) / Math.tan((this.R.vmCamera.fov * D) / 2);
+    p.x *= k;
+    p.y *= k;
+    return p.applyQuaternion(cam.quaternion).add(cam.position);
+  }
   // ---------- frame
   update(dt, s) {
     this.t += dt;
@@ -475,6 +495,7 @@ export class ViewModel extends HandClock {
     this.ads = s.ads;
     const m = this.m,
       pose = this.runClips(dt, s.mag);
+    this.holdRope(dt, s.rope, pose);
     if (m.parts.drum) {
       this.drumA = damp(this.drumA, this.drumT, 22, dt);
       m.parts.drum.rotation.z += this.drumA * D;

@@ -93,6 +93,17 @@ const ARM = {
       [1, 0]
     ]
   },
+  // the arm is pulled ahead, and the shoulder goes with it
+  hook: {
+    look: 0,
+    far: 1.3,
+    turn: [
+      [0, 0.2],
+      [0.3, 0.3],
+      [0.7, -0.35],
+      [1, -0.25]
+    ]
+  },
   // it points where the eyes look
   strike: {
     look: 0,
@@ -464,6 +475,10 @@ export class Action {
   release() {
     if (this.free && !this.free.loose) this.putBy();
     if (this.main && !CHANGE.has(this.main.name) && this.main.t < this.main.dur * 0.8) this.main = null;
+  }
+  /** the rope is gone: unless it does something else already, the free hand goes back to the weapon */
+  letGo() {
+    if (this.free?.c?.stay && !this.free.held) this.free = null;
   }
   /** the weapon goes down to the hip; dur: how long the whole change takes */
   stow(dur) {
