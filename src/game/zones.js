@@ -1,7 +1,7 @@
 // Domination: three circles on the ground. Standing in one alone takes it, every zone held brings points.
 import * as THREE from 'three';
 import { clamp, damp } from '../util.js';
-import { AREA, drawingOf, inArea, placeIn } from './area.js';
+import { CIRCLE, drawingOf, onGround, placeIn } from './ground.js';
 
 /** take seconds for one player from neutral to owned, crew speed-up per extra player, fade seconds back when left alone, every seconds per point */
 const ZONE = { take: 3.5, crew: 0.5, most: 3, fade: 7, every: 2, worth: 2 };
@@ -10,11 +10,11 @@ const RIM = 0.85;
 export const LETTERS = ['A', 'B', 'C'];
 
 /** does p stand on its ground? */
-export const within = (z, p) => p.alive && inArea(z.floor, z.p, p.s.p);
+export const within = (z, p) => p.alive && onGround(z.floor, z.p, p.s.p);
 /** somewhere on its ground, at most r metres from the middle */
 export const spotIn = (z, r) => placeIn(z.floor, z.p, r);
 
-/** ground, rim and the glow above it in one: `kind` and `k` come from drawingOf() in area.js */
+/** ground, rim and the glow above it in one: `kind` and `k` come from drawingOf() in ground.js */
 const LOOK = {
   transparent: true,
   depthWrite: false,
@@ -37,10 +37,10 @@ export const Zones = {
   setZones() {
     this.dropZones();
     this.zoneT = 0; // seconds since the last point
-    const { zones, areas } = this.world.map,
+    const { zones, grounds } = this.world.map,
       L = this.cfg.mode === 'zones' ? zones.map((p, i) => ({ p, l: LETTERS[i] })) : this.ask('spots') || [];
     this.zones = L.map(z => {
-      const floor = areas[zones.indexOf(z.p)];
+      const floor = grounds[zones.indexOf(z.p)];
       return { o: -1, c: 0, x: 0, ...z, floor, m: this.zoneMesh(z.p, floor) };
     });
   },
@@ -70,7 +70,7 @@ export const Zones = {
   },
   /** one that no match ever clears away, see stock.js */
   sampleZone() {
-    return this.zoneMesh(new THREE.Vector3(), new Float32Array(AREA.turns * AREA.rings));
+    return this.zoneMesh(new THREE.Vector3(), new Float32Array(CIRCLE.turns * CIRCLE.rings));
   },
   /** what a new host or a late guest needs to know */
   modeState() {

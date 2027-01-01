@@ -3,7 +3,7 @@
 import { V } from '../util.js';
 
 /** the circle: metres, and into how many parts all around and from the middle to the rim it is cut */
-export const AREA = { r: 3.2, turns: 96, rings: 16 };
+export const CIRCLE = { r: 3.2, turns: 96, rings: 16 };
 /** metres. over: what is lower than this is cover inside of the area, what is higher is a wall; down, up: how far the floor may lie below and
  *  above the middle; head: room somebody needs above it */
 const GROUND = { over: 1.3, down: 1, up: 1.4, head: 1.1 },
@@ -12,7 +12,7 @@ const GROUND = { over: 1.3, down: 1, up: 1.4, head: 1.1 },
 const DOWN = V(0, -1, 0),
   UP = V(0, 1, 0);
 
-const { r: R, turns: T, rings: K } = AREA;
+const { r: R, turns: T, rings: K } = CIRCLE;
 /** the middle of part k, t, seen from the middle of the circle */
 const spot = (k, t) => {
   const a = ((t + 0.5) / T) * 2 * Math.PI,
@@ -21,7 +21,7 @@ const spot = (k, t) => {
 };
 
 /** The floor of every part as metres above c, NaN where it does not belong: part k, t is number k * turns + t */
-export function* areaOf(col, c, pads = []) {
+export function* groundOf(col, c, pads = []) {
   const floor = new Float32Array(T * K).fill(NaN),
     tried = new Set(),
     line = [];
@@ -58,9 +58,9 @@ export function* areaOf(col, c, pads = []) {
   return floor;
 }
 /** of all zones of a map */
-export function* areasOf(col, { zones = [], pads }) {
+export function* groundsOf(col, { zones = [], pads }) {
   const all = [];
-  for (const c of zones) all.push(yield* areaOf(col, c, pads));
+  for (const c of zones) all.push(yield* groundOf(col, c, pads));
   return all;
 }
 /** the floor under x, z as metres above the middle c, NaN outside */
@@ -72,7 +72,7 @@ export function floorAt(floor, c, x, z) {
   return k < K ? floor[k * T + t] : NaN;
 }
 /** does somebody with the feet at p stand in it? */
-export const inArea = (floor, c, p) => {
+export const onGround = (floor, c, p) => {
   const up = p.y - c.y - floorAt(floor, c, p.x, p.z);
   return up > -FEET.below && up < FEET.above; // not a number: no
 };
