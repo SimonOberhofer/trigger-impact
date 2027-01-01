@@ -2,6 +2,13 @@
 import { V, clamp, lerp, damp, angDiff } from '../util.js';
 import { DEFAULT_LOADOUT, WEAPON_IDS } from '../weapons/data.js';
 const REC = 26;
+/**
+ * Nothing heard from somebody: they go on as they were for `guess` seconds, and what turns out to be wrong goes away at `ease` a second instead of in one picture.
+ * From one state to the next nobody gets further than `leap` metres and `fast` metres a second: whoever does was put there and is not drawn on the way.
+ */
+const GAP = { guess: 0.15, ease: 14, leap: 7, fast: 40 };
+
+const was = V(0, 0, 0);
 
 export const Replication = {
   write(dv, o, p, s, t) {
@@ -119,7 +126,7 @@ export const Replication = {
     const late = off - p.off;
     p.jit = Math.max(late, p.jit * 0.985);
     if (last) p.iv = p.iv ? p.iv + (clamp(r.T - last.T, 4, 80) - p.iv) * 0.06 : clamp(r.T - last.T, 4, 80);
-    if (last && last.p.distanceTo(r.p) > 7) p.buf.length = 0;
+    if (last && last.p.distanceTo(r.p) > GAP.leap + (GAP.fast * (r.T - last.T)) / 1000) p.buf.length = 0;
     p.buf.push(r);
     if (p.buf.length > 40) p.buf.shift();
   },
@@ -146,7 +153,9 @@ export const Replication = {
       s.weapon = n.weapon;
       s.v.lerpVectors(x.v, y.v, k);
     };
-    if (b && T >= a.T) {
+    const l = T > B[B.length - 1].T ? B[B.length - 1] : null; // the last thing known, if it is over already
+    if (p.guessed && p.guessed !== l) was.copy(s.p).addScaledVector(s.v, dt);
+    if (b && T >= a.T && !l) {
       const L = (b.T - a.T) / 1000,
         k = clamp((T - a.T) / (b.T - a.T), 0, 1),
         k2 = k * k,
@@ -159,10 +168,15 @@ export const Replication = {
         .addScaledVector(b.v, (k3 - k2) * L);
       set(a, b, k);
     } else {
-      const l = b || a,
-        e = clamp((T - l.T) / 1000, 0, 0.12);
-      s.p.copy(l.p).addScaledVector(l.v, e);
-      set(l, l, 1);
+      const at = l || a;
+      s.p.copy(at.p).addScaledVector(at.v, clamp((T - at.T) / 1000, 0, GAP.guess));
+      set(at, at, 1);
     }
+    if (p.guessed && p.guessed !== l) {
+      p.slip.subVectors(was, s.p);
+      if (p.slip.length() > GAP.leap) p.slip.set(0, 0, 0);
+    }
+    p.guessed = l;
+    s.p.add(p.slip.multiplyScalar(Math.exp(-GAP.ease * dt)));
   }
 };

@@ -257,6 +257,8 @@ export class Player {
     this.supplyT = 0; // a hit with a grenade recharges it again from then on
     this.buf = [];
     this.off = null;
+    this.guessed = null; // the last known state, while this player is drawn further along than that, see interp()
+    this.slip = V(0, 0, 0); // how far off that turned out to be
     this.jit = 20;
     this.from = {}; // points by source, only what this machine has seen
     this.dmgBy = new Map();
@@ -277,7 +279,8 @@ export class Player {
   /** forgets how the others were seen so far: their positions now come over another way, with other clocks */
   resync() {
     this.buf = [];
-    this.raw = this.off = null;
+    this.raw = this.off = this.guessed = null;
+    this.slip.set(0, 0, 0);
     this.lastT = undefined;
     this.jit = 20;
     this.iv = this.dl = this.pend = 0;

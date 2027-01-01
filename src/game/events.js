@@ -238,7 +238,8 @@ export const EVENTS = {
     p.s.sliding = false;
     setAct(p.s, ''); // whoever died with a grenade in the hand comes back without it
     p.buf = [];
-    p.raw = null;
+    p.raw = p.guessed = null;
+    p.slip.set(0, 0, 0);
     p.spAt = this.now();
     p.safe = this.time + this.wait + 1.2;
     if (p.bot && this.isHost) p.brain.spawn(p.s.p, e.y, e);

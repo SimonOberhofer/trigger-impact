@@ -13,7 +13,7 @@ const ROOT = path.resolve(import.meta.dirname, '..'),
   /** these find what breaks most often, never depend on how fast the machine is, and need no browser: the machines of GitHub take minutes to start the
    *  game without a graphics card. test/release.mjs does that once for all */
   GATE = words(`
-    format lint arena botaim effort stability cards parcel timing geometry floating avatar hands motion carry stairs flights spawns grass hanging`),
+    format lint arena botaim effort stability cards parcel smooth timing geometry floating avatar hands motion carry stairs flights spawns grass hanging`),
   QUICK = [...GATE, ...words('rules same streaks')],
   ALL = words(`
     sounds music materials solid spot overlap joints water scope kill loading menu account ammo arrival arsenal artifacts botcam cells
