@@ -81,9 +81,9 @@ Conventions that are easy to break:
 
 ## 2 Start-up and the frame
 
-**Files:** `src/main.js`, `src/stock.js`, `src/pace.js`, `src/effort.js`, `src/room.js`, `src/capture.js`, `src/ui/loading.js`, `src/game/arrival.js`, `src/ui/veil.js`.
+**Files:** `src/main.js`, `src/stock.js`, `src/pace.js`, `src/effort.js`, `src/room.js`, `src/capture.js`, `src/ui/loading.js`, `src/game/arrival.js`, `src/ui/veil.js`, `src/entry.js`, `src/crew.js`, `src/worker.js`, `src/parcel.js`, `src/survey.js`, `src/store.js`.
 
-`boot()` creates everything once and connects it: settings, `Account`, `Renderer`, `Sound`, `World` with a random map that stands behind the menu, `FX`, `ViewModel`, `Net`, `Input`, then `Game`, `Local`, `Hud`, `Stage`, `Menu`, `Lobby`, `Finish`, `Room`, `Capture`. Sounds and silhouettes of the weapons are worked out here too. `Stock` (`src/stock.js`) builds every model there is, compiles every shader and draws all of it once behind the loading screen, because whatever is made in the middle of a fight costs a visible hitch. That goes for what lies in the scene empty until it is needed as well, like smoke, fire and burn marks: a driver finishes a shader only when something is drawn with it. The loudest points of all sounds that belong to a movement (`voices()` in `src/weapons/cues.js`) are looked up there too. Props, weapons and `MAT` get in there by themselves; **a new material anywhere else has to be handed to it** (`samples()`, `ORNAMENTS()`, `sampleZone()`), and `test/stalls.mjs` says what is missing. It keeps one piece of each material for good and pins the shaders: three.js throws a shader away with the last thing that wears it.
+`boot()` creates everything once and connects it: settings, `Account`, `Renderer`, `Sound`, `World`, which stays empty until the first map is there, `FX`, `ViewModel`, `Net`, `Input`, then `Game`, `Local`, `Hud`, `Stage`, `Menu`, `Lobby`, `Finish`, `Room`, `Capture`. Then a random map for the view behind the menu comes from the other thread. `Stock` (`src/stock.js`) builds every model there is, compiles every shader and draws all of it once behind the loading screen, because whatever is made in the middle of a fight costs a visible hitch. That goes for what lies in the scene empty until it is needed as well, like smoke, fire and burn marks: a driver finishes a shader only when something is drawn with it. Props, weapons and `MAT` get in there by themselves; **a new material anywhere else has to be handed to it** (`samples()`, `ORNAMENTS()`, `sampleZone()`), and `test/stalls.mjs` says what is missing. It keeps one piece of each material for good and pins the shaders: three.js throws a shader away with the last thing that wears it.
 
 The match never touches the page. It calls functions of an object `ui` (`onStart`, `onEnd`, `feed`, `replay`, `points`, `chat` …) that `main.js` fills in.
 
@@ -94,7 +94,7 @@ One frame, in this order:
 3. `step()`: a piece of map loading (`game.work()`), `input.poll()`, `game.update()`, `local.update()`.
 4. `hud.draw()`, the camera of the menu and `stage`, `fx.update()`, panels, then `R.render()`. Behind the cover of the way into a match none of this happens.
 
-- **The loading screen says what is loading:** the download in megabytes (`IMPACT_PART` in `build.mjs`), then `STEPS` in `src/ui/loading.js`. Only what really takes place at that moment, and nothing waits for the text. Something further to load is a line in `STEPS` and a `loading()` in front of it in `boot()`.
+- **The loading screen says what is loading:** the download (in the single file in megabytes, `IMPACT_PART` in `build.mjs`), then `STEPS` in `src/ui/loading.js`. Only what really takes place at that moment, and nothing waits for the text. Something further to load is a line in `STEPS` and a `loading()` in front of it in `boot()`.
 - **A hidden tab goes on.** Browsers stop drawing there, so a worker sends a message every 33 ms and the match runs on by `step(dt, false)`. The host may look at another tab without freezing everybody.
 - **Pausing:** a menu stops a match only when nobody else is connected (`net.alone`), and not behind the quick loadout key (`paused()`).
 - **Too slow a machine:** `Effort` (`src/effort.js`) looks at the pace of a match. The resolution goes down in small steps, to `LEAST`, then the quality. After `FINE` seconds with room to spare it tries one step up, and never again if that was too much. What it found is kept in `localStorage` (`impact-effort`), so the next visit does not begin with stutter. It never touches the setting the player has saved; choosing one starts from the top.
@@ -103,12 +103,23 @@ One frame, in this order:
 - **Room:** six-character codes, `#code` in the address as an invitation. The seat is kept in `sessionStorage`, so a reload leads back to the same score. Whoever was the host of an empty room gets it back at once (`reloaded()`), everybody else looks for the room first. Looking never locks a button: whoever starts something else meanwhile gives up the search (`giveUp()`). What stands behind `?` in the address is not the game's: `inviteLink()` does not pass it on and `clearAddress()` removes it; only the dev build keeps it, for `?broker=`. A match against bots opens a room too (`room.announce()`), so friends can come in at any time; nothing waits for it, without internet the match simply goes on alone. The shooting range stays private.
 - **Mouse and full screen:** always the mouse first; full screen uses up the click the browser demands for both (`src/capture.js`).
 
+### Other threads
+
+Working out a map and making the sounds takes seconds of pure arithmetic, so workers do it while the page builds its models or goes on drawing.
+
+- **One bundle for both:** `src/entry.js` wakes up `main.js` in a page and `worker.js` in a worker. What runs in a worker must not need a page when it is imported.
+- **A map is `survey(def)`** (`src/survey.js`): geometry, light, collisions, space, plants, ways of the bots, places for soldiers, plans of the radar. Only data and the classes listed in `KINDS` (`src/parcel.js`) may be in what it gives, no function, mesh, material or texture: those are made by `World.enter()`. Something new about a map that takes time belongs in there, not into the match.
+- **`parcel.js` hands it over:** large tables change owner instead of being copied, objects get their class back, and what is one thing stays one. `test/parcel.mjs` compares it with a map worked out on the spot.
+- **`Surveyor`** (`src/crew.js`) has one job at a time, the latest map asked for. `Game.travel()` waits for it, or runs `survey()` itself bit by bit where there is no worker: in tests with their own clock, and if the worker fails. So it stays a generator with a `yield` at least every 20 ms.
+- **Sounds** come one after the other from `sounds()` (`src/audio/bank.js`), those of the menu first. The menu does not wait for them, `readying()` does.
+- **Data on the website are files of their own** (`src/store.js`), fetched when they are needed and kept by the browser for good: a first start loads the code, one light and the recordings, the lights of the other maps follow on the side (`fetchAhead()`).
+
 ### The way into a match
 
 Nobody stands on a map while somebody else still builds it, and nothing is left to be done once the countdown runs.
 
 1. The host calls `goOn()`: `decide()` settles mode, map and teams, and `load` tells everybody.
-2. `expect()` closes the cover (`slash`, with `Veil` on it: name and picture of the map, blurred because it is made for a small card, and a bar). Behind it `readying()` works out the map, the soldiers with their weapons and the plans of the minimap, then draws the whole map once and goes on drawing until the pictures come evenly, for `SETTLE` at most.
+2. `expect()` closes the cover (`slash`, with `Veil` on it: name and picture of the map, blurred because it is made for a small card, and a bar). Behind it `readying()` gets the map, waits for the sounds if they are not ready yet, builds the soldiers with their weapons, then draws the whole map once and goes on drawing until the pictures come evenly, for `SETTLE` at most.
 3. Each player answers with `ready`. The host starts once nobody is left in `awaited`, or after `PATIENCE`. `start` then only puts people on the map.
 
 - **Coming in at the podium:** `init` brings what `Podium.gather()` has settled (`fin`), so whoever comes sees the best three, the awards and the vote, with the headline MATCH OVER because they have neither won nor lost. If `load` arrives while the map of that podium is still worked out, `queue()` leaves it out and goes straight to the next match. `ready` names the map it is meant for, or the host would take the one for the podium as the one for the next match.
@@ -434,11 +445,11 @@ A map is an object: `id`, `name`, `desc`, `players: [from, to]`, `view` (camera 
 - **Water:** `water()` makes a sheet people wade through, `fall()` one that is only looked at. The slot throws an error anywhere else.
 - **Light is baked per vertex:** `bake.mjs` sends rays from every vertex to the sky, the sun and the lamps (`glow`, `lamp`). The rays themselves are `daylight()` in `src/daylight.js`, which the game also uses for the podium. The light is stored in the order of `MATS` and then of the vertices. After any change of the geometry the number of vertices is wrong, the console says so and the map is lit flat until it is baked again. `albedo` above 1 is on purpose: it lifts dark rooms so that nobody can hide in black corners. The grid of vertices (`seg`, `detail`) is the resolution of the light.
 - **Backs are not drawn.** Open shapes (lathes, parts of balls, cloth) go through `shell(g, t, back)` from `parts.js`: a second side, and with `t` a thickness and a rim. A `wedge` or `ramp` that is seen from below takes `under`.
-- **Textures lie on by the side a surface faces** (`boxUv` in `src/world.js`), one side for each triangle. Corners between two sides are doubled there, after the light has been handed out, so the bake does not know about them.
+- **Textures lie on by the side a surface faces** (`boxUv` in `src/unwrap.js`), one side for each triangle. Corners between two sides are doubled there, after the light has been handed out, so the bake does not know about them.
 - **Patterns lie along the piece, not along the world.** The kit notes for every piece which way it runs (`layOf()` in `src/mapkit.js`): the longest side, unless `run: 'x' | 'y' | 'z'` says otherwise. Materials with a `grain` (planks, bark) follow it. With `fit` the pattern begins at the edge of the piece and is stretched a little until whole boards or slabs fill it; pieces up to 3.2 m, treads, panels and floors by `deck()` do it by themselves. `block` in `MATERIALS` is the size of one slab in metres and `bond` says that the rows are shifted. All of it is worked out while loading and needs no new light.
 - **Crates and vehicles come from `parts.js`:** `crate`, `car`, `container`, and `hull` and `wheel` for buses and vans. What is solid is one plain box (`show: false`), all the rest is only drawn, so the look can change without touching the cover. A drawn face may lie up to 8 cm inside the solid box, `bake.mjs` looks for the way out that far; deeper ones take the light of their neighbours.
 - **Nothing stands at random, nothing meets by chance.** Rooms and squares follow the rules under [Furnishing](#furnishing), and where two things touch, those under [Joints](#joints).
-- **What happens on loading** (`World.parts()`): geometry → tree for collisions → `Space` (distance to the next wall and height of the roofs) → meshes → grass and leaves → textures. `enter()` swaps it all in at once.
+- **What happens on loading** (`survey()` in `src/survey.js`, usually on another thread, see [Other threads](#other-threads)): geometry → tree for collisions → `Space` (distance to the next wall and height of the roofs) → texture coordinates and light → grass and leaves → squares → ways of the bots, places, podium → plans of the radar. Then the textures are drawn, and `World.enter()` makes the meshes and swaps it all in at once.
 
 Tests after changing a map: `test/joints.mjs`, `test/solid.mjs`, `test/nav.mjs`, `test/spawns.mjs`, `test/climb.mjs`, `test/fit.mjs`, `test/hanging.mjs`, `test/overlap.mjs`, `test/flights.mjs`, `test/zfight.mjs`, `test/spot.mjs`, each with the id of the map where it takes one, then pictures with `test/closeup.mjs` (the joints at eye height) and `test/world.mjs`.
 
@@ -470,7 +481,7 @@ Rules that keep it fast, each found by measuring:
 - **One material, one kind of use:** three.js sets a material up anew whenever it changes between things with and without bones, or between the world and the hands. So the hands wear copies (`forHands()` in `src/weapons/materials.js`), and soldiers have a depth material of their own for the shadows.
 - **No rubbish in what runs often:** `elbowOf()` and `clear()` count in plain numbers instead of vectors. The browser clears rubbish away in the middle of a match, and that is a hitch.
 - **Of the map only the squares in view are drawn:** its meshes reach over the whole map, so `Cells` (`src/cells.js`) sorts their triangles by square, and `pick()` hands those in view to the graphics card in one call. That is a third of the map on average, and the map is drawn twice. Corners stay in the order of the baked light. What one can see through is not sorted, because there the order is seen. `test/cells.mjs` compares the picture with one where nothing is left out.
-- **The world is drawn first in depth only** (`outline()`), so each pixel is shaded once.
+- **The world is drawn first in depth only** (`outline` in `src/survey.js`), so each pixel is shaded once.
 - **A vertex shader never compares depths** (`sampler2DShadow`): Direct3D, which every browser on Windows draws with, cannot compile it, and the graphics driver stops while the game loads. The tests draw in software and do not notice. A comparison by the graphics card belongs in the fragment shader, as in `src/drift.js`. `test/stalls.mjs` finds one in the wrong place.
 - One mesh per slot, one draw call for all particles, for all flames, for all clouds, for all blades of a kind. Do not add a mesh per thing where there can be many.
 - Point lights are few and always there, dark when nobody needs them; another number of lights would compile every shader again.
@@ -507,7 +518,7 @@ Before and after any effect look at the frame rate: `node test/perf.mjs` says wh
 | `effects.js`, `synth.js`   | hit signals, chords, wind                                                                  | synthesised at start-up                             |
 | `tracks.js`, `sound/*.mp3` | background of each map (recordings) and music (ChatGPT)                                    | loaded from the website                             |
 
-- All tables are merged into `BANK` and one name exists once. **A later table wins**, that is how a recording replaces a synthesised sound.
+- All tables are merged into `BANK` (`src/audio/bank.js`) and one name exists once. **A later table wins**, that is how a recording replaces a synthesised sound.
 - `play(name, {pos, vol, rate, delay, wet, front})`: with `pos` it is in the world (HRTF, quieter and duller with distance, `dull` through walls), without it belongs to the own head. `handle(weapon, name)` takes the own sound of a weapon or the common one, `step(ground)` the ground, `hold(who, name)` one that goes on as long as it is asked for again and again (beam, drone, fire).
 - **Shots** are put together while they are fired (`layers()` in `src/audio.js`), because one recording again and again is what tires. Every weapon has a line in `SHOTS` (takes) and one in `LAYERS` (what comes with it):
   - the shot itself: one of 4 to 7 takes by chance, never one of the last few (`pick()`), each time with a slightly different level, pitch and treble;
@@ -597,7 +608,9 @@ To look at any of it picture by picture, use `stage()` in `test/_film.mjs`: game
 
 **Files:** `build.mjs`, `pictures.mjs`, `bake.mjs`, `grips.mjs`, `recordings.mjs`, `.github/workflows/pages.yml`, `test/`.
 
-- `node build.mjs --dev` → `dist/dev.html`, readable, `DEV` is true and `window.NG` exists. `node build.mjs` → `dist/impact.html`: baked light (as differences, which halves it), recordings, pictures and code in one deflated block that the page unpacks.
+- `node build.mjs --dev` → `dist/dev.html`, readable, `DEV` is true and `window.NG` exists. `node build.mjs` → `dist/impact.html`: baked light (as differences, which halves it), recordings, pictures and code in one deflated block that the page unpacks. `node build.mjs --site` → `dist/site/`, the website: page, code and every piece of data as a file of its own, named after what is in it, so that an update only loads what has changed. `--live` keeps the files of the last two days there as well (`files.json`), because whoever has the page open still asks for them.
+- **The soft shadows of the soldiers** (`occlude()` in `src/avatar/occlude.js`) are worked out by the build for everything in `VARIANTS` (`src/avatar/body.js`) and put into `src/avatar/shadows.js`; if they do not fit the model, the game works them out itself.
+- **Pictures of the maps** are taken by a workflow of its own (`pictures.yml`), because that takes minutes. The website goes live with the last ones there are.
 - **The release reads data in another way than the dev build** (bytes instead of base64). After changing anything that is packed, build it and run `test/release.mjs`.
 - `BUILD`, `RELEASE`, `SITE`, `REPO` and `DEV` are filled in by the build. Nothing in the code knows the name of the repository.
 - Every push to `main` is put on the website by GitHub Actions, if the tests in `GATE` (`test/run.mjs`) and `test/release.mjs` pass. A running one is finished, only the newest one waits. What fails keeps the website as it is, for everybody: run `npm test` before a push.
@@ -671,7 +684,7 @@ To look at any of it picture by picture, use `stage()` in `test/_film.mjs`: game
 - **Paths:** one `deck()` out of all their rectangles, with a kerb as `border` (`paved` in Mill). Each arm is as wide as the ramp, stairs or gate it leads to and `open` there. Where it meets a deck at the same height the kerb lies on the seam, or grass grows out of it.
 - **Stairs along a wall:** the cheek of `ramp` is 22 cm wide outside of `w`. It stands in front of the wall; half inside it the two flicker, which `test/zfight.mjs` reports.
 - **Bark and straw:** `bark` runs lengthwise on every trunk by itself, for bales and sacks there is `straw`.
-- **Loading:** `World.parts()`, `Nav.parts()` and `spots()` work a map out in small pieces (generators with `yield`), only `enter()` swaps them in. `game.work()` does as many pieces per frame as there is time for, see [The way into a match](#the-way-into-a-match). New work at loading time therefore needs a `yield` too, at least every 20 ms.
+- **Loading:** `survey()` works a map out in small pieces (generators with `yield`), see [Other threads](#other-threads), only `enter()` swaps them in. New work at loading time therefore needs a `yield` too, at least every 20 ms.
 - **Spawns in Domination and Hardpoint:** nobody starts beside a point, the rule is `ZONE` in `src/game/spawns.js`. A mode with a moving zone gets this by itself if its points are in `zones`.
 - **Bake the light last:** `node bake.mjs <map> 160`, just under two minutes.
 

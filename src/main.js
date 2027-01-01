@@ -7,7 +7,7 @@ import { Blaze } from './blaze.js';
 import { Sound } from './audio.js';
 import { Litter } from './litter.js';
 import { ViewModel } from './weapons/viewmodel.js';
-import { Surveyor, makeSounds } from './crew.js';
+import { Surveyor, fetchAhead, makeSounds } from './crew.js';
 import { Input } from './input.js';
 import { Capture } from './capture.js';
 import { Net } from './net.js';
@@ -48,6 +48,8 @@ import { retell } from './ui/options.js';
 import { V, esc, pick } from './util.js';
 
 if (!DEV) console.debug = () => {};
+const address = new URL(location);
+if (address.searchParams.has('again')) (address.searchParams.delete('again'), history.replaceState(null, '', address)); // the page had to ask twice, see build.mjs
 async function boot() {
   // first of all the other threads get their work, they need longest
   const surveyor = new Surveyor(),
@@ -674,6 +676,7 @@ async function boot() {
   if (!room.invitation()) room.reloaded();
   made = true;
   if (!surveyor.worker) await heard; // no other thread: then the menu waits for the sounds
+  heard.then(fetchAhead);
   account.start().then(() => account.trouble && menu.screen === 'home' && game.phase === 'menu' && menu.go('account'));
   await breath();
   requestAnimationFrame(t => {

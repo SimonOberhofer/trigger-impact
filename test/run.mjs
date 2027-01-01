@@ -65,7 +65,7 @@ if (list.some(n => !OTHER[n] && !GATE.includes(n))) {
   const { good } = await node(['build.mjs', '--dev'], LOGS + 'build.log');
   if (!good) (console.log(fs.readFileSync(LOGS + 'build.log', 'utf8')), process.exit(1));
 }
-if (list.includes('release')) await node(['build.mjs'], LOGS + 'release-build.log');
+if (list.includes('release')) await node(['build.mjs', '--site'], LOGS + 'release-build.log');
 const online = list.filter(n => ONLINE.includes(n)),
   work = list.filter(n => !ONLINE.includes(n));
 const worker = async queue => {

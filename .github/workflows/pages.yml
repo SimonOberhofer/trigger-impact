@@ -45,19 +45,19 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - uses: actions/cache@v6
+      # the latest there are: taking them anew needs minutes, pictures.yml does that on the side
+      - uses: actions/cache/restore@v6
         with:
           path: dist/pictures
           key: pictures-${{ github.sha }}
-          restore-keys: pictures- # only maps that changed since then are taken again
-      - run: npx playwright install --with-deps --only-shell chromium # takes the pictures of the maps
-      - run: npm run build
-      - run: node test/release.mjs # the very file that goes live
-      - run: mkdir site && cp dist/impact.html site/index.html && cp dist/privacy.html site/ && cp -r sound site/
+          restore-keys: pictures-
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: node build.mjs --site --live
+      - run: node test/release.mjs # the very files that go live
       - uses: actions/upload-pages-artifact@v5
         with:
           name: github-pages-${{ github.run_attempt }}
-          path: site
+          path: dist/site
   deploy:
     needs: [check, build]
     runs-on: ubuntu-latest

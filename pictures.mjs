@@ -4,6 +4,7 @@ import esbuild from 'esbuild';
 import { chromium } from 'playwright';
 import { createHash } from 'crypto';
 import fs from 'fs';
+import { pathToFileURL } from 'url';
 import { MAPS } from './src/maps/index.js';
 
 const DIR = `${import.meta.dirname}/dist/pictures`,
@@ -57,7 +58,7 @@ export async function studio(built) {
   return { shoot: async (...a) => Buffer.from(await p.evaluate(a => shoot(...a), a), 'base64'), close: () => b.close() };
 }
 
-/** { map id: file }, all of them up to date. stale: an old picture will do, for the tests, where nobody looks at it */
+/** { map id: file }, all of them up to date. stale: an old picture will do: for the tests, where nobody looks at it, and for the website, which would wait minutes for new ones */
 export async function pictures(stale) {
   fs.mkdirSync(DIR, { recursive: true });
   const built = await page(),
@@ -76,7 +77,12 @@ export async function pictures(stale) {
       })
     ),
     due = MAPS.filter(m => {
-      const old = stale && fs.readdirSync(DIR).find(f => f.startsWith(m.id + '-'));
+      const old =
+        stale &&
+        fs
+          .readdirSync(DIR)
+          .filter(f => f.startsWith(m.id + '-'))
+          .sort((a, b) => fs.statSync(`${DIR}/${b}`).mtimeMs - fs.statSync(`${DIR}/${a}`).mtimeMs)[0];
       if (old) files[m.id] = `${DIR}/${old}`;
       return !fs.existsSync(files[m.id]);
     });
@@ -90,3 +96,6 @@ export async function pictures(stale) {
   for (const f of fs.readdirSync(DIR)) if (!current.has(`${DIR}/${f}`)) fs.rmSync(`${DIR}/${f}`);
   return files;
 }
+
+// node pictures.mjs   takes the ones that are out of date
+if (import.meta.url === pathToFileURL(process.argv[1]).href) await pictures();

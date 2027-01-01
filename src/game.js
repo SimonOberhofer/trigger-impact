@@ -4,6 +4,7 @@ import { V, clamp, finish, rnd, times } from './util.js';
 import { loudness, otherStep, reach } from './steps.js';
 import { Avatar } from './avatar.js';
 import { MAPS, mapOf } from './maps/index.js';
+import { bringLight, hasLight } from './crew.js';
 import { themeOf } from './theme.js';
 import { MODES, SIDES, chestOf, forHeads } from './game/player.js';
 import { EVENTS } from './game/events.js';
@@ -198,6 +199,14 @@ export class Game {
       }
       if (job.found) found = this.surveyor.take(job);
       c.away = false;
+    }
+    if (!found && soon && !hasLight(def.id)) {
+      // this thread has to do it, and on the website the light comes first
+      let waits = true;
+      bringLight(def.id)
+        .catch(() => {}) // then without
+        .then(() => (waits = false));
+      while (waits) yield AWAY;
     }
     if (!found)
       for (const work = survey(def, part); !found; c.at = 0.95 * part.at) {

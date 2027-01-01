@@ -11,14 +11,16 @@ import { Collider } from './physics.js';
 import { plansOf } from './plans.js';
 import { plinths } from './plinths.js';
 import { Space } from './space.js';
+import { bytesOf } from './store.js';
 import { spots } from './spot.js';
 import { MATERIALS, MATS, isClear, themeOf } from './theme.js';
 import { boxUv } from './unwrap.js';
 import { V } from './util.js';
 
-/** baked light per vertex: base64 while developing, packed differences in the release (see build.mjs) */
-function lightBytes(v = '') {
-  if (typeof v === 'string') return Uint8Array.from(atob(v), c => c.charCodeAt(0));
+/** baked light per vertex, three bytes each. The release stores it as differences, see build.mjs */
+function lightOf(id) {
+  const v = bytesOf(LIGHT[id]);
+  if (!v || typeof LIGHT[id] === 'string') return v ?? new Uint8Array(0);
   const a = new Uint8Array(v.length),
     n = v.length / 3;
   for (let i = 0; i < a.length; i++) {
@@ -27,10 +29,9 @@ function lightBytes(v = '') {
   }
   return a;
 }
-
 /** one geometry for each material, with texture coordinates and the baked light */
 function* piecesOf(def, theme, { visual, laid }) {
-  const bytes = lightBytes(LIGHT[def.id]),
+  const bytes = lightOf(def.id),
     total = MATS.reduce((n, m) => n + (visual[m]?.attributes.position.count || 0), 0),
     baked = total * 3 === bytes.length,
     pieces = [];

@@ -1,6 +1,7 @@
 // node build.mjs          dist/impact.html, the release: code and baked light packed into one compressed block
 // node build.mjs --dev    dist/dev.html, readable and with window.NG for the tests
 // node build.mjs --offline    dist/impact-offline.html, including all music and ambience
+// node build.mjs --site    dist/site/, the website: the page, the code and all data as files of their own. --live: with what the website has at the moment
 import esbuild from 'esbuild';
 import fs from 'fs';
 import zlib from 'zlib';
@@ -10,10 +11,12 @@ import { pathToFileURL } from 'url'; // Windows takes no bare path for an import
 import { LOGO } from './src/ui/logo.js';
 import { pictures } from './pictures.mjs';
 const dev = process.argv.includes('--dev'),
-  offline = process.argv.includes('--offline');
+  offline = process.argv.includes('--offline'),
+  site = process.argv.includes('--site'),
+  OUT = 'dist/site/';
 
 /** what the code imports as 'map-pictures': the picture of every map under its id */
-const files = await pictures(dev),
+const files = await pictures(dev || site), // the website does not wait for them: .github/workflows/pictures.yml takes them, for the next update
   mapPictures = {
     name: 'map-pictures',
     setup(b) {
@@ -67,9 +70,26 @@ const shade = await shadows(),
 const packed = new Map(),
   blobs = [];
 let size = 0;
+/** writes a file of the website under a name that changes with what is in it, and says which */
+const fileOf = (name, ending, data) => {
+  const file = `data/${name}-${createHash('sha256').update(data).digest('hex').slice(0, 10)}${ending}`;
+  fs.writeFileSync(OUT + file, data);
+  return file;
+};
+if (site) {
+  fs.rmSync(OUT, { recursive: true, force: true });
+  fs.mkdirSync(OUT + 'data', { recursive: true });
+}
 /** esbuild asks with the slashes of the system, Windows has others */
 const key = path => path.replaceAll('\\', '/');
 const add = (path, data) => {
+  if (site) {
+    const [, name, ending] = path.match(/([^/\\]+?)(?:-[0-9a-f]+)?\.(bake\.js|webp)$/);
+    // the address of a picture goes straight to the page, everything else is unpacked by store.js
+    return void packed.set(key(path), {
+      file: ending === 'webp' ? fileOf(name, '.webp', data) : fileOf(name, '.bin', zlib.deflateRawSync(data, { level: 9 }))
+    });
+  }
   blobs.push(data);
   packed.set(key(path), [size, (size += data.length)]);
 };
@@ -101,10 +121,12 @@ const packData = {
       const path = `${import.meta.dirname}/src/audio/${f}`;
       add(path, Buffer.from((await import(pathToFileURL(path))).default, 'base64'));
     }
-    for (const f of [...Object.values(files), shade.file]) add(f, fs.readFileSync(f));
-    b.onLoad({ filter: /\.(bake\.js|webp|bin)$/ }, ({ path }) => {
+    // the shadows are needed at once, so on the website they stay in the code
+    for (const f of [...Object.values(files), ...(site ? [] : [shade.file])]) add(f, fs.readFileSync(f));
+    b.onLoad({ filter: site ? /\.(bake\.js|webp)$/ : /\.(bake\.js|webp|bin)$/ }, ({ path }) => {
       if (!packed.has(key(path))) throw new Error(`${path} is not in the packed data`); // or the game would read all of it as this one
-      return { contents: `export default globalThis.IMPACT_DATA.subarray(${packed.get(key(path))})` };
+      const at = packed.get(key(path));
+      return { contents: 'export default ' + (at.file ? JSON.stringify(at) : `globalThis.IMPACT_DATA.subarray(${at})`) };
     });
   }
 };
@@ -162,7 +184,11 @@ const r = await esbuild.build({
 });
 let js = r.outputFiles[0].text,
   parts = '';
-if (!dev) {
+if (site) {
+  // after an update the page of a few minutes ago can still be on its way, and asks for code that is gone: then once more, past everything that is kept
+  parts = `<script src="${fileOf('game', '.js', js)}" onerror="const u=new URL(location);if(u.searchParams.has('again')){loadS.className='err';loadT.textContent='The game could not be loaded. Please reload the page.'}else{u.searchParams.set('again',Date.now());location.replace(u)}"></script>`;
+  js = '';
+} else if (!dev) {
   const data = zlib.deflateRawSync(Buffer.concat([...blobs, Buffer.from(js)]), { level: 9, memLevel: 9 }).toString('base64');
   // in pieces that run as they arrive, so the loading bar shows the download: it fills the first half
   const N = 24,
@@ -202,7 +228,33 @@ if (offline) {
   }
   page = page.replace('<body>', () => `<body><script>globalThis.IMPACT_TRACKS=${JSON.stringify(tracks)}</script>`);
 }
-fs.writeFileSync(offline ? 'dist/impact-offline.html' : dev ? 'dist/dev.html' : 'dist/impact.html', page);
-// the account page links to it; it lies beside the game on the website
-fs.writeFileSync('dist/privacy.html', fs.readFileSync('src/privacy.html', 'utf8').replace('<!--REPO-->', REPO));
+fs.writeFileSync(site ? OUT + 'index.html' : offline ? 'dist/impact-offline.html' : dev ? 'dist/dev.html' : 'dist/impact.html', page);
+if (site) {
+  // the account page links to it
+  fs.writeFileSync(OUT + 'privacy.html', fs.readFileSync('src/privacy.html', 'utf8').replace('<!--REPO-->', REPO));
+  fs.cpSync('sound', OUT + 'sound', { recursive: true });
+  await keepOld();
+}
+/**
+ * Whoever has the game open, or still gets the page of a few minutes ago, asks for files of the version before. So they stay for two days:
+ * `files.json` says since when a file is no longer in use.
+ */
+async function keepOld() {
+  const now = Date.now(),
+    files = Object.fromEntries(fs.readdirSync(OUT + 'data').map(f => ['data/' + f, now]));
+  if (process.argv.includes('--live'))
+    try {
+      const before = await (await fetch(SITE + 'files.json', { cache: 'no-store' })).json();
+      for (const [f, since] of Object.entries(before)) {
+        if (f in files || now - since > 2 * 864e5 || !/^data\/[\w.-]+$/.test(f)) continue;
+        const r = await fetch(SITE + f);
+        if (!r.ok) continue;
+        fs.writeFileSync(OUT + f, Buffer.from(await r.arrayBuffer()));
+        files[f] = since;
+      }
+    } catch (e) {
+      console.warn('nothing kept of the version before: ' + e.message);
+    }
+  fs.writeFileSync(OUT + 'files.json', JSON.stringify(files));
+}
 console.log(((page.length / 1024) | 0) + ' KB');

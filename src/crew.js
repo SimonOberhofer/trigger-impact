@@ -1,16 +1,18 @@
 // Work for other threads: maps and sounds take seconds, and in the meantime the page should draw pictures and get everything else ready.
 // Without a worker (an odd browser, or a test that wants to hold the clock) the same work is done here, see travel() in game.js and sounds() below.
-import { sounds } from './audio/bank.js';
+import { bringSounds, sounds } from './audio/bank.js';
 import { CODE } from './code.js';
+import { LIGHT } from './maps/index.js';
 import { unpack } from './parcel.js';
+import { addressOf, bring, bytesOf } from './store.js';
 
 let address = null;
 function hire() {
-  if (!CODE.text || !window.Worker) return null;
+  if (!window.Worker || !(CODE.url || CODE.text)) return null;
   try {
-    address ??= URL.createObjectURL(new Blob([CODE.text], { type: 'text/javascript' }));
+    address ??= CODE.url || URL.createObjectURL(new Blob([CODE.text], { type: 'text/javascript' }));
     const w = new Worker(address);
-    if (globalThis.IMPACT_DATA) w.postMessage({ data: globalThis.IMPACT_DATA });
+    w.postMessage({ base: CODE.base, data: globalThis.IMPACT_DATA });
     return w;
   } catch {
     return null;
@@ -63,6 +65,12 @@ export async function makeSounds(sound, pause) {
     });
   w?.terminate();
   if (left) {
+    try {
+      await bringSounds();
+    } catch (e) {
+      console.warn('No sounds: ' + e.message); // better a silent game than none
+      return void (sound.loaded = true);
+    }
     let t = performance.now();
     for (const s of sounds()) {
       if (!sound.buf[s.name]) sound.add(s);
@@ -73,3 +81,17 @@ export async function makeSounds(sound, pause) {
   }
   sound.ready();
 }
+
+/** On the website the light of a map comes when the map is needed. Once nothing else is to do the rest follows, one after the other: the browser keeps it,
+ *  and the next map is there at once */
+export async function fetchAhead() {
+  for (const d of Object.values(LIGHT))
+    if (d?.file)
+      await fetch(addressOf(d), { cache: 'force-cache', priority: 'low' }).then(
+        r => r.arrayBuffer(),
+        () => {}
+      );
+}
+/** the light of a map for this thread, in case it has to do the work */
+export const bringLight = id => bring(LIGHT[id]);
+export const hasLight = id => !!bytesOf(LIGHT[id]);

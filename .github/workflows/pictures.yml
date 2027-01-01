@@ -1,0 +1,27 @@
+# Takes the pictures of the maps anew after a push that changes how they look. The website shows them from its next update on.
+name: Pictures
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: pictures
+  cancel-in-progress: false
+jobs:
+  take:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v6
+        with:
+          path: dist/pictures
+          key: pictures-${{ github.sha }}
+          restore-keys: pictures- # only maps that changed since then are taken again
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: node pictures.mjs

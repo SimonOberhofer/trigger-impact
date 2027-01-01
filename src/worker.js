@@ -1,7 +1,8 @@
 // The other thread: works out maps and makes the sounds while the game runs on. Started by crew.js, with the same code as the page.
-import { sounds } from './audio/bank.js';
-import { mapOf } from './maps/index.js';
+import { bringSounds, sounds } from './audio/bank.js';
+import { LIGHT, mapOf } from './maps/index.js';
 import { pack } from './parcel.js';
+import { bring, drop } from './store.js';
 import { survey } from './survey.js';
 
 /** milliseconds of work until it is asked whether something else has become more important */
@@ -17,13 +18,18 @@ const SLICE = 25,
 let job = 0;
 /** only the latest map counts: whoever looks through them leaves the others behind */
 async function map(id) {
-  const now = ++job,
-    how = { at: 0 },
+  const now = ++job;
+  await bring(LIGHT[id]);
+  if (now !== job) return;
+  const how = { at: 0 },
     work = survey(mapOf(id), how);
   let till = performance.now() + SLICE;
   for (;;) {
     const { done, value } = work.next();
-    if (done) return send({ map: id, found: value });
+    if (done) {
+      drop(LIGHT[id]);
+      return send({ map: id, found: value });
+    }
     if (performance.now() < till) continue;
     postMessage({ map: id, at: how.at });
     await pause();
@@ -33,7 +39,8 @@ async function map(id) {
 }
 export const WORK = {
   map: id => map(id).catch(e => postMessage({ map: id, failed: e.stack || String(e) })),
-  sounds() {
+  async sounds() {
+    await bringSounds();
     for (const s of sounds()) send({ sound: s });
     send({ sounds: true });
   }

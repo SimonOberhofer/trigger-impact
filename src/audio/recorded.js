@@ -1,4 +1,5 @@
 // Recordings as they are stored: 8 bits per sample, fine steps where it is quiet, one recording after the other. The peak of each is 1.
+import { bytesOf } from '../store.js';
 import { SR } from './synth.js';
 const STEPS = 63,
   CURVE = 255;
@@ -6,13 +7,13 @@ export const pack = x => {
   const peak = x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
   return Uint8Array.from(x, v => STEPS + 1 + Math.round((STEPS * Math.sign(v) * Math.log1p((CURVE * Math.abs(v)) / peak)) / Math.log1p(CURVE)));
 };
-/** gives back one recording by its name. `data` is base64 while developing and bytes in the release (see build.mjs) */
+/** gives back one recording by its name. `data`: see store.js */
 export function reader(data, names, lengthOf) {
   let bytes;
   const place = {};
   return name => {
     if (!bytes) {
-      bytes = typeof data === 'string' ? Uint8Array.from(atob(data), c => c.charCodeAt(0)) : data;
+      bytes = bytesOf(data);
       let at = 0;
       for (const n of names) {
         place[n] = at;
