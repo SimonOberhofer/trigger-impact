@@ -13,7 +13,7 @@ export default {
   steps: { body: 'stone', top: 'dark' },
   theme: {
     sun: [0.42, 0.72, 0.34],
-    paint: 1,
+    shade: [0.9, 0.8, 1.42],
     wet: 0.3,
     sunCol: [4.3, 2.5, 1.15],
     sky: {

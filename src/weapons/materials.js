@@ -16,7 +16,7 @@ const GRAIN = (f, k) => `mix(.5,n3(vOp*${f}),smoothstep(.8,.2,length(fwidth(vOp)
  * Standard material with object-space wear so bare primitives read as machined, used metal.
  * edge   [r, g, b, amount] what shows through where the finish has rubbed off the edges
  * grain  wood: long dark fibres along the barrel
- * dab    metres of one tile of brush strokes, where the map is painted (paint.js)
+ * dab    metres of one tile of brush strokes (paint.js)
  * finish how a weapon is made: 'metal' is brushed along the barrel and scratched, 'polymer' has a fine moulded grain
  */
 export function wearMat(o, wear = 1, scale = 1, { edge, grain, finish, dab = 0.34 } = {}) {
@@ -43,9 +43,9 @@ export function wearMat(o, wear = 1, scale = 1, { edge, grain, finish, dab = 0.3
       )
       .replace(
         '#include <map_fragment>',
-        `#include <map_fragment>\n{vec3 q=vOp*wearK.x;${finish ? SIDE : ''}wn=${finish ? FINISH[finish] : patchy};if(painted>0.){vec3 w=abs(normalize(cross(dFdx(vOp),dFdy(vOp))+1e-12));vec4 b=brush(w.x>max(w.y,w.z)?vOp.zy:w.y>w.z?vOp.zx:vOp.xy,dabK);
+        `#include <map_fragment>\n{vec3 q=vOp*wearK.x;${finish ? SIDE : ''}wn=${finish ? FINISH[finish] : patchy};vec3 w=abs(normalize(cross(dFdx(vOp),dFdy(vOp))+1e-12));vec4 b=brush(w.x>max(w.y,w.z)?vOp.zy:w.y>w.z?vOp.zx:vOp.xy,dabK);
           // the finest grain makes room for strokes, and black has a colour
-          wn=mix(.5,wn,.45);diffuseColor.rgb=diffuseColor.rgb*mix(vec3(1.),vec3(1.25,1.38,2.1),smoothstep(.3,.03,diffuseColor.g))*stroke(b.r)*(.92+.16*b.g)+vec3(.002,.002,.006);}
+          wn=mix(.5,wn,.45);diffuseColor.rgb=diffuseColor.rgb*mix(vec3(1.),vec3(1.25,1.38,2.1),smoothstep(.3,.03,diffuseColor.g))*stroke(b.r)*(.92+.16*b.g)+vec3(.002,.002,.006);
         diffuseColor.rgb*=1.+(wn-.5)*wearK.y;${
           grain
             ? 'float fib=n3(vOp*vec3(420.,300.,14.)+n3(vOp*vec3(40.,40.,9.))*5.),ringw=n3(vOp*vec3(95.,70.,5.));diffuseColor.rgb*=mix(.5,1.32,smoothstep(.2,.75,fib*.55+ringw*.45));'
