@@ -28,7 +28,7 @@ await p.goto(file ? `file://${ROOT}/dist/impact.html` : `http://127.0.0.1:${serv
 await p.waitForSelector('#loadS', { state: 'detached', timeout: 300000 }); // the machines of GitHub have no graphics card
 console.log('name kept from the old version:', await p.textContent('#bAcc'));
 await p.hover('[data-r=bots]');
-await p.click('#bSolo');
+await p.click('#bSolo', { timeout: 120000 }); // behind the menu shaders are still being compiled
 await p.waitForFunction(() => /^5:5/.test(document.getElementById('time').textContent), null, { timeout: 240000 });
 await p.waitForTimeout(4000);
 console.log(await p.textContent('#time'), await p.evaluate(() => typeof window.NG), log.length ? log : 'clean');

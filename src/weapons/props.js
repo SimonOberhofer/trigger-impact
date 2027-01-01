@@ -56,6 +56,13 @@ export const PROPS = Object.keys(MODELS);
 /** a copy to put into a scene, all copies share their geometry. foe: with red lamps instead of blue ones, for what belongs to somebody */
 export function prop(id, foe = false) {
   const build = MODELS[id],
-    looks = made.get(build) || made.set(build, {}).get(build);
-  return (looks[foe] ||= build(glowMat(...(foe ? FOE : FRIEND)))).clone();
+    looks = made.get(build) || made.set(build, []).get(build);
+  if (!looks.length) {
+    // both wear the same geometry, only their lamps differ
+    const [ours, theirs] = [FRIEND, FOE].map(c => glowMat(...c)),
+      m = build(ours);
+    looks.push(m, m.clone());
+    looks[1].traverse(o => o.material === ours && (o.material = theirs));
+  }
+  return looks[+foe].clone();
 }

@@ -1,4 +1,5 @@
 // The other thread: works out maps and makes the sounds while the game runs on. Started by crew.js, with the same code as the page.
+import { VARIANTS, geos } from './avatar/body.js';
 import { bringSounds, sounds } from './audio/bank.js';
 import { LIGHT, mapOf } from './maps/index.js';
 import { pack } from './parcel.js';
@@ -39,6 +40,12 @@ async function map(id) {
 }
 export const WORK = {
   map: id => map(id).catch(e => postMessage({ map: id, failed: e.stack || String(e) })),
+  /** the soldiers in all their clothes, first those that are needed first */
+  bodies(outfit) {
+    const first = v => +(v[1] !== outfit);
+    for (const v of VARIANTS.toSorted((a, b) => first(a) - first(b))) send({ body: v, pieces: geos(...v) });
+    send({ bodies: true });
+  },
   async sounds() {
     await bringSounds();
     for (const s of sounds()) send({ sound: s });

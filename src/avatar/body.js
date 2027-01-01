@@ -120,12 +120,15 @@ const blend = (x, from, to, a, b) => {
   ];
 };
 
-const GEO = {};
+const GEO = {},
+  keyOf = (far, outfit) => outfit + (far ? 'Far' : '');
 /** every set of arguments geos() is called with: the build works out the soft shadows for each of them */
 export const VARIANTS = OUTFITS.flatMap(o => [[false, o], [true, o]]); // prettier-ignore
+/** another thread has built them, see makeBodies() in crew.js */
+export const bring = (far, outfit, pieces) => void (GEO[keyOf(far, outfit)] ||= pieces);
 /** All pieces, built once and shared by every soldier in this outfit: `body`, and `team` in the colour of the player. far: the simple version */
 export function geos(far = false, outfit = 'plain') {
-  const key = outfit + (far ? 'Far' : '');
+  const key = keyOf(far, outfit);
   if (GEO[key]) return GEO[key];
   const B = { body: [], team: [] },
     group = mat => B[mat.startsWith('team') ? 'team' : 'body'],

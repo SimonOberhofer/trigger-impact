@@ -7,7 +7,7 @@ import { Blaze } from './blaze.js';
 import { Sound } from './audio.js';
 import { Litter } from './litter.js';
 import { ViewModel } from './weapons/viewmodel.js';
-import { Surveyor, fetchAhead, makeSounds } from './crew.js';
+import { Surveyor, fetchAhead, makeBodies, makeSounds } from './crew.js';
 import { Input } from './input.js';
 import { Capture } from './capture.js';
 import { Net } from './net.js';
@@ -30,16 +30,16 @@ import { boardHtml } from './ui/board.js';
 import { remember } from './ui/report.js';
 import { Finish } from './ui/finish.js';
 import { Veil } from './ui/veil.js';
-import { silhouettes } from './ui/silhouettes.js';
 import { $, FONT, replay } from './ui/dom.js';
 import { icon } from './ui/icons.js';
 import { cardHtml } from './ui/ranks.js';
-import { breath, failed, loaded, progress as loadedTo, step as loading } from './ui/loading.js';
+import { breath, failed, loaded, step as loading } from './ui/loading.js';
 import { Pace, Tally } from './pace.js';
 import { Effort } from './effort.js';
 import { Stock } from './stock.js';
 import * as data from './weapons/data.js';
 import * as perks from './game/perks.js';
+
 import { loadSettings, saveSettings, takeOver } from './settings.js';
 import { Account } from './account.js';
 import { Progress } from './progress.js';
@@ -66,6 +66,7 @@ async function boot() {
       saveSettings(S);
       account.touched();
     },
+    bodies = makeBodies(perks.colourOf(loadouts.kitOf(S)) || 'plain'),
     canvas = $('gl');
   // the page can be left or another tab can sign in while all of this is only being made
   let made = false;
@@ -124,7 +125,6 @@ async function boot() {
   local.hud = hud;
   game.local = local;
   const ledger = (game.ledger = new Ledger({ game, progress }));
-  const icons = silhouettes(R.gl).catch(() => ({})); // the game works without the pictures
   const stage = new Stage({ ...ctx, game }),
     menu = new Menu({ ...ctx, game, local, hud, stage, account }),
     lobby = new Lobby({ ...ctx, game, menu }),
@@ -533,6 +533,7 @@ async function boot() {
   const step = (dt, vis) => {
     // behind the cover there is time, over a menu half of what there is between two pictures, and next to nothing beside the films
     game.work(game.loading ? 45 : !vis ? 50 : inMatch() ? 2.5 : Math.max(4, 500 / (pace.rate || 60)));
+    if (!stock.done) stock.work(game.loading || !vis ? 30 : 3);
     let I = input.poll();
     if (I.chat && !chatOpen && inMatch() && !menu.screen && !net.alone) openChat();
     if (I.loadout && menu.screen === null && !chatOpen && game.phase === 'play') quickLoadout();
@@ -628,7 +629,17 @@ async function boot() {
     // without a worker the match simply pauses with the tab
   }
 
-  const stock = new Stock({ R, world, fx, vm, cam, game });
+  const stock = (game.stock = new Stock({
+    R,
+    world,
+    fx,
+    vm,
+    cam,
+    game,
+    bodies: bodies.all,
+    icons: hud.icons,
+    onIcons: () => menu.screen === 'loadout' && menu.loadout.redraw()
+  }));
   if (DEV)
     window.NG = {
       account,
@@ -667,16 +678,14 @@ async function boot() {
         R.render(dt);
       }
     };
-  let models = 0;
-  for (const _ of stock.build()) if (!(++models % 6)) (loadedTo(Math.min(0.75, 0.55 + models * 0.002)), await breath());
+  await bodies.first;
   loading('map');
   game.setMap(first, true);
   while (game.coming) (game.work(30), await breath());
   menuView(0.001); // puts the soldier on the stage, so that he is warmed up as well
   loading('graphics');
-  const ready = stock.compile();
-  Object.assign(hud.icons, await icons);
-  (await ready)();
+  const mine = menu.loadout.now;
+  await stock.first(loadouts.PARTS.filter(p => p.info === data.WEAPONS).map(p => mine[p.key]));
   await breath();
   menuView(0.001);
   R.vmVisible = false;
@@ -689,6 +698,11 @@ async function boot() {
   if (!surveyor.worker) await heard; // no other thread: then the menu waits for the sounds
   heard.then(fetchAhead);
   account.start().then(() => account.trouble && menu.screen === 'home' && game.phase === 'menu' && menu.go('account'));
+  if (DEV) {
+    // the tests begin with everything there is
+    for (; !stock.done; await breath()) stock.work(200);
+    stock.draw();
+  }
   await breath();
   requestAnimationFrame(t => {
     last = t;

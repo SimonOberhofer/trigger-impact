@@ -1,5 +1,6 @@
 // Work for other threads: maps and sounds take seconds, and in the meantime the page should draw pictures and get everything else ready.
 // Without a worker (an odd browser, or a test that wants to hold the clock) the same work is done here, see travel() in game.js and sounds() below.
+import { bring as bringBody } from './avatar/body.js';
 import { bringSounds, sounds } from './audio/bank.js';
 import { CODE } from './code.js';
 import { LIGHT } from './maps/index.js';
@@ -52,6 +53,29 @@ export class Surveyor {
     if (this.job === job) this.job = null;
     return unpack(job.found);
   }
+}
+
+/**
+ * Builds the soldiers in all their clothes beside the page. { first, all }: resolve once those in `outfit` are there, and once all of them are. If nobody
+ * can do that they are there just the same: then geos() builds them when they are asked for.
+ */
+export function makeBodies(outfit) {
+  const w = hire(),
+    first = Promise.withResolvers(),
+    all = Promise.withResolvers(),
+    end = () => (w?.terminate(), first.resolve(), all.resolve());
+  if (!w) end();
+  else {
+    let left = 2; // near and far
+    w.onerror = end;
+    w.onmessage = ({ data }) => {
+      if (!data.body) return end();
+      bringBody(...data.body, unpack(data.pieces));
+      if (!--left) first.resolve();
+    };
+    w.postMessage(['bodies', outfit]);
+  }
+  return { first: first.promise, all: all.promise };
 }
 
 /** makes all sounds for `sound`, beside the page if that is possible. pause: lets the page draw, in case it is not */

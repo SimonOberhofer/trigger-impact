@@ -80,6 +80,9 @@ export const Arrival = {
     while (!this.sound.loaded) yield;
     this.local.hud.plans();
     yield;
+    l.at = 0.91;
+    while (!this.stock.done) yield; // only if somebody was very quick
+    this.stock.draw();
     l.at = 0.94;
     if (!document.hidden) yield* this.firstPictures();
     l.at = 1;

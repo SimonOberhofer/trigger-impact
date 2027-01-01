@@ -10,7 +10,7 @@ const PICS = process.argv.includes('pics'),
 const { outputFiles } = await esbuild.build({
   stdin: {
     contents: `import * as THREE from 'three';
-      import { Finish } from './src/ui/finish.js'; import { Rise, partsOf } from './src/ui/rise.js'; import { silhouettes } from './src/ui/silhouettes.js';
+      import { Finish } from './src/ui/finish.js'; import { Rise, partsOf } from './src/ui/rise.js'; import { silhouettes } from './src/ui/silhouettes.js'; import { MODELS } from './src/weapons/models.js';
       import { startOf, xpOf, levelOf } from './src/game/levels.js'; import { MAPS } from './src/maps/index.js';
       import { boardHtml } from './src/ui/board.js';
       const $ = id => document.getElementById(id), heard = [], sound = { play: n => heard.push(n), ui: n => heard.push('ui ' + n), tune: () => false, setMusic() {} };
@@ -34,7 +34,7 @@ const { outputFiles } = await esbuild.build({
       };
       T.step = (sec, d = 1 / 60) => { for (let t = 0; t < sec - 1e-6; t += d) { G.time += d; T.finish.draw(true, false, { sub: 'You win' }); } };
       T.wait = (sec, d = 1 / 60) => { for (let t = 0; t < sec - 1e-6; t += d) T.rise.frame(d); };
-      Promise.all(['500 20px', '700 20px', '900 20px'].map(f => document.fonts.load(f + ' Anybody'))).then(async () => { hud.icons = await silhouettes(new THREE.WebGLRenderer()); window.READY = 1; });`,
+      Promise.all(['500 20px', '700 20px', '900 20px'].map(f => document.fonts.load(f + ' Anybody'))).then(async () => { hud.icons ||= {}; const work = silhouettes(new THREE.WebGLRenderer(), Object.keys(MODELS), hud.icons); let q; while (!(q = work.next()).done); await q.value; window.READY = 1; });`,
     resolveDir: ROOT
   },
   bundle: true,
