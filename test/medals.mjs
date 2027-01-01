@@ -1,4 +1,4 @@
-// node test/medals.mjs [out]   strong bullets go through enemies and only those, the medals of every kill, the card on the screen; out: pictures of a full screen -> out/m_*.jpg
+// node test/medals.mjs [out]   strong bullets go through enemies and only those, the medals of every kill, what of it stands where on the screen; out: pictures of a full screen -> out/m_*.jpg
 import fs from 'fs';
 import { ok, open, run, solo } from './_page.mjs';
 import { MEDALS, medals } from '../src/game/medals.js';
@@ -63,41 +63,45 @@ ok(shots.weak.kills.length === 2 && shots.weak.kills[1] === 2, `only who really 
 // ---------- on the screen
 const show = await p.evaluate(() => {
   const H = NG.hud,
-    el = document.getElementById('points'),
+    [lines, row] = ['points', 'medals'].map(id => document.getElementById(id)),
     v = [...NG.game.players.values()][1],
     step = s => {
-      for (let i = 0; i < s * 60; i++) H.kills.update(1 / 60, false);
+      for (let i = 0; i < s * 60; i++) H.kills.update(1 / 60);
     },
-    title = () => [...el.children].map(c => c.querySelector('h4').textContent).join(' ');
+    said = el =>
+      [...el.children]
+        .filter(c => !c.leaving)
+        .map(c => c.textContent)
+        .join(' ');
   H.hush();
   step(1); // all badges are drawn ahead of their time
   const t = performance.now();
   H.kill({ w: 'awm', c: 1, m: 3, co: 2, ds: 52, rv: 3, run: 1 }, v);
   const cost = performance.now() - t,
-    card = el.firstChild,
-    first = {
-      title: title(),
-      rest: card.querySelectorAll('u').length,
-      named: [...card.querySelectorAll('u')]
-        .map(u => u.textContent)
-        .filter(Boolean)
-        .join()
-    };
+    first = [said(lines), said(row)];
   step(0.5);
-  H.kill({ w: 'm4' }, v);
-  const two = title();
-  for (let i = 0; i < 4; i++) H.kill({ w: 'm4', c: 1 }, v);
-  const most = el.childElementCount;
-  step(3.5);
-  return { first, two, most, cost, gone: !el.childElementCount, name: v.name };
+  H.kill({ w: 'm4', c: 1, m: 4 }, v);
+  const two = [said(lines), said(row)];
+  for (let i = 0; i < 4; i++) H.kill({ w: 'm4' }, v);
+  const most = lines.childElementCount,
+    free = [row.getBoundingClientRect().bottom, lines.getBoundingClientRect().top].map(y => y / innerHeight);
+  step(4);
+  return { first, two, most, cost, free, gone: !said(lines) && !said(row), name: v.name };
 });
 ok(
-  show.first.title === 'Collateral+475' && show.first.rest === 4 && show.first.named === 'Triple Kill,Revenge',
-  `one card for a kill, the best medal is its headline: ${JSON.stringify(show.first)}`
+  show.first.join('|') === `${show.name}+475|Collateral Triple Kill Revenge Headshot Kill Longshot`,
+  `the line says whom and what for, the medals are named above: ${show.first.join('|')}`
 );
-ok(show.two === `${show.name}+100 Collateral+475`, `the next one takes its place at once: ${show.two}`);
-ok(show.most === 2 && show.gone, 'never more than two, and nothing stays');
-ok(show.cost < 6, `a card takes ${show.cost.toFixed(1)} ms`);
+ok(
+  show.two[0] === `${show.name}+300 ${show.name}+475` &&
+    /Quad Kill/.test(show.two[1]) &&
+    !/Triple/.test(show.two[1]) &&
+    /Headshot Killx2/.test(show.two[1]),
+  `a better one of its kind takes the place of a medal, the same once more is counted: ${show.two.join('|')}`
+);
+ok(show.most === 3 && show.gone, 'never more than three lines, and nothing stays');
+ok(show.free[0] < 0.36 && show.free[1] > 0.7, `nothing around the crosshair: ${show.free.map(y => y.toFixed(2))}`);
+ok(show.cost < 12, `a kill with five medals takes ${show.cost.toFixed(1)} ms`);
 
 ok(!p.errors.length, 'no errors');
 await b.close();

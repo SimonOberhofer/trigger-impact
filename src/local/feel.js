@@ -62,7 +62,7 @@ export const Felt = {
   },
   nogrip() {
     this.sound.play('all.dry', { vol: 0.6 });
-    this.hud.toast(ABILITIES.hook.name, 'Nothing to hold on to');
+    this.hud.tell(ABILITIES.hook.name, 'Nothing to hold on to', 'hook');
   },
   pulled() {
     this.fovK.kick(12);
@@ -85,7 +85,7 @@ export const Felt = {
   },
   pulsed(n) {
     this.sound.play('ping', { vol: 0.9, rate: 0.55, wet: 0.5 });
-    this.hud.toast(ABILITIES.pulse.name, n ? `${n} close` : 'Nobody close');
+    this.hud.tell(ABILITIES.pulse.name, n ? `${n} close` : 'Nobody close', 'pulse');
   },
   splash(mv) {
     this.G.plunge(mv.pos);
@@ -140,13 +140,13 @@ export const Felt = {
   },
   /** got: [weapon, rounds] for each one that had room */
   rounds(got) {
-    this.hud.toast('Ammo', got.map(([id, n]) => `${WEAPONS[id].name} +${n}`).join(', '));
+    this.hud.tell('Ammo', got.map(([id, n]) => `${WEAPONS[id].name} +${n}`).join(', '), 'ammo');
   },
   core() {
-    this.hud.toast(CORE.name, 'Everything you do hits harder');
+    this.hud.tell(CORE.name, 'Everything you do hits harder', 'core');
   },
   heavy() {
-    this.hud.toast(WEAPONS[HEAVY].name, this.input.press('heavy'));
+    this.hud.tell(WEAPONS[HEAVY].name, this.input.press('heavy'));
   },
   caught() {
     this.sound.play('cloth', { vol: 0.8 });
@@ -284,10 +284,10 @@ export const Felt = {
     this.input.rumble(1, 1, 400);
   },
   nowhere(u) {
-    this.hud.toast(...NOWHERE[u]);
+    this.hud.tell(...NOWHERE[u], u);
   },
   occupied(u, left) {
-    this.hud.toast('Airspace occupied', `${STREAKS[u].name} still up for ${Math.ceil(left)} s`);
+    this.hud.tell('Airspace occupied', `${STREAKS[u].name} still up for ${Math.ceil(left)} s`, u);
   },
   uncalled() {
     this.sound.play('cloth', { vol: 0.5 });

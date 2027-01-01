@@ -3,6 +3,7 @@
 import { esc } from '../util.js';
 import { BANNABLE, BLOCKS, CUSTOM, PRESETS, cleanRules, sameRules, unused } from '../game/custom.js';
 import { $, fill, seg } from './dom.js';
+import { arrive } from './motion.js';
 import { icon } from './icons.js';
 import { picture } from './loadout.js';
 
@@ -18,7 +19,10 @@ export class CustomPage {
     this.bans = false; // the page with what is banned is open
     $('cuP').onclick = $('cuL').onclick = e => {
       const { k, v, std, bans } = e.target.closest('button')?.dataset || {};
-      if (bans) return this.open(true);
+      if (bans) {
+        this.open(true);
+        return arrive($('cuB'));
+      }
       if (!game.isHost) return;
       if (std) this.change({ [std]: undefined });
       if (k === 'preset') this.put(PRESETS[v][1]);
@@ -56,6 +60,7 @@ export class CustomPage {
     if (!this.bans || $('custom').hidden) return false;
     this.open(false);
     $('cuL').querySelector('[data-bans]')?.focus({ preventScroll: true });
+    arrive([$('cuP'), $('cuL')], { back: true });
     return true;
   }
 

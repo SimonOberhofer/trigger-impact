@@ -1,7 +1,7 @@
 // Dead, or watching a film: the picture gets black bars at the top and bottom, drawn on the canvas of the HUD, with the texts in them. Every change between
-// the match, a film and the next life is a cut of its own, see slash.js.
+// the match, a film and the next life is a cut of its own, see cut.js.
 import { CUT } from './flow.js';
-import { slash } from './slash.js';
+import { cut } from './cut.js';
 import { clamp, damp, lerp, smooth } from '../util.js';
 
 /** height of the open bars, in parts of the screen */
@@ -17,21 +17,21 @@ export class Frame {
   film = 0; // how much of the colour is gone, for the last pass of the renderer
   /** a cut happens now: whatever comes next is uncovered */
   cut() {
-    slash.close(this, true);
+    cut.close(this, true);
     this.fresh = true;
   }
   reset() {
     this.fresh = false;
     this.bars = this.film = 0;
-    slash.clear(this);
+    cut.clear(this);
   }
   /** on: bars wanted, shut: a cut is about to happen or its words are still being read, film: 0 colour, 1 grey */
   update(dt, on, shut, film) {
     // nobody sees the bars come behind the field
     this.bars = this.fresh ? +on : clamp(this.bars + (on ? dt / OPEN : -dt / QUICK), 0, 1);
     this.film = this.fresh ? film : damp(this.film, film, 5, dt);
-    if (shut) slash.close(this);
-    else if (!this.fresh) slash.open(this);
+    if (shut) cut.close(this);
+    else if (!this.fresh) cut.open(this);
     this.fresh = false; // covered for one whole picture
   }
   draw(x, { W, H }) {

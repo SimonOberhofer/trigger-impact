@@ -194,7 +194,7 @@ await p.evaluate(() => {
   NG.local.earned(1);
 });
 await run(p, 0.2);
-ok((await p.locator('#toast span').textContent()) === 'Press Y', 'a streak names its key');
+ok((await p.locator('#points span').textContent()) === 'Press Y', 'a streak names its key');
 await p.evaluate(() => NG.input.keys.set.labels = { KeyY: 'z' }); // prettier-ignore
 ok((await p.evaluate(() => ((NG.input.keys.layout = null), NG.input.press('streak2')))) === 'Press Z', 'the letter printed on a German keyboard');
 await p.evaluate(() => __press(3));

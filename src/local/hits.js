@@ -97,7 +97,7 @@ export const Hits = {
     this.input.rumble(0.6, c ? 0.8 : 0.4, 110);
   },
   killed(e, v) {
-    if (e.tk) return this.hud.toast('Friendly fire', `${v.name} was on your side`);
+    if (e.tk) return this.hud.tell('Friendly fire', `${v.name} was on your side`);
     this.runK = (e.m || 1) - 1;
     this.lastK = this.G.time;
     if (!(this.G.now() - (v.preK || 0) < 900)) this.killFeel(e.c, this.runK);

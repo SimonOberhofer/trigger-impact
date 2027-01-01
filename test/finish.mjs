@@ -183,7 +183,7 @@ await until('G.replay.t > G.replay.clip.kill - 0.06', 8);
 ok(await get(() => NG.game.replay.grip > 0.8), 'in slow motion');
 await shot('final');
 ok(
-  (await until('G.replay.sting > 0', 6)) && /Play of.*the Game/.test(await get(() => document.getElementById('slashT').textContent)),
+  (await until('G.replay.sting > 0', 6)) && /Play of.*the Game/.test(await get(() => document.getElementById('cutT').textContent)),
   'the next one is announced'
 );
 ok(await until('G.replay.clip?.kind === "best"', 1.2), 'then the Play of the Game');

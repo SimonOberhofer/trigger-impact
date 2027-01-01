@@ -1,6 +1,7 @@
 // The settings: a tab for each group, and one for the keys, which lives in controls.js.
 import { Controls } from './controls.js';
 import { $, ON_OFF, seg } from './dom.js';
+import { arrive } from './motion.js';
 
 const pct = v => Math.round(v * 100) + ' %',
   two = v => (+v).toFixed(2),
@@ -85,6 +86,8 @@ export class Settings {
     this.open(this.tab);
   }
   open(tab) {
+    const at = id => TABS.findIndex(([t]) => t === id),
+      by = at(tab) - at(this.tab);
     this.tab = tab;
     const keys = tab === 'keys';
     for (const b of $('setT').children) {
@@ -95,6 +98,7 @@ export class Settings {
     $('setl').hidden = keys;
     for (const id of ['keys', 'keyT', 'bKeys']) $(id).hidden = !keys;
     this.controls.show(keys);
+    if (by) arrive([$('setl'), $('keys')], { back: by < 0 });
   }
   enter() {
     draw(this.menu);
@@ -141,11 +145,11 @@ function build(menu) {
     const { k, v } = b.dataset,
       was = S[k];
     S[k] = !rowOf(k)[2] ? v === '1' : typeof was === 'number' ? +v : v;
-    if (S[k] === was) return;
+    if (S[k] === was && !(k === 'quality' && menu.effort.lowered)) return; // the same quality once more asks for all of it
     save();
+    TELL[k]?.(menu);
     draw(menu);
     $('setl').querySelector(`[data-k=${k}][data-v="${v}"]`).focus({ preventScroll: true });
-    TELL[k]?.(menu);
   };
   draw(menu);
 }
@@ -166,5 +170,6 @@ function draw(menu) {
       list = rowOf(k)[2]?.(menu),
       now = k === 'pace' ? menu.pace.every : menu.set[k];
     e.innerHTML = seg(k, list ? now : +!!now, list || ON_OFF);
+    if (k === 'quality') e.previousElementSibling.textContent = ['Graphics', menu.effort?.lowered].filter(Boolean).join(', ');
   }
 }

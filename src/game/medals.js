@@ -4,48 +4,48 @@
 const NEMESIS = 3;
 /**
  * name; points; tier: 1 normal, 2 rare, 3 epic, which decides how big it enters and how it sounds;
- * why: one line below the name where that alone says too little (e: the 'kill' event, who: name of the victim).
+ * how: what one has to do for it, for the page of the medals; in a fight only the name is shown.
  * How each one looks is in ui/emblems.js. Where two are worth the same, the one listed first counts more.
  */
 export const MEDALS = {
   // how many in a row
-  multi6: { name: 'Annihilation', points: 250, tier: 3, why: e => `${e.m} kills in a row` },
-  multi5: { name: 'Penta Kill', points: 200, tier: 3 },
-  multi4: { name: 'Quad Kill', points: 150, tier: 2 },
-  multi3: { name: 'Triple Kill', points: 100, tier: 2 },
-  multi2: { name: 'Double Kill', points: 50, tier: 1 },
+  multi6: { name: 'Annihilation', points: 250, tier: 3, how: '6 kills in a row' },
+  multi5: { name: 'Penta Kill', points: 200, tier: 3, how: '5 kills in a row' },
+  multi4: { name: 'Quad Kill', points: 150, tier: 2, how: '4 kills in a row' },
+  multi3: { name: 'Triple Kill', points: 100, tier: 2, how: '3 kills in a row' },
+  multi2: { name: 'Double Kill', points: 50, tier: 1, how: '2 kills in a row' },
   // how many in one life
-  untouchable: { name: 'Untouchable', points: 250, tier: 3, why: () => '12 kills in one life' },
-  unstoppable: { name: 'Unstoppable', points: 150, tier: 2, why: () => '8 kills in one life' },
-  spree: { name: 'Killing Spree', points: 100, tier: 2, why: () => '5 kills in one life' },
+  untouchable: { name: 'Untouchable', points: 250, tier: 3, how: '12 kills in one life' },
+  unstoppable: { name: 'Unstoppable', points: 150, tier: 2, how: '8 kills in one life' },
+  spree: { name: 'Killing Spree', points: 100, tier: 2, how: '5 kills in one life' },
   // how it was done
-  collateral: { name: 'Collateral', points: 100, tier: 3, why: e => `${e.co} kills with one bullet` },
-  noscope: { name: 'No Scope', points: 100, tier: 2 },
-  crushed: { name: 'Dead Weight', points: 100, tier: 2, why: () => 'Crushed by your Supply Drop' },
-  first: { name: 'First Blood', points: 100, tier: 2 },
-  headshot: { name: 'Headshot Kill', points: 50, tier: 1 },
-  backstab: { name: 'Backstab', points: 50, tier: 1 },
-  longshot: { name: 'Longshot', points: 50, tier: 1, why: e => `From ${e.ds} metres` },
-  blade: { name: 'Blade Work', points: 25, tier: 1 },
-  airborne: { name: 'Airborne', points: 25, tier: 1 },
-  sentback: { name: 'No Thanks', points: 75, tier: 2, why: () => 'With their own grenade' },
-  bullseye: { name: 'Bullseye', points: 50, tier: 1 },
-  attached: { name: 'Attached', points: 50, tier: 1 },
-  burnt: { name: 'Well Done', points: 25, tier: 1 },
-  dazzled: { name: 'Lights Out', points: 25, tier: 1, why: () => 'They never saw you' },
-  slam: { name: 'Ground Zero', points: 25, tier: 1 },
-  strike: { name: 'Special Delivery', points: 25, tier: 1 },
-  fall: { name: 'Long Way Down', points: 25, tier: 1 },
-  afterlife: { name: 'Afterlife', points: 25, tier: 1, why: () => 'You were already dead' },
-  close: { name: 'Close Call', points: 25, tier: 1, why: e => (e.hp ? `Only ${e.hp} health left` : '') },
+  collateral: { name: 'Collateral', points: 100, tier: 3, how: 'Two with one bullet' },
+  noscope: { name: 'No Scope', points: 100, tier: 2, how: 'A sniper, not aimed' },
+  crushed: { name: 'Dead Weight', points: 100, tier: 2, how: 'Under your Supply Drop' },
+  first: { name: 'First Blood', points: 100, tier: 2, how: 'First kill of the match' },
+  headshot: { name: 'Headshot Kill', points: 50, tier: 1, how: 'The last hit to the head' },
+  backstab: { name: 'Backstab', points: 50, tier: 1, how: 'The knife from behind' },
+  longshot: { name: 'Longshot', points: 50, tier: 1, how: 'From 38 metres or more' },
+  blade: { name: 'Blade Work', points: 25, tier: 1, how: 'With the knife' },
+  airborne: { name: 'Airborne', points: 25, tier: 1, how: 'While in the air' },
+  sentback: { name: 'No Thanks', points: 75, tier: 2, how: 'With their own grenade' },
+  bullseye: { name: 'Bullseye', points: 50, tier: 1, how: 'With a thrown knife' },
+  attached: { name: 'Attached', points: 50, tier: 1, how: 'A sticky bomb on them' },
+  burnt: { name: 'Well Done', points: 25, tier: 1, how: 'With fire' },
+  dazzled: { name: 'Lights Out', points: 25, tier: 1, how: 'They were blinded' },
+  slam: { name: 'Ground Zero', points: 25, tier: 1, how: 'By landing on them' },
+  strike: { name: 'Special Delivery', points: 25, tier: 1, how: 'With an airstrike' },
+  fall: { name: 'Long Way Down', points: 25, tier: 1, how: 'They fell to their death' },
+  afterlife: { name: 'Afterlife', points: 25, tier: 1, how: 'You were already dead' },
+  close: { name: 'Close Call', points: 25, tier: 1, how: 'With hardly any health left' },
   // who it was
-  shutdown2: { name: 'Shutdown', points: 150, tier: 2, why: (e, who) => `Ended ${who}'s streak of ${e.sn}` },
-  shutdown: { name: 'Shutdown', points: 75, tier: 1, why: (e, who) => `Ended ${who}'s streak of ${e.sn}` },
-  revenge: { name: 'Revenge', points: 75, tier: 2, why: (e, who) => `${who} had killed you ${e.rv} times in a row` },
-  nemesis: { name: 'Nemesis', points: 50, tier: 1, why: (e, who) => `${NEMESIS} kills on ${who} in a row` },
-  avenger: { name: 'Avenger', points: 50, tier: 1, why: (e, who) => `${who} had just killed one of us` },
-  comeback: { name: 'Comeback', points: 50, tier: 1, why: () => 'First kill in a long time' },
-  payback: { name: 'Payback', points: 25, tier: 1, why: (e, who) => `${who} got you last time` }
+  shutdown2: { name: 'Shutdown', points: 150, tier: 2, how: 'Ended a long streak' },
+  shutdown: { name: 'Shutdown', points: 75, tier: 1, how: 'Ended a streak' },
+  revenge: { name: 'Revenge', points: 75, tier: 2, how: 'They had you three times' },
+  nemesis: { name: 'Nemesis', points: 50, tier: 1, how: 'Three times the same one' },
+  avenger: { name: 'Avenger', points: 50, tier: 1, how: 'They had just killed one of us' },
+  comeback: { name: 'Comeback', points: 50, tier: 1, how: 'First kill in a long time' },
+  payback: { name: 'Payback', points: 25, tier: 1, how: 'They got you last time' }
 };
 for (const [id, m] of Object.entries(MEDALS)) m.id = id;
 const ORDER = Object.keys(MEDALS),
