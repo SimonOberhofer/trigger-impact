@@ -33,8 +33,9 @@ const out = await p.evaluate(() => {
     PLAIN = { p1: 'butcher', p2: 'move', p3: 'spotter', wild: 'more' };
   /** another life for q with these perks */
   const life = (q, what = {}) => {
-    Object.assign(q, rules.cleanLoadout({ ...PLAIN, pri: 'm4', spe: 'r870', t1: 'grenade', t2: 'flash', ...what }));
     if (q.alive) G.kill(q, q === C ? B : C, 'm4', false);
+    // afterwards: a bot that falls may take something else for its next life
+    Object.assign(q, rules.cleanLoadout({ ...PLAIN, pri: 'm4', spe: 'r870', t1: 'grenade', t2: 'flash', ...what }));
     for (const x of G.roster) x.score = 0; // all these kills would win the match, and nothing moves after it
     G.time += 1;
     G.spawn(q);
