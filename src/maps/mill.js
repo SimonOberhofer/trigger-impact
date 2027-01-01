@@ -191,18 +191,20 @@ export default {
           deco
         );
     };
-    /** stack of logs between posts, `rows` high */
-    const stack = (axis, x, z, len, rows = 4, y = 0) => {
-      const r = 0.3;
-      for (let k = 0; k < rows; k++)
-        for (let i = 0; i < (k % 2 ? 2 : 3); i++) {
-          const d = (i - (k % 2 ? 0.5 : 1)) * r * 2,
-            h = y + k * r * 1.74;
-          axis === 'x' ? log(x, z + d, len, r, 0, h, deco) : log(x + d, z, len, r, Math.PI / 2, h, deco);
+    /** stack of logs between posts: three thin ones, two thick ones, three thin ones, every row as wide as the posts are apart */
+    const stack = (axis, x, z, len, y = 0) => {
+      for (const [n, r, up] of [
+        [3, 0.3, 0],
+        [2, 0.45, 0.58],
+        [3, 0.3, 1.57]
+      ])
+        for (let i = 0; i < n; i++) {
+          const d = (i - (n - 1) / 2) * r * 2;
+          axis === 'x' ? log(x, z + d, len, r, 0, y + up, deco) : log(x + d, z, len, r, Math.PI / 2, y + up, deco);
         }
-      const h = (rows - 1) * r * 1.74 + r * 2;
+      const h = 2.17;
       // one block to stand on and to hide behind, inside the logs
-      box(x, y, z, axis === 'x' ? len - 0.05 : 1.62, h - 0.1, axis === 'x' ? 1.62 : len - 0.05, 'dark', { b: 0, seg: 2 });
+      box(x, y, z, axis === 'x' ? len - 0.05 : 1.4, h - 0.16, axis === 'x' ? 1.4 : len - 0.05, 'dark', { b: 0, seg: 2 });
       for (const s of [-1, 1])
         for (const e of [-1, 1])
           axis === 'x'
@@ -560,7 +562,7 @@ export default {
     // walls along the edge of the terrace between the ramps, firewood along the fence
     for (const x of [20.6, 25.4]) dry('x', x, -9.9, 3.4, 1.15, T);
     dry('z', 13.4, -16.6, 2.8, 1.15, T);
-    stack('x', 28.2, -14.5, 3, 4, T);
+    stack('x', 28.2, -14.5, 3, T);
 
     // ---------- barn with the zone: gates at both ends, a loft over half of it
     const [bx0, bx1, bz0, bz1] = [13.6, 24.6, 7, 16],
@@ -699,9 +701,9 @@ export default {
     dry('x', 9.6, 14.9, 3);
     for (const z of [-15.4, -19]) dry('x', 7.4, z, 3);
     // wood yard: two stacks, between them the pad, in front of them the next log
-    for (const x of [20.4, 24.8]) stack('z', x, -6.6, 3, 4);
-    stack('x', 21.6, 17.2, 3.4, 4);
-    stack('z', 30, 8.3, 3, 4);
+    for (const x of [20.4, 24.8]) stack('z', x, -6.6, 3);
+    stack('x', 21.6, 17.2, 3.4);
+    stack('z', 30, 8.3, 3);
     for (const [x, z, len, r, ry] of [
       [8.4, 20.2, 4.2, 0.46, 0.3],
       [22.6, -3, 3.4, 0.42, 0],

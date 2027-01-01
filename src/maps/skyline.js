@@ -198,8 +198,12 @@ export default {
     // ---------- north east tower: landing pad, stairhead, rotated copy south west
     cyl(15.5, 0, -13, 5.7, 4.2, 0.75, 32, 'copper');
     {
-      const g = new THREE.TorusGeometry(3.7, 0.05, 6, 56);
-      add(xf(g, 15.5, 0.77, -13, 0, Math.PI / 2), 'glow', deco);
+      // the landing circle is paint in four pieces: a whole ring of light would be an area to capture
+      for (let i = 0; i < 4; i++) {
+        const g = new THREE.TorusGeometry(3.75, 0.12, 6, 16, Math.PI / 2 - 0.44);
+        g.rotateZ(i * (Math.PI / 2) + 0.22).scale(1, 1, 0.08);
+        add(xf(g, 15.5, 0.752, -13, 0, Math.PI / 2), 'trim', deco);
+      }
     }
     for (const s of [-1, 1]) box(15.5 + s * 0.8, 0.74, -13, 0.3, 0.03, 2.4, 'trim', { ...deco, b: 0.005, seg: 3 });
     box(15.5, 0.74, -13, 1.4, 0.03, 0.3, 'trim', { ...deco, b: 0.005, seg: 3 });

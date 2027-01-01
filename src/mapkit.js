@@ -292,7 +292,8 @@ export function makeKit(detail = 1, twin = {}) {
   const vis = Object.fromEntries(MATS.map(m => [m, []])),
     col = [],
     bars = [],
-    waters = [];
+    waters = [],
+    hums = [];
   const M = new THREE.Matrix4(),
     R = new THREE.Matrix4().makeRotationY(Math.PI);
   /** What a map asks for is only noted at first and shaped piece by piece in assemble(), so that no menu stands still meanwhile. shape() returns [what is drawn, what is solid] */
@@ -454,8 +455,18 @@ export function makeKit(detail = 1, twin = {}) {
     if (sym) waters.push({ x0: -x1, x1: -x0, z0: -z1, z1: -z0, y });
   };
 
-  /** water that falls: only to look at, everything goes through it */
-  const fall = (x, y, z, w, h, d, o = {}) => box(x, y, z, w, h, d, 'water', { b: 0.02, seg: 1.5, ...o, solid: false, wet: true });
+  /** something that sounds on and on at one place, by the name of a loop in BANK: see hums() in audio.js. What lies close together sounds once */
+  const hum = (name, x, y, z, { sym = true, only, ...o } = {}) => {
+    for (let s = 0; s < (sym ? 2 : 1); s++) {
+      const p = s ? V(-x, y, -z) : V(x, y, z);
+      if (only !== 1 - s && !hums.some(h => h.name === name && h.pos.distanceTo(p) < 6)) hums.push({ name, pos: p, ...o });
+    }
+  };
+  /** water that falls: only to look at, everything goes through it. A high one is heard, where it comes down or, above an abyss, at its edge */
+  const fall = (x, y, z, w, h, d, o = {}) => {
+    box(x, y, z, w, h, d, 'water', { b: 0.02, seg: 1.5, ...o, solid: false, wet: true });
+    if (h > 4) hum('falls', x, Math.min(y + h, Math.max(y, -2) + 1), z, o);
+  };
 
   /** launch pad from a to b; peak = height above the higher end */
   const pad = (a, b, peak = 2.5) => ({ a, b, v: launchVel(a, b, peak), r: 1.05 });
@@ -495,9 +506,9 @@ export function makeKit(detail = 1, twin = {}) {
         list.map(g => (g.index ? g.toNonIndexed() : g)),
         false
       );
-    return { visual, collide: col.length ? solid(col) : null, bars: bars.length ? solid(bars) : null, waters, laid };
+    return { visual, collide: col.length ? solid(col) : null, bars: bars.length ? solid(bars) : null, waters, hums, laid };
   };
-  return { detail, add, xf, box, ramp, cyl, glow, water, fall, pad, assemble, finish: () => finish(assemble()) };
+  return { detail, add, xf, box, ramp, cyl, glow, water, fall, hum, pad, assemble, finish: () => finish(assemble()) };
 }
 /** low: nothing below that height is ground to walk on, only what holds the map up; a map with a pit says how deep it is */
 export function* mapParts(def) {

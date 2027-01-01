@@ -173,7 +173,11 @@ export default {
       const g = new THREE.TorusGeometry(5.6, 0.34, 8, 56);
       g.scale(1, 1, 1.5);
       add(xf(g, 0, 11.6, 0, Math.PI / 2), 'copper', C);
-      const i = new THREE.TorusGeometry(5.2, 0.14, 6, 64);
+      // a dark lip between gold and light keeps the outline against a bright sky
+      const lip = new THREE.TorusGeometry(5.3, 0.1, 6, 56);
+      lip.scale(1, 1, 5.4);
+      add(xf(lip, 0, 11.6, 0, Math.PI / 2), 'dark', { ...C, solid: false });
+      const i = new THREE.TorusGeometry(5.17, 0.07, 6, 64);
       add(xf(i, 0, 11.6, 0, Math.PI / 2), 'glow', { ...C, solid: false });
       for (let a = 0; a < 12; a++) {
         if (a === 9) continue;
@@ -288,8 +292,9 @@ export default {
     P(24.6, 7.5, 2.6, 1.2, 2.0, -Math.PI / 2);
     P(24.6, 7.5, -2.6, 1.2, 2.0, -Math.PI / 2);
     P(16.5, 6.1, -8.68, 1.0, 3.6, 0);
-    P(16, 3.95, 16.82, 1.6, 2.1, 0);
-    P(23, 3.95, 16.82, 1.6, 2.1, 0);
+    // under the gallery they end above the heads
+    P(16, 3.95, 16.82, 1.3, 1.5, 0);
+    P(23, 3.95, 16.82, 1.3, 1.5, 0);
     P(3.4, 2.6, 4.78, 1.2, 1.7, 0);
     P(-3.4, 2.6, 4.78, 1.2, 1.7, 0);
     P(14, -0.6, -24.42, 2.2, 6, Math.PI);

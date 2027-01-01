@@ -1,4 +1,4 @@
-// node test/water.mjs   wading, splashing and shooting into water, and airstrikes and supply drops through the open roof of Gallery
+// node test/water.mjs   wading, splashing and shooting into water, and airstrikes and supply drops through the open roof of Gallery, and what a waterfall sounds like
 import { open, ok } from './_page.mjs';
 const { b, p } = await open({ w: 480, h: 270, settings: { bots: 1, map: 'canals', quality: 'low' } });
 const start = () =>
@@ -109,4 +109,20 @@ ok(roof.sky, 'open sky above the floor of Gallery');
 ok(roof.top < 7.6, `nobody gets out through the roof, feet no higher than ${roof.top.toFixed(1)} m`);
 ok(roof.spot, 'below the upper floor it finds the nearest open spot');
 ok(roof.shells === 32 && roof.inside > 16, `${roof.inside} of ${roof.shells} shells come through the roof`);
+
+const fall = await p.evaluate(() => {
+  const { world: W, sound: S } = NG,
+    at = (z, open) => {
+      const heard = [];
+      S.hold = (_, name, o) => heard.push(name + o.dull);
+      S.pos = [0, 1.6, z];
+      for (const h of W.map.hums) delete h.t;
+      S.hums(W.map.hums, () => open);
+      return heard.join();
+    };
+  W.load('mill');
+  S.ctx ??= {};
+  return [at(-18, true), at(-18, false), at(20, true)].join(' ');
+});
+ok(fall === 'falls0 falls0.5 ', 'the waterfall of Mill is heard beside it, duller behind a wall and not from afar');
 await b.close();

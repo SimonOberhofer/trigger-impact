@@ -443,6 +443,7 @@ export default {
       box(x, 1.05, z - r - 0.22, 1.05, 1.05, 0.06, 'glow', deco);
       for (let i = -1; i <= 1; i++) box(x + i * 0.32, 1.05, z - r - 0.26, 0.08, 1.05, 0.06, 'dark', deco);
     };
+    kit.hum('burning', 16.3, 1.5, 16.2, { vol: 0.5, rate: 0.62, ref: 3.5 });
     hearth(20.4, 18.4, 1.9, 5.4);
     hearth(12.2, 18.4, 1.9, 5.4);
     for (const [x, z] of [

@@ -141,6 +141,13 @@ export class World {
       for (let j = 0; j < n; j++) k[j] = -g.attributes.position.getY(j) / h;
       g.setAttribute('k', new THREE.BufferAttribute(k, 1));
       g.setAttribute('ph', new THREE.BufferAttribute(ph, 1));
+      g.setAttribute(
+        'wh',
+        new THREE.BufferAttribute(
+          new Float32Array(n * 2).map((_, j) => (j % 2 ? h : w)),
+          2
+        )
+      );
       g.rotateY(ry);
       g.translate(x, y, z);
       return g;
@@ -157,15 +164,20 @@ export class World {
       s.uniforms.time = this.time;
       s.uniforms.bc = this.banU;
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float k,ph; uniform float time; varying vec2 vB;')
-        .replace('#include <begin_vertex>', 'vB=uv; vec3 transformed=position+normal*(sin(time*1.7+ph+k*5.+uv.x*2.)*.14*k+.05+.1*k);');
+        .replace('#include <common>', '#include <common>\nattribute float k,ph; attribute vec2 wh; uniform float time; varying vec2 vB,size;')
+        .replace('#include <begin_vertex>', 'vB=uv; size=wh; vec3 transformed=position+normal*(sin(time*1.7+ph+k*5.+uv.x*2.)*.14*k+.05+.1*k);');
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec2 vB; uniform vec3 bc; ${NOISE}`)
+        .replace(
+          '#include <common>',
+          `#include <common>\nvarying vec2 vB; varying vec2 size; uniform vec3 bc; ${NOISE}\nfloat within(float d){float w=fwidth(d);return smoothstep(w,-w,d);}`
+        )
         .replace(
           '#include <map_fragment>',
           `
-        vec2 q=vB; float cut=q.y-.12*abs(q.x-.5)*2.; if(cut<.0)discard; float bd=min(min(q.x,1.-q.x),1.-q.y); vec3 cl=mix(bc,bc*vec3(.76,.7,.9),vn(q*vec2(8.,24.),64.));
-        float lum=dot(bc,vec3(.3,.6,.1)); vec3 ink=lum>.32?bc*.16:vec3(.86); cl=mix(cl,ink,smoothstep(.012,.0,abs(bd-.09)-.012)); vec2 c=(q-vec2(.5,.62))*vec2(1.,2.4); float mk=0.; for(int i=0;i<3;i++){float y=c.y-float(i)*.2+.2-abs(c.x)*.8; mk=max(mk,smoothstep(.012,0.,abs(y)-.045)*step(abs(c.x),.24));} cl=mix(cl,ink,mk); diffuseColor.rgb=cl;`
+        vec2 q=vB; float cut=q.y-.12*abs(q.x-.5)*2.; if(cut<.0)discard; float bd=min(min(q.x,1.-q.x),1.-q.y); vec3 cl=bc*(.8+.3*fbm(q*vec2(5.,9.),32.)); vec2 th=fract(q*vec2(90.,150.)); cl*=mix(1.,.72+.56*th.x*th.y,clamp(1.-60.*fwidth(q.x),0.,1.)); cl*=1.-.35*smoothstep(.75,0.,q.y)*fbm(q*vec2(9.,2.)+7.,32.);
+        float lum=dot(bc,vec3(.3,.6,.1)); vec3 ink=lum>.32?bc*.16:vec3(.86); ink*=.75+.3*th.x*th.y;
+        // a hem, and the two strokes of the logo, upright whatever the cloth measures
+        cl=mix(cl,ink,smoothstep(.006,.0,abs(bd-.08)-.008)*.8); vec2 c=(q-vec2(.5,.58))*size; float w=min(size.x,size.y)*.5,a=c.x-c.y*.36,mk=max(within(abs(a+w*.19)-w*.13)*within(abs(c.y)-w*.56),within(abs(a-w*.19)-w*.13)*within(abs(c.y)-w*.45)); cl=mix(cl,ink,mk); diffuseColor.rgb=cl;`
         )
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.10;');
     };

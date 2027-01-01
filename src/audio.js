@@ -240,11 +240,11 @@ export class Sound {
       p.rolloffFactor = o.roll || 1.1;
       const f = x.createBiquadFilter();
       f.type = 'lowpass';
-      place = (pos, d) => {
+      place = (pos, d, dull = o.dull) => {
         p.positionX.value = pos.x;
         p.positionY.value = pos.y;
         p.positionZ.value = pos.z;
-        f.frequency.value = clamp(18000 * Math.exp(-d / 26) * (1 - (o.dull || 0)) ** 2, 420, 18000); // dull: something is in between
+        f.frequency.value = clamp(18000 * Math.exp(-d / 26) * (1 - (dull || 0)) ** 2, 420, 18000); // dull: something is in between
       };
       place(o.pos, d);
       g.connect(f).connect(p);
@@ -298,11 +298,26 @@ export class Sound {
     const v = this.held.get(who),
       d = this.reach(o);
     if (d < 0) return false;
-    if (goes) v.place?.(o.pos, d);
+    if (goes) v.place?.(o.pos, d, o.dull);
     // a few times a second is enough
     if (now + keep > v.until + keep / 3) v.last((v.until = now + keep));
     for (const [k, h] of this.held) if (h.until < now) this.held.delete(k);
     return !goes;
+  }
+  /**
+   * What sounds on a map by itself: a waterfall, a furnace. Only the two nearest within 26 metres, duller when a wall is in between (`open(place)`),
+   * and quiet enough that a step beside them is still heard
+   */
+  hums(list, open) {
+    if (!this.ctx) return;
+    const near = list
+      .map(h => [this.reach({ pos: h.pos, quiet: 26 }), h])
+      .filter(([d]) => d >= 0)
+      .sort((a, b) => a[0] - b[0]);
+    for (const [, h] of near.slice(0, 2)) {
+      if (!((h.t = (h.t ?? 0) - 1) > 0)) Object.assign(h, { t: 20, dull: open(h.pos) ? 0 : 0.5 });
+      this.hold(h, h.name, { ref: 3, roll: 1.4, wet: 0.15, ...h, quiet: 26, keep: 0.4 });
+    }
   }
   listener(p, f) {
     this.pos = [p.x, p.y, p.z];

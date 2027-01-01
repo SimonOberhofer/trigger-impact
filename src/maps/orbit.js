@@ -213,7 +213,9 @@ export default {
       const x = Math.cos(a) * 3.9,
         z = Math.sin(a) * 3.9;
       box(x, 0, z, 0.9, 1.05, 2.5, 'dark', { b: 0.06, seg: 1.2, ry: -a });
-      box(x * 1.01, 1.05, z * 1.01, 0.8, 0.07, 2.3, 'glow', { ...deco, ry: -a });
+      // a matt top, one line of light let into it on the side of the core
+      box(x, 1.05, z, 0.98, 0.07, 2.58, 'dark', { ...deco, b: 0.02, ry: -a });
+      box(x * 0.93, 1.118, z * 0.93, 0.05, 0.012, 2.1, 'glow', { ...deco, b: 0, ry: -a });
     }
     // a chest below each window, on the roof one cover on every axis
     for (const a of [0.785, 2.356]) box(Math.cos(a) * 7.55, 0, Math.sin(a) * 7.55, 1, 0.95, 2.2, 'cloth', { b: 0.06, seg: 1.2, ry: -a });
@@ -293,7 +295,8 @@ export default {
     for (const z of [-12, -6.2]) glow(22.3, R - 0.46, z, 4, 0.06, 0.24);
     // every room has its work bench in the middle, below the lamp
     box(22.3, 0, -12, 2.6, 1.05, 1, 'dark', { b: 0.05, seg: 1.2 });
-    box(22.3, 1.05, -12, 2.4, 0.06, 0.8, 'glow', deco);
+    box(22.3, 1.05, -12, 2.68, 0.07, 1.08, 'dark', { ...deco, b: 0.02 });
+    box(22.3, 1.118, -11.66, 2.2, 0.012, 0.05, 'glow', { ...deco, b: 0 });
     box(22.3, 0, -6.2, 1, 1.1, 2.4, 'cloth', { b: 0.05, seg: 1.2 });
     box(26.6, R, -9, 0.2, 0.95, 12, 'trim', { b: 0.04, seg: 1.6 });
     box(22.3, R, -15, 8.6, 0.95, 0.2, 'trim', { b: 0.04, seg: 1.6 });
@@ -307,8 +310,12 @@ export default {
     // ---------- landing deck with a shuttle
     cyl(-3.4, 0, -15.8, 2.9, 2.9, 0.03, 36, 'dark', deco);
     {
-      const g = new THREE.TorusGeometry(2.7, 0.1, 6, 48);
-      add(xf(g, -3.4, 0.05, -15.8, 0, Math.PI / 2), 'glow', deco);
+      // painted, in four pieces: a whole ring of light would be an area to capture
+      for (let i = 0; i < 4; i++) {
+        const g = new THREE.TorusGeometry(2.6, 0.1, 6, 14, Math.PI / 2 - 0.5);
+        g.rotateZ(i * (Math.PI / 2) + 0.25).scale(1, 1, 0.1);
+        add(xf(g, -3.4, 0.03, -15.8, 0, Math.PI / 2), 'trim', deco);
+      }
       const x = 6.6,
         z = -15.8;
       box(x, 0.55, z, 6.4, 1.7, 2.5, 'stone', { b: 0.3, seg: 1.1 });

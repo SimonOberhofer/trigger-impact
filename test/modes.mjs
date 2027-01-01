@@ -159,7 +159,7 @@ const sides = async () => {
       const seen = G.roster.filter(q => q.av);
       check(seen.length > 1 && seen.every(q => hex(q.av.color) === right(q)), as + 'so are the soldiers: ' + seen.length);
       check(
-        G.zones.every(z => hex(z.m.material.uniforms.col.value) === right({ team: z.o })),
+        G.zones.every(z => hex(z.mat.color) === right({ team: z.o })),
         as + 'and the zones'
       );
       check($('ba').style.backgroundColor === BLUE && $('bb').style.backgroundColor === RED, as + 'and the score');

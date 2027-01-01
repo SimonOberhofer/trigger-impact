@@ -102,8 +102,11 @@ export default {
     }
     // the counter one shoots from, open in the middle
     for (const x of [-7.4, 7.4]) cover(x, LINE - 1.5, 9.2, 0.6, 1.05, 0, one);
-    // every ten metres a line, brighter every twenty
+    // where the distances begin, and from there every ten metres a line, brighter every twenty, each on a dark bed that the sun does not wash out
+    box(0, 0.001, LINE, W * 2 - 0.4, 0.01, 0.34, 'dark', { ...deco, b: 0, seg: 6 });
+    box(0, 0.002, LINE, W * 2 - 0.4, 0.012, 0.12, 'trim', { ...deco, b: 0, seg: 6 });
     for (let d = 10; d <= 70; d += 10) {
+      box(0, 0.0005, LINE - d, W * 2 - 0.4, 0.01, d % 20 ? 0.2 : 0.3, 'dark', { ...deco, b: 0, seg: 6 });
       box(0, 0.001, LINE - d, W * 2 - 0.4, 0.012, 0.1, d % 20 ? 'accent' : 'paint', { ...deco, b: 0, seg: 6 });
       for (const s of [-1, 1]) {
         box(s * (W - 0.03), 1.5, LINE - d, 0.08, 1.1, 0.5, 'paint', { ...deco, seg: 3 });
@@ -119,8 +122,11 @@ export default {
       ['glow', 'dark']
     ].forEach(([wall, ground], i) => {
       const z = 14.6 + i * 3;
-      if (wall === 'glow') box(W - 0.12, 0.3, z, 0.16, 2.4, 2.6, 'lamp', { ...one, b: 0.02, seg: 3 });
-      else box(W - 0.12, 0, z, 0.24, 2.9, 2.8, wall, { ...one, seg: 1 });
+      if (wall === 'glow') {
+        // a lamp behind glass: four tubes in a dark frame
+        box(W - 0.06, 0, z, 0.12, 2.9, 2.8, 'dark', { ...one, seg: 1 });
+        for (let k = 0; k < 4; k++) box(W - 0.15, 0.45 + k * 0.6, z, 0.08, 0.2, 2.3, 'lamp', { ...one, b: 0.02, seg: 3 });
+      } else box(W - 0.12, 0, z, 0.24, 2.9, 2.8, wall, { ...one, seg: 1 });
       box(W - 1.6, -0.5, z, 2.6, 0.53, 2.8, ground, { ...one, seg: 1 });
     });
     // things to throw grenades behind: a corner, a low wall in front of the one who ducks, a deck for the one above

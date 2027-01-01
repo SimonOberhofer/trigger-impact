@@ -145,9 +145,14 @@ class FinalPass extends Pass {
   }
 }
 // Every built-in material ends here. A single undefined or huge pixel would be smeared into a large block by the bloom,
-// so nothing broken may leave the material in the first place.
+// so nothing broken may leave the material in the first place. What is lit gets brighter more slowly once it is brighter than a wall in the shade:
+// a white wall in the sun keeps its seams and stays darker than a lamp, and only what shines by itself glows.
 THREE.ShaderChunk.opaque_fragment += `
-{ vec3 q = gl_FragColor.rgb; if (any(isnan(q)) || any(isinf(q))) q = vec3(0.); gl_FragColor.rgb = clamp(q, 0., 48.); }`;
+{ vec3 q = gl_FragColor.rgb; if (any(isnan(q)) || any(isinf(q))) q = vec3(0.); q = clamp(q, 0., 48.);
+#ifdef STANDARD
+  float lit = dot(q, vec3(.3, .59, .11)); if (lit > .5) q *= pow(.5 / lit, .38);
+#endif
+  gl_FragColor.rgb = q; }`;
 // A lamp a hand's width from a wall would light it hundreds of times brighter than the sun. The lights in the world (all reach
 // further than 4 m) stop getting stronger closer than about half a metre; the small ones on the weapon keep their falloff.
 THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replace(
@@ -166,8 +171,8 @@ THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begi
  */
 class Bloom extends UnrealBloomPass {
   constructor() {
-    super(new THREE.Vector2(256, 256), 0.34, 0.55, 1.05);
-    this.highPassUniforms.smoothWidth.value = 0.5;
+    super(new THREE.Vector2(256, 256), 0.34, 0.55, 1.35);
+    this.highPassUniforms.smoothWidth.value = 0.35;
     this.materialHighPassFilter.fragmentShader = this.materialHighPassFilter.fragmentShader.replace(
       /vec4 texel = texture2D\( tDiffuse, vUv \);/,
       'vec4 texel = min(max(texture2D(tDiffuse, vUv), 0.), 14.);'

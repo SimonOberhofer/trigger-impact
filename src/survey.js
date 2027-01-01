@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mapParts } from './mapkit.js';
 import { LIGHT } from './maps/index.js';
-import { groundsOf } from './game/ground.js';
 import { Cells } from './cells.js';
 import { Flora } from './flora.js';
 import { Nav } from './nav.js';
@@ -95,7 +94,6 @@ export function* survey(def, how = {}) {
   const nav = yield* Nav.parts(col, map),
     world = { def, theme, sun, map: whole, col, sunAt: p => (col.ray(p, sun, 90) ? 0 : 1) };
   how.at = 0.8;
-  map.grounds = yield* groundsOf(col, map); // the ground of each of its zones
   nav.spots = yield* spots(world, nav);
   yield* plinths(world, nav.spots.winners);
   how.at = 0.9;

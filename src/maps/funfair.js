@@ -626,8 +626,8 @@ export default {
       box(x, 2.8, z, 2.36, 0.16, len + 0.2, 'trim', { ...o });
       for (const s of [-1, 1]) {
         for (const e of [-1, 1]) {
-          cyl(x + s * 1.02, 0.45, z + e * (len / 2 - 0.9), 0.46, 0.46, 0.16, 16, 'accent', { ...deco, rz: Math.PI / 2, ...o });
-          cyl(x + s * 1.06, 0.45, z + e * (len / 2 - 0.9), 0.3, 0.3, 0.16, 12, 'dark', { ...deco, rz: Math.PI / 2, ...o });
+          cyl(x + s * 1.08, 0.45, z + e * (len / 2 - 0.9), 0.46, 0.46, 0.16, 16, 'accent', { ...deco, rz: Math.PI / 2, ...o });
+          cyl(x + s * 1.1, 0.45, z + e * (len / 2 - 0.9), 0.3, 0.3, 0.16, 12, 'dark', { ...deco, rz: Math.PI / 2, ...o });
         }
         for (const u of [-0.28, 0.24]) {
           box(x + s * 1.12, 1.4, z + u * len, 0.06, 0.9, 0.9, 'dark', { ...deco, ...o });

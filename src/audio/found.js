@@ -14,6 +14,7 @@ export const FOUND = {
   // a lighter strikes, the rag catches fire. CC0: freesound.org and opengameart.org as in game-sound-effects, shastrocks
   lighter: [1, 0.8, 0.5],
   burning: [1, 6, 0.8, 2], // eight seconds into "Fireplace Sound Loop"; as long as the fire in AREAS
+  falls: [1, 6, 0.18, 2], // water that falls, goes on without a seam: the river of the backgrounds
   smoke: [1, 1.8, 0.8], // the first of the "Steam Release Sounds"
   flashbang: [1, 0.85, 0.96], // bang_07 of "25 CC0 bang / firework SFX" by rubberduck, without its bass
   pieces: [2, 0.7, 0.91], // armour falls down: a hollow board, plates and plastic (Kenney)

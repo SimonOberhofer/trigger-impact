@@ -591,6 +591,7 @@ async function boot() {
     if (!still) fx.update(dt * game.drag);
     panels(play, I.score);
     menu.frame(dt);
+    if (play && !still) sound.hums(world.map.hums, p => world.col.los(p, cam.position));
     sound.setScene(play ? world.def.sounds || world.id : null);
     sound.setEnding(play ? game.winners.on || game.replay.backing : 0, !game.winners.on);
     if (!menu.covered) R.render(dt);

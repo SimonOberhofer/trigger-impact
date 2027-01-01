@@ -4,7 +4,6 @@ import { V, clamp, rnd, pick, angDiff, damp, dirFrom } from './util.js';
 import { WEAPONS, HEAVY, BLAST, LIFE, PLATES, PRIMARY, THROWS } from './weapons/data.js';
 import { headOf, chestOf } from './game/player.js';
 import { aimsAt, lacks, tagged } from './game/perks.js';
-import { spotIn } from './game/zones.js';
 import { clipOf, clipTime } from './weapons/clips.js';
 import { HandClock } from './weapons/handclock.js';
 import { Soldier } from './soldier.js';
@@ -277,7 +276,9 @@ export class Bot {
       });
       this.zoneTill = time + rnd(14, 22);
     }
-    return spotIn(zones[this.zone], 2);
+    const a = rnd(6.283),
+      r = rnd(0.4, 2);
+    return zones[this.zone].p.clone().add(V(Math.cos(a) * r, 0, Math.sin(a) * r));
   }
   update(dt) {
     const { body, keys } = this,
