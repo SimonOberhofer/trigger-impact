@@ -1,7 +1,7 @@
 // The badges of the medals, drawn here and nowhere else. Each is a plate cut in two by the slant of the logo, bright above and deep below, in the colour of
 // its family, with a white symbol large enough to be read beside the crosshair. What is rare carries the strokes of the logo on both sides: one in
 // silver, two in gold. Everything lies on a square from -50 to 50. Each badge is drawn once per size and kept.
-import { clamp } from '../util.js';
+import { clamp, lerp } from '../util.js';
 import { MEDALS } from '../game/medals.js';
 import { SKULL, SKULL_CRACK, SKULL_FACE, SKULL_SHADE, iconPath } from './icons.js';
 

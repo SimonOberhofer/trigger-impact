@@ -5,7 +5,7 @@ import { BLAST, PLATES } from '../weapons/data.js';
 import { AMBER, BLUE, ORANGE, RED, SHIELD, WHITE, font } from './dom.js';
 import { iconPath } from './icons.js';
 import { Reticle } from './reticle.js';
-import { BOTTOM, TOP } from './frame.js';
+import { BOTTOM } from './frame.js';
 import { Vitals, angleTo } from './vitals.js';
 import { Radar } from './radar.js';
 
