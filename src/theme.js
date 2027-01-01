@@ -26,7 +26,7 @@ export const LIGHTS = { glow: 'glowCol', lamp: 'lampCol' };
 
 /**
  * Every texture a map can put on a slot, and all that follows from it: `kind` and `bump` for its look (see surfaces.js), `sound` for steps and hits,
- * and it always has one, so that whatever looks like a thing is heard as that thing; `clear` for a liquid one can see through, `grain` for one that runs along whatever is made of it: in its picture along `u` or `v`; `block`: how wide and high one board or slab of it is in metres, so that a thing is made of whole ones, `bond` when its rows are shifted, `grows` for what sprouts from it (flora.js), `fine`: how much of the fine grain shows up close, 1 unless it says so, `worn` the same for rubbed edges. What looks alike but sounds different is an entry each with the same `kind`.
+ * and it always has one, so that whatever looks like a thing is heard as that thing; `clear` for a liquid one can see through, `grain` for one that runs along whatever is made of it: in its picture along `u` or `v`; `block`: how wide and high one board or slab of it is in metres, so that a thing is made of whole ones, `bond` when its rows are shifted, `grows` for what sprouts from it (flora.js), `fine`: how much of the fine grain shows up close, 1 unless it says so, `worn` the same for rubbed edges, `shine`: how polished it is where one walks on it, so that it mirrors the room. What looks alike but sounds different is an entry each with the same `kind`.
  */
 export const MATERIALS = {
   brick: { kind: 0, bump: 3, sound: 'stone', block: [2, 1], bond: true },
@@ -58,12 +58,12 @@ export const MATERIALS = {
   board: { kind: 18, bump: 0.6, sound: 'wood', fine: 0.6 },
   sheet: { kind: 18, bump: 0.6, sound: 'metal', fine: 0.5 },
   felt: { kind: 18, bump: 0.6, sound: 'soft', fine: 0.5 },
-  marble: { kind: 19, bump: 1.2, sound: 'stone', block: [2, 2], bond: true, fine: 0.4 },
+  marble: { kind: 19, bump: 1.2, sound: 'stone', block: [2, 2], bond: true, fine: 0.4, shine: 0.85 },
   bark: { kind: 20, bump: 1.6, sound: 'wood', grain: 'v' },
   siding: { kind: 21, bump: 2.6, sound: 'wood', block: [4, 0.2] },
   shingle: { kind: 22, bump: 3, sound: 'stone', block: [0.4, 1 / 3], bond: true },
   pool: { kind: 23, bump: 1.1, sound: 'water', clear: true },
-  deck: { kind: 24, bump: 2, sound: 'metal', block: [2, 2], bond: true, fine: 0.4 },
+  deck: { kind: 24, bump: 2, sound: 'metal', block: [2, 2], bond: true, fine: 0.4, shine: 0.6 },
   /** rows of books, one every half metre: boards belong at multiples of that */
   books: { kind: 25, bump: 3, sound: 'wood', fine: 0.4 },
   straw: { kind: 26, bump: 1.4, sound: 'soft' }

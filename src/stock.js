@@ -8,10 +8,12 @@ import { OUTFITS, geos } from './avatar/body.js';
 import { MAPS, RANGE } from './maps/index.js';
 import { isClear, themeOf } from './theme.js';
 import { silhouettes } from './ui/silhouettes.js';
+import { FEEL } from './weapons/feel.js';
 import { MAT } from './weapons/materials.js';
 import { WEAPONS } from './weapons/data.js';
 import { MODELS } from './weapons/models.js';
 import { PROPS, prop } from './weapons/props.js';
+import { flashOf } from './weapons/viewmodel.js';
 import { V } from './util.js';
 
 /** a lost graphics context would never answer: after so many milliseconds the first picture waits for the driver instead */
@@ -68,6 +70,7 @@ export class Stock {
     for (const id in WEAPONS) {
       vm.model(id);
       yield;
+      if (FEEL[id]?.flash) yield flashOf(FEEL[id].flash);
       soldier.setGun(id);
       soldier.through(true);
       yield;

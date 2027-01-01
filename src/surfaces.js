@@ -193,10 +193,10 @@ const POOLS = `if(pools.x*rich>0.&&up.y>.97){
    float deep=texture2D(grit,vWp.xz*.043+.37).a*.72+texture2D(grit,vWp.zx*.19).a*.28-(tx.r-.8)*.12-dry;
    pool=smoothstep(pools.y,pools.y+.035,deep); float damp=max(smoothstep(pools.y-.13,pools.y+.01,deep)*.75,pool);
    diffuseColor.rgb*=1.-.40*damp-.22*pool; tx.g*=1.-.45*damp; }`,
-  /** what a puddle shows: a wall where one is in the way of the mirrored look, or else the sky. It feels its way through the distances to the next wall */
-  MIRROR = `if(pool>.02){ vec3 R=normalize((vec4(reflect(-normalize(vViewPosition),normal),0.)*viewMatrix).xyz),p=vWp+vec3(0.,.2,0.); float s=.12,wall=0.;
-   for(int i=0;i<22;i++){ float d=near(p+R*s); wall=max(wall,smoothstep(.2,.06,d)*smoothstep(17.,11.,s)); if(wall>.98||s>17.)break; s+=max(d*.8,.07); }
-   radiance=mix(radiance,mix(sky,vGi*.34,wall),pool); }`;
+  /** what a puddle or a polished floor (`shine` in MATERIALS) shows, the floor the less sharply the further away it is: a wall where one is in the way of the mirrored look, or else the sky. It feels its way through the distances to the next wall */
+  MIRROR = `float shows=max(pool,shine*rich*step(.97,up.y)*(1.-bare)); if(shows>.02){ float soft=(1.-pool)*.045; vec3 R=normalize((vec4(reflect(-normalize(vViewPosition),normal),0.)*viewMatrix).xyz),p=vWp+vec3(0.,.2,0.); float s=.12,wall=0.;
+   for(int i=0;i<22;i++){ float d=near(p+R*s); wall=max(wall,smoothstep(.2+soft*s*2.,.06-soft*s,d)*smoothstep(17.,11.,s)); if(wall>.98||s>17.)break; s+=max(d*.8,.07); }
+   radiance=mix(radiance,mix(sky,vGi*.34,wall),shows); }`;
 
 /** Owns the texture cache and one material per slot. */
 export class Surfaces {
@@ -298,6 +298,7 @@ export class Surfaces {
       u.cB.value.setRGB(...aged(T.pal[m][1]));
       const how = WORN[MATERIALS[t].sound];
       u.fine.value = MATERIALS[t].fine ?? 1;
+      u.shine.value = MATERIALS[t].shine ?? 0;
       u.wear.value.set(...(how ? how.of(u.cA.value.toArray()) : [0, 0, 0]), how ? how.share * (MATERIALS[t].worn ?? 1) : 0);
       u.sharp.value = t === 'copper' || t === 'ribbed' || t === 'plaster' ? 1 : 0;
     }
@@ -314,7 +315,8 @@ export class Surfaces {
       cB: { value: new THREE.Color() },
       sharp: { value: 0 },
       wear: { value: new THREE.Vector4() },
-      fine: { value: 1 }
+      fine: { value: 1 },
+      shine: { value: 0 }
     };
     const white = (this.white ||= new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1)),
       round = ROUND.has(name),
@@ -338,7 +340,7 @@ export class Surfaces {
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
-          `#include <common>\nvarying vec3 vGi,vWp,vWn; uniform vec3 cA,cB,lamp; uniform vec4 wear; uniform float sharp,time,fine,rich; uniform vec2 pools; uniform sampler2D grit,roof; uniform vec4 roofBox; float pool=0.; vec3 tx; vec4 gr; float bare=0.; ${NOISE} ${SPACE}`
+          `#include <common>\nvarying vec3 vGi,vWp,vWn; uniform vec3 cA,cB,lamp; uniform vec4 wear; uniform float sharp,time,fine,rich,shine; uniform vec2 pools; uniform sampler2D grit,roof; uniform vec4 roofBox; float pool=0.; vec3 tx; vec4 gr; float bare=0.; ${NOISE} ${SPACE}`
         )
         .replace('void main() {', `${AIR}\nvoid main() {`)
         .replace(
@@ -404,7 +406,7 @@ export class Surfaces {
       else
         s.fragmentShader = s.fragmentShader.replace(
           '#include <normal_fragment_maps>',
-          '#include <normal_fragment_maps>\n normal=normalize(mix(normal+tbn*vec3((gr.xy*2.-1.)*fine*rich*.34,0.),nonPerturbedNormal,pool)); roughnessFactor=min(1.,sqrt(roughnessFactor*roughnessFactor+1.6*max(0.,.985-length(texture2D(normalMap,vNormalMapUv).xyz*2.-1.)))); if(pool>0.)roughnessFactor=mix(roughnessFactor,.05,pool);'
+          '#include <normal_fragment_maps>\n normal=normalize(mix(normal+tbn*vec3((gr.xy*2.-1.)*fine*rich*.34,0.),nonPerturbedNormal,pool)); roughnessFactor=min(1.,sqrt(roughnessFactor*roughnessFactor+1.6*max(0.,.985-length(texture2D(normalMap,vNormalMapUv).xyz*2.-1.)))); if(pool>0.)roughnessFactor=mix(roughnessFactor,.05,pool); roughnessFactor=mix(roughnessFactor,min(roughnessFactor,.2),shine*rich*step(.97,normalize(vWn).y)*(1.-bare));'
         );
       if (name === 'facade')
         s.fragmentShader = s.fragmentShader.replace(
@@ -426,7 +428,8 @@ export class Surfaces {
         cB: { value: dim },
         sharp: { value: 0 },
         wear: { value: new THREE.Vector4() },
-        fine: { value: 0.5 }
+        fine: { value: 0.5 },
+        shine: { value: 0 }
       });
     return Object.assign(m, { map, normalMap });
   }

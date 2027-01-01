@@ -40,62 +40,81 @@ const D = Math.PI / 180,
   /** both shoulders below the eyes, and the chest the arms stay out of */
   SHOULDERS = { [-1]: V(-0.2, -0.21, 0.06), 1: V(0.2, -0.21, 0.06) },
   CHEST = { p: V(0, -0.52, 0.1), q: new THREE.Quaternion() };
-/** a soft light, wide in one direction */
-function glow(x, X, r, wide, a) {
-  x.save();
-  x.translate(X, 0);
-  x.scale(wide, 1);
-  const g = x.createRadialGradient(0, 0, 0, 0, 0, r);
-  g.addColorStop(0, `rgba(255,255,255,${a})`);
-  g.addColorStop(0.35, `rgba(255,240,212,${a * 0.75})`);
-  g.addColorStop(0.65, `rgba(255,198,130,${a * 0.28})`);
-  g.addColorStop(1, 'rgba(255,170,90,0)');
-  x.fillStyle = g;
-  x.fillRect(-r, -r, 2 * r, 2 * r);
-  x.restore();
+/** smooth noise between 0 and 1, the same in every game */
+const grain = new Float32Array(4096).map((_, i) => Math.abs(Math.sin(i * 127.1 + 311.7) * 43758.5453) % 1),
+  noise = (x, y) => {
+    const X = Math.floor(x),
+      Y = Math.floor(y),
+      a = x - X,
+      b = y - Y,
+      u = a * a * (3 - 2 * a),
+      v = b * b * (3 - 2 * b),
+      i = X & 63,
+      j = (X + 1) & 63,
+      k = (Y & 63) << 6,
+      l = ((Y + 1) & 63) << 6;
+    return (grain[i | k] * (1 - u) + grain[j | k] * u) * (1 - v) + (grain[i | l] * (1 - u) + grain[j | l] * u) * v;
+  },
+  torn = (x, y) => noise(x, y) * 0.55 + noise(x * 2.1 + 9, y * 2.1) * 0.3 + noise(x * 4.3, y * 4.3 + 5) * 0.15;
+/** how dense burning gas is at (x, y) in a flame from the origin along +x: narrow where it leaves, widest before its middle, open at its end */
+function gas(x, y, len, wide) {
+  const u = x / len;
+  if (u < -0.15 || u > 1) return 0;
+  const w = wide * (0.3 + 0.9 * Math.sin(Math.PI * Math.min(1, Math.max(0, u) ** 0.65)));
+  return Math.exp((-2.2 * y * y) / (w * w)) * (1 - Math.max(0, u)) ** 0.75;
 }
-/** a flame from the middle outwards that is thickest a third of the way along */
-function flame(x, angle, len, wide) {
-  x.save();
-  x.rotate(angle);
-  const g = x.createLinearGradient(0, 0, len, 0);
-  g.addColorStop(0, 'rgba(255,255,255,.95)');
-  g.addColorStop(0.35, 'rgba(255,232,190,.8)');
-  g.addColorStop(1, 'rgba(255,160,80,0)');
-  x.fillStyle = g;
-  x.beginPath();
-  x.moveTo(0, -wide * 0.4);
-  x.quadraticCurveTo(len * 0.3, -wide, len, 0);
-  x.quadraticCurveTo(len * 0.3, wide, 0, wide * 0.4);
-  x.fill();
-  x.restore();
-}
-const flashes = {};
-/** the two pictures of a muzzle flash: looking along the barrel, and from the side with the muzzle at the left */
-function flashOf(name) {
+const SIZE = 64,
+  /** how many flashes of each shape there are, so that a burst flickers */
+  TAKES = 2,
+  flashes = {};
+/**
+ * The pictures of a muzzle flash, TAKES of each: looking along the barrel, and from the side with the muzzle at the left. It is gas that burns:
+ * white where it is dense, orange where it thins out, torn at its edges
+ */
+export function flashOf(name) {
   if (flashes[name]) return flashes[name];
   const f = FLASH[name],
-    paint = (X, draw) => {
-      const c = document.createElement('canvas');
-      c.width = c.height = 128;
-      const x = c.getContext('2d');
-      x.translate(X, 64);
-      x.globalCompositeOperation = 'lighter';
-      draw(x);
-      return new THREE.CanvasTexture(c);
-    };
+    paint = (X, seed, dense) => {
+      const d = new Uint8Array(SIZE * SIZE * 4);
+      for (let j = 0; j < SIZE; j++)
+        for (let i = 0; i < SIZE; i++) {
+          const a = (i + 0.5) / SIZE - X,
+            b = 0.5 - (j + 0.5) / SIZE,
+            r = Math.hypot(a, b),
+            // the further out, the more the air tears at it
+            pull = 0.34 * r,
+            x = a + (torn(a * 9 + seed, b * 9) - 0.5) * pull,
+            y = b + (torn(a * 9, b * 9 + seed + 20) - 0.5) * pull,
+            rim = Math.min(1, 8 * Math.min(1 - X - a, a + X, 0.5 - Math.abs(b))),
+            v = Math.max(0, dense(x, y, r) * (1.25 - 0.9 * torn(a * 14 - seed, b * 14) * Math.min(1, r * 4)) - 0.04) * rim,
+            k = 4 * (j * SIZE + i);
+          for (let n = 0; n < 3; n++) d[k + n] = 255 * Math.min(1, 1.25 * v ** (f.cold ? 1.4 : 1 + 0.7 * n));
+          d[k + 3] = 255;
+        }
+      const t = new THREE.DataTexture(d, SIZE, SIZE);
+      t.magFilter = t.minFilter = THREE.LinearFilter;
+      t.needsUpdate = true;
+      return t;
+    },
+    takes = draw => Array.from({ length: TAKES }, (_, n) => draw(n * 7.3 + 1, n));
   return (flashes[name] = {
-    front: paint(64, x => {
-      flames(f).forEach((a, i) => flame(x, -a, 62 * f.out * (i % 2 ? 0.72 : 1), 62 * f.thin * 0.5));
-      glow(x, 0, 62 * f.core, 1, 1);
+    front: takes((seed, n) => {
+      const rays = flames(f).map((a, i) => [
+        Math.cos(a),
+        Math.sin(a),
+        0.5 * f.out * (i % 2 ? 0.7 : 1) * (0.72 + 0.28 * noise(i * 3.7, seed)),
+        0.5 * f.thin * 0.62
+      ]);
+      return paint(0.5, seed, (x, y, r) => {
+        let v = 1.5 * Math.exp((-r * r) / (0.03 * f.core * f.core));
+        for (const [c, s, len, wide] of rays) v += 0.95 * gas(x * c + y * s, y * c - x * s, len, wide);
+        return v + 0.16 * Math.exp((-r * r) / (0.16 * f.core));
+      });
     }),
-    side: paint(MOUTH * 128, x => {
-      const L = 128 * (1 - MOUTH);
-      flame(x, 0, L * f.tongue, 62 * f.fat);
-      flame(x, 0.16, L * f.tongue * 0.7, 40 * f.fat);
-      flame(x, -0.2, L * f.tongue * 0.6, 40 * f.fat);
-      glow(x, 6, Math.min(50, 80 * f.fat), 0.9, 0.9);
-      glow(x, L * f.tongue * 0.4, 62 * f.fat, 1.4, 0.35);
+    side: takes(seed => {
+      const L = (1 - MOUTH) * f.tongue * (0.85 + 0.15 * noise(seed, 3)),
+        bend = 0.16 * (noise(seed, 8) - 0.5);
+      return paint(MOUTH, seed, (x, y, r) => gas(x, y - bend * x, L, 0.24 * f.fat) * 1.2 + gas(x, y - 0.24 * x, L * 0.6, 0.15 * f.fat) * 0.6 + gas(x, y + 0.28 * x, L * 0.52, 0.15 * f.fat) * 0.6 + Math.exp((-r * r) / (0.03 * f.fat))); // prettier-ignore
     })
   });
 }
@@ -231,8 +250,9 @@ export class ViewModel extends HandClock {
     this.rise.tune(5 + 0.7 * this.feel.push[0], 0.85);
     if (this.feel.flash) {
       const { front, side } = flashOf(this.feel.flash);
-      this.fm.map = front;
-      this.fs.map = side;
+      this.looks = [front, side];
+      this.fm.map = front[0];
+      this.fs.map = side[0];
     }
     this.fumes = 0;
     Object.assign(this.bent[1], { elbow: null }).ease.identity();
@@ -329,8 +349,11 @@ export class ViewModel extends HandClock {
     super.fire();
     if (w.drum) this.drumT += 60;
     const shape = FLASH[this.feel.flash];
-    this.fm.color.setRGB(...col);
-    this.fs.color.setRGB(...col);
+    const take = Math.floor(rnd(TAKES));
+    [this.fm, this.fs].forEach((m, i) => {
+      m.map = this.looks[i][take];
+      m.color.setRGB(...col);
+    });
     this.flashT = shape.last;
     this.flashS = big * rnd(0.82, 1.18);
     this.f1.rotation.z = Array.isArray(shape.rays) ? rnd(-0.12, 0.12) : rnd(6.28);

@@ -117,7 +117,7 @@ export const FEEL = {
  * Shapes of a muzzle flash, for the hands and for everybody else.
  * rays     flames to the sides: how many, or their angles in degrees (0 to the right, 90 up) where the muzzle always throws them the same way
  * out      their length, `thin` their width; core: the ball in the middle; tongue: the flame ahead, `fat` its width. A half is as wide as the picture
- * last     seconds it stays
+ * last     seconds it stays; cold: no burning gas, so its edges keep its colour
  */
 export const FLASH = {
   star: { rays: 5, out: 0.92, thin: 0.17, core: 0.42, tongue: 0.72, fat: 0.3, last: 0.042 },
@@ -129,8 +129,8 @@ export const FLASH = {
   burst: { rays: 11, out: 0.95, thin: 0.3, core: 0.7, tongue: 1, fat: 0.8, last: 0.065 },
   brake: { rays: [0, 12, -12, 180, 168, 192], out: 1, thin: 0.2, core: 0.4, tongue: 0.5, fat: 0.3, last: 0.06 },
   cough: { rays: 7, out: 0.45, thin: 0.4, core: 0.6, tongue: 0.45, fat: 0.7, last: 0.05 },
-  plasma: { rays: [90, 210, 330], out: 1, thin: 0.12, core: 0.6, tongue: 0.9, fat: 0.24, last: 0.075 },
-  dot: { rays: 4, out: 0.5, thin: 0.1, core: 0.5, tongue: 0.3, fat: 0.2, last: 0.045 }
+  plasma: { rays: [90, 210, 330], out: 1, thin: 0.12, core: 0.6, tongue: 0.9, fat: 0.24, last: 0.075, cold: true },
+  dot: { rays: 4, out: 0.5, thin: 0.1, core: 0.5, tongue: 0.3, fat: 0.2, last: 0.045, cold: true }
 };
 /** the angles of the side flames in radians */
 export const flames = f =>

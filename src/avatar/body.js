@@ -861,10 +861,11 @@ export function rimMat(o, u) {
        diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.20,.205,.21),vec3(.085,.08,.075),china),chip*.85);}`
     );
     q = put(q, '#include <metalnessmap_fragment>', 'float metalnessFactor=vSurf.y;');
+    // a little light of its own, so that nobody is a black hole in the shade
     q = put(
       q,
       '#include <emissivemap_fragment>',
-      '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=vColor;{vec3 sp=(viewMatrix*vec4(at.xyz,1.)).xyz+vViewPosition;float e=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),q=pow(e,2.6);totalEmissiveRadiance+=rim*pow(e,3.2)*mix(.5,1.,smoothstep(4.,14.,length(vViewPosition)))+fl*(.45+1.3*q)*mix(1.,.3+2.4*exp(-14.*dot(sp,sp)),at.w);if(gone>0.){float e=n3(vOp*26.)*.7+n3(vOp*75.)*.3-gone*1.05;if(e<0.)discard;totalEmissiveRadiance+=burn*smoothstep(.09,0.,e);}}'
+      '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=vColor;totalEmissiveRadiance+=diffuseColor.rgb*.17;{vec3 sp=(viewMatrix*vec4(at.xyz,1.)).xyz+vViewPosition;float e=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),q=pow(e,2.6);totalEmissiveRadiance+=rim*pow(e,3.2)*mix(.5,1.,smoothstep(4.,14.,length(vViewPosition)))+fl*(.45+1.3*q)*mix(1.,.3+2.4*exp(-14.*dot(sp,sp)),at.w);if(gone>0.){float e=n3(vOp*26.)*.7+n3(vOp*75.)*.3-gone*1.05;if(e<0.)discard;totalEmissiveRadiance+=burn*smoothstep(.09,0.,e);}}'
     );
     s.fragmentShader = q;
   };
