@@ -6,6 +6,9 @@
 import * as THREE from 'three';
 
 const STEP = 1 / 240,
+  /** how firmly something is held right after its target has jumped, and seconds until it is held as ever */
+  LOOSE = 0.35,
+  CALM = 0.11,
   WHOLE = Math.PI * 2;
 
 /** n numbers that follow n others. f: swings a second (few are heavy), z: how fast the swinging dies down, 1 is not at all */
@@ -16,6 +19,7 @@ export class Follow {
     this.t = new Array(n).fill(0);
     this.tune(f, z);
     this.cutting = false;
+    this.since = CALM; // seconds since the target has jumped
   }
   tune(f, z) {
     this.w = f * WHOLE;
@@ -36,7 +40,11 @@ export class Follow {
   }
   /** as if it were pulled along by the target at the target's own speed, so it only lags behind where that speeds up or slows down */
   step(to, dt) {
-    const { x, v, t, w, z } = this,
+    // what is torn out of a movement goes on with it for a moment, before it is pulled to where it belongs: a blow does not stop dead in the air
+    if (this.cutting) this.since = 0;
+    this.since = Math.min(CALM, this.since + dt);
+    const { x, v, t, z } = this,
+      w = this.w * (LOOSE + (1 - LOOSE) * (this.since / CALM)),
       n = Math.max(1, Math.ceil(dt / STEP)),
       h = dt / n;
     for (let i = 0; i < x.length; i++) {

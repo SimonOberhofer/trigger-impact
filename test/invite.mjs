@@ -80,9 +80,12 @@ await C.evaluate(() => {
   sessionStorage.setItem('impact-seat', '["QQQQQQ",3]');
 });
 await C.reload();
-await C.waitForFunction('window.READY', null, { timeout: 60000 });
+const open = await C.waitForFunction(() => window.NG?.room?.busy && !document.querySelector('#rows .btn:disabled'), null, { timeout: 60000 }).catch(
+  () => 0
+);
+await C.waitForFunction('window.READY', null, { timeout: 60000 }); // by then the search may be over
 await skipFrames(C);
-ok(await C.evaluate(() => NG.room.busy && !document.querySelector('#rows .btn:disabled')), 'while a room is looked for no button is locked');
+ok(open, 'while a room is looked for no button is locked');
 const own = await C.evaluate(() => {
   document.getElementById('bHost').click();
   return NG.net.code;

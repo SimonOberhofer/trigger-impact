@@ -128,10 +128,15 @@ await N.waitForFunction(([i, a]) => Math.hypot(NG.game.players.get(i).s.p.x - a[
 })
   .then(() => ok(1, 'new host sees the guest move'))
   .catch(() => ok(0, 'new host sees the guest move'));
+// again and again, because a bot that has just come back is protected
 await O.evaluate(() => {
   const G = NG.game,
-    bot = G.roster.find(p => p.bot && p.alive && G.enemy(G.me, p));
-  for (let i = 0; i < 6; i++) G.req({ k: 'hit', t: bot.id, d: 200, c: 0, w: 'ak', q: [0, 0, 0] });
+    k = G.me.k,
+    every = setInterval(() => {
+      if (G.me.k > k) return clearInterval(every);
+      const bot = G.roster.find(p => p.bot && p.alive && G.enemy(G.me, p));
+      if (bot) G.req({ k: 'hit', t: bot.id, d: 200, c: 0, w: 'ak', q: [0, 0, 0] });
+    }, 200);
 });
 const kills = o.pl.find(p => p[0] === (heirIs ? 'Clemens' : 'Dora'))[1];
 await O.waitForFunction(k => NG.game.me.k > k, kills, { timeout: 9000 })

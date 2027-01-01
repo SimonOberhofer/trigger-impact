@@ -66,6 +66,8 @@ if (part('infection')) {
       by = G.roster.find(q => q.role === 'infected');
     if (by && by !== p) G.kill(p, by, 'knife', false);
   }, id);
+  // a person says when to come back
+  await until(C, () => NG.game.me.role === 'infected' || (!NG.game.me.alive && NG.game.time >= NG.game.me.readyAt && !NG.game.req({ k: 'go' })));
   const turned = await Promise.all([H, C, D].map(p => until(p, i => NG.game.players.get(i)?.role === 'infected', id)));
   const hands = await until(C, () => NG.game.me.alive && NG.local.id === 'knife');
   ok(turned.every(Boolean) && hands, `the guest is infected and has nothing but the knife: ${turned} ${await C.evaluate(() => NG.local.id)}`);
