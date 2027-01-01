@@ -293,7 +293,8 @@ export class FX {
       k = this.near(p);
     this.sparks(p, n, Math.round(sparks * w), metal ? [6, 3, 1] : [4, 2.2, 0.9], metal ? 8 : 5, 0.05, k);
     if (sparks) this.spawn({ p: p.clone().addScaledVector(n, 0.02), life: 0.07, r: 4 * k, g: 2 * k, b: 0.8 * k, s0: 0.16 * w * k, s1: 0.05 * k });
-    if (dust) this.smoke(p, n, Math.ceil(dust * w), 0.24 * w * k, 0.8, tint, 0.38);
+    // right in front of the eyes it is gone sooner and thinner, or a shot at the own cover blinds
+    if (dust) this.smoke(p, n, Math.ceil(dust * w), 0.24 * w * k, 0.8 * k, tint, 0.38 * k);
     const [r, g, b] = tint.map(c => c * 0.62);
     for (let i = 0; i < bits * w; i++)
       this.spawn({

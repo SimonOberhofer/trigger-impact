@@ -79,6 +79,13 @@ for (const [gun, key] of [
   await run(p, 1 / 60, still + `NG.input.edge.add('M0')`, false);
   const flash = await look();
   await run(p, 0.35, still, false);
+  // the shot moves whoever fires it, and the view with them: only what hangs in the air counts
+  await p.evaluate(s => {
+    const L = NG.local;
+    L.mv.reset(L.mv.pos.clone().set(s.x, s.y + 0.02, s.z), s.yaw);
+    Object.assign(L, { yaw: s.yaw, pitch: s.pitch });
+  }, spot);
+  await run(p, 1 / 60, still, false);
   const after = await look(),
     white = share(flash, v => v > 245) - share(before, v => v > 245),
     left = share(after, (v, i) => Math.abs(v - before[i]) > 40);
