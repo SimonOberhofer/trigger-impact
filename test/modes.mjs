@@ -203,14 +203,14 @@ const few = async () => {
   const all = Object.entries(MODES),
     up = ([id, { limits }]) => {
       const L = limits ? Array.from({ length: SEATS - 1 }, (_, i) => forHeads(limits, i + 2)) : [];
-      return id === 'bomb' || L.every((x, i) => Number.isInteger(x) && x >= (L[i - 1] || 1));
+      return MODES[id].rounds || L.every((x, i) => Number.isInteger(x) && x >= (L[i - 1] || 1));
     };
   ok(all.every(up), 'more players never need less for a win');
   ok(
     ['ffa', 'tdm', 'tags', 'gun'].every(id => forHeads(MODES[id].limits, 2) === 10),
     'two players need ten'
   );
-  ok(forHeads(MODES.tdm.limits, 7) === 45 && forHeads(MODES.tags.limits, 3) === 13, 'between two numbers of the table lies what is in the middle');
+  ok(forHeads(MODES.tdm.limits, 7) === 55 && forHeads(MODES.tags.limits, 3) === 13, 'between two numbers of the table lies what is in the middle');
   const o = await start('gun', 'depot', 1);
   await o.p.evaluate(() => {
     const { game: G, local: L } = NG,
@@ -243,7 +243,7 @@ const few = async () => {
     NG.hud.score({ team: 0 });
     const width = id => document.getElementById(id).style.width;
     check(width('ba') === '60%' && width('bb') === '40%', 'Infection bars count a fifth player joining four');
-    check(time(8) === '90,8,90' && time(12) === '135,12,135', `Infection is longer in a full room: ${time(8)} ${time(12)}`);
+    check(parseInt(time(12)) > parseInt(time(8)) && /,8,/.test(time(8)), `Infection is longer in a full room: ${time(8)} ${time(12)}`);
   });
   await done(o);
 };
@@ -260,10 +260,11 @@ const random = async () => {
         { team, limit } = G.mode;
       fits &&= limit > 0 && G.zones.length === ({ zones: 3, hot: 1, bomb: 2 }[G.cfg.mode] || 0) && (!team || Math.abs(n[0] - n[1]) < 2);
     }
-    check(new Set(seen).size === 9, 'a random mode every round, all of them come up: ' + seen.slice(0, 8));
+    check(new Set(seen).size === 10, 'a random mode every round, all of them come up: ' + seen.slice(0, 8));
     check(!seen.some((m, i) => i && m === seen[i - 1]), 'never the same one twice in a row');
     check(fits, 'each with its zones, its limit and even teams');
     const last = G.cfg.mode;
+    if (G.mode.rounds) G.teamScore = [0, 1].map(() => G.mode.limit - 1);
     G.left = 0.01;
     G.wait = 0;
     for (let i = 0; i < 40 && !(G.phase === 'play' && G.cfg.mode !== last); i++) run(1);

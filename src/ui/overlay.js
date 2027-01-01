@@ -218,8 +218,11 @@ export class Overlay {
     const x = this.x,
       u = this.view.u,
       G = this.game;
-    for (const k of G.picks.values()) {
-      if (k.y !== 'heavy' && k.y !== 'crate') continue;
+    const at = G.soon && G.world.map.heavy,
+      L = [...G.picks.values()].filter(k => ['heavy', 'core', 'crate'].includes(k.y));
+    // where the next one comes, with the seconds until then
+    if (at) L.push({ y: G.soon.y, p: at, text: Math.max(0, Math.ceil(G.soon.t)) + ' s' });
+    for (const k of L) {
       const q = this.project(k.p.clone().add(V(0, 1.5, 0)));
       if (!q) continue;
       const s = u * 0.8;
@@ -235,12 +238,12 @@ export class Overlay {
       x.fillStyle = WHITE;
       x.scale(s, s);
       x.translate(-12, -12);
-      x.fill(iconPath(k.y === 'crate' ? 'crate' : 'loadout'), 'evenodd');
+      x.fill(iconPath(k.y === 'heavy' ? 'loadout' : k.y), 'evenodd');
       x.restore();
       x.font = font(600, 12 * u);
       x.textAlign = 'center';
       x.fillStyle = WHITE;
-      x.fillText(Math.round(k.p.distanceTo(this.cam.position)) + ' m', q[0], q[1] + 28 * u);
+      x.fillText(k.text || Math.round(k.p.distanceTo(this.cam.position)) + ' m', q[0], q[1] + 28 * u);
     }
   }
   /** what the own side has marked: enemies in red, where they were seen, everything else in white */

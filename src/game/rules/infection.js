@@ -4,7 +4,7 @@ import { pick } from '../../util.js';
 /** seconds everybody has to find a good place, and seconds a bot stays in one */
 const HEAD_START = 6,
   STAY = [12, 24];
-const starters = n => (n >= 8 ? 2 : 1);
+const starters = n => (n >= 11 ? 3 : n >= 7 ? 2 : 1);
 const heads = G => [0, 1].map(t => G.roster.filter(p => p.team === t).length);
 
 export const INFECTION = {
@@ -62,7 +62,8 @@ export const INFECTION = {
   },
   line() {
     const { ms, me } = this;
-    if (ms?.at > 0) return `<span>${starters(this.players.size) > 1 ? 'Two players turn in' : 'Somebody turns in'}</span><b>${Math.ceil(ms.at)}</b>`;
+    if (ms?.at > 0)
+      return `<span>${['Somebody turns', 'Two players turn', 'Three players turn'][starters(this.players.size) - 1] + ' in'}</span><b>${Math.ceil(ms.at)}</b>`;
     return me?.team ? '<b>Infected</b><span>Get them all</span>' : '<b>Survive</b><span>until the time is up</span>';
   }
 };

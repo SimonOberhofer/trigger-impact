@@ -3,6 +3,7 @@
 //             lives(p)         may somebody come back now, place(p) where, side(p) the team of somebody who joins,
 //             resume()         took over in the middle of a match: what only the last host knew begins anew,
 //             aim(p, brain)    where a bot goes, undefined: wherever it likes, took(p, k) somebody has picked something up,
+//             gear(p)          what somebody carries into a life, instead of the own loadout
 //             role(p)          who somebody is in the life that begins, see roles.js
 //   everybody spots()          the zones on the ground, changed(old) the state has changed, step(dt), clear(),
 //             deed(p)          may the use key do something here: whoever holds it kneels down with both hands on it,
@@ -12,10 +13,11 @@
 import { TAGS } from './rules/tags.js';
 import { HOT } from './rules/hotzone.js';
 import { BOMB, BOMB_REQUESTS } from './rules/bomb.js';
+import { FIGHT } from './rules/fight.js';
 import { INFECTION } from './rules/infection.js';
 import { JUGGERNAUT } from './rules/juggernaut.js';
 
-const RULES = { tags: TAGS, hot: HOT, bomb: BOMB, infection: INFECTION, juggernaut: JUGGERNAUT },
+const RULES = { tags: TAGS, hot: HOT, bomb: BOMB, fight: FIGHT, infection: INFECTION, juggernaut: JUGGERNAUT },
   PLAIN = {};
 
 export const Rules = {

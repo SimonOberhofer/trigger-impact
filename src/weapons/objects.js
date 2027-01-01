@@ -92,3 +92,28 @@ export function bombMesh(lamp) {
   );
   return b.done({}).group;
 }
+/** a cell in a cage: two heads on four rods with something between them that wants out, and a handle to carry it */
+export function coreMesh(lamp) {
+  const b = new Build(lamp);
+  for (const s of [-1, 1]) {
+    b.cyl('black', 0, s * 0.152, 0, 0.098, 0.05, { axis: 'y', b: 0.009, seg: 40 })
+      .cyl('dark', 0, s * 0.121, 0, 0.088, 0.016, { axis: 'y', b: 0.004, seg: 40 })
+      .cyl('steel', 0, s * 0.108, 0, 0.05, 0.016, { axis: 'y', b: 0.004, seg: 32 })
+      .cyl('dark', 0, s * 0.18, 0, 0.06, 0.014, { axis: 'y', b: 0.005, seg: 32 });
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.5;
+      b.cyl('steel', Math.sin(a) * 0.08, s * 0.179, Math.cos(a) * 0.08, 0.0075, 0.008, { axis: 'y', b: 0.002, seg: 20 });
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4,
+      [x, z] = [Math.sin(a) * 0.078, Math.cos(a) * 0.078];
+    b.cyl('steel', x, 0, z, 0.0085, 0.25, { axis: 'y', b: 0.002, seg: 20 });
+    for (const y of [-0.05, 0.05]) b.cyl('rubber', x, y, z, 0.0125, 0.022, { axis: 'y', b: 0.003, seg: 20 });
+  }
+  // what is in it, between two cups that hold it
+  b.cyl('glow', 0, 0, 0, 0.03, 0.2, { axis: 'y', b: 0.012, seg: 32 });
+  for (const y of [-0.045, 0, 0.045]) b.cyl('dark', 0, y, 0, 0.041, 0.011, { axis: 'y', b: 0.003, seg: 32 });
+  b.tube('black', [[-0.066, 0.184, 0], [-0.066, 0.226, 0], [-0.04, 0.246, 0], [0.04, 0.246, 0], [0.066, 0.226, 0], [0.066, 0.184, 0]], 0.0095, 26); // prettier-ignore
+  return b.done({}).group;
+}

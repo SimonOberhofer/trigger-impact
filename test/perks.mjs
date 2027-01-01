@@ -114,15 +114,15 @@ const out = await p.evaluate(() => {
   L.it.mag = 3;
   G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
   is(
-    me.sh === 4 * PLATES.hp && L.it.mag === 17 && G.haste(me, 'm4') > 1,
-    'a kill brings all plates, half of the missing bullets and speed: ' + [me.sh, L.it.mag, G.haste(me, 'm4')]
+    me.sh === 4 * PLATES.hp && L.it.mag === 30 && G.haste(me, 'm4') > 1,
+    'a kill brings all plates, a full magazine and speed: ' + [me.sh, L.it.mag, G.haste(me, 'm4')]
   );
-  run(3.2);
+  run(rules.RUSH + 0.2);
   is(G.haste(me, 'm4') === 1, 'the speed is over soon');
   life(A);
   me.sh = 0;
   G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
-  is(me.sh === 4 * PLATES.hp && L.it.mag === 24, 'every kill does it, with half of what is still missing: ' + [me.sh, L.it.mag]);
+  is(me.sh === 4 * PLATES.hp && L.it.mag === 30, 'every kill does it: ' + [me.sh, L.it.mag]);
   life(A);
   const lethal = L.bag.t1;
   G.damage(A, me, 400, false, 'knife', [0, 0, 1]);
@@ -199,7 +199,7 @@ const out = await p.evaluate(() => {
   run(0.1);
   me.sh = 0;
   G.damage(A, B, 400, false, 'm4', [0, 0, 1]);
-  is(me.sh === 3 * PLATES.hp, 'and brings plates when somebody else finishes them: ' + me.sh);
+  is(me.sh === me.traits.owed * PLATES.hp, 'and brings plates when somebody else finishes them: ' + me.sh);
   life(A);
   G.damage(A, me, 30, false, 'm4', [0, 0, 1]);
   const first = tagged(G, me, A);

@@ -1,7 +1,7 @@
 // What a hit does to a body besides the damage, and the abilities of the three colours as everybody sees them: ropes, dashes, pulses.
 // Every machine moves only the bodies it simulates, so a push is felt at once by whoever gets it.
 import { V } from '../util.js';
-import { ABILITIES, BLAST, WEAPONS } from '../weapons/data.js';
+import { ABILITIES, BLAST, CORE, WEAPONS } from '../weapons/data.js';
 import { prop } from '../weapons/props.js';
 import { chestOf, headOf, r2, r3 } from './player.js';
 
@@ -16,20 +16,22 @@ const STRAY = { by: 3, high: 2.6, told: 2, most: 7 };
 const num = x => Number.isFinite(x);
 
 export const Impact = {
+  /** times the usual push of everything that comes from b */
+  forceOf: b => (b ? b.traits.force * (b.coreT > 0 ? CORE.force : 1) : 1),
   /** b has hit p by e.w with e.d damage from the direction `dir`: see `hit` in WEAPONS */
   moved(p, b, e, dir) {
     const w = WEAPONS[e.w],
       body = this.bodyOf(p);
     if (!w?.hit || !body?.mv || e.hp <= 0) return;
     const { push = 0, lift = 0, slow, halt = 0 } = w.hit,
-      k = Math.min(1, e.d / (w.body * (w.mode === 'charge' ? 1 : w.pellets || 1))) * p.traits.heft * (b?.traits.force || 1);
+      k = Math.min(1, e.d / (w.body * (w.mode === 'charge' ? 1 : w.pellets || 1))) * p.traits.heft * this.forceOf(b);
     if (push)
       body.mv.shove(
         V(dir.x, dir.y * FLAT, dir.z)
           .multiplyScalar(push * k)
           .addScaledVector(UP, lift * k)
       );
-    if (slow) body.mv.slow(slow[0], slow[1] * (b?.traits.force || 1));
+    if (slow) body.mv.slow(slow[0], slow[1] * this.forceOf(b));
     if (halt) body.mv.halt = Math.max(body.mv.halt, halt);
   },
   /** something went off at c, thrown or fired by `by` */
@@ -41,7 +43,7 @@ export const Impact = {
       L = way.length();
     if (L > r + 1) return;
     way.y += 0.7; // off the ground, or the push would end in the soles
-    body.mv.shove(way.normalize().multiplyScalar(push * (p === by ? 1.25 : 1) * (1 - 0.75 * (L / (r + 1))) * p.traits.heft));
+    body.mv.shove(way.normalize().multiplyScalar(push * (p === by ? 1.25 : 1) * (1 - 0.75 * (L / (r + 1))) * p.traits.heft * this.forceOf(by)));
   },
   /** host: a stun grenade at p; who threw it is not spared */
   stunAll(p, by, { r, time }) {

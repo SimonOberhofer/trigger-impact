@@ -1,6 +1,6 @@
 // What the host announces. Everybody, the host included, changes the match only through these.
 import { V } from '../util.js';
-import { WEAPONS, HEAVY, LATE, LAUNCHER, STREAKS, THROWS, UNMANNED } from '../weapons/data.js';
+import { CORE, LATE, LAUNCHER, STREAKS, THROWS, UNMANNED, powerName } from '../weapons/data.js';
 import { POINTS, extra } from './points.js';
 import { Player, chestOf, spotOf } from './player.js';
 import { cleanCard } from './cards.js';
@@ -59,9 +59,9 @@ export const EVENTS = {
     if (!same || e.match) this.match = matchId(e);
     this.vote = e.vote;
     this.upNext = e.nx;
-    for (const { p: at, uav, jam, ...o } of e.pl) {
+    for (const { p: at, uav, jam, core, ...o } of e.pl) {
       const q = this.players.get(o.id) || new Player(o.id, o);
-      Object.assign(q, o, { brain: null, uavT: this.time + uav, jamT: this.time + jam });
+      Object.assign(q, o, { brain: null, coreT: core, uavT: this.time + uav, jamT: this.time + jam });
       this.become(q, q.role);
       this.outfit(q, q.kit);
       q.resync();
@@ -223,7 +223,7 @@ export const EVENTS = {
     p.readyAt = p.respawnAt = 0;
     this.become(p, e.r);
     p.pend = p.slamT = p.driveT = p.preK = p.glowT = 0;
-    p.blindT = p.rushT = p.pulseT = p.stunT = p.astray = 0;
+    p.blindT = p.rushT = p.pulseT = p.stunT = p.astray = p.coreT = 0;
     p.rope = null;
     p.tags.clear();
     this.equipped(p, e);
@@ -417,10 +417,15 @@ export const EVENTS = {
   },
   pk(e) {
     this.mkPick(e);
-    if (e.y === 'heavy') {
-      this.sound.play('heavy', { vol: 0.7 });
-      this.ui.note(`${WEAPONS[HEAVY].name} has spawned`);
-    }
+    if (e.y !== 'heavy' && e.y !== 'core') return;
+    this.soon = null;
+    this.sound.play('heavy', { vol: 0.7 });
+    this.ui.note(`${powerName(e.y)} is there`);
+  },
+  /** y comes to its place on the map in s seconds */
+  soon(e) {
+    this.soon = { y: e.y, t: e.s };
+    this.ui.news(powerName(e.y), `In ${Math.round(e.s)} seconds`);
   },
   'pk-'(e) {
     const k = this.picks.get(e.i);
@@ -431,7 +436,8 @@ export const EVENTS = {
     this.bodyOf(b)?.pickup(k);
     if (b && b !== this.me && k.y === 'crate' && k.by === this.myId && this.enemy(this.me, b))
       this.ui.note(`${b.name} stole your ${STREAKS.crate.name}`);
-    else if (b && b !== this.me && (k.y === 'heavy' || k.y === 'crate')) this.ui.note(`${b.name} has the ${WEAPONS[HEAVY].name}`);
+    else if (b && b !== this.me && ['heavy', 'crate', 'core'].includes(k.y)) this.ui.note(`${b.name} has the ${powerName(k.y)}`);
+    if (b && k.y === 'core') b.coreT = b.glowT = CORE.dur;
     if (b && k.y === 'tag') {
       b.earn('capture', POINTS.tag);
       if (e.b === this.myId) this.ui.points(k.team === b.team ? 'Denied' : 'Confirmed', `${this.players.get(k.by)?.name || 'a'}'s tag`, POINTS.tag);

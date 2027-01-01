@@ -4,13 +4,13 @@ import { V, pick } from '../../util.js';
 import { BLAST } from '../../weapons/data.js';
 import { prop } from '../../weapons/props.js';
 import { LETTERS, within } from '../zones.js';
-import { SEATS, r3 } from '../player.js';
+import { r3 } from '../player.js';
+import { ROUNDS, alive, ends } from './rounds.js';
 
-/** seconds: to plant, to defuse, until it goes off, between two rounds; metres from the bomb in which it can be defused */
+/** seconds: to plant, to defuse, until it goes off; metres from the bomb in which it can be defused */
 const PLANT = 3.5,
   DEFUSE = 5,
   BURNS = 35,
-  BREAK = 3.5,
   REACH = 1.9;
 /** what is heard while hands are at it: [when, 0 to 1, sound, volume] */
 const HANDS = {
@@ -37,34 +37,6 @@ const HANDS = {
 /** what a round won is called for the winners, by how it was won */
 const HOW = { bomb: 'The bomb went off', defused: 'Bomb defused', time: 'The time is up', out: 'Everybody is down' };
 
-/** the two ends of the map: the marked places farthest from each other */
-function ends(G) {
-  if (G.world.id === ends.id) return ends.of;
-  const S = G.world.map.spawns.map(s => s.p);
-  let best = [S[0], S[0]],
-    far = -1;
-  for (const a of S)
-    for (const b of S)
-      if (a.distanceTo(b) > far) {
-        far = a.distanceTo(b);
-        best = [a, b];
-      }
-  ends.id = G.world.id;
-  ends.posts = [];
-  return (ends.of = best);
-}
-/** the places on end i, side by side and the best first, as { p }. They stay the same all match, and so does what is worked out about them */
-function posts(G, i) {
-  const home = ends(G)[i];
-  if (ends.posts[i]) return ends.posts[i];
-  const off = at => at.distanceTo(home) + 3 * Math.abs(at.y - home.y),
-    L = [];
-  for (const { p } of G.nav.good.map(n => ({ p: V(n.x, n.y + 0.05, n.z) })).sort((a, b) => off(a.p) - off(b.p))) {
-    if (L.length === SEATS) break;
-    if (!L.some(q => q.p.distanceTo(p) < 1.6) && !G.world.col.depth(p)) L.push({ p });
-  }
-  return (ends.posts[i] = L);
-}
 /** the attackers start at one end; the two zones farther from there are the places for the bomb */
 const sites = (G, atk) => {
   const home = ends(G)[atk];
@@ -75,46 +47,21 @@ const TASKS = [
   ['Attack', 'Plant the bomb at A or B', 'bomb'],
   ['Defend', 'Keep them away from A and B', 'shield']
 ];
-const alive = (G, t) => G.roster.filter(p => p.alive && p.team === t);
 
 export const BOMB = {
+  ...ROUNDS,
   /** ms: n the round, atk the attackers, ph 'go', 'set' (it ticks) or 'over'; at: where the bomb is, i: at which place, by: whose
    *  it is; who: is busy with it, won: [team, how] */
-  begin() {
-    this.rule.round.call(this, 0);
-  },
-  round(n) {
-    this.left = this.mode.time;
-    this.roundT = 0;
+  fresh(n) {
     this.plan = pick([0, 1]); // where the bots attack this time
-    this.say({ n, atk: n % 2, ph: 'go', at: null, i: -1, by: -1, who: -1, won: null });
-    // sweep() has taken away what lay there
-    this.ammoAt = this.world.map.ammo.map(() => 4);
-    this.heavyAt = this.matchT + 30;
-    this.countdown(3); // spawn protection starts at GO in every round
-    // the first time one after the other: where to look from there is some work
-    this.roster.forEach((p, i) => {
-      p.respawnAt = n ? 0 : this.time + 0.1 + 0.05 * i;
-      if (n) this.spawn(p);
-    });
+    return { atk: n % 2, at: null, i: -1, by: -1, who: -1 };
   },
   resume() {
-    this.roundT = 2;
+    ROUNDS.resume.call(this);
     this.plan = pick([0, 1]);
-    this.nextRound = this.time + BREAK;
     this.deedT = 0;
   },
-  lives() {
-    return this.ms?.ph === 'go' && this.roundT < 1;
-  },
-  /** on the own end of the map, everybody on a place of their own */
-  place(p) {
-    const L = posts(this, p.team === this.ms.atk ? this.ms.atk : 1 - this.ms.atk),
-      taken = this.roster.filter(q => q !== p && q.alive).map(q => q.s.p),
-      s = L.find(s => !taken.some(q => q.distanceTo(s.p) < 1.6)) || L[0];
-    s.look ??= this.nav.outlook(s);
-    return s;
-  },
+  home: p => p.team,
   spots() {
     const atk = this.ms?.atk ?? 0;
     return sites(this, atk).map((p, i) => ({ p, l: LETTERS[i], o: 1 - atk, c: atk ? -1 : 1 }));
@@ -139,14 +86,6 @@ export const BOMB = {
       this.deedN = 0;
     }
     this.rule.model.call(this);
-  },
-  sweep() {
-    for (const q of [...this.projs]) this.rmProj(q);
-    for (const k of this.picks.values()) this.world.scene.remove(k.m);
-    this.picks.clear();
-    this.strikes = [];
-    this.clearAreas();
-    this.clearGadgets();
   },
   /** the bomb lies there as long as it ticks, or once it is defused until the round is over */
   model() {
@@ -209,29 +148,15 @@ export const BOMB = {
     who.score++;
     this.emit({ k: 'held', id: who.id, w: ms.ph === 'go' ? 'planted' : 'defused' });
     this.helped(who);
-    if (ms.ph === 'set') return this.rule.end.call(this, who.team, 'defused');
+    if (ms.ph === 'set') return this.rule.finish.call(this, who.team, 'defused');
     this.left = BURNS;
     const i = this.zones.findIndex(z => within(z, who));
     this.say({ ph: 'set', at: r3(who.s.p.clone().addScaledVector(V(-Math.sin(who.s.yaw), 0, -Math.cos(who.s.yaw)), 0.45)), i, by: who.id, who: -1 });
   },
-  end(t, how) {
-    if (this.ms.ph === 'over') return;
-    this.teamScore[t]++;
-    this.nextRound = this.time + BREAK;
-    this.say({ ph: 'over', who: -1, won: [t, how] });
-    this.scores();
-    this.checkEnd(how === 'out');
-  },
   tick(dt) {
     const { ms } = this,
-      end = this.rule.end;
-    if (!ms) return;
-    this.roundT += dt;
-    if (ms.ph === 'over') {
-      this.left = Math.max(1, this.left);
-      if (this.time > this.nextRound) this.rule.round.call(this, ms.n + 1);
-      return;
-    }
+      end = this.rule.finish;
+    if (!ms || this.rule.resting.call(this, dt)) return;
     // a second or so after the start everybody is there
     if (this.roundT > 1.5) {
       const n = [0, 1].map(t => alive(this, t).length);
@@ -250,10 +175,6 @@ export const BOMB = {
       return end.call(this, ms.atk, 'bomb');
     }
     this.rule.work.call(this, dt);
-  },
-  over() {
-    const t = this.teamScore.findIndex(n => n >= this.mode.limit);
-    return t < 0 ? undefined : t;
   },
   aim(p, brain) {
     const { ms } = this;

@@ -387,6 +387,7 @@ if (part('rules')) {
     // ---------- RPG and bots
     for (const heavy of [1, 0]) {
       const [me, A] = T.play({ heavy });
+      G.powerN = 0; // the RPG comes first, then the core
       G.heavyAt = 0.01;
       G.matchT = 1;
       T.run(0.1);

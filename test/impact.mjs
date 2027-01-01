@@ -198,7 +198,10 @@ const out = await p
     me.sh = 0;
     L.it.mag = 2;
     G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
-    is(L.bag.t2 === 1 && me.sh === 4 * PLATES.hp && L.it.mag === 16, 'a kill brings it back, with all plates and half of the bullets');
+    is(
+      L.bag.t2 === 1 && me.sh === 4 * PLATES.hp && L.it.mag === 30,
+      'a kill brings it back, with all plates and a full magazine: ' + [L.bag.t2, me.sh, L.it.mag]
+    );
 
     // ---------- blue
     life(me, three('sense', 'supplier', 'spotter'));
@@ -214,7 +217,7 @@ const out = await p
     is(me.kit.t2 === 'pulse' && tagged(G, me, A) && L.bag.t2 < 0.1, 'three blue perks: a pulse shows who is near');
     me.sh = 0;
     G.damage(A, B, 400, false, 'm4', [0, 0, 1]);
-    is(me.sh === 3 * PLATES.hp, 'and whoever of them dies brings plates: ' + me.sh);
+    is(me.sh === me.traits.owed * PLATES.hp, 'and whoever of them dies brings plates: ' + me.sh);
 
     // ---------- off a wall
     life(me);
@@ -233,6 +236,32 @@ const out = await p
     const off = L.mv.vel.x * L.mv.wallX + L.mv.vel.z * L.mv.wallZ;
     delete keys.z;
     is(off > 6, 'the second jump kicks off the wall: ' + off.toFixed(1) + ' m/s');
+
+    // ---------- the core in the middle
+    life(me);
+    life(A);
+    place(A, ahead(6));
+    G.soon = null;
+    G.powerN = 1;
+    G.heavyAt = G.matchT + 8;
+    run(0.1);
+    const told = G.soon?.y === 'core' && G.soon.t > 7;
+    G.heavyAt = G.matchT;
+    run(0.1);
+    const lies = [...G.picks.values()].find(k => k.y === 'core');
+    if (lies) {
+      me.s.p.copy(lies.p);
+      G.take(me, lies.i);
+    } // or somebody stands there already
+    place(me, home);
+    L.bag.t1 = 0;
+    run(0.5);
+    is(
+      told && !G.soon && me.coreT > 15 && L.bag.t1 > 0.1,
+      'the Impact Core is announced, and grenades come back at once: ' + [told, !!lies, me.coreT.toFixed(1), A.coreT.toFixed(1), L.bag.t1.toFixed(2)]
+    );
+    is(G.forceOf(me) > 2 * G.forceOf(B) && G.haste(me, 'm4') > 1, 'whoever has it hits harder and runs faster');
+    me.coreT = 0;
 
     // ---------- where nobody should be
     life(me);

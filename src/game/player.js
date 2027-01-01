@@ -34,7 +34,7 @@ export const SIDES = [
  *  a map for it that is made for up to `room` of them or more. limits and times: limit and time by the number of players, bots
  *  included, see forHeads(). Use bot matches across lobby sizes to tune them towards the goals in CLAUDE.md */
 export const MODES = {
-  ffa: { name: 'Free for All', from: 2, limits: { 2: 10, 4: 12, 6: 16, 8: 20, 12: 25 }, team: false, time: 360, back: 3.5, unit: 'Kills', desc: '' },
+  ffa: { name: 'Free for All', from: 2, limits: { 2: 10, 4: 14, 6: 19, 8: 23, 12: 28 }, team: false, time: 420, back: 3.5, unit: 'Kills', desc: '' },
   gun: {
     name: 'Gun Game',
     from: 2,
@@ -49,7 +49,7 @@ export const MODES = {
     name: 'Team Deathmatch',
     short: 'Team',
     from: 4,
-    limits: { 2: 10, 4: 25, 6: 35, 8: 50, 12: 70 },
+    limits: { 2: 10, 4: 30, 6: 45, 8: 65, 12: 90 },
     team: true,
     kills: true,
     point: true,
@@ -77,7 +77,7 @@ export const MODES = {
     name: 'Hardpoint',
     from: 4,
     room: 8,
-    limits: { 2: 75, 4: 100, 6: 100, 8: 125, 12: 150 },
+    limits: { 2: 75, 4: 90, 6: 100, 8: 110, 12: 130 },
     team: true,
     time: 480,
     back: 5,
@@ -90,10 +90,10 @@ export const MODES = {
   tags: {
     name: 'Kill Confirmed',
     from: 4,
-    limits: { 2: 10, 4: 12, 6: 16, 8: 20, 12: 30 },
+    limits: { 2: 10, 4: 15, 6: 20, 8: 25, 12: 35 },
     team: true,
     point: true,
-    time: 360,
+    time: 420,
     back: 4.5,
     unit: 'Tags',
     get desc() {
@@ -105,7 +105,7 @@ export const MODES = {
     short: 'S&amp;D',
     from: 4,
     room: 6,
-    limits: { 6: 5, 8: 4 },
+    limits: { 6: 6, 12: 5 },
     team: true,
     point: true,
     rounds: true,
@@ -116,14 +116,28 @@ export const MODES = {
       return `Plant the bomb or stop it, one life a round. First team to ${this.limit} rounds wins.`;
     }
   },
+  fight: {
+    name: 'Gunfight',
+    from: 2,
+    limits: { 2: 6, 12: 5 },
+    team: true,
+    point: true,
+    rounds: true,
+    time: 45,
+    back: 3.4,
+    unit: 'Rounds',
+    get desc() {
+      return `One life a round, the same weapons for everybody. First team to ${this.limit} rounds wins.`;
+    }
+  },
   infection: {
     name: 'Infection',
     from: 4,
     limits: { 2: 2, 12: 12 }, // only for the bars at the top: everybody is still there
     sides: true,
     names: ['Survivors', 'Infected'],
-    times: { 4: 65, 6: 80, 8: 95, 10: 105, 12: 115 },
-    back: 4.5,
+    times: { 4: 65, 6: 80, 8: 110, 10: 115, 12: 120 },
+    back: 3.5,
     unit: 'Players',
     get desc() {
       return `Whoever goes down turns. Survive for ${this.time} seconds.`;
@@ -132,7 +146,7 @@ export const MODES = {
   juggernaut: {
     name: 'Juggernaut',
     from: 4,
-    limit: 15,
+    limit: 18,
     sides: true,
     solo: true,
     time: 420,
@@ -251,6 +265,7 @@ export class Player {
     this.tags = new Map(); // whom this player has hit, and until when they show through walls because of it
     this.rushT = 0; // faster until then, after a kill
     this.stunT = 0; // hardly moves until then, because of `stunBy`
+    this.coreT = 0; // seconds left of the Impact Core
     this.astray = 0; // seconds away from where one can walk
     this.pulseT = 0; // no pulse until then
     this.plateT = 0; // the last plate put in by hand

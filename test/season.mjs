@@ -35,6 +35,7 @@ const play = (p, run) =>
           'STREAKS',
           'PERKS',
           'BONUS',
+          'ABILITIES',
           'GADGETS',
           'GEAR',
           'MODES'

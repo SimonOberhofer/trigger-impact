@@ -1,7 +1,7 @@
 // The HUD: score, health, ammunition, abilities, countdown, kill lines, the replay titles and the kill feed. Canvas parts live in overlay.js.
 import { CUT, END } from './flow.js';
 import { clamp, esc } from '../util.js';
-import { BONUS, CAUSE, QUICK, RUSH, STREAKS, WEAPONS } from '../weapons/data.js';
+import { BONUS, CAUSE, CORE, QUICK, RUSH, STREAKS, WEAPONS } from '../weapons/data.js';
 import { medals } from '../game/medals.js';
 import { ranking, worth } from '../game/points.js';
 import { CASTS, SLOTS } from '../keys.js';
@@ -335,6 +335,7 @@ export class Hud {
     this.txt('wn', w.name);
     const [what, over] = [
       [STREAKS.drive.name, (L.driveT - L.t) / STREAKS.drive.dur],
+      [CORE.name, L.me.coreT / CORE.dur],
       ['Fast reload', (L.quickT - L.t) / QUICK.dur],
       [BONUS.red.name, (L.me.rushT - this.game.time) / RUSH],
       ['', 0]

@@ -3,7 +3,7 @@
 import { crateMesh, droneMesh, sentryMesh } from './gadgets.js';
 import { caseMesh, flareMesh, jammerMesh, phoneMesh, plateMesh, pointerMesh, pouchMesh, remoteMesh, torchMesh, vestMesh } from './devices.js';
 import { glowMat } from './materials.js';
-import { bombMesh, tagMesh } from './objects.js';
+import { bombMesh, coreMesh, tagMesh } from './objects.js';
 import { ammoMesh, grenadeMesh, rocketMesh, shellMesh, strikeMesh } from './projectiles.js';
 import { driveMesh, jamMesh, slamMesh, uavMesh } from './streaks.js';
 import { clawMesh, daggerMesh, flashMesh, molotovMesh, smokeMesh, stickyMesh, stunMesh } from './throwables.js';
@@ -24,6 +24,8 @@ const MODELS = {
     // what modes are about
     tag: tagMesh,
     bomb: bombMesh,
+    // the Impact Core in the middle of the map
+    core: coreMesh,
     // streaks, by their id
     uav: uavMesh,
     jam: jamMesh,

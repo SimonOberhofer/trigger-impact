@@ -1,7 +1,7 @@
 // What the one at this machine sees, hears and feels of what the own body does: sound, light, the camera and the controller. None of it
 // changes what happens, see Soldier.feel. Every one is called with the local player as `this`.
 import { V, clamp, lerp, rnd, smooth } from '../util.js';
-import { ABILITIES, FLASHCOL, STREAKS, THROWS, WEAPONS, HEAVY } from '../weapons/data.js';
+import { ABILITIES, CORE, FLASHCOL, STREAKS, THROWS, WEAPONS, HEAVY } from '../weapons/data.js';
 import { FEEL, ringing } from '../weapons/feel.js';
 import { loudness, ownStep } from '../steps.js';
 
@@ -141,6 +141,9 @@ export const Felt = {
   /** got: [weapon, rounds] for each one that had room */
   rounds(got) {
     this.hud.toast('Ammo', got.map(([id, n]) => `${WEAPONS[id].name} +${n}`).join(', '));
+  },
+  core() {
+    this.hud.toast(CORE.name, 'Everything you do hits harder');
   },
   heavy() {
     this.hud.toast(WEAPONS[HEAVY].name, this.input.press('heavy'));

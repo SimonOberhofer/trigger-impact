@@ -259,6 +259,7 @@ export class Game {
     this.replay.reset();
     this.winners.clear();
     this.wait = 0;
+    this.soon = null;
     for (const p of this.projs) this.world.scene.remove(p.m);
     this.projs = [];
     this.voided.clear();
@@ -398,6 +399,7 @@ export class Game {
     if (wet && !p.wet && s.v.y < -3) this.plunge(s.p);
     p.wet = wet;
     this.steps(p, s, speed, dt);
+    p.coreT = Math.max(0, p.coreT - dt);
     if (p.glowT > 0) {
       p.glowT -= dt;
       for (let i = times(60 * dt); i > 0; i--)

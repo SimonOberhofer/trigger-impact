@@ -1,6 +1,6 @@
 // The rules. Only the host runs this: roster, requests, damage, kills, spawns and the clock.
 import { V, clamp, rnd, pick } from '../util.js';
-import { WEAPONS, BLADE_CLIPS, BLAST, CAUSE, HEAVY, LATE, REGEN, STREAKS, TIERS } from '../weapons/data.js';
+import { WEAPONS, BLADE_CLIPS, BLAST, CAUSE, LATE, POWER, REGEN, STREAKS, TIERS } from '../weapons/data.js';
 import { Bot, botName } from '../bots.js';
 import { kitFor, natureFor } from '../botminds.js';
 import { MAPS } from '../maps/index.js';
@@ -243,7 +243,7 @@ export const Host = {
       wait: this.wait,
       next: this.nextIn,
       ts: this.teamScore,
-      pl: this.roster.map(p => ({ ...p.pub(), uav: Math.max(0, p.uavT - this.time), jam: Math.max(0, p.jamT - this.time) })),
+      pl: this.roster.map(p => ({ ...p.pub(), core: p.coreT, uav: Math.max(0, p.uavT - this.time), jam: Math.max(0, p.jamT - this.time) })),
       pk: [...this.picks.values()].map(k => ({ i: k.i, y: k.y, p: r3(k.p), b: k.by, tm: k.team, f: k.fall })),
       gd: this.gadgetState(),
       ar: this.areaState(),
@@ -272,7 +272,7 @@ export const Host = {
     this.left = this.mode.time;
     this.phase = 'play';
     this.gone.clear();
-    this.heavyAt = this.gunGame || this.practice ? 0 : 30;
+    this.heavyAt = this.gunGame || this.practice ? 0 : POWER.first;
     this.matchT = 0;
     if (this.mode.sides) for (const p of this.players.values()) if (p.team) this.emit({ k: 'team', id: p.id, t: 0 });
     this.emit({ k: 'start', cfg: this.cfg, left: this.left });
@@ -390,7 +390,7 @@ export const Host = {
     this.emit(e);
     this.ask('killed', v, by, e);
     this.scores();
-    if (Math.random() < 0.75 && !this.gunGame && !this.practice) {
+    if (Math.random() < 0.75 && !this.gunGame && !this.practice && !this.rule.bare) {
       const p = this.dropSpot(v.s.p.clone().add(V(rnd(-0.7, 0.7), 0, rnd(-0.7, 0.7))));
       this.addPick('brick', p, 22);
     }
@@ -481,7 +481,8 @@ export const Host = {
   gear(p) {
     const { gear } = roleOf(p);
     if (gear) return { ...gear };
-    return this.gunGame ? { pri: this.rung(p) } : { ...this.issue(p), ...this.streakGear(p) };
+    if (this.gunGame) return { pri: this.rung(p) };
+    return this.ask('gear', p) || { ...this.issue(p), ...this.streakGear(p) };
   },
   /** the place somebody has by the rules, if there is one; everybody else gets one from spawns.js */
   postFor(p) {
@@ -547,10 +548,7 @@ export const Host = {
       if (p.s.p.y < this.world.map.killY && p.id !== this.myId) this.kill(p, null, 'fall', false);
     }
     this.tickZones(dt);
-    if (this.heavyAt && this.matchT > this.heavyAt) {
-      this.heavyAt = 0;
-      if (this.world.map.heavy && this.allows(HEAVY)) this.addPick('heavy', this.world.map.heavy);
-    }
+    this.power();
     this.restock();
     for (const k of this.picks.values()) if (k.ttl && this.time > k.ttl) this.emit({ k: 'pk-', i: k.i, b: -1 });
   }

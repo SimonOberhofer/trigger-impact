@@ -1,6 +1,6 @@
 // The free hand of a soldier: grenades, those that are sent back, and plates.
 import { V, clamp, rnd } from '../util.js';
-import { ABILITIES, BLAST, CAUSE, PLATES, THROWS } from '../weapons/data.js';
+import { ABILITIES, BLAST, CAUSE, CORE, PLATES, THROWS } from '../weapons/data.js';
 import { primeOf } from '../weapons/clips.js';
 import { chestOf } from '../game/player.js';
 import { shieldOf } from '../game/perks.js';
@@ -24,6 +24,7 @@ export const FreeHand = {
   abilities(charge, I, act) {
     const { G, me, hands } = this;
     if (G.practice) charge *= PRACTICE.charge;
+    if (me.coreT > 0) charge *= CORE.charge;
     for (const k of ['t1', 't2'])
       if (this.kit[k]) this.bag[k] = Math.min(1, this.bag[k] + (charge * me.traits.toss) / (THROWS[this.kit[k]] || ABILITIES[this.kit[k]]).cd);
     // a grenade stays in the hand as long as the key is down, and so it does after the match

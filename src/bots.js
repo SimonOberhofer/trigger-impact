@@ -190,6 +190,7 @@ export class Bot {
     };
     for (const k of G.picks.values())
       c(k.p, !G.fits(p, k) || !this.body.wants(k.y) ? 0 : k.y !== 'brick' ? (THROWS[k.y] ? 20 : 60) : 4 + NEEDY * this.body.need);
+    if (G.soon && !p.role) c(V(G.world.map.heavy.x, G.world.map.heavy.y, G.world.map.heavy.z), 40);
     // look where somebody was last seen, but do not wait around once there
     if (this.mem && (G.time - this.mem.t > 7 || this.mem.p.distanceTo(me) < 1.8)) this.mem = null;
     if (this.mem) c(this.mem.p, 40);

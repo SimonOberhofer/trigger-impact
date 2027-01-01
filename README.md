@@ -161,7 +161,7 @@ To run a script by hand, build with `npm run dev` first. Every test is a script 
     node test/sights.mjs out.jpg ads
     node test/throws.mjs             # everything a hand can throw: what each does, throwing one back, smoke, fire, flash
     node test/pings.mjs              # marking enemies and places: who hears of it, limits, bots
-    node test/goals.mjs bomb         # the rules of Kill Confirmed, Hardpoint, Search and Destroy, Infection and Juggernaut; without a name all of them
+    node test/goals.mjs bomb         # the rules of Kill Confirmed, Hardpoint, Search and Destroy, Gunfight, Infection and Juggernaut; without a name all of them
     node test/season.mjs            # bots play whole matches by the real rules, every mode: length, pace, what kills, and how every weapon does. `ffa,tdm heads=4,8 minutes=12 maps=depot,mill all set=PLATES.time=1`
     node test/arena.mjs              # combat, scoring and next-match votes without a browser
     node test/colours.mjs            # colour hover and selection in the menu

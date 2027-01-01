@@ -1,6 +1,6 @@
 // Perks and wildcards: what a player is able to in this life, the plates they wear, and what is left of them after a hit.
 import { dirFrom, V } from '../util.js';
-import { AREAS, BLAST, BONUS, PERKS, PLATES, RUSH, STREAKS, TRAITS, WEAPONS, WILDS } from '../weapons/data.js';
+import { AREAS, BLAST, BONUS, CORE, PERKS, PLATES, RUSH, STREAKS, TRAITS, WEAPONS, WILDS } from '../weapons/data.js';
 import { chestOf, headOf } from './player.js';
 
 /** everything that goes off or burns */
@@ -75,7 +75,7 @@ export const Perks = {
   },
   /** times the usual speed of p right now, with weapon id in hand */
   haste(p, id) {
-    return this.custom('speed') * (p.rushT > this.time ? p.traits.rush : 1) * (id === 'knife' ? p.traits.blade : 1);
+    return this.custom('speed') * (p.rushT > this.time ? p.traits.rush : 1) * (p.coreT > 0 ? CORE.speed : 1) * (id === 'knife' ? p.traits.blade : 1);
   },
 
   // ---------- host

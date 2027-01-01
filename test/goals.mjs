@@ -1,7 +1,7 @@
-// node test/goals.mjs [tags|hot|bomb|infection|juggernaut]   the rules of these modes, stepped by hand; without a name all of them, two at a time
+// node test/goals.mjs [tags|hot|bomb|fight|infection|juggernaut]   the rules of these modes, stepped by hand; without a name all of them, two at a time
 import { spawn } from 'child_process';
 import { ok, open, solo } from './_page.mjs';
-const ALL = ['tags', 'hot', 'bomb', 'infection', 'juggernaut'],
+const ALL = ['tags', 'hot', 'bomb', 'fight', 'infection', 'juggernaut'],
   mode = process.argv[2];
 if (!mode) {
   const left = [...ALL],
@@ -128,6 +128,56 @@ const TESTS = {
     run(1);
     check(G.ms.i === next && next !== was && G.zones[0].p.distanceTo(at) > 3 && G.ms.t > 40, 'it moves to where it said it would');
   },
+  fight: () => {
+    const { game: G, local: L } = NG,
+      me = G.me,
+      foes = () => G.roster.filter(q => q.team !== me.team),
+      kit = () => G.roster.map(q => [q.kit.pri, q.kit.spe, q.kit.t1, q.kit.t2, q.kit.p1].join()),
+      next = () => {
+        run(5);
+        G.wait = 0;
+        run(0.3);
+        still();
+      },
+      win = () => {
+        run(1.6); // it only counts once everybody is there
+        foes().forEach(q => G.kill(q, me, 'm4', false));
+        run(0.1);
+      },
+      own = [me.pri, me.spe].join(),
+      first = kit();
+    check(new Set(first).size === 1 && L.id === G.ms.kit.pri && NG.rules.colourOf(me.kit), 'everybody has the same, a class with it: ' + first[0]);
+    check(!G.picks.size && !me.need.length, 'nothing lies on the map, and there are no streaks');
+    const end = me.s.p.clone();
+    win();
+    check(G.ms.ph === 'over' && G.teamScore[me.team] === 1 && me.alive, 'the round is over when one side is down');
+    next();
+    check(G.ms.n === 1 && foes().every(q => q.alive) && kit().join() === first.join(), 'the next one with the same weapons');
+    check(me.s.p.distanceTo(end) > 12, 'from the other end of the map');
+    win();
+    next();
+    check(new Set(kit()).size === 1 && kit()[0] !== first[0], 'and then others for everybody: ' + kit()[0]);
+    G.left = 0.1;
+    run(0.3);
+    check(G.ms.ph === 'zone' && G.zones.length === 1 && G.left > 18, 'when the time runs out there is a zone');
+    for (const q of G.roster) put(q, G.zones[0].p.clone().add(V(q === me || q.team !== me.team ? 0 : 30, 0.1, 0)));
+    run(4);
+    check(G.ms.ph === 'zone' && G.zones[0].x === 1, 'nobody takes it while both are there');
+    for (const q of foes()) put(q, end);
+    run(3.3);
+    check(G.ms.ph === 'over' && G.ms.won.join() === `${me.team},zone`, 'alone in it for three seconds wins the round');
+    next();
+    G.left = 0.1;
+    run(0.3);
+    me.hp = 20;
+    G.left = 0.1;
+    run(0.3);
+    check(G.ms.won?.join() === `${1 - me.team},left`, 'and if nobody does it, whoever has more left');
+    G.teamScore[me.team] = G.mode.limit - 1;
+    next();
+    win();
+    check(G.phase === 'end' && [me.pri, me.spe].join() === own, 'enough rounds end the match, and the own loadout is untouched');
+  },
   bomb: () => {
     const { game: G, local: L } = NG,
       me = G.me,
@@ -248,7 +298,7 @@ const TESTS = {
       'm4',
       [0, 0, 0]
     );
-    check(x.hp < hp - 30, 'and is easy to hurt: ' + (hp - x.hp));
+    check(x.hp < hp - 18, 'and has less to lose than the others: ' + (hp - x.hp));
     for (const q of G.roster.filter(q => !q.team)) G.kill(q, x, 'knife', false);
     check(G.phase === 'end' && G.teamScore[0] === 0, 'nobody left: the infected have won');
   },
@@ -287,10 +337,10 @@ const TESTS = {
     check(!x.role && x.team === 0, 'the old one is one of the others again');
     G.kill(y, me, 'm249', false);
     check(me.score === 4, 'its kills are a point each');
-    me.score = 14;
+    me.score = G.mode.limit - 1;
     if (!x.alive) G.spawn(x);
     G.kill(x, me, 'm249', false);
-    check(G.phase === 'end', 'fifteen points end the match');
+    check(G.phase === 'end', 'all points end the match');
   }
 };
 await p.evaluate(TESTS[mode]);

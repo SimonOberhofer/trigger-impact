@@ -1,7 +1,7 @@
 // Ammo boxes and the heavy weapon lying in the map.
 import * as THREE from 'three';
 import { V, rnd } from '../util.js';
-import { HEAVY, STREAKS, THROWS } from '../weapons/data.js';
+import { HEAVY, POWER, STREAKS, THROWS } from '../weapons/data.js';
 import { weaponModel } from '../weapons/models.js';
 import { prop } from '../weapons/props.js';
 import { shieldOf } from './perks.js';
@@ -40,11 +40,25 @@ export const Pickups = {
       this.addPick('brick', at, 0, i);
     });
   },
+  /** host: what comes to the middle of the map next, the heavy weapon and the core in turns */
+  power() {
+    const at = this.world.map.heavy;
+    if (!this.heavyAt || !at || this.matchT < this.heavyAt - POWER.soon) return;
+    if (!this.soon) {
+      const L = ['heavy', 'core'].filter(y => this.allows(y === 'heavy' ? HEAVY : y));
+      if (!L.length) return (this.heavyAt = 0);
+      this.powerN ??= Math.floor(rnd(2));
+      this.emit({ k: 'soon', y: L[this.powerN++ % L.length], s: Math.max(0, this.heavyAt - this.matchT) });
+    }
+    if (this.matchT < this.heavyAt) return;
+    this.heavyAt = 0;
+    this.addPick(this.soon.y, at);
+  },
   take(p, i) {
     const k = this.picks.get(i);
     if (!k || k.fall > 0 || !p.alive || p.s.p.distanceTo(k.p) > 4 || !this.fits(p, k)) return;
     if (k.slot >= 0) [this.ammoAt[k.slot], this.ammoBy[k.slot]] = [this.matchT + 22, p.id];
-    if (k.y === 'heavy') this.heavyAt = this.matchT + 70;
+    if (k.y === 'heavy' || k.y === 'core') this.heavyAt = this.matchT + POWER.every;
     if (k.y === 'heavy' || k.y === 'crate') p.crated = k.y === 'crate';
     this.emit({ k: 'pk-', i, b: p.id });
     if (k.y === 'crate') [p.hp, p.sh] = [p.traits.health, shieldOf(p)];
@@ -90,6 +104,7 @@ export const Pickups = {
     return true;
   },
   stepPicks(dt) {
+    if (this.soon) this.soon.t -= dt;
     const near = this.roster.filter(p => p.alive && this.bodyOf(p)).map(p => [p, this.bodyOf(p)]); // whoever is simulated here picks up for themselves
     for (const k of [...this.picks.values()]) {
       k.t += dt;
@@ -97,9 +112,9 @@ export const Pickups = {
       if (THROWS[k.y]) k.in.position.y = 0.1;
       else if (k.y !== 'crate') {
         k.in.rotation.y = k.t * 1.4;
-        k.in.position.y = (k.y === 'heavy' ? 0.95 : 0.42) + Math.sin(k.t * 2.4) * 0.07;
+        k.in.position.y = (k.y === 'heavy' || k.y === 'core' ? 0.95 : 0.42) + Math.sin(k.t * 2.4) * 0.07;
       }
-      if (Math.random() < dt * (k.y === 'heavy' || k.y === 'crate' ? 14 : 5))
+      if (Math.random() < dt * (['heavy', 'core', 'crate'].includes(k.y) ? 14 : 5))
         this.fx.spawn({
           p: k.p.clone().add(V(rnd(-0.3, 0.3), 0.1, rnd(-0.3, 0.3))),
           v: V(0, rnd(0.5, 1.4), 0),

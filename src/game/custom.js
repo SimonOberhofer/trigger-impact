@@ -25,7 +25,7 @@ export const CUSTOM = [
     key: 'guns', block: 'Loadout', name: 'Weapons', std: 'own', not: ['gun'],
     list: [['own', 'Own'], ['random', 'Random', 'Random weapons'], ['sniper', 'Snipers', 'Snipers only'], ['shotgun', 'Shotguns', 'Shotguns only'], ['revolver', 'Revolvers', 'Revolvers only'], ['knife', 'Knives', 'Knives only']]
   },
-  { key: 'open', block: 'Loadout', name: 'Everything unlocked', std: 0, not: ['gun'], list: [[1, 'On', 'Everything unlocked'], [0, 'Off']] },
+  { key: 'open', block: 'Loadout', name: 'Everything unlocked', std: 0, not: ['gun', 'fight'], list: [[1, 'On', 'Everything unlocked'], [0, 'Off']] },
   {
     key: 'nades', block: 'Loadout', name: 'Grenades', std: 'all', not: ['gun'],
     list: [['all', 'All'], ['lethal', 'Lethal', 'Lethal grenades only'], ['tactical', 'Tactical', 'Tactical grenades only'], ['none', 'Off', 'No grenades']]
@@ -36,12 +36,12 @@ export const CUSTOM = [
   },
   { key: 'perks', block: 'Loadout', name: 'Perks', std: 1, not: ['gun'], list: [[1, 'On'], [0, 'Off', 'No perks']] },
   { key: 'wilds', block: 'Loadout', name: 'Wildcards', std: 1, not: ['gun'], list: [[1, 'On'], [0, 'Off', 'No wildcards']] },
-  { key: 'streaks', block: 'Loadout', name: 'Streaks', std: 1, not: ['gun'], list: [[1, 'On'], [0, 'Off', 'No streaks']] },
+  { key: 'streaks', block: 'Loadout', name: 'Streaks', std: 1, not: ['gun', 'fight'], list: [[1, 'On'], [0, 'Off', 'No streaks']] },
   {
-    key: 'steps', block: 'Loadout', name: 'Kills for streaks', std: 'usual', not: ['gun'],
+    key: 'steps', block: 'Loadout', name: 'Kills for streaks', std: 'usual', not: ['gun', 'fight'],
     list: [['few', '2 4 6', 'Streaks at 2, 4 and 6 kills'], ['usual', TIERS.join(' ')], ['many', '5 10 15', 'Streaks at 5, 10 and 15 kills']]
   },
-  { key: 'heavy', block: 'Loadout', name: `${WEAPONS[HEAVY].name} on the map`, std: 1, not: ['gun'], list: [[1, 'On'], [0, 'Off', `No ${WEAPONS[HEAVY].name}`]] },
+  { key: 'heavy', block: 'Loadout', name: 'Power-ups on the map', std: 1, not: ['gun', 'fight'], list: [[1, 'On'], [0, 'Off', 'No power-ups']] },
 
   {
     key: 'health', block: 'Players', name: 'Health', std: 100,
@@ -74,7 +74,7 @@ export const CUSTOM = [
     key: 'time', block: 'Match', name: 'Time', std: 1, real: (v, { time }) => `${+((time * v) / 60).toFixed(1)} min`,
     list: [[0.5, 'Half', 'Half the time'], [1, 'Normal'], [2, 'Double', 'Double the time']]
   },
-  { key: 'back', block: 'Match', name: 'Respawn', std: 1, not: ['bomb'], list: [[0.3, 'Fast', 'Fast respawn'], [1, 'Normal'], [2, 'Slow', 'Slow respawn']] },
+  { key: 'back', block: 'Match', name: 'Respawn', std: 1, not: ['bomb', 'fight'], list: [[0.3, 'Fast', 'Fast respawn'], [1, 'Normal'], [2, 'Slow', 'Slow respawn']] },
   { key: 'friends', block: 'Match', name: 'Friendly fire', std: 0, ...TEAMS, list: [[1, 'On', 'Friendly fire'], [0, 'Off']] },
   {
     key: 'radar', block: 'Match', name: 'Enemies on minimap', std: 'loud',
@@ -161,7 +161,7 @@ export const Custom = {
   allows(id) {
     const c = key => this.custom(key);
     if (c('ban').includes(id)) return false;
-    if (id === HEAVY) return !!c('heavy');
+    if (id === HEAVY || id === 'core') return !!c('heavy');
     if (WEAPONS[id]) return KINDS[c('guns')]?.(WEAPONS[id]) ?? true;
     if (THROWS[id]) return c('nades') === 'all' || c('nades') === ['lethal', 'tactical'][THROWS[id].slot];
     if (PERKS[id]) return !!c('perks');
