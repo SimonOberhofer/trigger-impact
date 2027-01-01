@@ -417,7 +417,12 @@ function work(id) {
     const at = anchor(a),
       // shells and speed loaders are only there while they are in the hand
       extra = n === 'M' && ['shell', 'loader'].find(q => m.parts[q]),
-      how = { ...HOW[n], ...(a[3] === 'M' && { y: HOW.M.y, up: 10 }), ...MORE[id]?.[n] },
+      how = {
+        ...HOW[n],
+        ...(a[3] === 'G' && { z: Z, y: mm(-8, 0, 8), thumb: [20, 18, -40] }),
+        ...(a[3] === 'M' && { y: HOW.M.y, up: 10 }),
+        ...MORE[id]?.[n]
+      },
       dist = surface(m.group, at, n[0] !== 'R', names => {
         if (how.only) return names.includes(extra || 'mag');
         return !names.some(q => (q === 'shell' || q === 'loader') && q !== extra);

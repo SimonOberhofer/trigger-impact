@@ -121,6 +121,16 @@ const sees = (what, cond) =>
     .catch(() => ok(0, 'host sees ' + what));
 await C.evaluate(() => NG.input.edge.add('KeyR'));
 await sees('the client reload', '/^reload/.test(a.main?.name)');
+// a rope in the air, and that it is gone afterwards. Told by hand: who has one at all is for impact.mjs
+await H.evaluate(i => (NG.game.players.get(i).kit.t2 = 'hook'), cid);
+const rope = there =>
+  Promise.all([H, D].map(p => p.waitForFunction(([i, there]) => !!NG.game.lines.get(i)?.rope.all.visible === there, [cid, there], { timeout: 5000 })))
+    .then(() => ok(1, there ? 'host and third player see the rope of the client' : 'and that it is gone'))
+    .catch(() => ok(0, 'rope of the client ' + (there ? 'is seen' : 'is gone')));
+await C.evaluate(() => NG.local.req({ k: 'hook', p: NG.game.me.s.p.toArray().map((x, i) => x + [6, 4, 0][i]) }));
+await rope(true);
+await C.evaluate(() => NG.local.req({ k: 'hook' }));
+await rope(false);
 // grenade and push reach the other side
 await C.evaluate(() => {
   NG.local.bag.t1 = 1;

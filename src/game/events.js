@@ -69,8 +69,7 @@ export const EVENTS = {
       if (!q.alive && q.av) q.av.g.visible = false;
       this.players.set(o.id, q);
     }
-    for (const k of this.picks.values()) this.world.scene.remove(k.m);
-    this.picks.clear();
+    this.clearPicks();
     for (const k of e.pk) this.mkPick(k);
     this.clearGadgets();
     for (const g of e.gd) this.mkGadget(g);
@@ -431,9 +430,8 @@ export const EVENTS = {
   'pk-'(e) {
     const k = this.picks.get(e.i);
     if (!k) return;
-    this.world.scene.remove(k.m);
-    this.picks.delete(e.i);
     const b = this.players.get(e.b);
+    this.awayPick(k, b);
     this.bodyOf(b)?.pickup(k);
     if (b && b !== this.me && k.y === 'crate' && k.by === this.myId && this.enemy(this.me, b))
       this.ui.note(`${b.name} stole your ${STREAKS.crate.name}`);

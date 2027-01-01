@@ -6,7 +6,14 @@ import { r3 } from '../game/player.js';
 
 const { hook: HOOK, dash: DASH } = ABILITIES;
 /** where the rope comes out of the vest: metres to the left, up and ahead of the eye */
-const WINCH = [-0.2, -0.34, -0.1];
+const WINCH = [-0.28, -0.3, -0.35];
+/** the same in the world, for an eye that looks that way */
+export function winchOf(eye, yaw) {
+  const [x, y, z] = WINCH,
+    s = Math.sin(yaw),
+    c = Math.cos(yaw);
+  return eye.clone().add(V(x * c + z * s, y, -x * s + z * c));
+}
 
 export const Ability = {
   /** the rope flies to where the body looks, if there is something to hold on to. See rope() for the rest of it */
@@ -66,9 +73,6 @@ export const Ability = {
   },
   /** where the rope begins, in the picture of whoever looks out of this body */
   winch() {
-    const [x, y, z] = WINCH,
-      s = Math.sin(this.yaw),
-      c = Math.cos(this.yaw);
-    return this.eye().add(V(x * c + z * s, y, -x * s + z * c));
+    return winchOf(this.eye(), this.yaw);
   }
 };

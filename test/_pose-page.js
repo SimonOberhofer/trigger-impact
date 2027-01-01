@@ -11,6 +11,7 @@ document.body.append(c);
 const R = new Renderer(c);
 R.setQuality('medium');
 const W = new World(R.gl, R.scene);
+R.scene.userData.prepare = () => {}; // there is no map to prepare
 const fx = new FX(R.scene, W);
 const vm = new ViewModel(R, { play() {}, handle() {}, lead: () => 0 });
 window.vm = vm;

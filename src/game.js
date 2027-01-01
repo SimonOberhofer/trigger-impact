@@ -38,7 +38,7 @@ import { Podium } from './podium.js';
 import { survey } from './survey.js';
 
 /** events a replay needs besides the positions; blasts and the own shots are noted where they happen */
-const FILMED = new Set(['fire', 'proj', 'kill', 'dmg', 'slap']);
+const FILMED = new Set(['fire', 'proj', 'kill', 'dmg', 'slap', 'hook']);
 /** metres at which one hears what the hands of others do, and what has its own event in game/events.js or is too soft */
 const HANDS = 15,
   TOLD = new Set(['cloth', 'leap', 'slash']);
@@ -72,6 +72,7 @@ export class Game {
     this.nextIn = 0; // seconds until the next round, once this one is over
     this.teamScore = [0, 0];
     this.projs = [];
+    this.lines = new Map(); // player -> the rope of their grapple, see impact.js
     this.strikes = []; // airstrikes called from this machine
     this.areas = []; // smoke and fire, see areas.js
     this.pings = []; // marks of the own side, see pings.js
@@ -79,6 +80,7 @@ export class Game {
     this.flares = [];
     this.planes = new Map(); // UAVs in the sky, see planes.js
     this.picks = new Map();
+    this.leaving = []; // what somebody has just picked up, see pickups.js
     this.gadgets = new Map(); // sentries and drones, see gadgets.js
     this.zones = [];
     this.ms = null; // state of the mode, see rules.js
@@ -268,9 +270,9 @@ export class Game {
     this.pings = [];
     this.toldAt = null;
     this.beacons = [];
+    for (const line of this.lines.values()) this.slack(line);
     this.clearFlares();
-    for (const k of this.picks.values()) this.world.scene.remove(k.m);
-    this.picks.clear();
+    this.clearPicks();
     this.clearAreas();
     this.clearRules();
     this.clearGadgets();
@@ -325,7 +327,7 @@ export class Game {
       this.stepPings(dt);
       this.ask('step', dt);
       this.stepGadgets(dt);
-      if (visual) (this.stepPlanes(), this.stepCalls(dt), this.showZones(dt), this.showRopes());
+      if (visual) (this.stepPlanes(), this.stepCalls(dt), this.showZones(dt), this.showRopes(dt));
       this.replay.film();
     }
     this.sync(dt / this.drag);

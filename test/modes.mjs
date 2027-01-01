@@ -207,8 +207,8 @@ const few = async () => {
     };
   ok(all.every(up), 'more players never need less for a win');
   ok(
-    ['ffa', 'tdm', 'tags', 'gun'].every(id => forHeads(MODES[id].limits, 2) === 10),
-    'two players need ten'
+    ['ffa', 'tdm', 'tags', 'gun'].every(id => forHeads(MODES[id].limits, 2) === (id === 'tdm' ? 8 : 10)),
+    'two players need ten, in teams eight'
   );
   ok(forHeads(MODES.tdm.limits, 7) === 55 && forHeads(MODES.tags.limits, 3) === 13, 'between two numbers of the table lies what is in the middle');
   const o = await start('gun', 'depot', 1);

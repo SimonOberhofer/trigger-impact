@@ -144,3 +144,8 @@ function fade(x, v, rate, dt) {
 /** wanders between about -1 and 1 and never does the same twice; seed: another way for each */
 export const sway = (t, seed = 0) =>
   Math.sin(t * 0.83 + seed * 1.7) * 0.5 + Math.sin(t * 1.37 + seed * 4.1) * 0.32 + Math.sin(t * 2.29 + seed * 2.3) * 0.18;
+/**
+ * How a body goes up and down while it walks. p: the phase, a foot comes down at 0 and at half a turn. Between -1 and 1: lowest right after the
+ * foot is down, where the knee gives, and long and flat at the top. What is carried does the same a moment later: ask with a smaller p
+ */
+export const gait = p => 0.1 - 0.85 * Math.cos(2 * p - 0.7) - 0.25 * Math.cos(4 * p - 1.5);
