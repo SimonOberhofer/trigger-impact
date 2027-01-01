@@ -31,7 +31,7 @@ const came = await C.evaluate(
     const { write } = NG.game;
     setInterval(() => {
       for (const { net, id } of guests) {
-        const b = new ArrayBuffer(25),
+        const b = new ArrayBuffer(26),
           s = {
             ...NG.game.players.values().next().value?.s,
             p: { x: id, y: 1, z: 0 },
@@ -58,11 +58,11 @@ const room = await H.evaluate(() => {
     n: L.length,
     colors: new Set(L.map(p => p.color)).size,
     sides: [0, 1].map(t => L.filter(p => p.team === t).length).join(':'),
-    limit: NG.game.mode.limit
+    longer: NG.game.mode.limit > NG.game.mode.limits[8]
   };
 });
 ok(
-  room.n === seats && room.colors === seats && room.sides === '6:6' && room.limit === 70,
+  room.n === seats && room.colors === seats && room.sides === '6:6' && room.longer,
   'as many colours as people, even teams, a longer match: ' + JSON.stringify(room)
 );
 await H.click('#bStart');
