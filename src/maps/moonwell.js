@@ -126,8 +126,6 @@ export default {
     box(0, 9.2, -11.93, 27.6, 0.4, 0.3, 'copper', { b: 0.05, solid: false });
     board('z', 14, -12, 12, 0, 0.28, -0.05, 'dark');
     board('x', -12, -14, 14, 0, 0.28, 0.05, 'dark');
-    glow(13.96, 4.35, 0, 0.06, 0.08, 22);
-    glow(0, 4.35, -11.96, 26, 0.08, 0.06);
     // gallery ring: long east deck, north arm, and a ramp that closes the loop
     edging(
       deck(
@@ -161,9 +159,6 @@ export default {
       [9.6, 8.75]
     ])
       pillar(x, z, 0, H - 0.45, 0.85);
-    glow(9.22, 1.5, -3.6, 0.05, 0.09, 2.6);
-    glow(9.22, 1.5, 3.6, 0.05, 0.09, 2.6);
-    glow(3.6, 1.5, -8.73, 2.6, 0.09, 0.05);
     // cover beside the columns, turned from side to side around the shaft
     cover(7.1, 3.7, 1.1, 2.4, 1.2);
     cover(3.7, -7.1, 2.4, 1.1, 1.2);
@@ -177,7 +172,6 @@ export default {
       [8.5, 5]
     ]) {
       glow(13.95, 2.3, z, 0.06, 0.1, d);
-      glow(13.95, 0.35, z, 0.06, 0.06, d);
     }
     glow(5, 2.3, -11.95, 7, 0.1, 0.06);
     // four columns carry the cross beams and split the view across the shaft
@@ -194,7 +188,6 @@ export default {
     // gallery cover and the pier that cuts the long sight line
     box(12.95, H, 0, 2.1, 6, 1.3, 'stone', { b: 0.1, seg: 0.8 });
     box(12.95, H, 0, 2.3, 0.35, 1.55, 'dark', { b: 0.05, solid: false });
-    glow(11.86, H + 1.2, 0, 0.05, 2.2, 0.12);
     for (const z of [-4.2, 4.2]) cover(9.85, z, 0.5, 3.6, 1.05, H);
     cover(3.6, -9.3, 3.2, 0.5, 1.05, H);
     cover(12.9, -6.6, 1.2, 1.2, 1.3, H);
