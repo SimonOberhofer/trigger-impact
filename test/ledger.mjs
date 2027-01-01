@@ -221,7 +221,7 @@ if (part('count') || part('queue')) {
 
 // ---------- a real match against bots, with a server for the balance
 if (part('match')) {
-  const { b, p } = await open({ url: S.page, w: 320, h: 180, settings: { name: 'Anna', mode: 'ffa', bots: 3, killcam: false } });
+  const { b, p } = await open({ level: null, url: S.page, w: 320, h: 180, settings: { name: 'Anna', mode: 'ffa', bots: 3, killcam: false } });
   await p.evaluate(() => (NG.R.render = () => {}));
   await solo(p);
   await run(p, 1, '', false);

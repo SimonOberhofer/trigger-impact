@@ -143,7 +143,7 @@ if (part('sync')) {
 if (part('menu')) {
   S.who = me;
   await user(me);
-  const { b, p } = await open({ url: S.page, w: 1000, h: 640, settings: { name: 'Anna', named: true } }),
+  const { b, p } = await open({ level: null, url: S.page, w: 1000, h: 640, settings: { name: 'Anna', named: true } }),
     text = id => p.evaluate(i => document.getElementById(i).textContent, id),
     pic = async n => {
       if (!PICS) return;

@@ -219,7 +219,7 @@ const r = await p.evaluate(() => {
   // on a client: the state that already contains a hit arrives before its confirmation
   const feel = L.killFeel,
     host = G.isHost,
-    buf = new ArrayBuffer(29),
+    buf = new ArrayBuffer(30),
     d = new DataView(buf);
   let kills = 0;
   L.killFeel = () => kills++;

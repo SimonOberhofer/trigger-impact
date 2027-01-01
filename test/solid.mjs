@@ -56,8 +56,9 @@ function sheets(P) {
   return out.values();
 }
 /** where the backs of `P` (corners of triangles, one after the other) can be seen from one of `eyes`: [[middle, size, eye], ...].
- * tree: all that is in the way. thin: what lies closer together than this counts as one */
-function backs(P, tree, eyes, far, thin) {
+ * tree: all that is in the way. thin: what lies closer together than this counts as one. sliver:
+ * a triangle narrower than this is the crack beside a joint and not a side */
+function backs(P, tree, eyes, far, thin, sliver = 0) {
   const found = [],
     tri = [V(), V(), V()],
     n = V(),
@@ -73,7 +74,7 @@ function backs(P, tree, eyes, far, thin) {
     for (let i = 0; i < T.length && seen < 3; i += some) {
       tri.forEach((v, k) => v.fromArray(P, T[i] * 9 + k * 3));
       n.subVectors(tri[1], tri[0]).cross(d.subVectors(tri[2], tri[0]));
-      if (n.length() < 1e-7) continue;
+      if (n.length() < 1e-7 || n.length() < sliver * Math.max(...[0, 1, 2].map(k => tri[k].distanceTo(tri[(k + 1) % 3])))) continue;
       n.normalize();
       c.copy(tri[0]).add(tri[1]).add(tri[2]).divideScalar(3);
       for (const eye of eyes) {
@@ -122,7 +123,7 @@ for (const id of ask.length ? ask : await mapIds()) {
   for (const [k, g] of drawn) {
     // leaves and grass are drawn from both sides
     if (LIGHTS[k] || MATERIALS[T.tex[k]].grows === 'leaves') continue;
-    for (const [mid, size, eye] of backs(corners(g), tree, eyes, 60, 0.004)) {
+    for (const [mid, size, eye] of backs(corners(g), tree, eyes, 60, 0.004, 0.035)) {
       const p = pieces.filter(p => p.mat === k).sort((a, b) => a.c.distanceTo(mid) - b.c.distanceTo(mid))[0],
         where = `${p?.part || 'piece'} of line ${p?.call}`;
       count++;

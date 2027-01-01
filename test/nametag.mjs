@@ -1,7 +1,13 @@
 // node test/nametag.mjs [pics]   level and card where one sees the others: seats of the lobby, scoreboard, killcam, Play of the Game, podium; what a guest sends is checked; pics: -> /tmp/tag_*.jpg
 import { ok, open } from './_page.mjs';
 const PICS = process.argv.includes('pics');
-const { b, p } = await open({ url: process.env.DEV_PAGE, w: 1440, h: 810, settings: { roomBots: 0, mode: 'ffa', map: '', mapVote: false } });
+const { b, p } = await open({
+  level: null,
+  url: process.env.DEV_PAGE,
+  w: 1440,
+  h: 810,
+  settings: { roomBots: 0, mode: 'ffa', map: '', mapVote: false }
+});
 const js = (f, a) => p.evaluate(f, a),
   pic = async name => PICS && (await p.waitForTimeout(700), await p.screenshot({ path: `/tmp/tag_${name}.jpg`, quality: 88, type: 'jpeg', timeout: 60000 })); // prettier-ignore
 await js(() => {

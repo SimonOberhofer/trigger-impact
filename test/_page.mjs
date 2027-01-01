@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 import path from 'path';
 export const ROOT = path.resolve(import.meta.dirname, '..');
 export const DEV = 'file://' + ROOT + '/dist/dev.html';
-export async function open({ url = DEV, w = 1280, h = 720, settings = {}, manual = true, init, arg, args = [] } = {}) {
+export async function open({ url = DEV, w = 1280, h = 720, settings = {}, manual = true, init, arg, args = [], level = 50 } = {}) {
   const b = await chromium.launch({
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', ...args]
   });
@@ -29,6 +29,8 @@ export async function open({ url = DEV, w = 1280, h = 720, settings = {}, manual
   );
   await p.goto(url);
   await p.waitForFunction('window.READY', null, { timeout: 90000 });
+  // everything can be worn, whatever a test needs; null: what a guest has earned, which is nothing
+  if (level) await p.evaluate(level => void Object.defineProperty(NG.menu.loadout, 'level', { value: level, configurable: true }), level);
   if (manual) await p.evaluate(() => (NG.game.patient = false)); // a match starts at once instead of getting ready behind the cover
   return { b, p };
 }

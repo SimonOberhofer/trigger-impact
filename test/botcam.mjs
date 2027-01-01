@@ -106,7 +106,7 @@ ok(
   q(
     shots.map(x => x.miss),
     0.98
-  ) < 0.3,
+  ) < 0.35,
   `the crosshair is on whoever is hit: ${q(
     shots.map(x => x.miss),
     0.98

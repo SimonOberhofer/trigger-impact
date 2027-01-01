@@ -51,7 +51,7 @@ ok(summary({ open: 1 }) === 'Everything unlocked' && !summary({ open: 1 }, 'gun'
 ok(!PRESETS.some(([, r]) => 'open' in r), 'no preset touches it');
 
 // ---------- the page
-const { b, p } = await open({ w: 1280, h: 720, settings: { bots: 3, map: 'depot', mode: 'ffa', roomBots: 3, kit: 1 } }),
+const { b, p } = await open({ level: null, w: 1280, h: 720, settings: { bots: 3, map: 'depot', mode: 'ffa', roomBots: 3, kit: 1 } }),
   js = (f, a) => p.evaluate(f, a),
   pic = async name => {
     if (!process.argv.includes('pics')) return;
