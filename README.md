@@ -3,7 +3,7 @@
 A fast arena shooter in a single HTML file. Up to twelve players, bots for empty seats, no game server:
 the players' browsers connect to each other directly.
 
-How everything is built and why is in [docs/guide.md](docs/guide.md), what is still to do in [TODO.md](TODO.md).
+How everything is built and why is in [docs/guide.md](docs/guide.md).
 
 ## Playing
 

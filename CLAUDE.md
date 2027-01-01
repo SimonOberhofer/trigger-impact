@@ -3,7 +3,7 @@
 Fast arena shooter in the browser, up to twelve players, bots, no game server. Plain JavaScript (ES modules) with three.js, bundled by esbuild into one HTML file.
 Simon decides, his friends test. Everything in the project is English: answers, documents, code, comments, commits and the game, also when he writes German.
 
-- What is where, how to build, every test: [README.md](README.md). Open work, ideas and the handover between packages: [TODO.md](TODO.md) and nowhere else.
+- What is where, how to build, every test: [README.md](README.md). There is no list of open work: what is worth doing is done, the rest is said in the answer.
 - How everything is built and why, and recipes for adding to it: [docs/guide.md](docs/guide.md). Read the chapter of a part before changing it.
 - What makes a movement look good: [docs/animation.md](docs/animation.md).
 - How a map gets its look: [docs/map-overhaul.md](docs/map-overhaul.md).
@@ -23,7 +23,6 @@ Measure every idea against these principles.
 - Commit straight to `main`, no pull requests, in small steps that run. Every push goes live, that is fine while people play.
 - `npm run dev` builds `dist/dev.html` for the tests, `window.NG` is the way into the running game. `npx prettier --check src test *.mjs` has to pass.
 - Test features with scripts in `test/`, only the ones that fit. By hand and with pictures once after a large package. No test twice.
-- When a package is done: take it out of `TODO.md` and update the handover there.
 
 ## Documents
 
@@ -59,7 +58,7 @@ Everything that exists in the game looks as if one person had built it. The weap
 ## Sounds
 
 1. Real recordings that are free to use, best CC0. Name the source in a comment.
-2. If there is nothing good: leave the sound out and add a line under "Sounds for ChatGPT" in `TODO.md`. Simon makes those.
+2. If there is nothing good: leave the sound out and give Simon a finished prompt for it (purpose, length, what is heard when) in the answer. He makes those.
 3. Never settle for a poor synthetic sound.
 
 ## No-gos
