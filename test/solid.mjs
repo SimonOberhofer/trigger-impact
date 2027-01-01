@@ -1,4 +1,4 @@
-// node test/solid.mjs [map id ...]   nothing looks solid from one side and is missing from the other: no face of a map, a weapon, a thing or
+// node test/solid.mjs [map id ...|soldier]   nothing looks solid from one side and is missing from the other: no face of a map, a weapon, a thing or
 // a soldier shows its back, which is not drawn, to where somebody can stand. Without a browser
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
@@ -9,7 +9,7 @@ import { Nav } from '../src/nav.js';
 import { LIGHTS, MATERIALS, themeOf } from '../src/theme.js';
 import { MODELS } from '../src/weapons/models.js';
 import { PROPS, prop } from '../src/weapons/props.js';
-import { geos } from '../src/avatar/body.js';
+import { VARIANTS, geos } from '../src/avatar/body.js';
 import { BONES } from '../src/avatar/skeleton.js';
 import { V } from '../src/util.js';
 import { loadMap, mapIds, piecesOf } from './_pieces.mjs';
@@ -104,7 +104,7 @@ const corners = g => (g.index ? g.toNonIndexed() : g).attributes.position.array,
   show = (v, d = 1) => v.toArray().map(x => +x.toFixed(d)).join(', '); // prettier-ignore
 
 // ---------- maps, from the height of the eyes wherever bots can walk, standing and in a jump
-for (const id of ask.length ? ask : await mapIds()) {
+for (const id of ask.length ? ask.filter(a => a !== 'soldier') : await mapIds()) {
   const def = await loadMap(id),
     map = buildMap(def),
     T = themeOf(def),
@@ -171,10 +171,12 @@ if (!ask.length) {
     });
     look(id, L, 0.0002);
   }
-  for (const far of [false, true])
+}
+if (!ask.length || ask.includes('soldier')) {
+  for (const [far, outfit] of VARIANTS)
     look(
-      far ? 'soldier far away' : 'soldier',
-      Object.entries(geos(far)).map(([k, g]) => [corners(g.whole), k, held(g.whole)]),
+      `soldier ${outfit}${far ? ' far away' : ''}`,
+      Object.entries(geos(far, outfit)).map(([k, g]) => [corners(g.whole), k, held(g.whole)]),
       far ? 0.004 : 0.0005 // nobody sees a crack from afar
     );
   console.log('     weapons, things and soldiers looked at');

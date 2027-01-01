@@ -125,7 +125,7 @@ const /** the space a soldier takes up, and how far a piece reaches from its joi
   BOX = new THREE.Box3(),
   BALL = new THREE.Sphere();
 /** how bright the edges of a soldier shine from 14 m on, half of it up close (see rimMat): only a hint, the clothes keep their colour */
-const GLOW = 0.4,
+const GLOW = 0.3,
   WHITE = new THREE.Color(1, 1, 1);
 
 /** size of the soft shadow under the feet, see Space.stand */
@@ -140,9 +140,10 @@ const SHADOW = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPackin
 const THROUGH = new THREE.MeshBasicMaterial({ color: '#ff2a2a', depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false });
 
 export class Avatar {
-  constructor(scene, color) {
-    const G = geos();
-    geos(true); // not in the middle of a match
+  constructor(scene, color, outfit = 'plain') {
+    this.outfit = outfit;
+    const G = geos(false, outfit);
+    geos(true, outfit); // not in the middle of a match
     this.scene = scene;
     this.held = {}; // models in the free hand, see hold()
     this.g = new THREE.Group();
@@ -168,7 +169,7 @@ export class Avatar {
       k.castShadow = k.receiveShadow = true;
       k.customDepthMaterial = SHADOW;
       k.onBeforeRender = (r, sc, cam) => this.distance(k, cam);
-      k.userData.shadow = geos(true)[m].whole; // see Shade.moving()
+      k.userData.shadow = geos(true, outfit)[m].whole; // see Shade.moving()
       this.g.add(k);
       return [k, m];
     });
@@ -251,12 +252,18 @@ export class Avatar {
   }
   /** the clothes: simple from afar, torn at the joints once the soldier falls apart */
   dress() {
-    const G = geos(this.far);
+    const G = geos(this.far, this.outfit);
     for (const [k, m] of this.meshes) {
       k.geometry = G[m][this.broken ? 'torn' : 'whole'];
-      k.userData.shadow = this.broken ? null : geos(true)[m].whole;
+      k.userData.shadow = this.broken ? null : geos(true, this.outfit)[m].whole;
       if (!this.broken) k.boundingSphere.copy(WHOLE);
     }
+  }
+  /** the clothes of a class, or `plain`, see OUTFITS */
+  wear(outfit = 'plain') {
+    if (outfit === this.outfit) return;
+    this.outfit = outfit;
+    this.dress();
   }
   /** shows the soldier through walls: every solid piece has a twin in one colour. The twins are drawn after the map and before the soldier
       itself, who covers them wherever it is in the open */

@@ -6,6 +6,7 @@ import { clamp, smooth } from '../util.js';
 /** how finely everything below is built: 1 for close up, less for soldiers in the distance */
 let detail = 1;
 export const setDetail = k => (detail = k);
+export const detailed = () => detail === 1;
 export const fine = (n, least) => Math.max(least, Math.round(n * detail));
 
 /** the value of keyframes [y, ...] at place t (0 to 1 over all of them), without corners */
@@ -78,9 +79,10 @@ export function loft(keys, { n = 16, m = 14, sq = 2, side = 1, fold, dark } = {}
 }
 /**
  * A plate with bevelled edges on a body: cross-sections like in loft() followed by the angles (in degrees) it covers there.
- * t: how thick it is, bevel: width of the slope at its edge, bend(p): moves every point
+ * t: how thick it is, bevel: width of the slope at its edge, bend(p): moves every point.
+ * back: with an inner side, for what stands off the body so that one can look behind it
  */
-export function plate(keys, { t = 0.01, bevel = 0.006, n = 8, m = 6, sq = 2, side = 1, crease = 0.5, bend } = {}) {
+export function plate(keys, { t = 0.01, bevel = 0.006, n = 8, m = 6, sq = 2, side = 1, crease = 0.5, bend, back = false } = {}) {
   if (detail < 1) [n, m] = [fine(n, 3), fine(m, 1)];
   const pos = [],
     idx = [],
@@ -103,11 +105,11 @@ export function plate(keys, { t = 0.01, bevel = 0.006, n = 8, m = 6, sq = 2, sid
     },
     U = steps(n, wide),
     W = steps(m, len);
-  for (const [v, hv] of W)
+  for (const [v, hv, inner] of [...W, ...(back ? W.map(([v]) => [v, low, true]) : [])])
     for (const [u, hu] of U) {
       const a0 = at(keys, v, 5),
         a1 = at(keys, v, 6);
-      p.set(...rim(keys, v, (a0 + (a1 - a0) * u) * D, t * Math.min(hu, hv), sq));
+      p.set(...rim(keys, v, (a0 + (a1 - a0) * u) * D, t * (inner ? low : Math.min(hu, hv)), sq));
       bend?.(p);
       pos.push(p.x, p.y, p.z);
     }
@@ -116,6 +118,8 @@ export function plate(keys, { t = 0.01, bevel = 0.006, n = 8, m = 6, sq = 2, sid
     for (let i = 0; i < w - 1; i++) {
       const p = j * w + i;
       idx.push(p, p + w, p + 1, p + 1, p + w, p + w + 1);
+      const q = p + W.length * w;
+      if (back) idx.push(q, q + 1, q + w, q + 1, q + w + 1, q + w);
     }
   return toCreasedNormals(build(pos, null, idx, side), crease);
 }

@@ -15,6 +15,7 @@ import { CLOSE } from './ui/frame.js';
 import { multi, skill } from './game/medals.js';
 import { projMesh, tumble } from './game/projectiles.js';
 import { show } from './game/points.js';
+import { colourOf } from './game/perks.js';
 
 const DOWN = V(0, -1, 0),
   EVERY = 1 / 40, // seconds between two pictures
@@ -452,6 +453,7 @@ export class Replay {
       this.ghosts.get(id).av.g.scale.setScalar(w.big || 1);
       const p = { ...w, id };
       this.ghosts.get(id).av.setColor(G.colorOf(p));
+      this.ghosts.get(id).av.wear(colourOf(w));
       this.ghosts.get(id).av.revive();
     }
     this.warm(clip);

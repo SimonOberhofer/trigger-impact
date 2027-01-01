@@ -115,6 +115,7 @@ export class ViewModel extends HandClock {
     this.hr = buildHand(false);
     this.hl = buildHand(true);
     this.root.add(forHands(this.hr), forHands(this.hl));
+    this.hr.traverse(k => k.name === 'own' && (this.own = k.material));
     this.fingers = { hr: [...POSES.grip], hl: [...POSES.grip], squeeze: 0 };
     this.lights();
     this.muzzleFlash();
@@ -162,6 +163,10 @@ export class ViewModel extends HandClock {
     this.ci = 0;
     this.drops = {};
     this.set('m4', true);
+  }
+  /** the colour of whoever plays here, on the sleeves as on a soldier */
+  wear(color) {
+    this.own.color.set(color);
   }
   lights() {
     const S = this.R.vmScene;

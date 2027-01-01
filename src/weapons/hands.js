@@ -28,7 +28,7 @@ export function buildHand(left) {
   const grp = new THREE.Group(),
     fingers = new Fingers();
   for (const [n, g] of Object.entries(skinned(left))) {
-    const k = new THREE.SkinnedMesh(g, MAT[n === 'skin' ? 'glove' : 'plate']);
+    const k = new THREE.SkinnedMesh(g, MAT[n === 'skin' ? 'glove' : 'china']);
     k.bindMode = 'detached';
     k.bind(fingers, new THREE.Matrix4());
     k.frustumCulled = false;
@@ -36,7 +36,7 @@ export function buildHand(left) {
   }
   const arm = new THREE.Group(),
     add = (m, ...L) => {
-      for (const g of L) arm.add(new THREE.Mesh(g, MAT[m]));
+      for (const g of L) arm.add(Object.assign(new THREE.Mesh(g, MAT[m]), { name: m }));
     },
     tube = (keys, o) => loft(keys, { side: left ? -1 : 1, ...o }).rotateX(Math.PI / 2);
   arm.position.copy(WRIST);
@@ -56,6 +56,18 @@ export function buildHand(left) {
     'sleeve',
     tube([[0.05, 0.0275, 0.0365], [0.037, 0.0295, 0.0385], [0.0355, 0.0322, 0.0412], [0.038, 0.0338, 0.0428], [0.05, 0.0345, 0.0436], [0.07, 0.0368, 0.0446], [0.11, 0.0412, 0.0462], [0.17, 0.0462, 0.0492], [0.24, 0.0512, 0.0532], [0.42, 0.0585, 0.0605]], { n: 40, m: 72, fold: folds(wrinkle(0.082, 0.05, 0.003, 150), wrinkle(0.17, 0.09, 0.0042, 82, 1), wrinkle(0.29, 0.1, 0.005, 70)) }) // prettier-ignore
   );
+  // the guard of the forearm, like the one of a soldier seen from outside: a ceramic plate on a dark bed, two straps, and the two strokes of the logo
+  const guard = (keys, o) => solid(plate(keys, { side: left ? -1 : 1, sq: 2, ...o })).rotateX(Math.PI / 2),
+    along = (z, d = 0) => [z, lerp(0.0375, 0.0535, (z - 0.07) / 0.2) + d, lerp(0.0452, 0.0555, (z - 0.07) / 0.2) + d, 0, 0],
+    [MID, WIDE] = [34, 66],
+    row = (z, w, d) => [...along(z, d), MID - w, MID + w];
+  // close to the wrist, because the picture ends soon after it
+  add('strap', guard([row(0.074, WIDE - 12), row(0.086, WIDE + 4), row(0.2, WIDE + 2), row(0.222, WIDE - 14)], { t: 0.0075, bevel: 0.004, n: 20, m: 10 })); // prettier-ignore
+  add('china', guard([row(0.077, WIDE - 26, 0.002), row(0.088, WIDE - 8, 0.002), row(0.15, WIDE - 7, 0.002), row(0.196, WIDE - 10, 0.002), row(0.216, WIDE - 30, 0.002)], { t: 0.0115, bevel: 0.004, n: 22, m: 14 })); // prettier-ignore
+  const ring = (m, z, len, d) => add(m, tube([[z, 0.0005], [z + 0.0005, d], [z + len - 0.0005, d], [z + len, 0.0005]].map(([y, d]) => along(y, d)), { n: 36, m: 6 })); // prettier-ignore
+  ring('strap', 0.15, 0.016, 0.0142);
+  ring('own', 0.053, 0.014, 0.0036);
+  for (const [k, len] of [[-9, 1], [6, 0.78]]) add('own', guard([0, 1].map(i => [...along(0.09 + 0.038 * len * i, 0.0115), MID + k - 4.5 + 11 * len * i, MID + k + 4.5 + 11 * len * i]), { t: 0.0034, bevel: 0.0011, n: 4, m: 5 })); // prettier-ignore
   grp.add(arm);
   grp.userData = { arm, fingers, left, pose: new Float32Array(POSE).fill(1e3) };
   poseHand(grp, POSES.grip);

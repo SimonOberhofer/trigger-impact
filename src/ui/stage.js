@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { V, clamp, damp, rnd, smooth } from '../util.js';
 import { Avatar } from '../avatar.js';
+import { colourOf } from '../game/perks.js';
 import { LINEUP } from '../spot.js';
 import { STREAKS, WEAPONS } from '../weapons/data.js';
 import { deviceOf } from '../weapons/clips.js';
@@ -133,9 +134,9 @@ export class Stage {
         places.sort((a, b) => a[0] - b[0]);
         places.push(...places.splice(0, own).sort(front), ...places.splice(0).sort(front));
       }
-      return L.map((p, i) => ({ key: p.id, color: G.colorOf(p), weapon: p.pri, name: p.name, at: places[i] }));
+      return L.map((p, i) => ({ key: p.id, color: G.colorOf(p), weapon: p.pri, outfit: colourOf(p), name: p.name, at: places[i] }));
     }
-    return [{ key: 'me', color: this.set.color, weapon: this.kit().pri, at: PLACES[0] }];
+    return [{ key: 'me', color: this.set.color, weapon: this.kit().pri, outfit: colourOf(this.kit()), at: PLACES[0] }];
   }
   /** the whole map from the place its picture is taken from; the camera sways a little and follows the pointer */
   survey(dt) {
@@ -202,11 +203,12 @@ export class Stage {
       let who = this.soldiers.get(c.key);
       if (!who) {
         // in: seconds since they came, look: when they look at the weapon next. Kept beside the soldier, who has names like these too
-        this.soldiers.set(c.key, (who = { a: new Avatar(this.world.scene, c.color), color: c.color, p, yaw, in: 0, look: 4 + i * 3 }));
+        this.soldiers.set(c.key, (who = { a: new Avatar(this.world.scene, c.color, c.outfit), color: c.color, p, yaw, in: 0, look: 4 + i * 3 }));
         who.a.settle(s);
       }
       const { a } = who;
       if (who.color !== c.color) a.setColor((who.color = c.color));
+      a.wear(c.outfit);
       // another place, after a change of teams or of the map: they stand there, nobody walks
       if (who.yaw !== yaw || who.p.distanceTo(p) > 0.01) a.plant();
       Object.assign(who, { p, yaw });

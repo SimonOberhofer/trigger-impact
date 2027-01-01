@@ -18,12 +18,12 @@ export function occlude(set, rays, name) {
       W = g.attributes.skinWeight;
     for (let i = 0; i < C.count; i++) {
       // where cloth bends, what lies on it now will not lie there later: only a light shadow
-      const k = Math.max(open[at++] / 255, 0.6 * smooth(4 * W.getX(i) * W.getY(i)));
+      const k = Math.max(open[at++] / 252, 0.6 * smooth(4 * W.getX(i) * W.getY(i)));
       C.setXYZ(i, C.getX(i) * k, C.getY(i) * k, C.getZ(i) * k);
     }
   }
 }
-/** how much of the sky every corner sees, 255 for all of it. Seconds of work, and always the same: this is why the build does it */
+/** how much of the sky every corner sees, 252 for all of it, in steps of 6 because they pack twice as well. Seconds of work, and always the same: this is why the build does it */
 function openness(set, rays, corners) {
   const all = mergeGeometries(set.map(g => new THREE.BufferGeometry().setAttribute('position', g.attributes.position.clone()))),
     bvh = new MeshBVH(all),
@@ -58,7 +58,7 @@ function openness(set, rays, corners) {
           const h = bvh.raycastFirst(ray, THREE.DoubleSide, 0, REACH);
           if (h) sum += 1 - (h.distance / REACH) ** 2;
         }
-        k = Math.round((Math.pow(1 - sum / rays, 1.25) * 0.88 + 0.12) * 255);
+        k = Math.round((Math.pow(1 - sum / rays, 1.25) * 0.88 + 0.12) * 42) * 6;
         known.set(key, k);
       }
       open[at++] = k;

@@ -3,7 +3,7 @@
 // costs a visible hitch. `test/stalls.mjs` plays with everything there is and says what was forgotten.
 import * as THREE from 'three';
 import { Avatar } from './avatar.js';
-import { geos } from './avatar/body.js';
+import { OUTFITS, geos } from './avatar/body.js';
 import { MAPS, RANGE } from './maps/index.js';
 import { isClear, themeOf } from './theme.js';
 import { MAT } from './weapons/materials.js';
@@ -24,7 +24,7 @@ export class Stock {
     const { world, vm, game } = this,
       soldier = (this.soldier = new Avatar(world.scene, '#fff')),
       things = [];
-    yield geos();
+    for (const o of OUTFITS) for (const far of [false, true]) yield geos(far, o);
     for (const id in WEAPONS) {
       vm.model(id);
       soldier.setGun(id);
@@ -105,15 +105,16 @@ export class Stock {
     this.world.shade.all = true; // the shadows too
     R.gl.setRenderTarget(stamp);
     R.gl.render(R.vmScene, R.vmCamera);
-    // the soldier up close, from afar, and in pieces
+    // the soldier in all clothes, up close, from afar, and in pieces
     soldier.distance = () => {};
-    for (const far of [false, true])
-      for (const broken of [false, true]) {
-        Object.assign(soldier, { far, broken });
-        soldier.dress();
-        R.gl.setRenderTarget(stamp);
-        R.gl.render(R.scene, this.cam);
-      }
+    for (const outfit of OUTFITS)
+      for (const far of [false, true])
+        for (const broken of [false, true]) {
+          Object.assign(soldier, { outfit, far, broken });
+          soldier.dress();
+          R.gl.setRenderTarget(stamp);
+          R.gl.render(R.scene, this.cam);
+        }
     R.gl.setRenderTarget(null);
     stamp.dispose();
     for (const [o, k, was] of empty) o[k] = was;

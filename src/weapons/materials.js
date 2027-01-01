@@ -8,7 +8,7 @@ const GRAIN = (f, k) => `mix(.5,n3(vOp*${f}),smoothstep(.8,.2,length(fwidth(vOp)
   // 0 on faces that look along the barrel, where brushing and scratches would show as rings and squares
   SIDE = 'float side=smoothstep(.9,.6,abs(normalize(cross(dFdx(vOp),dFdy(vOp))+1e-12).z));',
   FINISH = {
-    metal: `n3(q*.6)*.3+mix(.5,n3(vOp*vec3(560.,560.,30.)),side)*.4+mix(.5,${GRAIN('vec3(900.,900.,260.)', '600.')},.3+.7*side)*.3+.42*smoothstep(.022,.0,abs(n3(vOp*vec3(70.,95.,8.)+3.)-.5))*smoothstep(.52,.7,n3(vOp*28.))*side`,
+    metal: `n3(q*.6)*.42+mix(.5,n3(vOp*vec3(560.,560.,30.)),side)*.2+mix(.5,${GRAIN('vec3(900.,900.,260.)', '600.')},.3+.7*side)*.38+.42*smoothstep(.022,.0,abs(n3(vOp*vec3(70.,95.,8.)+3.)-.5))*smoothstep(.52,.7,n3(vOp*28.))*side`,
     polymer: `n3(q*.6)*.36+${GRAIN('1100.', '900.')}*.64`
   };
 /**
@@ -42,7 +42,14 @@ export function wearMat(o, wear = 1, scale = 1, { edge, grain, finish } = {}) {
             : ''
         }bare=${edge ? `${worn}*edgeK.w` : '0.'};${edge ? `diffuseColor.rgb=mix(diffuseColor.rgb,edgeK.rgb,bare);` : ''}}`
       )
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(roughness+(wn-.5)*wearK.z-bare*.1,.08,1.);');
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(roughness+(wn-.5)*wearK.z-bare*.1,.08,1.);')
+      // a clear sky would paint everything grey blue: as with the walls (`SHADE` in surfaces.js), its light keeps only part of the colour
+      .replace(
+        '#include <aomap_fragment>',
+        `#include <aomap_fragment>
+        reflectedLight.indirectSpecular=mix(vec3(dot(reflectedLight.indirectSpecular,vec3(.3,.59,.11))),reflectedLight.indirectSpecular,.45);
+        reflectedLight.indirectDiffuse=mix(vec3(dot(reflectedLight.indirectDiffuse,vec3(.3,.59,.11))),reflectedLight.indirectDiffuse,.6);`
+      );
   };
   m.customProgramCacheKey = () => 'wear' + [!!edge, !!grain, finish];
   return m;
@@ -135,11 +142,11 @@ const STEEL = [0.42, 0.43, 0.45, 0.85],
 export const MAT = {
   // metal
   steel: wearMat({ color: 0xa4a8ad, metalness: 1, roughness: 0.36 }, 0.8, 1, { edge: [0.75, 0.76, 0.78, 0.6], finish: 'metal' }),
-  dark: wearMat({ color: 0x4a4e54, metalness: 0.85, roughness: 0.4 }, 1, 1, { edge: STEEL, finish: 'metal' }),
-  blued: wearMat({ color: 0x3b4049, metalness: 0.95, roughness: 0.3 }, 0.7, 1, { edge: STEEL, finish: 'metal' }),
+  dark: wearMat({ color: 0x56585b, metalness: 0.7, roughness: 0.43 }, 1, 1, { edge: STEEL, finish: 'metal' }),
+  blued: wearMat({ color: 0x474a50, metalness: 0.92, roughness: 0.28 }, 0.8, 1, { edge: STEEL, finish: 'metal' }),
   brass: wearMat({ color: 0xc9a05c, metalness: 1, roughness: 0.28 }, 1, 1, { finish: 'metal' }),
   // polymer and rubber
-  black: wearMat({ color: 0x17181b, metalness: 0.25, roughness: 0.58 }, 0.8, 1, { edge: PLASTIC, finish: 'polymer' }),
+  black: wearMat({ color: 0x1d1d1f, metalness: 0.1, roughness: 0.6 }, 0.8, 1, { edge: PLASTIC, finish: 'polymer' }),
   poly: wearMat({ color: 0x2b2d31, metalness: 0.05, roughness: 0.62 }, 0.7, 1, { edge: PLASTIC, finish: 'polymer' }),
   rubber: wearMat({ color: 0x17181a, metalness: 0, roughness: 0.88 }, 1.2, 1, { finish: 'polymer' }),
   tan: wearMat({ color: 0x87735a, metalness: 0.05, roughness: 0.6 }, 0.7, 1, { edge: [0.42, 0.35, 0.26, 0.7], finish: 'polymer' }),
@@ -153,10 +160,12 @@ export const MAT = {
   glove: gloveMat(),
   cuff: wearMat({ color: 0x393a40, metalness: 0, roughness: 0.8 }, 0.5, 2.2),
   strap: wearMat({ color: 0x292a2e, metalness: 0, roughness: 0.92 }, 1.4, 9),
-  sleeve: sleeveMat({ color: 0x71747e, metalness: 0, roughness: 0.92, vertexColors: true }),
+  sleeve: sleeveMat({ color: 0x4a4c51, metalness: 0, roughness: 0.92, vertexColors: true }),
   cloth: wearMat({ color: 0x6b5e47, metalness: 0, roughness: 0.94 }, 1.1, 5),
   canvas: wearMat({ color: 0xa9a48f, metalness: 0, roughness: 0.92, side: THREE.DoubleSide }, 0.6, 0.12),
-  plate: wearMat({ color: 0x4d5058, metalness: 0.05, roughness: 0.4 }, 0.5),
+  // the armour of the soldiers, see avatar/body.js, and what is in the colour of whoever plays here: ViewModel.wear() sets it
+  china: wearMat({ color: 0xa39b8d, metalness: 0, roughness: 0.42 }, 0.5, 1, { edge: [0.06, 0.057, 0.053, 0.9] }),
+  own: wearMat({ color: 0xffffff, metalness: 0.05, roughness: 0.5 }, 0.35, 1, { edge: [0.2, 0.205, 0.21, 0.5] }),
   glass: new THREE.MeshStandardMaterial({ color: 0x0a1218, metalness: 1, roughness: 0.05 }),
   // glue out of a bucket, still wet
   paste: wearMat({ color: 0xd6bd8a, metalness: 0, roughness: 0.2 }, 0.35, 1.5),

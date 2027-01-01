@@ -21,7 +21,7 @@ import { Planes } from './game/planes.js';
 import { GunGame } from './game/gungame.js';
 import { Zones } from './game/zones.js';
 import { Rules } from './game/rules.js';
-import { Perks, tagged } from './game/perks.js';
+import { Perks, colourOf, tagged } from './game/perks.js';
 import { Impact } from './game/impact.js';
 import { Roles } from './game/roles.js';
 import { Vote } from './game/vote.js';
@@ -275,10 +275,11 @@ export class Game {
   // ---------- looks
   recolor() {
     for (const p of this.players.values()) p.av?.setColor(this.colorOf(p));
+    if (this.me) this.vm?.wear(this.colorOf(this.me));
   }
   avatar(p) {
     if (!p.av) {
-      p.av = new Avatar(this.world.scene, this.colorOf(p));
+      p.av = new Avatar(this.world.scene, this.colorOf(p), colourOf(p.kit));
       this.listenTo(p.av);
     }
     return p.av;

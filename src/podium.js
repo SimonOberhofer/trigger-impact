@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { Flora } from './flora.js';
 import { Avatar } from './avatar.js';
 import { HEIGHTS, SIZE } from './plinths.js';
+import { OUTFITS } from './avatar/body.js';
+import { colourOf } from './game/perks.js';
 import { WINNERS } from './spot.js';
 import { V, clamp, rnd, smooth, times } from './util.js';
 
@@ -25,7 +27,9 @@ export class Podium {
     const { players } = this.game,
       who = (id, more) => {
         const p = players.get(id);
-        return p ? [{ id, name: p.name, color: p.color, card: p.card, team: p.team, score: p.score, pts: p.pts, ...more }] : [];
+        return p
+          ? [{ id, name: p.name, color: p.color, card: p.card, team: p.team, outfit: colourOf(p.kit), score: p.score, pts: p.pts, ...more }]
+          : [];
       };
     this.show({
       win,
@@ -72,7 +76,7 @@ export class Podium {
         color = new THREE.Color(c.color);
       put(stand.lines[i], surf.paint(color));
       Object.assign(c, {
-        av: new Avatar(world.scene, c.color),
+        av: new Avatar(world.scene, c.color, OUTFITS.includes(c.outfit) ? c.outfit : undefined),
         p: at.setY(at.y + HEIGHTS[i]),
         rgb: color,
         look: rnd(-0.06, 0.06),
