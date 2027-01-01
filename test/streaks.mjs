@@ -122,7 +122,7 @@ await p.evaluate(() => {
   T.heard.clear();
   kill();
   ok(!T.heard.has('heavy'), 'a streak that is ready makes no sound');
-  ok(me.got[0] === 'uav' && /UAV ready/.test(document.getElementById('toast').textContent), 'the third kill brings the first: ' + document.getElementById('toast').textContent); // prettier-ignore
+  ok(me.got[0] === 'uav' && /UAV ready/.test(document.getElementById('points').textContent), 'the third kill brings the first: ' + document.getElementById('points').textContent); // prettier-ignore
   for (const w of ['strike', 'slam', 'sentry', 'drone', 'crate']) kill(w);
   me.crated = true;
   kill('rpg');
@@ -218,7 +218,7 @@ await p.evaluate(() => {
   T.free();
   cast('uav');
   run(0.3);
-  ok(me.got[0] === 'uav' && !L.calling && !L.tied && /Airspace occupied/.test(document.getElementById('toast').textContent), 'no second UAV while one is up, and it is kept'); // prettier-ignore
+  ok(me.got[0] === 'uav' && !L.calling && !L.tied && /Airspace occupied/.test(document.getElementById('points').textContent), 'no second UAV while one is up, and it is kept'); // prettier-ignore
   const up = me.uavT;
   G.castStreak(me, 'uav');
   ok(me.got[0] === 'uav' && me.uavT === up, 'the host does not let it through either');

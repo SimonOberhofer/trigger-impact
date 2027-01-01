@@ -12,7 +12,7 @@ export const OPEN = [
   ['vote', 'Vote', 'Everybody votes, before every round.']
 ];
 
-/** The picture of a map out of focus, as a small canvas. A filter in the style sheet would blur the whole screen anew for every frame of the sweep. */
+/** The picture of a map out of focus, as a small canvas. A filter in the style sheet would blur the whole screen anew for every frame of the change. */
 function blurred(id) {
   const c = document.createElement('canvas'),
     x = c.getContext('2d'),
@@ -120,7 +120,7 @@ export class Maps {
     this.cover();
   }
   /**
-   * Its picture, out of focus, sweeps over the one before. Behind it the world changes bit by bit, so nothing on this page stutters, then it clears.
+   * Its picture, out of focus, fades in over the one before. Behind it the world changes bit by bit, so nothing on this page stutters, then it clears.
    * Whoever moves on quickly loads nothing.
    */
   cover() {

@@ -299,6 +299,7 @@ kbd {
 #top,
 #feed,
 #points,
+#medals,
 #count,
 #cam,
 #toast,
@@ -319,7 +320,7 @@ kbd {
 }
 /* a menu over the running match has the screen to itself */
 body.m:has(#top:not([hidden])) #ov,
-body.m :is(#hud, #top, #goal, #feed, #points, #toast, #chat, #dead, #big, #count, #cam) {
+body.m :is(#hud, #top, #goal, #feed, #points, #medals, #toast, #chat, #dead, #big, #count, #cam) {
   visibility: hidden;
 }
 body.m #notes {
@@ -790,90 +791,105 @@ body.e #goal,
 .fi:not(.mine) .al {
   color: #8dbcff;
 }
-/* what you have just done (src/ui/kills.js): the latest card in its place below the crosshair, the one before it small beneath it */
+/* what you do (src/ui/kills.js): at the bottom a line that says what happened, at the top the medals for it. Between them nothing ever stands */
 #points {
   left: 50%;
-  top: 64%;
+  top: 76%;
   transform: translateX(-50%);
   display: grid;
   justify-items: center;
-  transition: top var(--move-turn) var(--slam);
+  gap: calc(4 * var(--u));
 }
-#points.low {
-  top: 76%;
+/* a film has its own bar and name there */
+body:has(#cam:not([hidden])) #points {
+  top: 65%;
 }
-.done {
-  --c: var(--white);
-  --f: var(--white);
-  --b: 46; /* height of the badge */
-  --h: 27; /* and of the headline */
-  grid-area: 1 / 1;
-  position: relative;
-  isolation: isolate;
+.line {
   display: flex;
   align-items: center;
-  gap: calc(14 * var(--u));
-  height: calc(58 * var(--u));
-  padding: 0 calc(30 * var(--u));
+  gap: calc(8 * var(--u));
+  height: calc(29 * var(--u));
+  padding: 0 calc(15 * var(--u));
   white-space: nowrap;
-  font-size: calc(15.5 * var(--u));
-  font-weight: 650;
-  transition:
-    transform 0.2s var(--slam),
-    opacity 0.2s;
+  font-size: calc(15 * var(--u));
+  background: rgba(9, 9, 8, 0.6);
+  clip-path: polygon(calc(7 * var(--u)) 0, 100% 0, calc(100% - 7 * var(--u)) 100%, 0 100%);
+  transition: opacity var(--move-turn);
+  animation: line var(--move-come) var(--slam);
 }
-.done.t1 {
-  --b: 58;
-  --h: 30;
+.line .ic {
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
 }
-.done:is(.t2, .t3) {
-  gap: calc(26 * var(--u)); /* its strokes have their place */
-  height: calc(66 * var(--u));
+.line b {
+  max-width: calc(230 * var(--u));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: calc(17 * var(--u));
+  font-weight: 800;
 }
-.done.t2 {
-  --b: 68;
-  --h: 36;
+.line span {
+  color: #dbd8d2;
 }
-.done.t3 {
-  --b: 80;
-  --h: 43;
-}
-/* the shade behind it, open at both ends, torn apart from the badge by the blow */
-.done > i {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  transform: skewX(-14deg);
-  background: linear-gradient(90deg, transparent, rgba(9, 9, 8, 0.66) 16%, rgba(9, 9, 8, 0.5) 70%, transparent);
-  animation: doneBand 0.2s var(--slam) backwards;
-}
-/* a light runs along it from one end to the other */
-.done > i::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  width: 22%;
-  background: linear-gradient(90deg, transparent, var(--c), transparent);
-  opacity: 0;
-  animation: doneLight 0.5s 0.06s ease-out;
-}
-/* a rare one stands between two lines of its metal */
-.done:is(.t2, .t3) > i {
-  border-image: linear-gradient(90deg, transparent, var(--c) 25%, var(--c) 60%, transparent) 1;
-  border-style: solid;
-  border-width: calc(2 * var(--u)) 0;
-}
-.done .pic {
-  position: relative;
-  flex: none;
-  width: calc(var(--b) * var(--u));
-  height: calc(var(--b) * var(--u));
+/* the points end it, on a plate of their own */
+.line em {
+  align-self: stretch;
   display: grid;
   place-items: center;
-  animation: doneSlam 0.3s both;
+  margin: 0 calc(-15 * var(--u)) 0 calc(4 * var(--u));
+  padding: 0 calc(14 * var(--u)) 0 calc(13 * var(--u));
+  background: rgba(246, 243, 238, 0.16);
+  clip-path: polygon(calc(7 * var(--u)) 0, 100% 0, 100% 100%, 0 100%);
+  font-style: normal;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.line.kill em {
+  background: var(--white);
+  color: var(--black);
+  text-shadow: none;
+}
+.line + .line {
+  opacity: 0.6;
+}
+@keyframes line {
+  from {
+    transform: translateY(calc(-12 * var(--u))) scale(1.12);
+    opacity: 0;
+  }
+}
+#medals {
+  left: 0;
+  right: 0;
+  top: calc(130 * var(--u));
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: calc(20 * var(--u));
+}
+.honour {
+  --b: 44; /* height of the badge */
+  display: grid;
+  justify-items: center;
+  gap: calc(5 * var(--u));
+  font-size: calc(14 * var(--u));
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.honour.t2 {
+  --b: 52;
+}
+.honour.t3 {
+  --b: 62;
+}
+.honour > div {
+  position: relative;
+  width: calc(var(--b) * var(--u));
+  height: calc(var(--b) * var(--u));
+  animation: slam var(--move-come) calc(var(--i) * 0.09s) both;
 }
 /* the strokes of the rare ones reach beyond the plate */
-.done .pic .medal {
+.honour .medal {
   position: absolute;
   left: -34%;
   top: -34%;
@@ -881,127 +897,36 @@ body.e #goal,
   height: 168%;
   margin: 0;
 }
-.done .pic .ic {
-  width: 62%;
-  height: 62%;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
-}
 /* a ring of light from where it lands, and the glow that stays behind a rare one */
-.done .pic::before,
-.done .pic::after {
+.honour > div::before,
+.honour > div::after {
   content: '';
   position: absolute;
   inset: -40%;
   z-index: -1;
   border-radius: 50%;
 }
-.done .pic::before {
+.honour:is(.t2, .t3) > div::before {
   background: radial-gradient(closest-side, var(--f), transparent);
-  opacity: 0.35;
-  animation: doneGlow 0.5s 0.08s ease-out backwards;
+  opacity: 0.4;
 }
-.done.t0 .pic::before {
-  display: none;
-}
-.done .pic::after {
-  border: calc(3 * var(--u)) solid var(--c);
+.honour > div::after {
+  border: calc(2 * var(--u)) solid var(--c);
   opacity: 0;
-  animation: doneRing 0.38s 0.08s ease-out;
+  animation: ring 0.38s calc(var(--i) * 0.09s + 0.08s) ease-out;
 }
-.done.t3 .pic::before {
-  inset: -90%;
-  opacity: 0.6;
+.honour b {
+  font-weight: 800;
+  animation: rise var(--move-turn) calc(var(--i) * 0.09s + 0.1s) backwards;
 }
-.done h4 {
-  display: flex;
-  align-items: baseline;
-  gap: calc(12 * var(--u));
-  font-size: calc(var(--h) * var(--u));
-  line-height: 1.02;
-  font-weight: 900;
-  font-stretch: 98%;
-  animation: doneSay 0.22s 0.05s var(--slam) backwards;
-}
-.done h4 span {
-  max-width: calc(340 * var(--u));
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.done h4 b {
-  font-size: 0.82em;
-  font-weight: 900;
+.honour em {
+  margin-left: 0.35em;
+  font-style: normal;
   color: var(--c);
-  font-variant-numeric: tabular-nums;
-  animation: donePop 0.24s 0.12s var(--slam) backwards;
 }
-.done p {
-  display: flex;
-  align-items: center;
-  gap: calc(10 * var(--u));
-  margin-top: calc(2 * var(--u));
-  line-height: 1.2;
-  color: #e9e6e0;
-  animation: doneSay 0.22s 0.1s var(--slam) backwards;
-}
-.done p span {
-  max-width: calc(300 * var(--u));
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* the other medals of the same kill land behind it, one by one */
-.done u {
-  display: flex;
-  align-items: center;
-  gap: calc(5 * var(--u));
-  text-decoration: none;
-  font-weight: 750;
-  color: var(--white);
-  animation: donePop 0.24s calc(0.26s + var(--i) * 0.11s) var(--slam) backwards;
-}
-.done u .medal {
-  height: calc(37 * var(--u));
-  margin: calc(-8 * var(--u)) calc(-5 * var(--u));
-}
-/* it counts on: only the number moves */
-.done.same :is(.pic, h4, p),
-.done.same > i {
-  animation: none;
-}
-/* the one before it is only a line any more */
-.done + .done {
-  --b: 42;
-  --h: 27;
-  transform: translateY(calc(52 * var(--u))) scale(0.72);
-  opacity: 0.75;
-}
-.done:is(.t2, .t3) + .done {
-  transform: translateY(calc(60 * var(--u))) scale(0.72);
-}
-.done + .done :is(p, .pic::before) {
-  display: none;
-}
-.done.out {
-  opacity: 0;
-  transition: opacity 0.24s ease-in;
-}
-@keyframes doneBand {
-  from {
-    transform: skewX(-14deg) scaleX(0.3);
-    opacity: 0;
-  }
-}
-@keyframes doneLight {
-  from {
-    opacity: 0.55;
-  }
-  to {
-    transform: translateX(360%);
-    opacity: 0;
-  }
-}
-@keyframes doneSlam {
+@keyframes slam {
   0% {
-    transform: scale(2.6);
+    transform: scale(2.2);
     opacity: 0;
   }
   30% {
@@ -1012,31 +937,13 @@ body.e #goal,
     transform: scale(1.06);
   }
 }
-@keyframes doneGlow {
-  from {
-    transform: scale(0.5);
-    opacity: 1;
-  }
-}
-@keyframes doneRing {
+@keyframes ring {
   from {
     transform: scale(0.5);
     opacity: 1;
   }
   to {
     transform: scale(1.25);
-    opacity: 0;
-  }
-}
-@keyframes doneSay {
-  from {
-    transform: translateX(calc(-22 * var(--u)));
-    opacity: 0;
-  }
-}
-@keyframes donePop {
-  from {
-    transform: scale(1.7);
     opacity: 0;
   }
 }
@@ -1181,7 +1088,7 @@ body.e #goal,
 }
 #cam section .chip {
   font-size: calc(22 * var(--u));
-  animation: hero var(--cut-open) var(--page-ease) 0.16s backwards;
+  animation: hero var(--cut-open) var(--slam) 0.16s backwards;
 }
 @keyframes hero {
   from {
@@ -1192,7 +1099,7 @@ body.e #goal,
 #cam .idc {
   margin: calc(12 * var(--u)) 0 calc(22 * var(--u));
   font-size: calc(14.5 * var(--u));
-  animation: hero var(--cut-open) var(--page-ease) 0.24s backwards;
+  animation: hero var(--cut-open) var(--slam) 0.24s backwards;
 }
 /* what it was, each with a blow */
 #cam ul {
@@ -1210,7 +1117,7 @@ body.e #goal,
   white-space: nowrap;
   font-size: calc(19 * var(--u));
   font-weight: 800;
-  animation: doneSlam 0.34s calc(var(--end-hit) + var(--i) * var(--end-each)) both;
+  animation: slam 0.34s calc(var(--end-hit) + var(--i) * var(--end-each)) both;
 }
 #cam li .medal {
   height: calc(150 * var(--u));
@@ -1218,7 +1125,7 @@ body.e #goal,
 }
 #cam:not(.hero) > :is(div, .chip),
 #plates > div {
-  animation: liftIn var(--cut-quick) var(--page-ease) backwards;
+  animation: liftIn var(--cut-quick) var(--slam) backwards;
 }
 #plates #plate1 {
   animation-delay: var(--stand-step);
@@ -1245,16 +1152,22 @@ body.e #goal,
   opacity: 0;
 }
 #toast {
-  left: 0;
-  right: 0;
-  top: 13%;
-  text-align: center;
+  left: 50%;
+  top: calc(92 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(9 * var(--u));
+  height: calc(30 * var(--u));
+  padding: 0 calc(18 * var(--u));
+  white-space: nowrap;
+  translate: -50% 0;
   opacity: 0;
-  font-size: calc(17 * var(--u));
+  font-size: calc(15 * var(--u));
+  background: rgba(9, 9, 8, 0.6);
+  clip-path: polygon(calc(7 * var(--u)) 0, 100% 0, calc(100% - 7 * var(--u)) 100%, 0 100%);
 }
 #toast b {
-  display: block;
-  font-size: calc(23 * var(--u));
+  font-size: calc(17 * var(--u));
   font-weight: 800;
 }
 #toast span {
@@ -1385,10 +1298,10 @@ body:has(#finish:not([hidden])) #chat {
 #big {
   left: 0;
   right: 0;
-  top: 27%;
+  top: 26%;
   text-align: center;
   opacity: 0;
-  font-size: calc(84 * var(--u));
+  font-size: calc(62 * var(--u));
   line-height: 1;
   font-weight: 900;
   text-transform: uppercase;
@@ -1525,7 +1438,7 @@ body.e.a:not(.m) #title {
 body.e.a #finS {
   top: 56vh;
   font-size: calc(34 * var(--u));
-  animation: liftIn var(--cut-open) var(--page-ease) 0.3s backwards;
+  animation: liftIn var(--cut-open) var(--slam) 0.3s backwards;
 }
 body.a:not(.m) #shade {
   display: block;
@@ -1555,7 +1468,7 @@ body.a:not(.m) #shade {
   gap: calc(3 * var(--u));
 }
 #finish.in #earned div {
-  animation: doneSlam 0.3s calc(var(--stand-first) + 0.35s + var(--i) * var(--stand-step)) both;
+  animation: slam 0.3s calc(var(--stand-first) + 0.35s + var(--i) * var(--stand-step)) both;
 }
 #earned .medal {
   height: calc(78 * var(--u));
@@ -2127,7 +2040,7 @@ body.a:not(.m) #shade {
   transform: translate(-50%, 0);
 }
 /* nothing shines through the scoreboard */
-body:has(#board:not([hidden])) :is(#dead, #points, #big, #count, #toast) {
+body:has(#board:not([hidden])) :is(#dead, #points, #medals, #big, #count, #toast) {
   visibility: hidden;
 }
 #board h2 {
@@ -5107,19 +5020,11 @@ body:has(#maps:not([hidden])) #shade {
   width: 108vw;
   height: 108vh;
   object-fit: cover;
-  animation: cover var(--move-come) cubic-bezier(0.3, 0.7, 0.3, 1) backwards;
+  animation: rise var(--move-come) backwards;
   transition: opacity var(--move-turn);
 }
 #mapB .off {
   opacity: 0;
-}
-@keyframes cover {
-  from {
-    clip-path: polygon(0 0, 0 0, -14vh 100%, 0 100%);
-  }
-  to {
-    clip-path: polygon(0 0, calc(100% + 14vh) 0, 100% 100%, 0 100%);
-  }
 }
 #mapD {
   margin: calc(4 * var(--m)) 0 min(12 * var(--m), 1.4vh);
@@ -5317,66 +5222,33 @@ input[type='range']::-moz-range-thumb {
   flex: none;
 }
 
-/* The cut of the game, see ui/slash.js: a black field with the strokes of the logo in front of it and behind it. --lean is what the slant takes at
-   the height of the window, so that the field covers every corner. */
-#slash,
-#wipe {
+/* The cut of the game, see ui/cut.js: black, and back again */
+#cut {
+  --tone: var(--white);
   position: fixed;
   inset: 0;
+  z-index: 96;
   overflow: hidden;
   pointer-events: none;
-  visibility: hidden;
-}
-#slash {
-  --lean: 24vh;
-  z-index: 96;
-  --tone: var(--white);
-}
-#slash i {
-  position: absolute;
-  top: -1px;
-  bottom: -1px;
-  left: calc(-1 * var(--lean));
-  width: calc(100vw + 2 * var(--lean));
   background: var(--black);
-  transform: translateX(calc(-100% - 8vw)) skewX(-12deg);
+  visibility: hidden;
+  opacity: 0;
 }
-#slash i::before,
-#slash i::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 4vw;
-  background: linear-gradient(90deg, var(--black) 1.1vw, var(--tone) 0 2.5vw, transparent 0 3.3vw, var(--tone) 0 3.7vw, transparent 0);
-}
-#slash i::before {
-  left: calc(100% - 1px);
-}
-#slash i::after {
-  right: calc(100% - 1px);
-  scale: -1 1;
-}
-#slash:is(.from, .shut) {
+#cut.shut {
   visibility: visible;
+  opacity: 1;
+  transition: opacity var(--cut-close);
 }
-#slash.shut i {
-  transform: translateX(0) skewX(-12deg);
-  transition: transform var(--cut-close) cubic-bezier(0.5, 0, 0.35, 1);
-}
-#slash.now i {
+#cut.now {
   transition: none;
 }
-#slash.open {
-  visibility: hidden;
-  transition: visibility 0s var(--cut-open);
-}
-#slash.open i {
-  transform: translateX(calc(100% + 8vw)) skewX(-12deg);
-  transition: transform var(--cut-open) cubic-bezier(0.55, 0, 0.3, 1);
+#cut.open {
+  transition:
+    opacity var(--cut-open),
+    visibility 0s var(--cut-open);
 }
 /* what is said between two films: squeezed letters that spring open, one line after the other */
-#slashT {
+#cutT {
   position: absolute;
   inset: 0;
   display: grid;
@@ -5388,7 +5260,7 @@ input[type='range']::-moz-range-thumb {
   text-transform: uppercase;
   white-space: nowrap;
 }
-#slashT span {
+#cutT span {
   animation: say var(--cut-say) var(--slam) both;
   animation-delay: calc(var(--cut-close) * 0.55 + var(--i) * 70ms);
 }
@@ -5408,8 +5280,8 @@ input[type='range']::-moz-range-thumb {
   }
 }
 /* between the strokes of whoever it is about */
-#slashT::before,
-#slashT::after {
+#cutT::before,
+#cutT::after {
   position: absolute;
   top: calc(50% - 1em);
   width: 0.62em;
@@ -5418,11 +5290,11 @@ input[type='range']::-moz-range-thumb {
   background: linear-gradient(90deg, var(--tone) 42%, transparent 0 62%, var(--tone) 0 78%, transparent 0);
   animation: stroke var(--cut-open) calc(var(--cut-close) * 1.4) var(--slam) backwards;
 }
-#slashT:has(span)::before {
+#cutT:has(span)::before {
   content: '';
   left: calc(50% - 5em);
 }
-#slashT:has(span)::after {
+#cutT:has(span)::after {
   content: '';
   right: calc(50% - 5em);
   background: linear-gradient(90deg, var(--tone) 16%, transparent 0 36%, var(--tone) 0 78%, transparent 0);
@@ -5434,22 +5306,6 @@ input[type='range']::-moz-range-thumb {
   to {
     clip-path: inset(0);
   }
-}
-#slash.open #slashT {
-  transform: translateX(calc(100vw + 2 * var(--lean)));
-  transition: transform var(--cut-open) cubic-bezier(0.55, 0, 0.3, 1);
-}
-/* between two pages only the strokes, moved by sweep() */
-#wipe {
-  z-index: 2;
-}
-#wipe i {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 2.3vw;
-  background: linear-gradient(90deg, var(--white) 0.42vw, transparent 0 1.1vw, var(--white) 0);
 }
 @keyframes liftIn {
   from {
@@ -5551,7 +5407,7 @@ input[type='range']::-moz-range-thumb {
   background: var(--black);
 }
 #veil.on div > * {
-  animation: liftIn var(--cut-open) var(--page-ease) calc(var(--cut-close) * 0.8) backwards;
+  animation: liftIn var(--cut-open) var(--slam) calc(var(--cut-close) * 0.8) backwards;
 }
 /* the picture is made for a card. Blurred it does not look coarse on a whole screen; larger than that, as the blur fades out at the edges */
 #veil img {

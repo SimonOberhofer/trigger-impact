@@ -335,7 +335,10 @@ export class AccountPage {
     const own = this.got.totals.medals || {},
       ids = Object.keys(MEDALS);
     return `<h2>${ids.filter(id => own[id]).length} of ${ids.length}</h2><div id="acM">${ids
-      .map(id => `<div${own[id] ? '' : ' class="none"'}><i data-medal="${id}"></i><b>${MEDALS[id].name}</b><small>${whole(own[id])}</small></div>`)
+      .map(
+        id =>
+          `<div${own[id] ? '' : ' class="none"'}><i data-medal="${id}"></i><b>${MEDALS[id].name}</b><p>${MEDALS[id].how}</p><small>${whole(own[id])}</small></div>`
+      )
       .join('')}</div>`;
   }
   // the card

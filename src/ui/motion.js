@@ -1,11 +1,11 @@
 // How everything on the screen moves, by three rules that know no page by name, so whatever is added later moves like the rest:
-//   arrive()       what a page is made of comes in piece by piece, in a wave that runs with the strokes of the cut
+//   arrive()       what a page is made of comes in piece by piece, in one quick wave
 //   Marks          the white plate of whatever is chosen leaves the old choice and enters the new one, on the side where the other one lies
 //   shift()        whatever changes its place in a list glides there, and what leaves it goes quickly
 // Times and curves are MOVE in flow.js. Everything works from the first moment: a click counts while things still move, and only what the
 // graphics card moves by itself is moved (place, size, transparency), never the layout.
 import { $ } from './dom.js';
-import { MOVE, PAGE } from './flow.js';
+import { MOVE } from './flow.js';
 
 const ms = s => s * 1000,
   /** one pixel of the menus, like --m in style.css */
@@ -50,16 +50,14 @@ function place(el, home) {
   return { ...r, x: Math.round(r.x - from.x), y: Math.round(r.y - from.y) };
 }
 /**
- * A page, or parts of one, come in. The wave runs across them from left to right, back: from right to left.
- * sweep: the strokes of the cut uncover them at the same time, so each piece waits until they have passed it.
+ * A page, or parts of one, come in: a short fade with a slight slide. The wave runs across them from left to right, back: from right
+ * to left.
  */
-export function arrive(parts, { back = false, sweep = false } = {}) {
+export function arrive(parts, { back = false } = {}) {
   const all = pieces([parts].flat());
   if (!all.length) return;
-  const from = sweep ? 0 : Math.min(...all.map(([, r]) => r.left)),
-    wide = sweep ? innerWidth : Math.max(1, Math.max(...all.map(([, r]) => r.left)) - from),
-    // the strokes are quick at first and brake later: after half their time they are past three quarters of the window
-    time = sweep ? PAGE.time * 0.5 : MOVE.wave,
+  const from = Math.min(...all.map(([, r]) => r.left)),
+    wide = Math.max(1, Math.max(...all.map(([, r]) => r.left)) - from),
     way = (back ? 1 : -1) * MOVE.way * unit();
   for (const [el, r] of all) {
     const x = Math.min(1, Math.max(0, ((back ? r.right : r.left) - from) / wide)),
@@ -69,7 +67,7 @@ export function arrive(parts, { back = false, sweep = false } = {}) {
       el,
       el.animate([{ opacity: 0, translate: `${way}px 0` }, {}], {
         duration: ms(MOVE.come),
-        delay: ms((back ? 1 - x : x) * time + down),
+        delay: ms((back ? 1 - x : x) * MOVE.wave + down),
         easing: MOVE.slam,
         fill: 'backwards'
       })
