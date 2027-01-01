@@ -1,5 +1,5 @@
 // Some modes have players who are not like the others. What makes them different is numbers here, and nothing asks for the mode.
-import { colourOf, shieldOf, traitsOf } from './perks.js';
+import { shieldOf, traitsOf } from './perks.js';
 import { lifeOf } from './loadout.js';
 
 /**
@@ -42,7 +42,6 @@ export const Roles = {
   outfit(p, kit) {
     p.kit = kit;
     p.traits = traitsOf(kit, this.altered, roleOf(p).traits);
-    p.av?.wear(colourOf(kit));
   },
   /** everybody: what p has from now on, out of an event of the host */
   equipped(p, e) {

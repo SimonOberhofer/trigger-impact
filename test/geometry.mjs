@@ -64,13 +64,13 @@ for (const id of [...Object.keys(MODELS), ...PROPS]) {
 }
 walk('hand', buildHand(false));
 walk('hand left', buildHand(true));
-for (const v of VARIANTS) {
-  const G = geos(...v),
+for (const far of VARIANTS) {
+  const G = geos(far),
     P = G.body.whole.attributes.position,
     I = G.body.torn.attributes.skinIndex,
     p = new THREE.Vector3(),
     reach = {};
-  for (const m in G) check(`soldier ${v} ${m}`, G[m].whole);
+  for (const m in G) check(`soldier ${far ? 'far away ' : ''}${m}`, G[m].whole);
   // glove and sleeve both reach past the wrist, otherwise a bent hand floats in front of the arm
   for (let i = 0; i < P.count; i++) {
     const n = BONES[I.getX(i)],

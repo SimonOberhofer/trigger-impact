@@ -47,7 +47,7 @@ async function shadows() {
     for (const f of fs.readdirSync('dist')) if (f.startsWith('shadows-')) fs.rmSync('dist/' + f);
     fs.writeFileSync(name + '.mjs', code);
     const { VARIANTS, geos, made } = await import(pathToFileURL(name + '.mjs'));
-    for (const v of VARIANTS) geos(...v);
+    for (const far of VARIANTS) geos(far);
     const places = {};
     let at = 0;
     for (const k in made) places[k] = [at, (at += made[k].length)];

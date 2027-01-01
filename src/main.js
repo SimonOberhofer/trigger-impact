@@ -67,7 +67,7 @@ async function boot() {
       saveSettings(S);
       account.touched();
     },
-    bodies = makeBodies(perks.colourOf(loadouts.kitOf(S)) || 'plain'),
+    bodies = makeBodies(),
     canvas = $('gl');
   // the page can be left or another tab can sign in while all of this is only being made
   let made = false;
@@ -637,7 +637,7 @@ async function boot() {
     vm,
     cam,
     game,
-    bodies: bodies.all,
+    bodies,
     icons: hud.icons,
     onIcons: () => menu.screen === 'loadout' && menu.loadout.redraw()
   }));
@@ -679,7 +679,7 @@ async function boot() {
         R.render(dt);
       }
     };
-  await bodies.first;
+  await bodies;
   loading('map');
   game.setMap(first, true);
   while (game.coming) (game.work(30), await breath());
