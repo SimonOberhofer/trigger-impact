@@ -492,8 +492,8 @@ export class FX {
       [clouds, grey] = look.smoke,
       hot = look.fire > 0;
     this.light(p, ...(hot ? [1, 0.5, 0.2] : [0.6, 0.8, 1]), 130 * (1 + k * 0.5), 7, r * 4);
-    // the wave of pressure: with fire only a breath of it, or it looks like a soap bubble
-    if (!look.drops) this.ball(p, r, hot ? [0.15, 0.12, 0.09] : [0.8, 1.1, 1.5], hot ? 0.22 : 0.36);
+    // the wave of pressure, only without fire: around a fireball it looks like a soap bubble
+    if (!look.drops && !hot) this.ball(p, r, [0.8, 1.1, 1.5], 0.36);
     if (hot) this.spawn({ p, life: 0.1, r: 9, g: 5, b: 2, s0: r * 0.62, s1: r * 0.3 });
     this.spill(up, look, k);
     this.smoke(up, UP, clouds, 2.3 * k, 2.5, [grey, grey, grey * 1.04], 0.72);

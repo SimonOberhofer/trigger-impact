@@ -622,7 +622,7 @@ function boot(add, n, o) {
 
 /** the surface of a soldier: colour, roughness and weave come with the geometry; u holds the light around the outline and the flash of a hit */
 export function rimMat(o, u) {
-  const m = wearMat({ vertexColors: true, ...o }, 0.8, 1),
+  const m = wearMat({ vertexColors: true, ...o }, 0.8, 1, { dab: 0.9 }),
     f = m.onBeforeCompile,
     put = (s, from, to) => {
       if (!s.includes(from)) console.warn('soldier shader: missing ' + from);

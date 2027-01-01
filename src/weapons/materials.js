@@ -1,5 +1,6 @@
 // Materials shared by weapons, hands and characters.
 import * as THREE from 'three';
+import { BRUSH, PAINT } from '../paint.js';
 
 const OBJN = `float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
@@ -15,14 +16,20 @@ const GRAIN = (f, k) => `mix(.5,n3(vOp*${f}),smoothstep(.8,.2,length(fwidth(vOp)
  * Standard material with object-space wear so bare primitives read as machined, used metal.
  * edge   [r, g, b, amount] what shows through where the finish has rubbed off the edges
  * grain  wood: long dark fibres along the barrel
+ * dab    metres of one tile of brush strokes, where the map is painted (paint.js)
  * finish how a weapon is made: 'metal' is brushed along the barrel and scratched, 'polymer' has a fine moulded grain
  */
-export function wearMat(o, wear = 1, scale = 1, { edge, grain, finish } = {}) {
+export function wearMat(o, wear = 1, scale = 1, { edge, grain, finish, dab = 0.34 } = {}) {
   const m = new THREE.MeshStandardMaterial(o);
   const patchy = `n3(q)*.5+n3(q*3.1)*.3+n3(q*vec3(14.,14.,2.))*.2`,
     // numbers are uniforms and not written into the shader: so all of these share a few shaders, which start-up has to wait for
     k = [60 * scale, 0.55 * wear, 0.5 * wear].map(v => +v.toFixed(2)),
-    uniforms = { wearK: { value: new THREE.Vector3(...k) }, edgeK: { value: new THREE.Vector4(...(edge || [0, 0, 0, 0])) } },
+    uniforms = {
+      wearK: { value: new THREE.Vector3(...k) },
+      edgeK: { value: new THREE.Vector4(...(edge || [0, 0, 0, 0])) },
+      dabK: { value: dab },
+      ...PAINT
+    },
     worn = finish ? 'pow(vEdge,1.4)*smoothstep(.34,.66,n3(vOp*vec3(420.,420.,130.))*.42+n3(q*.45)*.58)' : 'vEdge*smoothstep(.36,.66,wn)';
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniforms);
@@ -32,11 +39,14 @@ export function wearMat(o, wear = 1, scale = 1, { edge, grain, finish } = {}) {
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\nvarying vec3 vOp;varying float vEdge;uniform vec3 wearK;uniform vec4 edgeK;float wn,bare;${OBJN}`
+        `#include <common>\nvarying vec3 vOp;varying float vEdge;uniform vec3 wearK;uniform vec4 edgeK;float wn,bare;uniform float dabK;${BRUSH}${OBJN}`
       )
       .replace(
         '#include <map_fragment>',
-        `#include <map_fragment>\n{vec3 q=vOp*wearK.x;${finish ? SIDE : ''}wn=${finish ? FINISH[finish] : patchy};diffuseColor.rgb*=1.+(wn-.5)*wearK.y;${
+        `#include <map_fragment>\n{vec3 q=vOp*wearK.x;${finish ? SIDE : ''}wn=${finish ? FINISH[finish] : patchy};if(painted>0.){vec3 w=abs(normalize(cross(dFdx(vOp),dFdy(vOp))+1e-12));vec4 b=brush(w.x>max(w.y,w.z)?vOp.zy:w.y>w.z?vOp.zx:vOp.xy,dabK);
+          // the finest grain makes room for strokes, and black has a colour
+          wn=mix(.5,wn,.45);diffuseColor.rgb=diffuseColor.rgb*mix(vec3(1.),vec3(1.25,1.38,2.1),smoothstep(.3,.03,diffuseColor.g))*stroke(b.r)*(.92+.16*b.g)+vec3(.002,.002,.006);}
+        diffuseColor.rgb*=1.+(wn-.5)*wearK.y;${
           grain
             ? 'float fib=n3(vOp*vec3(420.,300.,14.)+n3(vOp*vec3(40.,40.,9.))*5.),ringw=n3(vOp*vec3(95.,70.,5.));diffuseColor.rgb*=mix(.5,1.32,smoothstep(.2,.75,fib*.55+ringw*.45));'
             : ''

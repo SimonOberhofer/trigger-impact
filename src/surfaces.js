@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { MATS, LIGHTS, MATERIALS, isClear } from './theme.js';
 import { SPACE } from './space.js';
 import { BAND, SORTS } from './flora.js';
+import { BRUSH, DABS, PAINT } from './paint.js';
 
 export const NOISE = `
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -14,7 +15,7 @@ float fbm(vec2 p,float per){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*vn(p,per);
  * The `kind` of every entry in MATERIALS is a branch in here. Every texture tiles once per 4 metres, so noise has to repeat after as many cells as fit
  * on it: vn and fbm for as many both ways, vn2 and fbm2 for another number along x and y. Otherwise a line runs through every map at each tile.
  */
-const TEXFRAG = `precision highp float; varying vec2 vUv; uniform int kind; uniform int outp; uniform float strength; ${NOISE}
+const TEXFRAG = `precision highp float; varying vec2 vUv; uniform int kind; uniform int outp; uniform float strength,calm; ${NOISE}
 vec2 brick(vec2 uv,vec2 n,out vec2 id){vec2 p=uv*n;float r=floor(p.y);p.x+=mod(r,2.)*.5+floor(h21(vec2(r,7.))*2.)*.25;id=vec2(mod(floor(p.x),n.x),r);return fract(p);}
 float edge(vec2 f,vec2 sz,float w){vec2 d=min(f,1.-f)*sz;return smoothstep(0.,w,min(d.x,d.y));}
 float vn2(vec2 p,vec2 per){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -26,7 +27,9 @@ float gap(vec2 f,vec2 sz,float w,float r){vec2 d=min(f,1.-f)*sz;return smoothste
 /** hairline cracks: where a noise crosses its middle, and only in some places */
 float crack(vec2 uv,float per,float w,float where){return smoothstep(w,0.,abs(fbm(uv*per+2.,per)-.5))*smoothstep(.5,.62,where);}
 vec4 S(vec2 uv){ // height, tone, roughness, second colour. Heights: a step of .1 within a few pixels is a steep edge
- uv=fract(uv);float n=fbm(uv*8.,8.),m=fbm(uv*32.+3.,32.),l=fbm(uv*3.+9.,3.),g=fbm(uv*128.+7.,128.),worn=fbm(uv*5.+21.,5.);
+ uv=fract(uv);float n=fbm(uv*8.,8.),m=fbm(uv*32.+3.,32.),l=fbm(uv*3.+9.,3.),g=mix(fbm(uv*128.+7.,128.),.5,calm),worn=fbm(uv*5.+21.,5.);
+ // painted: no grain, what is left are shapes
+ m=mix(m,.5,calm*.55);
  if(kind==0){vec2 id;vec2 f=brick(uv,vec2(2.,4.),id);float e=gap(f,vec2(2.,1.),.016+.012*n,m),t=h21(id+3.),pit=smoothstep(.60,.70,m),dr=smoothstep(.35,.8,f.y)*worn;
   return vec4(e*.13+n*.17+g*.06-pit*.06+t*.04,.80+.17*(t-.5)+.34*(n-.5)+.26*(g-.5)-.34*(1.-e)-.10*pit+.10*dr,.84+.12*n,l*.75+t*.25);}
  if(kind==1){vec2 p=uv*2.;vec2 id=mod(floor(p),2.);vec2 f=fract(p);float e=gap(f,vec2(2.),.011,m);vec2 q2=abs(f-.5);float q=max(q2.x,q2.y);float inl=smoothstep(.006,.0,abs(q-.4)-.004);
@@ -79,7 +82,9 @@ vec4 S(vec2 uv){ // height, tone, roughness, second colour. Heights: a step of .
 }
 /** the fine grain that lies on everything: its slope, its tone, and a slow noise of 8 cells for stains and runs of water */
 float grain(vec2 uv){uv=fract(uv);return fbm(uv*48.,48.)*.6+vn(uv*170.,170.)*.25+vn(uv*250.+3.,250.)*.15;}
+${DABS}
 void main(){
+ if(outp==3){float e=1./1024.;vec2 s=dab(vUv);float hx=dab(fract(vUv+vec2(e,0.))).y-s.y,hy=dab(fract(vUv+vec2(0.,e))).y-s.y;gl_FragColor=vec4(s,clamp(vec2(hx,hy)*1.6+.5,0.,1.));return;}
  if(outp==2){float e=1./512.,h=grain(vUv);vec3 n=normalize(vec3((h-grain(vUv+vec2(e,0)))*5.,(h-grain(vUv+vec2(0,e)))*5.,1.));gl_FragColor=vec4(n.xy*.5+.5,clamp((h-.5)*1.5+.5,0.,1.),clamp((fbm(vUv*8.,8.)-.49)*1.9+.5,0.,1.));return;}
  vec4 s=S(vUv);if(outp==1){float e=1./1024.;float hx=S(vUv+vec2(e,0)).x-s.x,hy=S(vUv+vec2(0,e)).x-s.x;vec3 n=normalize(vec3(-hx*strength*22.,-hy*strength*22.,1.));gl_FragColor=vec4(n*.5+.5,1.);return;}
  gl_FragColor=vec4(clamp(s.y,0.,1.),clamp(s.z,0.,1.),clamp(s.w,0.,1.),1.);}`;
@@ -90,7 +95,8 @@ const FILL = '2.25',
   SHADE = `vec3 shade(vec3 q){q*=q*${FILL};return mix(vec3(dot(q,vec3(.3,.59,.11))),q,.72);}`;
 
 /** Nothing outdoors keeps the pure colour it was painted in: a part of it goes to grey, more so the purer it is */
-const aged = ([r, g, b]) => {
+const aged = ([r, g, b], painted) => {
+  if (painted) return [r, g, b];
   const l = 0.3 * r + 0.59 * g + 0.11 * b,
     pure = (Math.max(r, g, b) - Math.min(r, g, b)) / Math.max(r, g, b, 1e-3),
     k = 0.92 - 0.14 * pure;
@@ -190,7 +196,7 @@ const WATER = f =>
  */
 const POOLS = `if(pools.x*rich>0.&&up.y>.97){
    vec2 at=(vWp.xz+(texture2D(grit,vWp.zx*.11).xy-.5)*1.6-roofBox.xy)/roofBox.zw; float dry=max(step(vWp.y+1.2,texture2D(roof,at).r),max(step(.5,abs(at.x-.5)),step(.5,abs(at.y-.5))));
-   float deep=texture2D(grit,vWp.xz*.043+.37).a*.72+texture2D(grit,vWp.zx*.19).a*.28-(tx.r-.8)*.12-dry;
+   float deep=texture2D(grit,vWp.xz*.043+.37).a*.72+texture2D(grit,vWp.zx*.19).a*.28-(tx.r-.8)*.12*(1.-.8*painted)-dry;
    pool=smoothstep(pools.y,pools.y+.035,deep); float damp=max(smoothstep(pools.y-.13,pools.y+.01,deep)*.75,pool);
    diffuseColor.rgb*=1.-.40*damp-.22*pool; tx.g*=1.-.45*damp; }`,
   /** what a puddle or a polished floor (`shine` in MATERIALS) shows, the floor the less sharply the further away it is: a wall where one is in the way of the mirrored look, or else the sky. It feels its way through the distances to the next wall */
@@ -224,24 +230,27 @@ export class Surfaces {
     this.scene = new THREE.Scene();
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.gen = new THREE.ShaderMaterial({
-      uniforms: { kind: { value: 0 }, outp: { value: 0 }, strength: { value: 3 } },
+      uniforms: { kind: { value: 0 }, outp: { value: 0 }, strength: { value: 3 }, calm: { value: 0 } },
       vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader: TEXFRAG,
       depthTest: false
     });
     this.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.gen));
     this.shared.grit.value = this.draw(2, 512).texture;
+    PAINT.dabs.value = this.draw(3, 1024).texture;
     for (const m of MATS) this.mats[m] = LIGHTS[m] ? new THREE.MeshBasicMaterial({ fog: false }) : this.material(m);
   }
   /** colour data and normal map, rendered on first use; materials that look alike share them */
-  texture(name) {
+  texture(name, painted = PAINT.painted.value) {
     const { kind, bump } = MATERIALS[name];
-    if (this.cache.has(kind)) return this.cache.get(kind);
+    const key = kind + 100 * painted;
+    if (this.cache.has(key)) return this.cache.get(key);
     const u = this.gen.uniforms;
+    u.calm.value = painted;
     u.kind.value = kind;
     u.strength.value = bump;
     const pair = [this.draw(0, 1024), this.draw(1, 1024)];
-    this.cache.set(kind, pair);
+    this.cache.set(key, pair);
     return pair;
   }
   /** one picture of TEXFRAG: 0 colour data, 1 normals, 2 the grain */
@@ -265,13 +274,14 @@ export class Surfaces {
   /** Draws the textures a map will need. A yield of true asks for a break until the next picture: this is work for the graphics card. */
   *ahead(T) {
     for (const name of new Set(Object.keys(this.u).map(m => T.tex[m])))
-      if (!this.cache.has(MATERIALS[name].kind)) {
-        this.texture(name);
+      if (!this.cache.has(MATERIALS[name].kind + 100 * T.paint)) {
+        this.texture(name, T.paint);
         yield true;
       }
   }
   /** Switches every slot to a map's colours and textures and frees the ones no longer used. */
   apply(T) {
+    PAINT.painted.value = T.paint;
     const used = new Set();
     for (const m in LIGHTS) this.mats[m].color.setRGB(...T[LIGHTS[m]]);
     // only a front with windows has lit windows, not a slot that wears shingles or bark
@@ -285,7 +295,7 @@ export class Surfaces {
         [a, b] = this.texture(t),
         mat = this.mats[m],
         u = this.u[m];
-      used.add(MATERIALS[t].kind);
+      used.add(MATERIALS[t].kind + 100 * T.paint);
       mat.map = a.texture;
       mat.normalMap = b.texture;
       mat.metalness = T.metal[m];
@@ -294,8 +304,8 @@ export class Surfaces {
         mat.needsUpdate = true; // glass is another shader than stone
       }
       mat.opacity = mat.transparent ? T.clear : 1;
-      u.cA.value.setRGB(...aged(T.pal[m][0]));
-      u.cB.value.setRGB(...aged(T.pal[m][1]));
+      u.cA.value.setRGB(...aged(T.pal[m][0], T.paint));
+      u.cB.value.setRGB(...aged(T.pal[m][1], T.paint));
       const how = WORN[MATERIALS[t].sound];
       u.fine.value = MATERIALS[t].fine ?? 1;
       u.shine.value = MATERIALS[t].shine ?? 0;
@@ -327,7 +337,7 @@ export class Surfaces {
     const m = new THREE.MeshStandardMaterial({ map: white, normalMap: grows ? null : white, roughness: 1, normalScale: new THREE.Vector2(0.9, 0.9) });
     if (grows) m.side = THREE.DoubleSide;
     m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, u, this.shared, { lamp: this.lamp });
+      Object.assign(s.uniforms, u, this.shared, PAINT, { lamp: this.lamp });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 gi; varying vec3 vGi,vWp,vWn;\n' + SHADE);
       s.vertexShader = grows
         ? PLANT[grows](s.vertexShader)
@@ -340,7 +350,7 @@ export class Surfaces {
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
-          `#include <common>\nvarying vec3 vGi,vWp,vWn; uniform vec3 cA,cB,lamp; uniform vec4 wear; uniform float sharp,time,fine,rich,shine; uniform vec2 pools; uniform sampler2D grit,roof; uniform vec4 roofBox; float pool=0.; vec3 tx; vec4 gr; float bare=0.; ${NOISE} ${SPACE}`
+          `#include <common>\nvarying vec3 vGi,vWp,vWn; uniform vec3 cA,cB,lamp; uniform vec4 wear; uniform float sharp,time,fine,rich,shine; uniform vec2 pools; uniform sampler2D grit,roof; uniform vec4 roofBox; float pool=0.; vec3 tx; vec4 gr; float bare=0.; ${NOISE} ${SPACE} ${BRUSH}\n#define DABTILE ${round ? '2.2' : '3.2'}\nvec4 dabA=vec4(.5); vec3 flatU,flatV;`
         )
         .replace('void main() {', `${AIR}\nvoid main() {`)
         .replace(
@@ -349,10 +359,14 @@ export class Surfaces {
           gr=vec4(.5);${
             soft
               ? ''
-              : `if(rich>0.){ gr=texture2D(grit,vMapUv*6.); tx.r*=1.+(gr.z-.5)*.42*fine; tx.g+=(gr.z-.5)*.22*fine;
+              : `if(rich>painted){ gr=texture2D(grit,vMapUv*6.); tx.r*=1.+(gr.z-.5)*.42*fine; tx.g+=(gr.z-.5)*.22*fine;
            // rain and dust run down what stands upright
            float stands=smoothstep(.5,.2,abs(up.y)); if(stands>0.)tx.r*=1.-stands*(.10+.14*fine)*smoothstep(.48,.86,texture2D(grit,vec2((vWp.x+vWp.z)*.12,vWp.y*.011)).a); }`
           }
+          if(painted>0.){ // the strokes run over each face as it lies
+           vec3 way=abs(up); flatU=way.x>max(way.y,way.z)?vec3(0.,0.,1.):vec3(1.,0.,0.); flatV=way.y>max(way.x,way.z)?vec3(0.,0.,1.):vec3(0.,1.,0.);
+           vec2 at=vec2(dot(vWp,flatU),dot(vWp,flatV)); dabA=brush(at,DABTILE); vec4 wide=brush(at.yx+3.7,DABTILE*3.3); macro=mix(macro,wide.r,.5);
+           dabA.r=dabA.r*.6+wide.r*.4; tx.g=clamp(tx.g+(dabA.g-.5)*.16,.06,1.); }
           float pt=clamp(tx.b*1.15+(macro-.5)*.9-.05,0.,1.); float two=mix(pt*.8,smoothstep(.12,.55,${name === 'facade' ? '0.' : 'mix(pt,tx.b,step(.5,sharp)*.6)'}),sharp);
           float open=${wet || grows === 'leaves' ? '1.' : '1.-shut(vWp,up)'};
           diffuseColor.rgb=mix(cA,cB,two)*tx.r*(.86+.3*macro); float dirt=smoothstep(.55,.12,dot(vGi,vec3(.333))*open); diffuseColor.rgb*=mix(1.,.72,dirt);
@@ -363,9 +377,20 @@ export class Surfaces {
           float turn=length(fwidth(vWn))/max(length(fwidth(vWp)),1e-4); bare=rich*wear.w*smoothstep(9.,30.,turn)*smoothstep(.40,.58,gr.z*.55+macro*.45);
           diffuseColor.rgb=mix(diffuseColor.rgb,wear.rgb*(.8+.4*gr.z),bare);`
           }
+          if(painted>0.){ diffuseColor.rgb*=mix(vec3(1.),stroke(dabA.r)*(.96+.08*dabA.g),${soft ? '.35' : '.8'});
+           ${
+             soft || round
+               ? ''
+               : `// a light line along every edge, as broken as a brush leaves it
+           float rim=smoothstep(8.,26.,length(fwidth(vWn))/max(length(fwidth(vWp)),1e-4)); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.4+.07,rim*(.35+.5*dabA.g));`
+           } }
           ${soft || round ? '' : POOLS}
           // light goes back and forth between bright walls, so their corners stay brighter than dark ones and take on their colour
           vec3 al=min(diffuseColor.rgb*1.4,vec3(1.)),nook=max(vec3(open),((open*(2.0404*al-.3324)+(.6417-4.7951*al))*open+(2.7552*al+.6903))*open);`
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          '#include <normal_fragment_maps>\nif(painted>0.)normal=normalize(normal-(viewMatrix*vec4(flatU*(dabA.b-.5)+flatV*(dabA.a-.5),0.)).xyz*.24);'
         )
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(tx.g-.12*bare,.06,1.);')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=metalness*(1.-.75*sharp*two)*(1.-bare*.5);')
@@ -379,7 +404,9 @@ export class Surfaces {
           #endif
           // the light of the sky comes from above and from the side of the sun, so grooves and bumps are seen in the shade as well
           float relief=clamp(1.+.95*dot(normal-nonPerturbedNormal,normalize((viewMatrix*vec4(sunV+vec3(0.,.7,0.),0.)).xyz)),.4,1.5);
-          irradiance+=vGi*nook*PI*relief;`
+          // painted shade is violet, and deeper in every corner
+          vec3 fill=mix(vGi,dot(vGi,vec3(.3,.59,.11))*mix(vec3(.80,.52,1.15),vec3(.90,.80,1.42),open),painted*.78);
+          irradiance+=fill*nook*PI*relief;`
         )
         .replace('#include <fog_fragment>', 'gl_FragColor.rgb=through(gl_FragColor.rgb,vWp);');
       if (round)
