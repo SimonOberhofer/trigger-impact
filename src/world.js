@@ -425,6 +425,7 @@ export class World {
     this.shade.all = !!wanted;
     this.space.stand(this.scene, camera.position);
     this.flora.show(camera, quality, this.surf.shared.sown.value);
+    this.surf.shared.rich.value = quality === 'low' ? 0 : 1;
     this.drift.follow(camera, this.light.shadow.map?.texture, quality);
   }
 }

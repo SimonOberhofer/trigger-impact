@@ -83,10 +83,10 @@ class FinalPass extends Pass {
     vec3 aces(vec3 x){const mat3 a=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777);const mat3 b=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);x=a*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.432951)+.238081);return clamp(b*x,0.,1.);}
     float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
-    void main(){vec2 c=v-.5;float r2=dot(c,c);float sd=length(c*vec2(asp,1.))/mix(.5,1.,scope),rimk=scope*smoothstep(.27,.415,sd);float ca=.0006+hurt*.008+flash*.004+kill*.004+rimk*.012;vec2 o=c*r2*ca*8.,w=v-c*rimk*.10;vec3 x;x.r=texture2D(t,w+o).r;x.g=texture2D(t,w).g;x.b=texture2D(t,w-o).b;x+=texture2D(glow,w).rgb;
+    void main(){vec2 c=v-.5;float r2=dot(c,c);float sd=length(c*vec2(asp,1.))/mix(.5,1.,scope),rimk=scope*smoothstep(.27,.415,sd);float ca=hurt*.008+flash*.004+kill*.004+rimk*.012;vec2 o=c*r2*ca*8.,w=v-c*rimk*.10;vec3 x;x.r=texture2D(t,w+o).r;x.g=texture2D(t,w).g;x.b=texture2D(t,w-o).b;x+=texture2D(glow,w).rgb;
      x=clamp(x,0.,40.);x*=expo*(1.+flash*.8);x+=fcol*flash*.12;x=aces(x*1.35);
-     x=mix(x,x*x*(3.-2.*x),.22);float l=dot(x,vec3(.3,.59,.11));x=mix(vec3(l),x,1.1-.65*low);x=mix(x,x*vec3(.93,1.,1.05),(1.-l)*.5);
-     x*=1.-r2*.75;
+     x=mix(x,x*x*(3.-2.*x),.36);float l=dot(x,vec3(.3,.59,.11));x=mix(vec3(l),x,1.06-.65*low);x=mix(x,x*vec3(.95,1.,1.04),(1.-l)*.5);
+     x*=1.-r2*.42;
      // the serum of the Overdrive: gold that seeps in from the edges in fine veins and swells with the heart, under the red so that being hurt stays readable
      if(serum>.0){float s=serum*(1.-film)*(1.-low*.8);vec2 p=c*vec2(asp,1.);float far=r2+(n2(p*4.+time*.12)-.5)*.1,g=smoothstep(.17-.07*s-.03*beat*s,.46,far);
       vec2 q=p*6.+vec2(n2(p*5.+time*.08),n2(p*5.+9.-time*.08))*2.2;float a=1.-abs(n2(q)*2.-1.),b=1.-abs(n2(q*2.3+4.)*2.-1.),vein=(pow(a,34.)*.8+pow(b,24.)*.4)*smoothstep(.16-.05*s,.42,far);
