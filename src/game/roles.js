@@ -20,7 +20,7 @@ const ROLES = {
     tough: n => 750 + 375 * n,
     regen: false,
     endless: true,
-    traits: { hand: false, kill: 1, help: 0 },
+    traits: { hand: false, kill: 1, help: 0, heft: 0.2 },
     marked: true
   }
 };

@@ -131,7 +131,7 @@ Nobody stands on a map while somebody else still builds it, and nothing is left 
 
 - **Requests** are what a player asks for: `req(m)` on any machine → `handle()` on the host → `REQUESTS` in `src/game/host.js`. Everything in `m` comes from a stranger: check numbers with `num`, vectors with `vec`, keys with `hasOwn`, the name of a player with `cleanName()`, a loadout with `cleanLoadout()`, and clamp them.
 - **Events** are what has happened: `emit(e)` on the host → `EVENTS` in `src/game/events.js` on every machine, the host included. State changes in the handler of the event, never beside it, otherwise guests drift away from the host.
-- Parts bring their own handlers and are merged in: `GADGET_EVENTS`, `AREA_EVENTS`, `PING_EVENTS`, `RULE_EVENTS`, `ROLE_EVENTS`, `RULE_REQUESTS`.
+- Parts bring their own handlers and are merged in: `IMPACT_EVENTS`, `GADGET_EVENTS`, `AREA_EVENTS`, `PING_EVENTS`, `RULE_EVENTS`, `ROLE_EVENTS`, `RULE_REQUESTS`.
 - `init` gives a latecomer the whole match at once. A new piece of state that outlives an event has to be in there, and in `keep` (chapter 4) if the next host needs it.
 
 ### Damage, kills, healing
@@ -140,17 +140,30 @@ Nobody stands on a map while somebody else still builds it, and nothing is left 
 
 - **Plates never come back by themselves.** They come from kills, assists and goals (`credit()`, `helped()`), or by hand: hold the key `plate`, one after the other goes in, each counts when it clicks. A shot or anything else for the hands breaks it off. Reason: whoever wins can take the next fight at once, whoever hides has to do something for it and is heard.
 - Health heals after a while without a hit (`REGEN`), after a kill at once.
-- A hit that breaks a plate has `br` in its `dmg` event: 1, or 2 for the last one. `so` says that the last plate took the rest (Bulwark).
+- A hit that breaks a plate has `br` in its `dmg` event: 1, or 2 for the last one.
 - Kills by streaks do not count towards the next streak (`BY_STREAK`), else one good life would never end.
 - `lastHitter()` gives a fall over the edge to whoever pushed.
 - **Match score.** `POINTS` (`src/game/points.js`) and `MEDALS` (`src/game/medals.js`, with tier and reason) determine ranking, medals and the score component of XP. `skill()` picks the medals that say how a kill was done; the title of a replay comes from them.
 
+### Impact
+
+**Files:** `src/game/impact.js` (rules and events), `src/soldier/ability.js`, `shove()` and the like in `src/physics.js`.
+
+- **Everything moves bodies.** What a weapon does besides its damage is `hit` in its line of `WEAPONS`, explained above the table: a push, a pull, slower, no sprint, a shaken aim, more damage to plates. `moved()` applies it from the `dmg` event, on the machine the body belongs to, so a hit needs no message of its own.
+- **Blasts throw** by `push` in `BLAST`, the thrower as well (`blasted()`). The own damage is smaller (`OWN` in `src/game/projectiles.js`), so a jump on the own rocket costs plates and not a life. The 870 and the launchers push whoever fires them (`back`), fully only in the air: a way up for everybody.
+- **Heavy things are pushed less:** `heft` in `TRAITS`, for a perk and for the Juggernaut. `force` is the other side of it.
+- **The Stun Grenade** (`stun` in `BLAST`) slows, blocks abilities and cuts ropes. It is the answer to a grapple, so a tactical grenade stays worth it. Who stunned somebody gets the assist.
+- **Nobody stays where one cannot walk.** With ropes and blasts one gets onto roofs and over walls. That is fine for a moment; `stray()` tells them after `STRAY.told` seconds and lets them fall after `STRAY.most`. It asks the grid of the bots, so a map needs nothing for it.
+- Walls never break: the cover of a map is what everybody has learned.
+
 ### Perks, colours, wildcards
 
-**Files:** `src/game/perks.js` (rules on every machine), `src/soldier/freehand.js` (plates by hand), `src/local/aim.js` (what the own player senses), tables `TRAITS`, `PERKS`, `BONUS`, `WILDS` in `src/weapons/data.js`.
+**Files:** `src/game/perks.js` (rules on every machine), `src/soldier/ability.js` (rope, dash, pulse), `src/soldier/freehand.js` (plates by hand), `src/local/aim.js` (what the own player senses), tables `TRAITS`, `PERKS`, `BONUS`, `ABILITIES`, `WILDS` in `src/weapons/data.js`.
 
 - **Everything is a number in `TRAITS`.** `traitsOf()` lays the three perks, the bonus of their colour if all three share one, the wildcard, the custom rules of the match and the role of a player over it and gives `p.traits`, set by `outfit()` at the start of a life. All other code asks `p.traits` and never for the id of a perk, so bots, killcam and HUD know a new one by themselves.
-- Red is for whoever attacks, blue for whoever knows more, green for whoever holds out. A bonus changes how one plays and has a price or a condition: with Bloodrush no hand puts in plates. What it does in a moment (`feast`, `mark`, `soak`) rests for `rest` seconds afterwards, what it is all the time (`pace`, `hand`) does not. Only the host asks `rested()` and says in its event that it has happened (`fe`, `mk`, `so`), then every machine starts the rest with `spent()`. Without Bloodrush ready a kill brings the plates everybody gets. The tile `#ac` beside the grenades fills up in the colour of the perks until the bonus is ready, without a sound.
+- **Three slots, three colours.** A loadout has one perk for each `slot`, and every colour has something for all three. Three of one colour make a class: the **Striker** (red) attacks, the **Watcher** (blue) knows more, the **Ranger** (green) gets everywhere and holds out. `BONUS` has for each something that always counts and an ability (`gives`), which takes the place of the tactical grenade: same key, same tile, own time in `ABILITIES`. All three have to be equally strong, each in its own way; a mix has a tactical grenade and no bonus.
+- **The ability is a part of the loadout of this life only:** `issue()` in `src/game/custom.js` puts it into `t2`, the choice of the player stays. What a class does all the time has no pause, because nobody understands why it works once and not the next time.
+- **A rope has its price:** no shot on it, and a push, a stun or a jump ends it. It holds on everything solid but not on what is higher than `high` above ground one can walk on (`grip()` in `src/game/impact.js`).
 - Everybody has to know the loadout of a life, because it changes damage and sight on every machine: `lifeOf()` travels in `sp` and `init`.
 - Who shows through walls for whom is `tagged()`, whom radar and machines miss is `unseen()`, whether somebody aims at somebody is `aimsAt()`. Soldiers show through walls as themselves, in red: `Avatar.through()` draws a twin of every piece only where something is in front of it. Grenades and machines are icons (`behind()` in `src/ui/overlay.js`), whoever aims at us is an orange wedge like the red one of a hit (`direction()`), with the eye of Sixth Sense above the crosshair (`eye()`).
 - **A wildcard can open a slot** (`opens` in `WILDS`): that part of `PARTS` (`src/game/loadout.js`) then also takes its `more`, a second primary weapon or a second lethal grenade. It may, it does not have to. `alike` keeps the same thing out of two slots, and with another wildcard `cleanLoadout()` puts something allowed back.
@@ -238,12 +251,14 @@ Test everything here with `test/mp.mjs`, `test/handover.mjs` and the other `mp*`
 - `Mover` is a capsule, the same one for the local player and the bots: `Soldier.walk()` is the only caller of `advance()`.
 - It works in fixed steps of `STEP`, whatever the frame rate is, and the picture shows the place between two steps. Otherwise jumps would be higher on a fast monitor.
 - All speeds are in `MOVE`, what the feet do in `FEET` (starting, stopping, turning), `SLIDE`, `WADE`, `EDGE` (a jump that just misses a ledge is pulled up) and `KERB` (small steps are climbed without jumping). `eyeHeight()` is the height of the eyes for a crouch from 0 to 1, for everybody.
-- Events of the body (landing, sliding, second jump) are collected in `mv.ev` and turned into sound and camera by whoever owns the body.
+- **The second jump depends on the wall:** within `KICK.time` of touching one and with the keys away from it or along it, it kicks off (`offwall`) with more speed and no more height. In the open air it is the usual one. It needs no key of its own.
+- **Whatever moves a body from outside** goes through the `Mover`: `shove()` (a push, the feet slip for a moment: `REEL`), `slow()`, `halt` (no sprint), `dash()`, `tow` (a rope pulls to a place: `TOW`). Nothing else writes into the speed, so all of it works for players and bots, in fixed steps.
+- Events of the body (landing, sliding, second jump, off a wall) are collected in `mv.ev` and turned into sound and camera by whoever owns the body.
 - Weapons and roles change speed by a factor, never the constants. `tempo` and `pull` are the speed and the gravity of the [custom rules](#custom-rules).
 
 ## 6 Soldiers and the player at this machine
 
-**Files:** `src/soldier.js`, `src/soldier/` (body and hands of everybody: `gunplay.js` weapons, `freehand.js` grenades and plates, `calling.js` streaks), `src/weapons/handclock.js` (how long hands take), `src/local.js` (what one sees of the own body: camera, picture of the hands), `src/local/feel.js` (what one hears and feels of it), `src/local/hits.js` (own hits and kills), `src/local/aim.js` (mouse and stick, aim assist, senses), `src/local/streaks.js` (Overdrive and the drone on the screen), `src/input.js`, `src/keys.js`.
+**Files:** `src/soldier.js`, `src/soldier/` (body and hands of everybody: `gunplay.js` weapons, `freehand.js` grenades and plates, `ability.js` what a colour can do, `calling.js` streaks), `src/weapons/handclock.js` (how long hands take), `src/local.js` (what one sees of the own body: camera, picture of the hands), `src/local/feel.js` (what one hears and feels of it), `src/local/hits.js` (own hits and kills), `src/local/aim.js` (mouse and stick, aim assist, senses), `src/local/streaks.js` (Overdrive and the drone on the screen), `src/input.js`, `src/keys.js`.
 
 - **Everybody who is simulated at a machine is a `Soldier`,** the own player (`Local`) and the bots of the host (`Body` in `src/bots.js`). Whatever a body can do is in there once: walking, sights, shooting, recoil, reloading, changing weapons, knife, grenades, plates, streaks, ammunition, what a pickup or a kill brings.
 - **`act(dt, I)` is the only way in.** `I` are keys and the angle by which the view turns; the comment above the class lists them. So a rule holds for bots without another line, and what a player cannot do no bot can do. A rule of the body never goes into `Local`, `Bot` or the host alone.
@@ -267,7 +282,7 @@ Order in `act()`: look → walk → throws and streaks → plates → change of 
 
 ## 7 Weapons as data
 
-**File:** `src/weapons/data.js`. Only Simon changes balance.
+**File:** `src/weapons/data.js`. Balance follows measurements: `test/season.mjs` before and after.
 
 | Table                               | Content                                                                                                                     |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -275,12 +290,14 @@ Order in `act()`: look → walk → throws and streaks → plates → change of 
 | `THROWS`                            | what a hand throws, with key slot, speed, time until the next one                                                           |
 | `BLAST`                             | how something goes off: radius, damage, fuse, bouncing, sticking, what it leaves behind                                     |
 | `AREAS`                             | what stays on the ground: radius, duration, damage, thickness                                                               |
+| `ABILITIES`                         | what three perks of a colour put in the place of the tactical grenade                                                       |
 | `PLATES`, `REGEN`                   | health and plates                                                                                                           |
 | `TRAITS`, `PERKS`, `BONUS`, `WILDS` | what perks, three of a colour and wildcards change, see chapter 3                                                           |
 | `STREAKS`                           | the nine streaks by tier; `GADGETS` the numbers of sentry and drone                                                         |
 | `CAUSE`                             | every cause of death that is no weapon, with its name; keys are the ids of icons                                            |
 
 - **Ammunition is there to end camping:** the reserve of a primary weapon (`reserve`) is enough for a normal life and for several kills more, but not for staying in one place. A box brings `brick` rounds for both weapons, up to `reserveMax`, so whoever moves carries more than whoever stays; a kill alone brings none. For a new weapon: magazine and reserve together do about ten to thirteen times `LIFE` if every round hits, a box about four times. `loaded()` in `src/soldier.js` decides who has no end of it: Gun Game, the shooting range and a role that cannot pick anything up (`endless` in `ROLES`). `test/ammo.mjs` measures whether it lasts and whether there are enough boxes.
+- **Every weapon does one thing of its own to a body,** besides its damage: `hit` in its line, or `agile`. See [Impact](#impact). A weapon without one is only numbers.
 - Damage is meant against `LIFE`, health and plates together. `test/arsenal.mjs` prints seconds and shots to a kill for every weapon.
 - **What one hit must do decides a number, not a percentage:** two body shots of the AWM, two stabs, a stab in the back, a throwing knife, a headshot of the 870 up close and a stuck Sticky Bomb kill somebody with all plates. The Fusion Rifle and the M79 do not, they need somebody who is already hurt, on purpose. Whoever changes `PLATES` or `TRAITS.health` checks these, and `tough` in `ROLES`, which is meant against the same damage.
 - `ads` is also the measure for how long a weapon takes after a sprint (`readyIn()`), so a light one is quick at both and there is no second number per weapon.
@@ -374,7 +391,7 @@ Tests: `test/live.mjs` (running matches, where walking, hits, clips and weapon c
 
 ## 10 Bots
 
-**Files:** `src/bots.js` (the head: where to, whom, when), `src/botminds.js` (how good it is and what it is like), `src/botarm.js` (what it does with the free hand and with streaks), `src/botkeys.js` (its fingers), `src/nav.js` (the walkable grid). Bots only exist on the host; everybody else sees them as players.
+**Files:** `src/bots.js` (the head: where to, whom, when), `src/botminds.js` (how good it is and what it is like), `src/botarm.js` (what it does with the free hand, its ability and streaks), `src/botkeys.js` (its fingers), `src/nav.js` (the walkable grid). Bots only exist on the host; everybody else sees them as players.
 
 - **A bot is a head on the body everybody has.** `brain.body` is a `Soldier` (chapter 6), and `Bot.update()` ends in `body.update(dt, keys)`. The head reads the match and wants keys; it never calls anything that acts in the match and never writes into its body. `test/same.mjs` reads the code for both. So a new weapon, grenade or rule works for bots by itself, and a time or a limit is never written for them.
 - **`Keypad`** turns what the head wants into presses: a key has to be up for `UP` before it goes down again, and a tap lasts one frame. `keys.up(k)` says whether a click is possible.
@@ -389,6 +406,7 @@ Tests: `test/live.mjs` (running matches, where walking, hits, clips and weapon c
 - **What it is like** is a line of `NATURES`: rusher, flanker, soldier, marksman, anchor, bomber. It says how close it goes, how soon it hides, how often it throws, whether it takes the way around the side (`route()`) or waits in a good place (`watch()`), and what it likes to carry (`kitFor()`). No rule asks who it is, only for the number. After some of its lives (`ANEW` in `src/game/host.js`) a bot takes another loadout.
 - **What takes longer than a moment is a plan:** `nade` (a throw), `back` (a grenade sent back), `errand` (a streak). Each presses its keys, watches in `body.hands` whether it happens, and gives up if it does not. One at a time.
 - **Plates and perks:** a bot thinks of its plates a moment after nobody is in view any more (`PLATING`), holds the key while it walks on, and shoots when somebody comes, which breaks it off; without a plate it looks for cover earlier (`COVER`). What a perk tells a player it knows too: somebody it has hit, or that it is aimed at.
+- **Abilities** (`ability()` in `src/botarm.js`): a rope when it saves a way of `SLING.far` metres and there is a place to hook beside the path (`anchor()`), a dash towards somebody just out of reach of its weapon or out of a fight, a pulse when nobody is in view.
 - **Grenades and launchers:** `KEEN` says how often a bot thinks of anything that flies at all, `MISS` how far off it is. Without that limit bots were nothing but explosions.
 - **`Nav`** samples the map in a grid of one metre: walkable cells, links to neighbours, drops, jumps and launch pads (link kinds 0 to 3), and keeps only the largest connected part. `good` are the places away from edges. It also gives the floors of the minimap, the map on the phone of the UAV, random places and the place for the podium. A map with a pit needs `low`.
 - Modes tell a bot where to go with the hook `aim(p, brain)`.
@@ -626,6 +644,7 @@ To look at any of it picture by picture, use `stage()` in `test/_film.mjs`: game
 
 - **A line** in `PERKS` or `WILDS` (`src/weapons/data.js`) with name, one short sentence and `does`, the numbers of `TRAITS` it changes. An icon with the same id in `src/ui/icons.js`. Menu, bots' loadouts, network and storage follow.
 - **Something `TRAITS` cannot say yet:** a further number there with the value that changes nothing, read from `p.traits` in the one place that decides it. Damage belongs in `worn()`, speed in `haste()`, both in `src/game/perks.js`.
+- **The slot** (`slot`): every colour needs something to choose in all three, `test/perks.mjs` looks.
 - **Bots:** what a player reads from the screen a bot has to be told in `perceive()` (`src/bots.js`).
 - Then `test/perks.mjs` and `test/season.mjs`.
 
@@ -743,8 +762,8 @@ A deck in one piece saves the points of the sides nobody sees, `board()` leaves 
 
 - **Early what plays differently,** so that everybody soon finds their own way. Weapon, grenade, streak and perk take turns.
 - **The best comes late:** the last ten levels are for what one looks forward to, and 50 always belongs to the biggest streak in the game.
-- **The three colours of the perks are spaced out,** because the last perk of a colour also opens its bonus. One is complete early, because a mix without a bonus is behind (`test/season.mjs`).
-- **Something for the tactical slot opens before the second wildcard,** because without Grenadier the slot needs a flash or smoke.
+- **One class of each colour is open from the start,** or whoever is new would play without an ability against those who have one. Later perks are a choice more for the same slots.
+- **A tactical grenade is open from the start,** because without Grenadier the slot needs one.
 - **A part that is live only ever moves to a lower level,** or somebody would lose what they have earned.
 
 ### Backup

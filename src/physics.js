@@ -190,6 +190,13 @@ const pace = (x, z) => {
     ahead = z > 0 ? FEET.back : 1;
   return Math.hypot((x / L) * FEET.side, (z / L) * ahead);
 };
+/** a push: from so many metres a second on the feet slip, for so many seconds for each of them, and from where on a rope tears */
+const REEL = { from: 0.5, time: 0.04, most: 0.4, hold: 0.14, snap: 6 };
+/** on a rope: metres below the anchor the feet go to and at which it ends, how the keys steer, how soon it has the body at its speed, seconds
+    without getting nearer, and what is left of the speed afterwards, upwards between two limits */
+const TOW = { hold: 1.1, end: 1.3, steer: 3.5, grip: 9, stuck: 0.25, keep: 0.72, hop: [3.5, 6.5] };
+/** the jump off a wall: metres a second away from it, and seconds after the touch in which it counts */
+const KICK = { off: 7.5, time: 0.16 };
 const tmp = V(),
   tmp2 = V(),
   fwd = V();
@@ -234,6 +241,14 @@ export class Mover {
     this.speedMul = 1;
     this.tempo = 1; // how fast everybody is in this match, and the share of gravity that is left, see custom.js
     this.pull = 1;
+    this.glide = 1; // times the length and speed of a slide
+    this.tow = null; // the rope that pulls: { at, pull, best, t }, see tug()
+    this.rush = null; // a dash that still goes on: { way, speed, left }
+    this.reel = 0; // seconds for which the feet find no hold after a push
+    this.slowT = 0;
+    this.slowK = 1;
+    this.halt = 0; // seconds without a sprint
+    this.wallT = 0; // and since when no wall was touched, for the jump off one
   }
   get height() {
     return MOVE.height + (MOVE.crouchH - MOVE.height) * this.crouch;
@@ -253,6 +268,51 @@ export class Mover {
     }
     const L = this.vel.length();
     if (L > 30) this.vel.multiplyScalar(30 / L);
+  }
+  /** a push from outside: the feet lose their hold for a moment, or the legs would stop it at once. A hard one tears the rope */
+  shove(v) {
+    const L = v.length();
+    if (L > REEL.snap) this.tow = null;
+    this.impulse(v);
+    if (L > REEL.from) this.reel = Math.max(this.reel, Math.min(REEL.most, L * REEL.time));
+  }
+  /** so much of the usual speed for s seconds */
+  slow(k, s) {
+    this.slowK = this.slowT > 0 ? Math.min(this.slowK, k) : k;
+    this.slowT = Math.max(this.slowT, s);
+  }
+  /** a burst of speed along `way`, on the ground and in the air */
+  dash(way, speed, time) {
+    this.rush = { way: way.clone(), speed: speed * Math.max(1, this.tempo), left: time };
+    this.reel = this.pullT = 0;
+    this.sliding = false;
+  }
+  /** on the rope: straight to its anchor, a little to where the keys say, and off it where it ends or something is in the way */
+  tug(dt, wx, wz) {
+    const { tow, pos: p, vel: v } = this,
+      way = tmp.copy(tow.at).sub(p);
+    way.y -= TOW.hold;
+    const L = way.length();
+    if (L < tow.best - 0.15) [tow.best, tow.t] = [L, 0];
+    else tow.t += dt;
+    if (L < TOW.end || tow.t > TOW.stuck) return this.untow();
+    way.multiplyScalar(tow.pull / L);
+    way.x += wx * TOW.steer;
+    way.z += wz * TOW.steer;
+    const k = 1 - Math.exp(-TOW.grip * dt);
+    v.lerp(way, k);
+    this.grounded = this.sliding = false;
+    this.coyote = 0;
+    this.launched = 0;
+    this.jumps = 1;
+  }
+  /** the rope is gone: most of the speed stays, and a little hop takes the body over an edge */
+  untow() {
+    if (!this.tow) return;
+    this.tow = null;
+    this.vel.x *= TOW.keep;
+    this.vel.z *= TOW.keep;
+    this.vel.y = clamp(this.vel.y, TOW.hop[0], TOW.hop[1]);
   }
   /** runs the fixed steps that fit into dt; key presses only count for the first one. Returns whether there was a step. */
   advance(inp, dt, each) {
@@ -349,7 +409,8 @@ export class Mover {
     this.edgeCd -= dt;
     this.jumpBuf -= dt;
     if (inp.jump) this.jumpBuf = 0.13;
-    this.sprinting = inp.sprint && inp.z < -0.3 && moving && !inp.ads && !this.sliding && this.crouch < 0.5;
+    for (const k of ['reel', 'slowT', 'halt', 'wallT']) this[k] = Math.max(0, this[k] - dt);
+    this.sprinting = inp.sprint && inp.z < -0.3 && moving && !inp.ads && !this.sliding && this.crouch < 0.5 && !this.halt && !this.tow;
 
     // slide
     if (
@@ -361,7 +422,7 @@ export class Mover {
       hs > 6.6 * this.tempo &&
       (inp.crouchEdge || this.airT > 0.2 || this.wantSlide)
     ) {
-      const s = clamp(hs + SLIDE.boost, SLIDE.min * this.tempo, SLIDE.max * this.tempo) / hs;
+      const s = clamp(hs + SLIDE.boost * this.glide, SLIDE.min * this.tempo, SLIDE.max * this.tempo * Math.sqrt(this.glide)) / hs;
       v.x *= s;
       v.z *= s;
       this.sliding = true;
@@ -371,7 +432,7 @@ export class Mover {
     this.wantSlide = !this.grounded && inp.crouch;
     if (this.sliding) {
       this.slideT += dt;
-      if (!inp.crouch || hs < 4.4 || this.depth > WADE.swim || this.slideT > SLIDE.time) {
+      if (!inp.crouch || hs < 4.4 || this.depth > WADE.swim || this.slideT > SLIDE.time * this.glide) {
         this.sliding = false;
         this.slideCd = 0.45;
       }
@@ -387,14 +448,24 @@ export class Mover {
     const sp =
       (this.sprinting ? MOVE.sprint : this.crouch > 0.6 && this.grounded ? MOVE.crouch : inp.ads ? MOVE.ads : MOVE.walk) *
       this.speedMul *
+      (this.slowT > 0 ? this.slowK : 1) *
       (1 - WADE.slow * Math.min(1, this.depth / WADE.deep));
-    if (this.grounded) {
+    const hold = this.reel > 0 ? REEL.hold : 1;
+    if (this.tow) this.tug(dt, wx, wz);
+    if (this.tow);
+    else if (this.rush) {
+      const { way, speed } = this.rush;
+      v.x = way.x * speed;
+      v.z = way.z * speed;
+      v.y = this.grounded ? -(this.res.n.x * v.x + this.res.n.z * v.z) / this.res.n.y : Math.max(v.y, 0);
+      if ((this.rush.left -= dt) <= 0) this.rush = null;
+    } else if (this.grounded) {
       if (this.sliding) {
         const n = this.res.n,
           along = Math.max(0, wx * v.x + wz * v.z) / Math.max(hs, 1) ** 2;
         v.x += n.x * SLIDE.slope * dt;
         v.z += n.z * SLIDE.slope * dt;
-        const f = Math.max(0, 1 - (SLIDE.rub / Math.max(hs, 1)) * dt);
+        const f = Math.max(0, 1 - (SLIDE.rub / this.glide / Math.max(hs, 1)) * dt);
         v.x *= f;
         v.z *= f;
         // steering turns a slide, it does not push it on
@@ -408,7 +479,7 @@ export class Mover {
           dz = tz - v.z,
           L = Math.hypot(dx, dz),
           against = v.x * wx + v.z * wz < -0.5,
-          a = (!moving ? FEET.stop : against ? FEET.turn : FEET.start) * dt;
+          a = (!moving ? FEET.stop : against ? FEET.turn : FEET.start) * hold * dt;
         if (L <= a) {
           v.x = tx;
           v.z = tz;
@@ -421,9 +492,10 @@ export class Mover {
       v.y = -(n.x * v.x + n.z * v.z) / n.y;
     } else {
       if (moving) {
-        const tx = wx * Math.max(sp, MOVE.walk),
-          tz = wz * Math.max(sp, MOVE.walk),
-          a = (this.launched ? 9 : 26) * dt;
+        const air = this.slowT > 0 ? sp : Math.max(sp, MOVE.walk),
+          tx = wx * air,
+          tz = wz * air,
+          a = (this.launched ? 9 : 26) * hold * dt;
         const along = v.x * wx + v.z * wz;
         if (!(hs > sp && along > hs * 0.7)) {
           const dx = tx - v.x,
@@ -459,6 +531,15 @@ export class Mover {
       this.airT = 0;
       this.ev.push('jump');
       if (this.slideT > 0) this.slideCd = Math.max(this.slideCd, 0.5);
+    } else if (this.jumpBuf > 0 && this.jumps < 2 && this.wallT > 0 && wx * this.wallX + wz * this.wallZ > -0.3) {
+      // the second jump off a wall: no higher than the usual one, but away from it and with all of the speed
+      const into = v.x * this.wallX + v.z * this.wallZ;
+      v.x += this.wallX * (KICK.off - into);
+      v.z += this.wallZ * (KICK.off - into);
+      v.y = Math.max(v.y * 0.3, 0) + MOVE.jump2;
+      this.jumps = 2;
+      this.jumpBuf = this.launched = this.wallT = 0;
+      this.ev.push('offwall');
     } else if (this.jumpBuf > 0 && this.jumps < 2 && this.airT > 0.08) {
       v.y = Math.max(v.y * 0.3, 0) + MOVE.jump2;
       this.jumps = 2;
@@ -471,7 +552,7 @@ export class Mover {
       }
       this.ev.push('jump2');
     }
-    if (!this.grounded && moving && this.edgeCd <= 0 && v.y < 5 && inp.z < 0) this.stepUp(wx, wz);
+    if (!this.grounded && !this.tow && moving && this.edgeCd <= 0 && v.y < 5 && inp.z < 0) this.stepUp(wx, wz);
     if (this.pullT > 0) {
       this.pullT -= dt;
       if (moving) {
@@ -493,6 +574,12 @@ export class Mover {
       return;
     }
     if (r.wall) {
+      if (!this.grounded && Math.abs(r.wn.y) < 0.3) {
+        this.wallT = KICK.time;
+        const L = Math.hypot(r.wn.x, r.wn.z);
+        this.wallX = r.wn.x / L;
+        this.wallZ = r.wn.z / L;
+      }
       const q = v.x * r.wn.x + v.z * r.wn.z;
       if (q < 0) {
         v.x -= r.wn.x * q;
@@ -500,7 +587,7 @@ export class Mover {
       }
     }
     if (r.ceil && v.y > 0) v.y = 0;
-    const canGround = r.ground && (was || v.y <= 0.5 || v.x * r.n.x + v.y * r.n.y + v.z * r.n.z < 0.2);
+    const canGround = r.ground && !this.tow && (was || v.y <= 0.5 || v.x * r.n.x + v.y * r.n.y + v.z * r.n.z < 0.2);
     if (canGround && (was || v.y <= 3)) {
       if (!was) {
         this.ev.push('land');

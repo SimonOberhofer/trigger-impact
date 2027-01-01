@@ -10,7 +10,8 @@ import { Target } from './range.js';
 import { CATCH } from './projectiles.js';
 import { ranking } from './points.js';
 import { roleOf } from './roles.js';
-import { platesOf, rested, shieldOf } from './perks.js';
+import { platesOf, shieldOf } from './perks.js';
+import { IMPACT_REQUESTS } from './impact.js';
 import { RULE_REQUESTS } from './rules.js';
 import { COLORS, Player, SEATS, cleanName, freeColor, onBody, r2, r3 } from './player.js';
 
@@ -28,6 +29,7 @@ const num = x => Number.isFinite(x),
 /** what a player may ask for. Everything in `m` comes from the network and is checked here. */
 const REQUESTS = {
   ...RULE_REQUESTS,
+  ...IMPACT_REQUESTS,
   hit(p, m) {
     if (p.voidT > this.time && CAUSE[m.w]) return; // of a grenade that has been caught
     if (this.phase === 'play' && num(m.d) && (Object.hasOwn(WEAPONS, m.w) || Object.hasOwn(CAUSE, m.w)))
@@ -354,8 +356,6 @@ export const Host = {
       sh: Math.round(v.sh),
       q: q.map(r2),
       ...(broke && { br: v.sh > 0 ? 1 : 2 }), // a plate, or the last one
-      ...(left.soaked && { so: 1 }),
-      ...(by.traits.mark && by !== v && rested(this, by) && { mk: 1 }), // shows through walls from now on
       ...(at && { p: at })
     });
     if (this.practice) v.brain?.worn(d, v.hp <= 0);
@@ -436,11 +436,13 @@ export const Host = {
     by.lastHit = -99;
     const had = this.owed(v),
       { kill, feast } = by.traits;
-    if (feast && rested(this, by)) e.fe = 1;
+    if (feast) e.fe = 1;
     if (!had.includes(by)) this.plate(by, e.fe ? feast : kill);
-    if (v.blindT > this.time && !v.dmgBy.has(v.blindBy)) v.dmgBy.set(v.blindBy, { d: 0, t: this.time });
+    // whoever has blinded or stunned them has helped, without a single hit
+    const held = [v.blindT > this.time && v.blindBy, v.stunT > this.time && v.stunBy].filter(num);
+    for (const id of held) if (!v.dmgBy.has(id)) v.dmgBy.set(id, { d: 0, t: this.time });
     for (const [id, x] of v.dmgBy) {
-      const a = id !== by.id && this.time - x.t < 8 && (x.d >= 40 || (v.blindT > this.time && v.blindBy === id)) && this.players.get(id);
+      const a = id !== by.id && this.time - x.t < 8 && (x.d >= 40 || held.includes(id)) && this.players.get(id);
       if (!a || a === v) continue;
       a.a++;
       if (!had.includes(a)) this.helped(a);
@@ -507,7 +509,8 @@ export const Host = {
   /** healing during Overdrive and after a while without a hit */
   recover(p, dt) {
     if (p.driveT > this.time) this.mend(p, STREAKS.drive.heal * dt);
-    if (roleOf(p).regen !== false && this.time - p.lastHit > REGEN.after) p.hp = Math.min(p.traits.health, p.hp + REGEN.rate * p.traits.heal * dt);
+    if (roleOf(p).regen !== false && this.time - p.lastHit > REGEN.after * p.traits.mend)
+      p.hp = Math.min(p.traits.health, p.hp + REGEN.rate * p.traits.heal * dt);
   },
   tickHost(dt) {
     if (this.phase === 'end') {
@@ -539,6 +542,8 @@ export const Host = {
       if (!p.alive) continue;
       this.recover(p, dt);
       this.watch(p, dt);
+      this.stray(p, dt);
+      if (!p.alive) continue;
       if (p.s.p.y < this.world.map.killY && p.id !== this.myId) this.kill(p, null, 'fall', false);
     }
     this.tickZones(dt);

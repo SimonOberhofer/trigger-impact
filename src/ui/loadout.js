@@ -7,7 +7,7 @@ import { EXTRAS, NAME_LENGTH, PARTS, barOf, groupsOf, kitOf, played, sameLoadout
 import { TOP_LEVEL, isOpen, opensAt } from '../game/levels.js';
 import { figures } from '../game/figures.js';
 import { colourOf } from '../game/perks.js';
-import { BONUS, PERKS, WEAPONS, WILDS } from '../weapons/data.js';
+import { ABILITIES, BONUS, PERKS, WEAPONS, WILDS } from '../weapons/data.js';
 import { $, replay } from './dom.js';
 import { icon } from './icons.js';
 
@@ -316,10 +316,10 @@ export class Loadout {
   }
   /** how many perks of a colour are in, and with `say` what three of them bring */
   bonus(col, say) {
-    const { name, desc, does } = BONUS[col],
+    const { name, desc, gives } = BONUS[col],
       { now } = this,
       n = [now.p1, now.p2, now.p3].filter(id => PERKS[id].col === col).length;
-    return `<div class="bonus${say ? ' full' : ''}${n === 3 ? ' all' : ''}" data-col="${col}">${icon(col)}<b>${name}</b><i>${'<u></u>'.repeat(n)}${'<s></s>'.repeat(3 - n)}</i>${say ? `<span>${esc(desc)} Recharges in ${does.rest} seconds.</span>` : ''}</div>`;
+    return `<div class="bonus${say ? ' full' : ''}${n === 3 ? ' all' : ''}" data-col="${col}">${icon(col)}<b>${name}</b><i>${'<u></u>'.repeat(n)}${'<s></s>'.repeat(3 - n)}</i>${say ? `<span><b>${ABILITIES[gives].name}</b> instead of your tactical. ${esc(ABILITIES[gives].desc)} ${esc(desc)}</span>` : ''}</div>`;
   }
   /** the page of a slot: the way to all the others, and a card for everything that fits */
   cards() {

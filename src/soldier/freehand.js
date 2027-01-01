@@ -1,6 +1,6 @@
 // The free hand of a soldier: grenades, those that are sent back, and plates.
 import { V, clamp, rnd } from '../util.js';
-import { BLAST, CAUSE, PLATES, THROWS } from '../weapons/data.js';
+import { ABILITIES, BLAST, CAUSE, PLATES, THROWS } from '../weapons/data.js';
 import { primeOf } from '../weapons/clips.js';
 import { chestOf } from '../game/player.js';
 import { shieldOf } from '../game/perks.js';
@@ -24,11 +24,17 @@ export const FreeHand = {
   abilities(charge, I, act) {
     const { G, me, hands } = this;
     if (G.practice) charge *= PRACTICE.charge;
-    for (const k of ['t1', 't2']) if (this.kit[k]) this.bag[k] = Math.min(1, this.bag[k] + (charge * me.traits.toss) / THROWS[this.kit[k]].cd);
+    for (const k of ['t1', 't2'])
+      if (this.kit[k]) this.bag[k] = Math.min(1, this.bag[k] + (charge * me.traits.toss) / (THROWS[this.kit[k]] || ABILITIES[this.kit[k]]).cd);
     // a grenade stays in the hand as long as the key is down, and so it does after the match
     if (this.calling?.u === 'strike') this.point(charge, I);
     else if (hands.waiting && charge && !I[this.hand?.[1]]) hands.play(hands.main.c.next, hands.main.pace);
     if (I.useEdge) this.useT = this.t + GRASP;
+    // an ability needs no hand: it works in the middle of a reload, too
+    if (ABILITIES[this.kit.t2]) {
+      if (I.tacticalEdge && charge && this.bag.t2 >= 1 && !this.rope && this.t > this.stunT && this[this.kit.t2]()) this.bag.t2--;
+      I.tacticalEdge = false;
+    }
     if (act) return;
     if (this.useT > this.t && charge && this.throwBack()) return;
     if (charge && me.got[I.cast]) this.castStreak(I.cast);

@@ -1,7 +1,7 @@
 // The free hand of a bot: which of its two grenades it throws, when, where to, the one it sends back, and the streaks it calls. No grenade
 // has rules of its own here, everything follows from its numbers in THROWS, BLAST and AREAS. As everything a bot does it ends in keys.
 import { V, rnd } from './util.js';
-import { AREAS, BLAST, THROWS } from './weapons/data.js';
+import { ABILITIES, AREAS, BLAST, THROWS } from './weapons/data.js';
 import { chestOf } from './game/player.js';
 import { graded } from './botminds.js';
 
@@ -20,11 +20,18 @@ const KEEN = { will: [0.35, 0.55, 0.65, 0.7], mind: [9, 15] };
 const ALERT = { back: [0.16, 0.5, 0.75, 0.9], shy: [0.15, 0.5, 0.8, 0.95] };
 /** seconds between two throws of one kind, on top of the time until there is a new one */
 const AGAIN = [8, 26];
+/**
+ * When a bot uses the ability of its colour. A rope has to save a way of `far` metres, the anchor lies so many metres `up` and no more than `by`
+ * from the place on its way; then it does not think of it for `again` seconds. A dash takes it to somebody who is `near` metres further away
+ * than its weapon likes, or out of a fight
+ */
+const SLING = { far: [10, 24], up: [2.2, 4, 0.6], by: 4, again: [3, 7], deg: 2.5, most: 1 },
+  DASH = { near: [3, 12], again: [1, 3] };
 /** seconds between two looks along a throw, and up to which one it is looked for */
 const STEP = 0.05,
   FAR = 2.6;
 /** degrees by which a throw may be off when it leaves the hand, and seconds after which it does so in any case */
-const STEADY = { deg: 2, most: 1.6 };
+const STEADY = { deg: 3, most: 0.55 };
 /** seconds for which a spot where somebody disappeared is still worth a grenade */
 const LOST = 2.5;
 /** anywhere in a circle of r around nothing */
@@ -99,7 +106,7 @@ export const BotArm = {
       ['t2', 'tactical'],
       ['t1', 'grenade']
     ]) {
-      if (!body.kit[key] || body.bag[key] < 1 || this[key] > 0 || !get(key, action, body.kit[key])) continue;
+      if (!THROWS[body.kit[key]] || body.bag[key] < 1 || this[key] > 0 || !get(key, action, body.kit[key])) continue;
       this[key] = (rnd(...AGAIN) + THROWS[body.kit[key]].cd) / p.traits.toss; // for ever if they never come back
       return this.spent();
     }
@@ -144,7 +151,7 @@ export const BotArm = {
   /** how far beside it a throw goes */
   wide(T, { p, v }) {
     const B = BLAST[T.ty];
-    return this.miss(p.distanceTo(this.mv.pos) / T.speed, v, { gravity: B.gravity, r: (B.r || AREAS[B.leaves]?.r || B.reach) * 0.5 });
+    return this.miss(p.distanceTo(this.mv.pos) / T.speed, v, { gravity: B.gravity, r: (B.r || B.stun?.r || AREAS[B.leaves]?.r || B.reach) * 0.5 });
   },
   /** { p, v }: what to throw it at now, and how that moves; nothing if this is not the moment for it */
   aimFor(T, B) {
@@ -214,6 +221,61 @@ export const BotArm = {
     if (e.t > 5)
       I.cast = tier; // nobody to aim at any more: away with it
     else I.fire = hands.waiting && there && this.keys.up('fire');
+    return aim;
+  },
+  /** the ability of its colour, if it has one: the key, and for the rope where to look */
+  ability(dt, I, go, T) {
+    const { body, G } = this,
+      id = body.kit.t2;
+    if (!ABILITIES[id] || body.bag.t2 < 1 || body.t < body.stunT || G.custom('botuse') === 'guns') return (this.sling = null);
+    if (this.sling) return this.slings(dt, I);
+    if (body.tied || this.t2 > 0) return null;
+    if (id === 'pulse') {
+      if (T) return null; // whoever is in front of it needs no pulse
+      I.tactical = true;
+      this.t2 = rnd(1, 9);
+    } else if (id === 'dash') {
+      const d = T ? T.s.p.distanceTo(this.mv.pos) - body.w.bot[0] * this.nature.near : 0,
+        wants = this.hide ? !!T : T && d > DASH.near[0] && d < DASH.near[1];
+      if (!wants || (!go.x && !go.z) || !this.floor(go.x * 3.5, go.z * 3.5, 3)) return null;
+      I.tactical = true;
+      this.t2 = rnd(...DASH.again);
+    } else {
+      this.t2 = 0.5;
+      const at = (!T || this.hide) && this.anchor();
+      if (at) this.sling = { at, t: 0 };
+    }
+    return null;
+  },
+  /** a place to hook that is further along its way, seen from here */
+  anchor() {
+    const eye = this.body.eye(),
+      me = this.mv.pos;
+    for (let i = Math.min(this.path?.length - 1, this.pi + 24); i > this.pi + 5; i -= 3) {
+      const n = this.path[i],
+        d = Math.hypot(n.x - me.x, n.z - me.z);
+      if (d < SLING.far[0] || d > SLING.far[1]) continue;
+      for (const up of SLING.up) {
+        const way = V(n.x, n.y + up, n.z)
+            .sub(eye)
+            .normalize(),
+          at = this.G.grip(eye, way);
+        if (at && Math.hypot(at.x - n.x, at.z - n.z) < SLING.by && at.distanceTo(eye) > SLING.far[0]) return at;
+      }
+    }
+    return null;
+  },
+  /** turns to the anchor, and off it goes; the way begins anew where it lands */
+  slings(dt, I) {
+    const s = this.sling,
+      eye = this.body.eye(),
+      aim = { yaw: Math.atan2(eye.x - s.at.x, eye.z - s.at.z), pitch: Math.atan2(s.at.y - eye.y, Math.hypot(s.at.x - eye.x, s.at.z - eye.z)) };
+    s.t += dt;
+    if (this.body.rope || s.t > SLING.most) {
+      this.sling = null;
+      this.t2 = rnd(...SLING.again);
+      this.repath = 1.2;
+    } else if (this.apart(aim) < SLING.deg) I.tactical = true;
     return aim;
   },
   /** where to look so that a flash about to go off does not blind it; the own one it knows about */

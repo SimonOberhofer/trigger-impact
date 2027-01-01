@@ -208,6 +208,7 @@ export const BOOMS = {
   sticky: { fire: 12, sparks: 56, smoke: [10, 0.22], dirt: 0.7, chunks: 14, mark: ['scorch', 0.4] },
   fire: { size: 3.4, fire: 20, sparks: 24, smoke: [3, 0.1], dirt: 0, chunks: 0, drops: 34, shards: 26 },
   flash: { size: 2.4, fire: 0, sparks: 70, smoke: [6, 0.75], dirt: 0, chunks: 0, mark: ['scorch', 0.16] },
+  stun: { size: 2, fire: 0, sparks: 90, smoke: [5, 0.5], dirt: 0.3, chunks: 0, mark: ['scorch', 0.2] },
   smoke: { size: 1.2, fire: 0, sparks: 10, smoke: [8, 0.7], dirt: 0, chunks: 0, mark: ['scorch', 0.14] },
   n: { fire: 14, sparks: 40, smoke: [12, 0.2], dirt: 0.7, chunks: 14, mark: ['scorch', 0.42] },
   r: { fire: 24, sparks: 46, smoke: [18, 0.1], dirt: 0.8, chunks: 24, mark: ['scorch', 0.42] },

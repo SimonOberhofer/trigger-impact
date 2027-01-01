@@ -27,14 +27,12 @@ export const platesOf = sh => Math.ceil(sh / PLATES.hp - 0.001);
 export const lacks = p => p.traits.hand && p.sh < shieldOf(p);
 /** seconds for one plate by hand */
 export const plateTime = p => PLATES.time * p.traits.pace;
-/** can the bonus of p happen once more? Only the host asks, everybody else learns from its events that it has happened */
-export const rested = (G, p) => G.time >= p.restT;
 /** does q still show through walls for p, because p has hit them? */
 export const tagged = (G, p, q) => p.tags.get(q.id) > G.time;
 /** does p aim at q, and could hit? The way it aims leads past q by no more than AIMED.by metres and AIMED.deg degrees */
 const AIMED = { by: 0.7, deg: 1.5, far: 70 };
 export function aimsAt(G, p, q) {
-  if (WEAPONS[p.s.weapon]?.mode === 'blade') return false;
+  if (WEAPONS[p.s.weapon]?.mode === 'blade' || p.traits.blank) return false;
   const eye = headOf(p.s, V()),
     chest = chestOf(q.s),
     way = chest.clone().sub(eye),
@@ -44,17 +42,18 @@ export function aimsAt(G, p, q) {
 }
 
 export const Perks = {
-  /** what is left of v after d damage by w, in the head or not, out of `hp` and `sh`. d is what counted in the end, soaked: the last plate took the rest */
+  /** what is left of v after d damage by w, in the head or not, out of `hp` and `sh`. d is what counted in the end */
   worn(v, d, w, crit, { hp, sh } = v) {
-    if (this.custom('head') && (!crit || w === 'knife')) return { d: 0, hp, sh, soaked: false };
+    if (this.custom('head') && (!crit || w === 'knife')) return { d: 0, hp, sh };
     // Protection never stacks. The longer effect resumes when the stronger one expires.
     d *= Math.min(v.driveT > this.time ? STREAKS.drive.resist : 1, v.slamT > this.time ? STREAKS.slam.resist : 1);
     if (BLASTS.has(w)) d *= v.traits.blast;
     d = Math.round(d * this.thick(v));
-    const s = Math.min(sh, d),
-      soaked = d > s && sh > 0 && v.traits.soak && rested(this, v);
-    if (soaked) d = s;
-    return { d, hp: Math.max(0, hp - (d - s)), sh: sh - s, soaked };
+    // what melts plates only does more to them, and what is left over is worth as much as usual
+    const melt = WEAPONS[w]?.hit?.melt || 1,
+      s = Math.min(sh, Math.round(d * melt));
+    d = sh > 0 && v.traits.soak ? s : s + Math.round(Math.max(0, d - s / melt));
+    return { d, hp: Math.max(0, hp - (d - s)), sh: sh - s };
   },
   /** out of sight for every radar and machine: whoever keeps moving and does not shoot */
   unseen(p) {
@@ -62,19 +61,11 @@ export const Perks = {
   },
   /** everybody: a hit of b on p, which `worn` may have softened */
   felt(p, b, e) {
-    if (e.so) this.spent(p);
-    if (!e.mk || !b) return;
-    b.tags.set(p.id, this.time + b.traits.mark);
-    this.spent(b);
+    if (b && b !== p && b.traits.mark && !p.traits.blank && e.d > 0) b.tags.set(p.id, this.time + b.traits.mark);
   },
   /** everybody: b has killed somebody, and the bonus came with it */
   thrilled(b) {
     b.rushT = this.time + RUSH;
-    this.spent(b);
-  },
-  /** everybody: the bonus of p has just happened and rests */
-  spent(p) {
-    p.restT = this.time + p.traits.rest;
   },
   /** everybody: an assist of p, or a grenade of theirs that has hit somebody */
   supplied(p, hit) {

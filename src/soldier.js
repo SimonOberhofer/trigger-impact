@@ -3,7 +3,7 @@
 // a person cannot do, a bot cannot do either. Local (local.js) adds what one sees, hears and feels of the own body, Bot (bots.js) a head.
 import { clamp, damp, dirFrom, rnd } from './util.js';
 import { Mover } from './physics.js';
-import { HEAVY, QUICK, STREAKS, THROWS, WEAPONS, sightStep } from './weapons/data.js';
+import { ABILITIES, HEAVY, QUICK, STREAKS, THROWS, WEAPONS, sightStep } from './weapons/data.js';
 import { ABLE } from './weapons/clips.js';
 import { roleOf } from './game/roles.js';
 import { setAct } from './game/acts.js';
@@ -11,9 +11,12 @@ import { idle } from './keys.js';
 import { Gunplay } from './soldier/gunplay.js';
 import { FreeHand } from './soldier/freehand.js';
 import { Calling } from './soldier/calling.js';
+import { Ability } from './soldier/ability.js';
 
 /** a new life takes its weapon up in so much of the usual time: it may fire at once and must not look as if it could not */
 const START = 0.6;
+/** degrees a second by which a stunned hand drifts */
+const SWAY = 38;
 const D = Math.PI / 180,
   /** as far up and down as anybody can look, and as recoil can take it */
   UPRIGHT = 1.53,
@@ -86,7 +89,7 @@ export class Soldier {
   /** are the hands free to keep firing, even between shots? */
   get canFire() {
     const { busy, sprint } = this.hands;
-    return (!busy || (busy === 'draw' && this.t >= this.next) || busy === 'rout') && !sprint;
+    return !this.rope && (!busy || (busy === 'draw' && this.t >= this.next) || busy === 'rout') && !sprint;
   }
   get ready() {
     return this.canFire && this.t >= this.next;
@@ -97,7 +100,7 @@ export class Soldier {
   }
   /** a headshot kill gives five seconds of faster reloads */
   get quick() {
-    return Math.max(this.quickT, this.driveT) > this.t ? QUICK.pace : 1;
+    return (Math.max(this.quickT, this.driveT) > this.t ? QUICK.pace : 1) * this.me.traits.reload;
   }
   /** all the grenades there is room for; what is not whole is how far the next one is. A knife out of a kill stays with whoever says so */
   stock(spare = 0) {
@@ -113,6 +116,8 @@ export class Soldier {
     this.fell = false;
     this.leapT = this.superT = this.driveT = 0;
     this.useT = this.putT = 0;
+    this.rope = null; // see ability.js
+    this.stunT = 0;
     this.bareT = this.t;
     this.stock();
     this.sprintLock = 0;
@@ -230,11 +235,12 @@ export class Soldier {
       // a reload that has begun goes on as long as there is room
       if (this.it.mag >= this.w.mag && !/^plate/.test(this.hands.busy)) this.cancelReload();
     }
+    if (ABILITIES[this.kit.t2]?.fills) this.bag.t2 = 1;
     if (e.c && WEAPONS[e.w] && e.w !== 'knife') this.quickT = this.t + QUICK.dur;
   }
   /** a hit shakes the aim; e: the event. Returns how much */
   flinch(e) {
-    const k = clamp(e.d / 60, 0.3, 1.2) * (e.sh > 0 || e.br ? this.me.traits.jolt : 1);
+    const k = clamp(e.d / 60, 0.3, 1.2) * (e.sh > 0 || e.br ? this.me.traits.jolt : 1) * (WEAPONS[e.w]?.hit?.jolt || 1);
     this.recT[0] += rnd(0.5, 1) * D * k;
     this.recT[1] += rnd(-0.7, 0.7) * D * k;
     return k;
@@ -242,6 +248,7 @@ export class Soldier {
   /** whatever has not left the hand yet stays there, and its charge with it */
   die() {
     this.dropCaught();
+    this.letGo();
     this.hands.stop();
     this.calling = null;
     this.charge = this.burst = this.bolts = this.superT = 0;
@@ -271,6 +278,7 @@ export class Soldier {
       sprint = I.sprint && !wantAds && !I.fire && this.t > this.sprintLock && !act && !still && !this.charge,
       turned = this.turnBy(I);
     if (this.gift && !act) this.unwrap();
+    this.onRope(dt, I);
     this.walk(dt, I, sprint);
     this.abilities(G.phase === 'play' && !G.wait ? dt : 0, I, act);
     act = this.tied; // a streak may have started just now
@@ -285,7 +293,7 @@ export class Soldier {
     if (this.it.mag <= 0 && this.it.res > 0 && this.t > this.next + 0.12 && !I.fireEdge && !busy) this.reload();
     if (I.inspect && !busy && this.ads < 0.1) hands.play('inspect');
     if (busy === 'inspect' && (I.fire || wantAds || sprint)) this.cancelReload();
-    this.sights(dt, wantAds && !act && (!busy || busy === 'inspect' || busy === 'draw') && hands.sprint < 0.6 && !mv.sprinting);
+    this.sights(dt, wantAds && !act && !this.rope && (!busy || busy === 'inspect' || busy === 'draw') && hands.sprint < 0.6 && !mv.sprinting);
     this.shootLogic(dt, I, act, busy);
     this.settle(dt);
     this.show(dt, I, turned);
@@ -306,7 +314,7 @@ export class Soldier {
   }
   /** the hands go on with what they do */
   show(dt) {
-    this.hands.update(dt, { sprint: this.mv.sprinting, raise: this.me.traits.raise });
+    this.hands.update(dt, { sprint: this.mv.sprinting || !!this.rope, raise: this.me.traits.raise });
   }
   /** the view turns; returns by how much */
   turnBy({ yaw = 0, pitch = 0 }) {
@@ -333,6 +341,7 @@ export class Soldier {
     inp.ads = this.ads > 0.4;
     mv.tempo = G.custom('speed');
     mv.pull = G.custom('pull');
+    mv.glide = this.me.traits.glide;
     mv.speedMul = this.w.move * (this.driveT > this.t ? STREAKS.drive.speed : 1) * (roleOf(this.me).speed || 1) * G.haste(this.me, this.id);
     const moved = mv.advance(inp, dt, h => {
       if (this.superT <= 0) return;
@@ -375,6 +384,8 @@ export class Soldier {
   /** after a shot the weapon comes to rest again: its spread, and its recoil, which rises quickly and returns slowly */
   settle(dt) {
     const w = this.w;
+    // stunned: the weapon drifts where it wants
+    if (this.stunT > this.t) for (let i = 0; i < 2; i++) this.recT[i] += Math.sin(this.t * (5.3 + i * 2.1) + i) * SWAY * D * dt;
     this.bloom = Math.max(0, this.bloom - dt * (w.mode === 'semi' ? 5.5 : 4.2) * (this.t > this.next ? 1.4 : 0.4));
     if (this.t - this.kickT > 0.3) this.loose = 1;
     for (let i = 0; i < 2; i++) {
@@ -383,4 +394,4 @@ export class Soldier {
     }
   }
 }
-Object.assign(Soldier.prototype, Gunplay, FreeHand, Calling);
+Object.assign(Soldier.prototype, Gunplay, FreeHand, Calling, Ability);

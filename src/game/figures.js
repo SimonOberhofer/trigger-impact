@@ -7,6 +7,14 @@ const num = v => String(+v.toFixed(v < 10 ? 1 : 0)),
   metres = v => `${num(v)} m`,
   seconds = v => `${v.toFixed(v < 1 ? 2 : v < 10 ? 1 : 0)} s`,
   percent = v => `${Math.round(v * 100)} %`;
+/** what a hit does to a body, in a few words: see `hit` in WEAPONS */
+const EFFECTS = [
+  ['push', v => (v < 0 ? 'Pulls closer' : v < 3 ? 'Shoves' : v < 8 ? 'Knocks back' : 'Throws'), v => Math.abs(v) / 11],
+  ['slow', ([k]) => `Slows by ${percent(1 - k)}`, ([k]) => 1 - k],
+  ['melt', v => `${percent(v - 1)} more to plates`, v => v - 1],
+  ['jolt', () => 'Ruins the aim', v => v / 2.5],
+  ['halt', () => 'Stops a sprint', v => v]
+];
 /** small values would hardly show beside the biggest, so the bars grow with the root */
 const share = (v, most) => Math.min(1, Math.sqrt(v / most));
 
@@ -37,6 +45,10 @@ function weapon(id, w) {
     ['Magazine', w.reserve ? `${w.mag} / ${w.reserve}` : String(w.mag), share(w.mag, 100)],
     ['Reload', seconds(reload), Math.max(0.04, 1 - reload / 5.5)],
     ['Aiming', seconds(w.ads), Math.max(0.04, 1 - w.ads / 0.58)],
+    ...EFFECTS.filter(([key]) => w.hit?.[key])
+      .slice(0, 1)
+      .map(([key, say, size]) => ['On a hit', say(w.hit[key]), Math.min(1, size(w.hit[key]))]),
+    ...(w.agile ? [['On the move', 'Just as accurate', 1]] : []),
     ...(w.pierce ? [['Goes through', percent(w.pierce), w.pierce]] : []),
     speed(w.move)
   ];
@@ -69,6 +81,7 @@ function throwable({ ty, cd, speed: fast }) {
       ['Blinds for', `up to ${seconds(b.dazzle.time)}`, share(b.dazzle.time, 6)],
       ['Blinds within', metres(b.dazzle.r), share(b.dazzle.r, 30)]
     );
+  if (b.stun) out.push(['Slows for', `up to ${seconds(b.stun.time)}`, share(b.stun.time, 6)], ['Radius', metres(b.stun.r), share(b.stun.r, 10)]);
   if (a) out.push(['Radius', metres(a.r), share(a.r, 10)], ['Lasts', seconds(a.dur), share(a.dur, 20)]);
   out.push(['Goes off', b.fuse ? `${seconds(b.fuse)} after it lands` : 'When it hits', b.fuse ? Math.max(0.04, 1 - b.fuse / 1.6) : 1]);
   out.push(['Throwing speed', `${fast} m/s`, share(fast, 40)], ['Comes back after', seconds(cd), Math.max(0.04, 1 - cd / 30)]);

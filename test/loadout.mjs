@@ -27,14 +27,14 @@ ok(
 );
 await js(() => document.querySelector('#sum [data-slot="0"]').click());
 await press('KeyE');
-await js(() => document.querySelector('.look[data-id=r870]').click());
+await js(() => document.querySelector('.look[data-id=aa12]').click());
 const now = () => js(() => NG.S.kits[1].spe + (document.getElementById('view').hidden ? '' : ' up close'));
-ok((await now()) === 'r870', 'a click on a weapon equips it');
+ok((await now()) === 'aa12', 'a click on a weapon equips it');
 await js(() => document.querySelector('.insp[data-id=awm]').click());
-ok((await now()) === 'r870 up close', 'Inspect only shows it up close');
+ok((await now()) === 'aa12 up close', 'Inspect only shows it up close');
 await press('Enter');
 ok((await now()) === 'awm', 'Enter equips it there and leads back');
-await js(() => document.querySelector('.look[data-id=r870]').click());
+await js(() => document.querySelector('.look[data-id=aa12]').click());
 await js(() => document.querySelector('.insp[data-id=awm]').click());
 await press('Digit7');
 await p.waitForFunction(() => document.getElementById('toast').textContent, null, { timeout: 8000, polling: 100 }).catch(() => {}); // it waits for a headline to go
@@ -47,10 +47,10 @@ await run(p, 0.2, '', false);
 await press('Digit7');
 ok((await js(() => NG.menu.screen)) === 'loadout', 'the key also works while you are dead');
 await press('Digit7');
-await run(p, 5, 'if (i === 60) NG.input.edge.add("Space")', false);
-ok((await gun()) === `${pri},r870`, 'and it is there in the next life');
+await run(p, 5, 'if (i === 60) NG.input.edge.add("Space"); if (i === 200) NG.game.handle(NG.game.me.id, { k: "go" })', false);
+ok((await gun()) === `${pri},aa12`, 'and it is there in the next life: ' + (await gun()));
 const kept = await js(() => JSON.parse(localStorage.getItem('impact')));
-ok(kept.kit === 1 && kept.kits[1].spe === 'r870', 'the choice is stored');
+ok(kept.kit === 1 && kept.kits[1].spe === 'aa12', 'the choice is stored');
 
 // ---------- the ways between the pages, and what perks do to the choice
 const ways = await js(() => {
@@ -65,12 +65,11 @@ const ways = await js(() => {
   see();
   for (let i = 0; i < 2; i++) (NG.menu.back(), see());
   L.open(4);
-  const { p1, p2 } = L.kit;
-  take(p2); // it is in the next slot: the two change places
-  out.push(L.kit.p1 === p2 && L.kit.p2 === p1);
-  take(p2); // once more: that is it
+  out.push(!document.querySelector('.look[data-id=snap]')); // a perk is only there for its own slot
+  take('butcher');
+  take('butcher'); // once more: that is it
   see();
-  Object.assign(L.kit, { p1: 'sense', p2: 'spotter', p3: 'supplier' });
+  Object.assign(L.kit, { p1: 'sense', p2: 'hush', p3: 'blank' });
   L.open(-1);
   out.push(document.querySelector('#bonus .all b').textContent);
   L.open(7);
@@ -88,7 +87,7 @@ const ways = await js(() => {
   return out;
 });
 ok(
-  ways.join() === 'all,near,0,all,true,all,Overwatch,' + ways[7] + ',m4,true,true,true' && ways[7] > 12,
+  ways.join() === 'all,near,0,all,true,all,Watcher,' + ways[7] + ',m4,true,true,true' && ways[7] > 12,
   'back leads out step by step, perks and wildcards: ' + ways
 );
 

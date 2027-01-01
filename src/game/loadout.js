@@ -12,7 +12,7 @@ export const PARTS = [
   { key: 'spe', name: 'Special', ids: SPECIAL, more: PRIMARY, moreName: 'Primary', info: WEAPONS, life: true, alike: 'gun' },
   { key: 't1', name: 'Lethal', ids: thrown(0), info: THROWS, life: true, alike: 'throw' },
   { key: 't2', name: 'Tactical', ids: thrown(1), more: thrown(0), moreName: 'Lethal', info: THROWS, life: true, alike: 'throw' },
-  ...[1, 2, 3].map(n => ({ key: 'p' + n, name: 'Perk ' + n, ids: Object.keys(PERKS), info: PERKS, life: true, alike: 'perk' })),
+  ...[1, 2, 3].map(n => ({ key: 'p' + n, name: 'Perk ' + n, ids: Object.keys(PERKS).filter(id => PERKS[id].slot === n), info: PERKS, life: true })),
   { key: 'wild', name: 'Wildcard', ids: Object.keys(WILDS), info: WILDS, life: true },
   ...TIERS.map((kills, i) => ({
     key: 's' + (i + 1),
@@ -33,19 +33,19 @@ export function groupsOf(part, m) {
   const more = opened(part, m);
   return [{ name: more ? part.name : '', ids: part.ids }, ...(more ? [{ name: part.moreName, ids: part.more }] : [])];
 }
-/** what everybody starts with: a mixed one, one for every colour, and another mixed one */
+/** what everybody starts with: a mixed one, one for every colour, whose perks are open from the start, and another mixed one */
 const KITS = [
   { name: 'Assault', ...DEFAULT_LOADOUT },
   {
     name: 'Rusher',
     pri: 'vector',
-    spe: 'fusion',
+    spe: 'r870',
     t1: 'fire',
-    t2: 'grenade',
-    p1: 'butcher',
+    t2: 'flash',
+    p1: 'sledge',
     p2: 'quickdraw',
     p3: 'snap',
-    wild: 'more',
+    wild: 'ghost',
     s1: 'uav',
     s2: 'slam',
     s3: 'drive'
@@ -57,8 +57,8 @@ const KITS = [
     t1: 'sticky',
     t2: 'smoke',
     p1: 'sense',
-    p2: 'spotter',
-    p3: 'supplier',
+    p2: 'hush',
+    p3: 'blank',
     wild: 'ghost',
     s1: 'jam',
     s2: 'strike',
@@ -69,11 +69,11 @@ const KITS = [
     pri: 'ak',
     spe: 'aa12',
     t1: 'grenade',
-    t2: 'fire',
-    p1: 'move',
-    p2: 'unshaken',
-    p3: 'suit',
-    wild: 'more',
+    t2: 'stun',
+    p1: 'glide',
+    p2: 'move',
+    p3: 'unshaken',
+    wild: 'ghost',
     s1: 'ammo',
     s2: 'slam',
     s3: 'drone'
@@ -81,13 +81,13 @@ const KITS = [
   {
     name: 'Duelist',
     pri: 'python',
-    spe: 'beam',
+    spe: 'lever',
     t1: 'grenade',
-    t2: 'smoke',
+    t2: 'stun',
     p1: 'butcher',
-    p2: 'spotter',
-    p3: 'unshaken',
-    wild: 'ghost',
+    p2: 'mend',
+    p3: 'snap',
+    wild: 'both',
     s1: 'jam',
     s2: 'crate',
     s3: 'drive'
@@ -136,8 +136,13 @@ export function randomLoadout() {
 }
 export const sameLoadout = (a, b) => PARTS.every(({ key }) => a[key] === b[key]);
 
-/** the ultimate of older versions is the streak of its tier now */
-const upgrade = m => (STREAKS[m?.ult] ? { ['s' + (STREAKS[m.ult].tier + 1)]: m.ult, ...m } : m);
+/** what older versions have saved: the ultimate is the streak of its tier, and every perk goes to the slot it belongs to */
+const upgrade = m => {
+  if (!m) return m;
+  const perks = [m.p1, m.p2, m.p3].filter(id => PERKS[id]),
+    sorted = Object.fromEntries(perks.toReversed().map(id => ['p' + PERKS[id].slot, id]));
+  return { ...(STREAKS[m.ult] && { ['s' + (STREAKS[m.ult].tier + 1)]: m.ult }), ...m, ...(perks.length && { p1: '', p2: '', p3: '' }), ...sorted };
+};
 
 /** the five loadouts out of storage; raw may be anything. Before there were five, the settings held the parts of a single one */
 export function readKits(raw) {

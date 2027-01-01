@@ -14,10 +14,10 @@ ok(await H.evaluate(() => [...NG.game.players.values()].filter(p => !p.bot).leng
 ok(await C.evaluate(() => NG.game.players.size === 5), 'client sees 2 people + 3 bots');
 await chooseMap(H, 'citadel');
 const level = skill => H.evaluate(skill => NG.menu.custom.change({ skill }), skill);
-await level(2);
+await level('hard');
 await C.waitForFunction(() => NG.game.custom('skill') === 'hard', null, { timeout: 5000 });
 ok(1, 'settings replicate');
-await level(0);
+await level('easy');
 await H.waitForTimeout(200);
 await H.click('#bStart');
 await C.waitForFunction(() => NG.game.phase === 'play' && NG.game.me?.alive, null, { timeout: 30000 });

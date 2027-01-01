@@ -3,11 +3,11 @@ import { ok, open, run } from './_page.mjs';
 import { PARTS, cleanLoadout, idsOf, played, randomLoadout, readKits, sameLoadout } from '../src/game/loadout.js';
 import { OPENS, TOP_LEVEL, isOpen } from '../src/game/levels.js';
 import { Custom, PRESETS, cleanRules, summary } from '../src/game/custom.js';
-import { DEFAULT_LOADOUT, WEAPONS } from '../src/weapons/data.js';
+import { colourOf } from '../src/game/perks.js';
+import { WEAPONS } from '../src/weapons/data.js';
 
 // ---------- what is played
 const levels = Array.from({ length: TOP_LEVEL }, (_, i) => i + 1),
-  ids = m => PARTS.map(p => m[p.key]),
   /** nothing empty, nothing locked, and what was chosen and may be there is there */
   wrong = (m, level) => {
     const was = JSON.stringify(m),
@@ -24,8 +24,8 @@ const kits = readKits({}),
   holes = kits.flatMap(k => levels.flatMap(l => wrong(k, l)));
 ok(!holes.length, `the five loadouts at every level: no empty slot, nothing locked, everything that is open stays ${holes.slice(0, 3)}`);
 ok(
-  kits.every(k => ids(played(k, 1)).sort().join() === Object.values(DEFAULT_LOADOUT).sort().join()),
-  'at level 1 all five are made of the starting parts'
+  ['', 'red', 'blue', 'green', ''].every((c, i) => (colourOf(played(kits[i], 1)) || '') === c),
+  'at level 1 there is a loadout for every colour'
 );
 ok(
   kits.every(k => sameLoadout(played(k, TOP_LEVEL), k)),
@@ -80,7 +80,7 @@ await pic('near');
 await p.keyboard.press('Enter');
 ok((await chosen()) === 'vector', 'nor does Enter');
 await js(() => NG.menu.loadout.inspect(null));
-await js(() => NG.menu.loadout.open(4));
+await js(() => ((NG.menu.loadout.kit.p1 = 'butcher'), NG.menu.loadout.open(4)));
 await pic('perks');
 await at(8);
 ok(/Butcher/.test(await js(() => document.querySelector('.card.on').textContent)), 'a new level opens the page that is on screen');

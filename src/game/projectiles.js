@@ -13,6 +13,7 @@ const BANG = {
   sticky: ['frag', 0.95, 1.14],
   fire: ['molotov'],
   flash: ['flashbang'],
+  stun: ['flashbang', 1, 0.72],
   smoke: ['smoke', 0.8],
   dagger: ['clang', 0.8],
   n: ['boom'],
@@ -41,6 +42,9 @@ export function tumble(m, ty, v, t) {
   if (B.lies) m.rotateX(-t * 21);
   else m.rotateZ(t * 9);
 }
+
+/** share of the damage of a blast that its owner takes: little enough to jump with it */
+const OWN = 0.35;
 
 export const Projectiles = {
   /** own: simulated here, so this machine decides when it goes off. back: somebody has thrown it back */
@@ -295,7 +299,7 @@ export const Projectiles = {
       if (d > R) continue;
       if (!this.world.col.los(up, t) && !this.world.col.los(up, headOf(v.s, V()))) continue;
       let k = 1 - 0.75 * Math.pow(d / R, 1.1);
-      if (v === p) k *= 0.45;
+      if (v === p) k *= OWN;
       else n++;
       const dir = t.clone().sub(c).normalize(),
         total = dmg * k + (v === hit ? direct : 0),
@@ -338,18 +342,11 @@ export const Projectiles = {
     this.replay.note({ k: 'boom', id: by, ty, p: r3(p) });
     if (B.leaves) this.addArea(B.leaves, p, by);
     if (this.isHost && B.dazzle) this.dazzle(p, this.players.get(by), B.dazzle);
+    if (this.isHost && B.stun) this.stunAll(p, this.players.get(by), B.stun);
     if (this.isHost && B.lies && this.phase === 'play') this.addPick(B.cause, this.dropSpot(p), B.lies, -1, { b: by });
     if (!R) return;
     this.local.shakeAt(p, R);
-    const push = (s, mv, own) => {
-      const d = chestOf(s).sub(p),
-        L = d.length();
-      if (L > R + 1) return;
-      d.y += 0.6;
-      mv.impulse(d.normalize().multiplyScalar((own ? 13 : 9) * (1 - L / (R + 1.5))));
-    };
-    const me = this.me;
-    if (me?.alive && !(big && by === this.myId)) push(me.s, this.local.mv, by === this.myId);
-    if (this.isHost) for (const q of this.players.values()) if (q.bot && q.alive && !(big && by === q.id)) push(q.s, q.brain.mv, by === q.id);
+    // the own Shockwave leaves whoever comes down with it where they are
+    for (const p2 of this.players.values()) if (!(big && by === p2.id)) this.blasted(p2, p, ty, this.players.get(by));
   }
 };

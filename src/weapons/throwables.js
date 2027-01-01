@@ -210,6 +210,33 @@ export function flashMesh() {
     for (let i = 0; i < 8; i++) hole(b, 0.0215, y, ((i + (k % 2) / 2) / 8) * 6.283, 0.0039);
   return fuze(b, 0.046).done({}).group;
 }
+/** a fat hexagonal body with a rubber ring around both ends, so that it rolls no further than it should */
+export function stunMesh() {
+  const b = new Build(glowMat(2, 4, 7));
+  b.cyl('black', 0, -0.062, 0, 0.0285, 0.098, { axis: 'y', b: 0.003, seg: 6 })
+    .cyl('steel', 0, -0.066, 0, 0.0215, 0.106, { axis: 'y', b: 0.002, seg: 28 })
+    .cyl('white', 0, -0.004, 0, 0.0289, 0.006, { axis: 'y', b: 0.0006, seg: 6 });
+  for (const y of [-0.056, 0.022]) b.cyl('rubber', 0, y, 0, 0.0305, 0.011, { axis: 'y', b: 0.003, seg: 32 });
+  // four slots on each side let the charge out
+  for (let i = 0; i < 6; i++) for (const y of [-0.036, -0.022]) hole(b, 0.0247, y, ((i + 0.5) / 6) * 6.283, 0.0045);
+  return fuze(b, 0.041).done({}).group;
+}
+/** the hook of the grapple: a shaft with an eye for the rope, a collar, and three flukes that fold out. It points along y */
+export function clawMesh() {
+  const b = new Build(glowMat(2, 2, 2));
+  b.cyl('dark', 0, -0.1, 0, 0.011, 0.15, { axis: 'y', b: 0.002, seg: 24 })
+    .cyl('steel', 0, -0.03, 0, 0.0165, 0.022, { axis: 'y', b: 0.003, seg: 24 })
+    .cyl('steel', 0, 0.044, 0, 0.0085, 0.03, { axis: 'y', b: 0.004, seg: 20 })
+    .add('steel', new THREE.TorusGeometry(0.012, 0.0032, 10, 24).translate(0, -0.11, 0));
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * 6.283,
+      c = Math.cos(a),
+      s = Math.sin(a),
+      at = (r, y) => [c * r, y, s * r];
+    b.tube('steel', [at(0.014, -0.02), at(0.04, 0.02), at(0.056, 0.012), at(0.064, -0.018), at(0.062, -0.034)], 0.0052, 20);
+  }
+  return b.done({}).group;
+}
 /** a plain can in grey with a light band */
 export function smokeMesh() {
   const b = new Build(glowMat(2, 2, 2));

@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { ok, open, ROOT } from './_page.mjs';
 import { BANNABLE, CUSTOM, PRESETS, cleanRules, sameRules, summary } from '../src/game/custom.js';
-import { THROWS, TIERS, TRAITS, WEAPONS } from '../src/weapons/data.js';
+import { ABILITIES, THROWS, TIERS, TRAITS, WEAPONS } from '../src/weapons/data.js';
 
 const part = name => !['rules', 'presets', 'lobby'].some(q => q !== name && process.argv.includes(q)) || process.argv.includes(name);
 // ---------- the table
@@ -161,7 +161,8 @@ if (part('rules')) {
   for (const [nades, slots] of Object.entries({ lethal: [0], tactical: [1], none: [] })) {
     const L = await kits({ nades });
     ok(
-      L.every(k => [k.t1, k.t2].filter(Boolean).every(id => slots.includes(THROWS[id].slot))) && L.some(k => k.t1 || k.t2) === !!slots.length,
+      L.every(k => [k.t1, k.t2].filter(Boolean).every(id => slots.includes(ABILITIES[id] ? 1 : THROWS[id].slot))) &&
+        L.some(k => k.t1 || k.t2) === !!slots.length,
       `grenades ${nades}: ${[...new Set(L.flatMap(k => [k.t1, k.t2]))].filter(Boolean)}`
     );
   }

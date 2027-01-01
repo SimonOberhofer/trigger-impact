@@ -22,6 +22,7 @@ import { GunGame } from './game/gungame.js';
 import { Zones } from './game/zones.js';
 import { Rules } from './game/rules.js';
 import { Perks, tagged } from './game/perks.js';
+import { Impact } from './game/impact.js';
 import { Roles } from './game/roles.js';
 import { Vote } from './game/vote.js';
 import { Custom, scaled } from './game/custom.js';
@@ -312,7 +313,7 @@ export class Game {
       this.stepPings(dt);
       this.ask('step', dt);
       this.stepGadgets(dt);
-      if (visual) (this.stepPlanes(), this.stepCalls(dt), this.showZones(dt));
+      if (visual) (this.stepPlanes(), this.stepCalls(dt), this.showZones(dt), this.showRopes());
       this.replay.film();
     }
     this.sync(dt);
@@ -353,7 +354,7 @@ export class Game {
     if (!landed && !step && !slid) return;
     const ear = this.R.camera.position,
       ground = this.world.ground(s.p),
-      loud = landed ? hard : slid ? 0.8 : loudness(speed, s.crouch, ground);
+      loud = (landed ? hard : slid ? 0.8 : loudness(speed, s.crouch, ground)) * p.traits.hush;
     if (s.p.distanceTo(ear) > reach(loud)) return;
     const o = otherStep(loud, s.p, ear, this.world.col.los(chestOf(s), ear), this.local.roof, this.sided && p.team === this.me?.team);
     if (slid) this.sound.play('slide', o);
@@ -419,6 +420,7 @@ for (const part of [
   Zones,
   Rules,
   Perks,
+  Impact,
   Roles,
   Replication,
   Handover,

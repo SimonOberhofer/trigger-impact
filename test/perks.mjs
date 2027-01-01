@@ -30,7 +30,7 @@ const out = await p.evaluate(() => {
     f = Array.from({ length: 32 }, (_, i) => new V(-Math.sin(i / 5.1), 0, -Math.cos(i / 5.1)))
       .map(d => [G.world.col.ray(home.clone().add(new V(0, 1, 0)), d, 60)?.dist ?? 60, d])
       .sort((a, b) => b[0] - a[0])[0][1],
-    PLAIN = { p1: 'butcher', p2: 'spotter', p3: 'suit', wild: 'more' };
+    PLAIN = { p1: 'butcher', p2: 'move', p3: 'spotter', wild: 'more' };
   /** another life for q with these perks */
   const life = (q, what = {}) => {
     Object.assign(q, rules.cleanLoadout({ ...PLAIN, pri: 'm4', spe: 'r870', t1: 'grenade', t2: 'flash', ...what }));
@@ -50,8 +50,8 @@ const out = await p.evaluate(() => {
     },
     three = (...ids) => ({ p1: ids[0], p2: ids[1], p3: ids[2] }),
     RED = three('butcher', 'quickdraw', 'snap'),
-    BLUE = three('sense', 'spotter', 'supplier'),
-    GREEN = three('move', 'unshaken', 'suit');
+    BLUE = three('sense', 'supplier', 'spotter'),
+    GREEN = three('suit', 'move', 'unshaken');
 
   // ---------- plates
   life(me);
@@ -106,7 +106,7 @@ const out = await p.evaluate(() => {
   // ---------- red
   life(me, RED);
   life(A);
-  is(colourOf(me) === 'red' && me.sh === 4 * PLATES.hp && !me.traits.hand, 'three red perks: Bloodrush, and the life begins with all plates');
+  is(colourOf(me) === 'red' && me.sh === 4 * PLATES.hp && !me.traits.hand, 'three red perks: Striker, and the life begins with all plates');
   me.sh = 0;
   G.handle(me.id, { k: 'plate' });
   run(9);
@@ -117,25 +117,12 @@ const out = await p.evaluate(() => {
     me.sh === 4 * PLATES.hp && L.it.mag === 17 && G.haste(me, 'm4') > 1,
     'a kill brings all plates, half of the missing bullets and speed: ' + [me.sh, L.it.mag, G.haste(me, 'm4')]
   );
-  life(A);
-  G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
-  is(me.sh === 4 * PLATES.hp && L.it.mag === 17, 'the next one soon after it brings no bullets: ' + L.it.mag);
+  run(3.2);
+  is(G.haste(me, 'm4') === 1, 'the speed is over soon');
   life(A);
   me.sh = 0;
   G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
-  is(me.sh === PLATES.hp * me.traits.kill, 'but the plates everybody gets: ' + me.sh);
-  const full = () => {
-    NG.hud.draw(0);
-    return document.getElementById('ac').className;
-  };
-  run(3.2);
-  const filling = full();
-  is(G.haste(me, 'm4') === 1, 'and the speed is over soon');
-  run(me.traits.rest - 3);
-  is(filling === 'ab' && full() === 'ab rdy', 'the sign in the HUD fills up until the bonus is back: ' + [filling, full()]);
-  life(A);
-  G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
-  is(me.sh === 4 * PLATES.hp && L.it.mag === 24, 'then it happens again, with half of what is still missing: ' + [me.sh, L.it.mag]);
+  is(me.sh === 4 * PLATES.hp && L.it.mag === 24, 'every kill does it, with half of what is still missing: ' + [me.sh, L.it.mag]);
   life(A);
   const lethal = L.bag.t1;
   G.damage(A, me, 400, false, 'knife', [0, 0, 1]);
@@ -144,7 +131,7 @@ const out = await p.evaluate(() => {
   const tile = id => document.getElementById(id).className;
   const own = rules.cleanLoadout({ ...PLAIN, t1: 'dagger', t2: 'grenade' }),
     second = rules.cleanLoadout({ ...PLAIN, t1: 'grenade', t2: 'dagger' }),
-    without = rules.cleanLoadout({ ...PLAIN, p1: 'snap', t1: 'dagger', t2: 'grenade' });
+    without = rules.cleanLoadout({ ...PLAIN, p1: 'sense', t1: 'dagger', t2: 'grenade' });
   is(
     own.t1 !== 'dagger' && own.t2 === 'grenade' && second.t2 !== 'dagger' && second.t1 === 'grenade' && without.t1 === 'dagger',
     'and none in the loadout, everything else stays: ' + [own.t1, own.t2, second.t1, second.t2, without.t1]
@@ -189,7 +176,7 @@ const out = await p.evaluate(() => {
     run(0.6);
     return [n, m, ids.map(shot)];
   };
-  const [slow, quick] = [ready({ p1: 'sense', p2: 'spotter', p3: 'suit' }, 'mp5', 'm4', 'm249'), ready(RED, 'm4')],
+  const [slow, quick] = [ready({ p1: 'sense', p2: 'move', p3: 'spotter' }, 'mp5', 'm4', 'm249'), ready(RED, 'm4')],
     after = [...slow[2], ...quick[2]];
   is(quick[0] < slow[0] * 0.85, 'Snap Aim: sooner behind the sight, frames: ' + [slow[0], quick[0]]);
   is(after[0] < after[1] && after[1] < after[2] && after[2] < 250, 'after a sprint a light weapon fires sooner than a heavy one, ms: ' + after);
@@ -201,7 +188,7 @@ const out = await p.evaluate(() => {
   life(B);
   place(A, 5);
   G.damage(A, me, 30, false, 'm4', [0, 0, 1]);
-  is(tagged(G, me, A) && !tagged(G, me, B), 'Overwatch: whoever is hit can be seen');
+  is(tagged(G, me, A) && !tagged(G, me, B), 'Watcher: whoever is hit can be seen');
   run(0.05);
   const red = q => {
     const L = [];
@@ -213,20 +200,22 @@ const out = await p.evaluate(() => {
   me.sh = 0;
   G.damage(A, B, 400, false, 'm4', [0, 0, 1]);
   is(me.sh === 3 * PLATES.hp, 'and brings plates when somebody else finishes them: ' + me.sh);
-  run(me.traits.rest);
   life(A);
   G.damage(A, me, 30, false, 'm4', [0, 0, 1]);
   const first = tagged(G, me, A);
   run(me.traits.mark + 0.1);
   is(first && !tagged(G, me, A) && !red(A), 'not for ever');
   G.damage(A, me, 5, false, 'm4', [0, 0, 1]);
-  const early = tagged(G, me, A);
-  run(me.traits.rest - me.traits.mark);
+  is(tagged(G, me, A), 'and every hit does it again');
+  A.traits = { ...A.traits, blank: true };
+  A.tags.clear();
+  me.tags.clear();
   G.damage(A, me, 5, false, 'm4', [0, 0, 1]);
-  is(!early && tagged(G, me, A), 'and a hit does it again only after a rest: ' + [early, tagged(G, me, A)]);
+  is(!tagged(G, me, A), 'Blank: not for somebody who hides from it');
+  A.traits = { ...A.traits, blank: false };
   L.bag.t1 = L.bag.t2 = 0;
   G.supplied(me);
-  is(L.bag.t1 === me.traits.supply && L.bag.t2 === me.traits.supply, 'Supplier: an assist recharges both grenades');
+  is(L.bag.t1 === me.traits.supply && L.bag.t2 === me.traits.supply, 'Supplier: an assist recharges the grenade and the ability');
   const aimed = d => {
     L.mv.pos.copy(home);
     run(0.05);
@@ -271,16 +260,13 @@ const out = await p.evaluate(() => {
   life(me, GREEN);
   me.sh = 10;
   G.damage(me, B, 150, false, 'm4', [0, 0, 1]);
-  is(me.hp === 100 && me.sh === 0 && me.alive, 'Bulwark: the last plate takes the rest of the hit');
+  is(me.hp === 100 && me.sh === 0 && me.alive, 'Ranger: the last plate takes the rest of the hit');
   me.sh = 10;
+  G.damage(me, B, 150, false, 'm4', [0, 0, 1]);
+  is(me.hp === 100 && me.sh === 0, 'every time: ' + me.hp);
   G.damage(me, B, 60, false, 'm4', [0, 0, 1]);
-  is(me.hp === 50, 'but not again at once: ' + me.hp);
-  run(me.traits.rest + 0.1);
+  is(me.hp === 40, 'but not without a plate: ' + me.hp);
   me.hp = 100;
-  me.sh = 10;
-  G.damage(me, B, 60, false, 'm4', [0, 0, 1]);
-  is(me.hp === 100 && me.sh === 0, 'only after a rest: ' + me.hp);
-  is(plateTime(me) < 0.9 * PLATES.time, 'plates go in faster');
   run(1); // the weapon is up
   me.sh = 0;
   keys.plate = true;
@@ -292,7 +278,7 @@ const out = await p.evaluate(() => {
     G.damage(me, B, 100, false, 'grenade', [0, 0, 1]);
     return rules.LIFE - me.hp - me.sh;
   };
-  is(hurt(three('suit', 'sense', 'snap')) < hurt(three('butcher', 'sense', 'snap')), 'Blast Suit: explosions do less');
+  is(hurt(three('suit', 'hush', 'snap')) < hurt(three('butcher', 'hush', 'snap')), 'Blast Suit: explosions do less');
 
   // ---------- wildcards
   life(me, { wild: 'more', t1: 'grenade', t2: 'sticky' });
@@ -322,7 +308,7 @@ const out = await p.evaluate(() => {
   is(!still && moving && !G.unseen(me), 'Phantom: only on the move, and not after a shot');
 
   // ---------- bots
-  life(A, { ...three('move', 'spotter', 'snap'), wild: 'ghost' });
+  life(A, { ...three('sense', 'move', 'snap'), wild: 'ghost' });
   A.sh = 0;
   for (const q of [me, B, C]) q.alive = false;
   for (const q of [me, B, C]) q.respawnAt = 1e9;
@@ -332,6 +318,10 @@ const out = await p.evaluate(() => {
   is(A.sh === 4 * PLATES.hp, 'a bot nobody bothers puts its plates in: ' + A.sh);
 
   // a role is not touched by perks
+  is(
+    [1, 2, 3].every(n => ['red', 'blue', 'green'].every(c => Object.values(PERKS).some(q => q.slot === n && q.col === c))),
+    'every colour has something for each slot'
+  );
   is(
     Object.values(PERKS).every(q => Object.keys(q.does).every(k => k in rules.TRAITS)),
     'every perk only changes what there is'

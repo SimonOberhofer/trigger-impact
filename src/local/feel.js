@@ -1,7 +1,7 @@
 // What the one at this machine sees, hears and feels of what the own body does: sound, light, the camera and the controller. None of it
 // changes what happens, see Soldier.feel. Every one is called with the local player as `this`.
 import { V, clamp, lerp, rnd, smooth } from '../util.js';
-import { FLASHCOL, STREAKS, THROWS, WEAPONS, HEAVY } from '../weapons/data.js';
+import { ABILITIES, FLASHCOL, STREAKS, THROWS, WEAPONS, HEAVY } from '../weapons/data.js';
 import { FEEL, ringing } from '../weapons/feel.js';
 import { loudness, ownStep } from '../steps.js';
 
@@ -47,6 +47,45 @@ export const Felt = {
     this.vm.sPos.kick(0, -0.35 * q, 0);
     this.vm.sRot.kick(-60 * q, 0, rnd(-20, 20) * q);
     if (q > 0.5) this.input.rumble(0.4 * q, 0.2, 90);
+  },
+  /** the second jump, off a wall */
+  offwall(mv) {
+    this.feel('jump2', mv);
+    this.sound.step(this.world.ground(mv.pos), { vol: 1, wet: 0.12 });
+    this.rollK.kick(mv.wallX * Math.cos(this.yaw) - mv.wallZ * Math.sin(this.yaw) > 0 ? -0.5 : 0.5);
+  },
+  // ---------- the abilities of the colours
+  hooked(at) {
+    this.sound.play('pad', { vol: 0.5, rate: 1.7 });
+    this.sound.play('clang', { vol: 0.6, pos: at, ref: 8, delay: at.distanceTo(this.cam.position) / ABILITIES.hook.fly });
+    this.vm.sRot.kick(-50, 30, 40);
+  },
+  nogrip() {
+    this.sound.play('all.dry', { vol: 0.6 });
+    this.hud.toast(ABILITIES.hook.name, 'Nothing to hold on to');
+  },
+  pulled() {
+    this.fovK.kick(12);
+    this.dip.kick(-0.6);
+    this.input.rumble(0.4, 0.3, 120);
+  },
+  released() {
+    this.sound.play('cloth', { vol: 0.6 });
+  },
+  dashed() {
+    this.sound.play('leap', { vol: 0.45, rate: 1.4, wet: 0 });
+    this.fovK.kick(15);
+    this.G.gust(this.mv.pos, this.mv.rush.way);
+  },
+  stunned(s) {
+    this.quake = Math.max(this.quake, 0.9);
+    this.deaf = Math.max(this.deaf, s * 0.35);
+    this.sound.play('tinnitus', { vol: 0.25, wet: 0, vary: 0.02, front: true });
+    this.input.rumble(0.8, 0.8, 400);
+  },
+  pulsed(n) {
+    this.sound.play('ping', { vol: 0.9, rate: 0.55, wet: 0.5 });
+    this.hud.toast(ABILITIES.pulse.name, n ? `${n} close` : 'Nobody close');
   },
   splash(mv) {
     this.G.plunge(mv.pos);

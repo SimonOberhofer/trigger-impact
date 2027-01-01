@@ -45,7 +45,7 @@ export const RIVAL = { from: 1, win: 0.05, lose: 0.1, most: 3, mate: 1.2 };
  * throws  times the usual wish to throw something
  * flank   share of its longer ways that lead around the side
  * hold    seconds it stays in a good place before it looks for another one, as long as the mode asks for nothing else; see: how far it wants to look from there
- * pri, spe, perks, t2, gear   what it likes to carry; whatever is missing is left to chance
+ * pri, spe, perks, t2   what it likes to carry; whatever is missing is left to chance
  */
 export const NATURES = {
   rusher: {
@@ -55,8 +55,7 @@ export const NATURES = {
     flank: 0.1,
     pri: ['mp5', 'vector', 'mp5', 'ak'],
     spe: ['r870', 'aa12', 'r870', 'fusion'],
-    perks: 'red',
-    gear: ['dash', 'stim', 'hook']
+    perks: 'red'
   },
   flanker: {
     near: 0.9,
@@ -65,18 +64,10 @@ export const NATURES = {
     flank: 0.65,
     pri: ['mp5', 'vector', 'm4', 'python'],
     spe: ['fusion', 'aa12', 'r870', 'beam'],
-    wild: 'ghost',
-    gear: ['hook', 'dash', 'pulse']
+    perks: 'green',
+    wild: 'ghost'
   },
-  soldier: {
-    near: 1,
-    nerve: 0,
-    throws: 1,
-    flank: 0.25,
-    pri: ['m4', 'ak', 'm16', 'fal', 'm4'],
-    spe: ['r870', 'beam', 'fusion', 'm79'],
-    gear: ['stim', 'dash', 'pulse']
-  },
+  soldier: { near: 1, nerve: 0, throws: 1, flank: 0.25, pri: ['m4', 'ak', 'm16', 'fal', 'm4'], spe: ['r870', 'beam', 'fusion', 'm79'] },
   marksman: {
     near: 1.25,
     nerve: -0.2,
@@ -86,8 +77,7 @@ export const NATURES = {
     see: 34,
     pri: ['m16', 'fal', 'lever', 'python'],
     spe: ['awm', 'awm', 'beam'],
-    perks: 'blue',
-    gear: ['mine', 'pulse', 'hook']
+    perks: 'blue'
   },
   anchor: {
     near: 1.05,
@@ -97,21 +87,9 @@ export const NATURES = {
     hold: [5, 10],
     see: 20,
     pri: ['m249', 'm249', 'ak', 'fal'],
-    spe: ['r870', 'aa12', 'm79'],
-    perks: 'green',
-    gear: ['mine', 'stim']
+    spe: ['r870', 'aa12', 'm79']
   },
-  bomber: {
-    near: 1,
-    nerve: 0.1,
-    throws: 2.2,
-    flank: 0.2,
-    pri: ['m4', 'ak', 'lever'],
-    spe: ['m79', 'm79', 'fusion'],
-    wild: 'more',
-    p3: 'supplier',
-    gear: ['mine', 'pulse', 'stim']
-  }
+  bomber: { near: 1, nerve: 0.1, throws: 2.2, flank: 0.2, pri: ['m4', 'ak', 'lever'], spe: ['m79', 'm79', 'fusion'], wild: 'more', p2: 'supplier' }
 };
 for (const id in NATURES) NATURES[id].id = id;
 /** how often each of them turns up */
@@ -128,14 +106,16 @@ const TASTE = 0.8;
 export function kitFor(nature) {
   const kit = randomLoadout();
   if (nature.wild && Math.random() < TASTE) kit.wild = nature.wild;
-  for (const key of ['pri', 'spe', 'gear']) {
+  for (const key of ['pri', 'spe']) {
     const part = PARTS.find(p => p.key === key),
       L = part && nature[key]?.filter(id => idsOf(part, kit).includes(id));
     if (L?.length && Math.random() < TASTE) kit[key] = pick(L);
   }
   if (nature.perks && Math.random() < TASTE) {
-    const { ids, info } = PARTS.find(p => p.key === 'p1');
-    ids.filter(id => info[id].col === nature.perks).forEach((id, i) => (kit['p' + (i + 1)] = id));
-  } else if (nature.p3) kit.p3 = nature.p3;
+    for (const key of ['p1', 'p2', 'p3']) {
+      const { ids, info } = PARTS.find(p => p.key === key);
+      kit[key] = pick(ids.filter(id => info[id].col === nature.perks));
+    }
+  } else if (nature.p2) kit.p2 = nature.p2;
   return cleanLoadout(kit);
 }

@@ -133,6 +133,7 @@ export class Bot {
       wait: rnd(2, 5), // before it thinks of its streaks
       nade: null, // what the free hand is about to throw, see lobs()
       back: null, // what it is about to send back, see returns()
+      sling: null, // where its hook is about to go, see ability()
       errand: null, // the streak it is about to call, see calls()
       news: null, // whom it still has to tell its side about
       stuck: 0,
@@ -298,7 +299,7 @@ export class Bot {
     I.ads = this.sights(T, eye);
     const look = T ? this.fight(dt, T, eye, I, go, node) : this.roam(dt, I),
       // what the free hand is doing decides where to look, and nothing is more urgent than a flash
-      aim = this.flare(eye) || this.returns(dt, I, eye) || this.lobs(dt, I, eye) || this.calls(dt, I, eye, T) || look;
+      aim = this.flare(eye) || this.returns(dt, I, eye) || this.lobs(dt, I, eye) || this.calls(dt, I, eye, T) || this.ability(dt, I, go, T) || look;
     if (this.other && this.other !== body.id) I.slot = body.slots.indexOf(this.other);
     this.plates(I, T);
     if (this.kneels(T)) I.use = true;

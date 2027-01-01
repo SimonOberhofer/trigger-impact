@@ -1,0 +1,253 @@
+// node test/impact.mjs   what hits do to a body, and the abilities of the three colours: rope, dash, pulse; the stun grenade, the jump off a wall
+import { open, ok, solo } from './_page.mjs';
+const { b, p } = await open({ w: 480, h: 270, settings: { bots: 3, map: 'depot' } });
+await solo(p);
+const out = await p
+  .evaluate(() => {
+    const { game: G, local: L, rules } = NG,
+      { ABILITIES, PLATES, WEAPONS, tagged } = rules,
+      res = [],
+      is = (c, t) => res.push([!!c, t]),
+      keys = {},
+      poll = NG.input.poll.bind(NG.input),
+      run = (s, each) => {
+        for (let i = 0; i < Math.round(s * 60); i++) {
+          NG.world.update(1 / 60);
+          NG.step(1 / 60, true);
+          each?.();
+        }
+      };
+    NG.input.poll = () => ({ ...poll(), ...keys });
+    const press = (k, s = 1 / 60) => {
+        keys[k] = true;
+        run(s);
+        delete keys[k];
+      },
+      me = G.me,
+      bots = [...G.players.values()].filter(q => q.bot),
+      [A, B] = bots,
+      V = me.s.p.clone().constructor;
+    for (const q of bots) q.brain.update = dt => q.brain.body.act(dt, { x: 0, z: 0, slot: -1, cast: -1 });
+    // open ground under the sky
+    const up = new V(0, 1, 0),
+      n = G.nav.good
+        .filter(n => n.y < 0.5 && !G.world.col.ray(new V(n.x, n.y + 1, n.z), up, 20))
+        .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0],
+      home = new V(n.x, n.y + 0.02, n.z),
+      free = (o, n = 32) =>
+        Array.from({ length: n }, (_, i) => new V(-Math.sin((i / n) * 6.283), 0, -Math.cos((i / n) * 6.283)))
+          .map(d => [G.world.col.ray(o.clone().add(new V(0, 1, 0)), d, 60)?.dist ?? 60, d])
+          .sort((a, b) => b[0] - a[0]),
+      f = free(home)[0][1];
+    const life = (q, what = {}) => {
+      Object.assign(
+        q,
+        rules.cleanLoadout({ p1: 'butcher', p2: 'move', p3: 'spotter', wild: 'ghost', pri: 'm4', spe: 'r870', t1: 'grenade', t2: 'flash', ...what })
+      );
+      if (q.alive) G.kill(q, q === B ? A : B, 'm4', false);
+      for (const x of G.roster) x.score = 0;
+      G.time += 1;
+      G.spawn(q);
+      for (let i = 0; i < 200 && !q.alive; i++) run(0.1);
+      q.safe = 0;
+    };
+    const place = (q, at) => {
+        const { mv } = G.bodyOf(q);
+        mv.reset(at, 0);
+        q.s.p.copy(at);
+      },
+      look = at => {
+        const d = at.clone().sub(L.eye());
+        L.yaw = Math.atan2(-d.x, -d.z);
+        L.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z));
+        L.rec = [0, 0];
+        L.recT = [0, 0];
+      },
+      three = (a, b, c) => ({ p1: a, p2: b, p3: c }),
+      ahead = d => home.clone().addScaledVector(f, d);
+
+    // ---------- pushes
+    life(me);
+    life(A);
+    const pushed = (w, d) => {
+      place(A, ahead(4));
+      run(0.3);
+      const from = A.s.p.clone();
+      A.hp = 100;
+      A.sh = 200;
+      G.damage(A, me, d, false, w, f.toArray());
+      let high = 0;
+      run(0.9, () => (high = Math.max(high, A.s.p.y - from.y)));
+      return [+A.s.p.clone().sub(from).dot(f).toFixed(2), +high.toFixed(2)];
+    };
+    const far = Object.fromEntries(Object.keys(WEAPONS).filter(id => WEAPONS[id].hit?.push).map(id => [id, pushed(id, WEAPONS[id].body * (WEAPONS[id].mode === 'charge' ? 1 : WEAPONS[id].pellets || 1))])); // prettier-ignore
+    is(
+      far.r870[0] > 2 && far.awm[0] > 2 && far.lever[0] > 0.6 && far.ak[0] > 0.05 && far.fusion[0] < -0.1,
+      'a hit moves a body by what its weapon says: ' + JSON.stringify(far)
+    );
+    place(A, ahead(4));
+    run(0.3);
+    G.damage(A, me, 18, false, 'm249', f.toArray());
+    const held = A.brain.mv.slowK;
+    is(held === WEAPONS.m249.hit.slow[0] && A.brain.mv.slowT > 0, 'the machine gun slows');
+    A.sh = 200;
+    G.damage(A, me, 20, false, 'vector', f.toArray());
+    const melted = 200 - A.sh;
+    A.sh = 200;
+    G.damage(A, me, 20, false, 'm4', f.toArray());
+    is(melted === Math.round(20 * WEAPONS.vector.hit.melt) && A.sh === 180, 'the Vector melts plates: ' + [melted, 200 - A.sh]);
+    place(me, home);
+    run(0.5);
+    L.pitch = -1.5;
+    L.equip('r870');
+    run(1.5);
+    const jump = shoot => {
+      place(me, home);
+      L.pitch = -1.5;
+      run(0.6);
+      press('jump');
+      let top = 0;
+      run(0.25);
+      if (shoot) Object.assign(keys, { fire: true, fireEdge: true });
+      run(1 / 60);
+      Object.assign(keys, { fire: false, fireEdge: false });
+      run(0.7, () => (top = Math.max(top, me.s.p.y - home.y)));
+      return top;
+    };
+    const [low, high] = [jump(false), jump(true)];
+    is(high > low + 0.8, `a shotgun lifts whoever fires it down in the air: ${low.toFixed(1)} m, ${high.toFixed(1)} m`);
+    place(me, home);
+    run(0.5);
+    me.hp = 100;
+    me.sh = 200;
+    const s0 = me.sh;
+    let top = 0;
+    G.explode(me, { ty: 'r', n: 999, p: home.clone().addScaledVector(f, 0.3), v: new V(), m: A.av.g.clone() });
+    run(0.8, () => (top = Math.max(top, me.s.p.y - home.y)));
+    is(
+      top > 2 && me.alive && me.sh + me.hp > 120,
+      `a rocket at the own feet throws high and does not kill: ${top.toFixed(1)} m, ${s0 + 100 - me.sh - me.hp} damage`
+    );
+
+    // ---------- green
+    life(me, three('suit', 'move', 'unshaken'));
+    is(
+      me.kit.t2 === 'hook' && me.t2 === 'flash',
+      'three green perks: the rope lies where the tactical grenade was, and the choice stays: ' + me.kit.t2
+    );
+    place(me, home);
+    run(0.5);
+    const spot = (() => {
+      for (const up of [0.25, 0.15, 0.05, 0])
+        for (const [, d] of free(home)) {
+          const way = new V(d.x, up, d.z).normalize(),
+            at = G.grip(L.eye(), way);
+          if (at && at.distanceTo(L.eye()) > 9) return at;
+        }
+    })();
+    look(spot);
+    const began = me.s.p.distanceTo(spot),
+      mag = L.it.mag;
+    press('tacticalEdge');
+    is(!!L.rope && L.bag.t2 < 0.1, 'the key sends the hook');
+    Object.assign(keys, { fire: true, fireEdge: true });
+    let quick = 0,
+      t = 0;
+    while (L.rope && t < 3) {
+      run(1 / 60, () => (quick = Math.max(quick, L.mv.vel.length())));
+      t += 1 / 60;
+    }
+    Object.assign(keys, { fire: false, fireEdge: false });
+    is(me.s.p.distanceTo(spot) < 2.5 && quick > 15 && t < 2, `it pulls there, ${began.toFixed(1)} m in ${t.toFixed(2)} s, ${quick.toFixed(1)} m/s`);
+    is(mag - L.it.mag <= 1, 'without a shot on the way: ' + (mag - L.it.mag));
+    place(me, home);
+    run(0.6);
+    L.bag.t2 = 1;
+    look(spot);
+    press('tacticalEdge');
+    run(0.45);
+    const on = !!L.mv.tow;
+    G.stunAll(me.s.p.clone(), A, rules.BLAST.stun.stun);
+    L.bag.t2 = 1;
+    press('tacticalEdge');
+    is(
+      on && !L.rope && !L.mv.tow && L.mv.slowT > 1,
+      'a stun grenade cuts the rope, slows, and there is no other for a while: ' + [on, !!L.rope, !!L.mv.tow, L.mv.slowT]
+    );
+    me.sh = 10;
+    me.hp = 100;
+    G.damage(me, B, 300, true, 'awm', [0, 0, 1]);
+    const once = me.hp;
+    me.sh = 10;
+    G.damage(me, B, 300, true, 'awm', [0, 0, 1]);
+    is(once === 100 && me.hp === 100 && !me.sh, 'the last plate takes the rest, every time');
+
+    // ---------- red
+    life(me, three('butcher', 'quickdraw', 'snap'));
+    place(me, home);
+    run(0.6);
+    L.yaw = Math.atan2(-f.x, -f.z);
+    const at = me.s.p.clone();
+    keys.z = -1;
+    press('tacticalEdge');
+    run(0.2);
+    delete keys.z;
+    const went = me.s.p.distanceTo(at);
+    is(me.kit.t2 === 'dash' && went > 2.5 && went < 5.5 && L.bag.t2 < 0.1, 'three red perks: a dash, metres: ' + went.toFixed(1));
+    life(A);
+    me.sh = 0;
+    L.it.mag = 2;
+    G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
+    is(L.bag.t2 === 1 && me.sh === 4 * PLATES.hp && L.it.mag === 16, 'a kill brings it back, with all plates and half of the bullets');
+
+    // ---------- blue
+    life(me, three('sense', 'supplier', 'spotter'));
+    life(A);
+    life(B);
+    place(me, home);
+    place(A, ahead(6));
+    place(B, ahead(6));
+    B.s.p.y -= 60;
+    run(0.1);
+    B.s.p.y = -60;
+    press('tacticalEdge');
+    is(me.kit.t2 === 'pulse' && tagged(G, me, A) && L.bag.t2 < 0.1, 'three blue perks: a pulse shows who is near');
+    me.sh = 0;
+    G.damage(A, B, 400, false, 'm4', [0, 0, 1]);
+    is(me.sh === 3 * PLATES.hp, 'and whoever of them dies brings plates: ' + me.sh);
+
+    // ---------- off a wall
+    life(me);
+    // a wall high enough, and nothing else close to it
+    const clear = (h, d) => G.world.col.ray(home.clone().add(new V(0, h, 0)), d, 60)?.dist ?? 60,
+      [near, d] = free(home).find(([n, d]) => n > 4 && n < 50 && [0.3, 2, 3].every(h => Math.abs(clear(h, d) - n) < 0.1));
+    place(me, home.clone().addScaledVector(d, near - 0.5));
+    run(0.4);
+    L.yaw = Math.atan2(-d.x, -d.z);
+    keys.z = -1;
+    press('jump');
+    run(0.2);
+    keys.z = 1;
+    press('jump');
+    run(0.05);
+    const off = L.mv.vel.x * L.mv.wallX + L.mv.vel.z * L.mv.wallZ;
+    delete keys.z;
+    is(off > 6, 'the second jump kicks off the wall: ' + off.toFixed(1) + ' m/s');
+
+    // ---------- where nobody should be
+    life(me);
+    const near0 = G.nav.near;
+    place(me, home);
+    run(0.2);
+    G.nav.near = () => null;
+    run(3);
+    const warned = me.alive;
+    run(5);
+    G.nav.near = near0;
+    is(warned && !me.alive, 'whoever stays where one cannot walk is told first, and falls');
+    return res;
+  })
+  .catch(e => [[false, e.stack || e.message]]);
+for (const [c, t] of out) ok(c, t);
+ok(!p.errors.length, 'no errors ' + p.errors.slice(0, 2));
+await b.close();

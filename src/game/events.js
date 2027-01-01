@@ -9,6 +9,7 @@ import { cleanCfg } from './custom.js';
 import { GADGET_EVENTS } from './gadgets.js';
 import { AREA_EVENTS } from './areas.js';
 import { PING_EVENTS } from './pings.js';
+import { IMPACT_EVENTS } from './impact.js';
 import { RULE_EVENTS } from './rules.js';
 import { ROLE_EVENTS } from './roles.js';
 import { PERK_EVENTS, shieldOf } from './perks.js';
@@ -34,6 +35,7 @@ export const EVENTS = {
   ...RULE_EVENTS,
   ...ROLE_EVENTS,
   ...PERK_EVENTS,
+  ...IMPACT_EVENTS,
   /** everybody gets ready for the next match, see arrival.js */
   load(e) {
     this.expect(cleanCfg(e.cfg));
@@ -221,7 +223,8 @@ export const EVENTS = {
     p.readyAt = p.respawnAt = 0;
     this.become(p, e.r);
     p.pend = p.slamT = p.driveT = p.preK = p.glowT = 0;
-    p.blindT = p.restT = p.rushT = 0;
+    p.blindT = p.rushT = p.pulseT = p.stunT = p.astray = 0;
+    p.rope = null;
     p.tags.clear();
     this.equipped(p, e);
     p.hp = p.traits.health;
@@ -287,6 +290,7 @@ export const EVENTS = {
     this.felt(p, b, e);
     if (b !== p && THROWS[e.w]) this.supplied(b, true);
     const dir = V(...e.q);
+    this.moved(p, b, e, dir);
     if (p.id === this.myId) this.local.hurt(e, b);
     else this.bodyOf(p)?.flinch(e);
     if (p.av && p.id !== this.myId) {

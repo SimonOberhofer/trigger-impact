@@ -16,6 +16,7 @@ Measure every idea against these principles.
 
 - **From one piece.** A part belongs to the rest in look, sound, words and controls, and uses what is there instead of standing beside it. A feature that is unnecessary or out of place is left out, however good it is by itself.
 - **Quick stays quick.** Depth is a choice: nobody has to sign in, read or click anything more to get into the next match, and nothing of it gets in the way during one.
+- **Everything has impact.** Every weapon does something of its own to a body, blasts throw people, and moving well wins fights. Whoever plays differently is strong in another way: three perks of a colour make a class with an ability, and none of the three may be the better one. Walls never break.
 - **Fair from the first match.** Whoever is new has what it takes to win. What is earned later is a choice more or a look, never stronger, and nothing is ever taken away again, except by a prestige, which everybody chooses by themselves. Never for real money.
 
 ## Working
@@ -34,7 +35,7 @@ Measure every idea against these principles.
 ## Conventions
 
 - Rules come from data, not from special cases. A new weapon, material or streak has to work by its numbers, also for bots.
-- Balance is in `src/weapons/data.js`. Change it only when Simon asks for it.
+- Balance is in `src/weapons/data.js`. Whoever changes it measures before and after with `test/season.mjs`.
 - What a body can do is in `src/soldier.js` once, for players and bots. It only takes keys: a bot decides which ones it presses and does nothing else ([Bots](docs/guide.md#10-bots)).
 - Only the host decides (`src/game/host.js`); everybody else sees events (`src/game/events.js`). Whatever comes from the network is checked.
 - Materials are one table, `MATERIALS` in `src/theme.js`: look, transparency, sound. Choose the one the thing is made of, its sound comes with it; never one that only has the right colour. `water` is never a colour, only `water()` and `fall()` make it.

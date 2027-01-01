@@ -1,8 +1,9 @@
 // The rules of a match that the host can change in the lobby: one table, and what the match, the page (src/ui/custom.js) and the storage read from
 // it. Standard is no rule at all. A new setting is one more line here and the place that reads it with custom(), or `does` if TRAITS has a number for it.
-import { HEAVY, PERKS, PRIMARY, SPECIAL, STREAKS, THROWS, TIERS, WEAPONS, WILDS } from '../weapons/data.js';
+import { BONUS, HEAVY, PERKS, PRIMARY, SPECIAL, STREAKS, THROWS, TIERS, WEAPONS, WILDS } from '../weapons/data.js';
 import { pick } from '../util.js';
 import { cleanLoadout, lifeOf } from './loadout.js';
+import { colourOf } from './perks.js';
 import { MODES } from './player.js';
 import { LEVELS, RIVAL } from '../botminds.js';
 import { clamp } from '../util.js';
@@ -188,7 +189,9 @@ export const Custom = {
     // the only weapon is the first one, and the knife is always there
     if (!kit.pri) [kit.pri, kit.spe] = [kit.spe || 'knife', ''];
     if (!kit.spe && kit.pri !== 'knife') kit.spe = 'knife';
-    return lifeOf(kit);
+    // three perks of one colour bring something of their own in the place of the tactical grenade, where there are any
+    const own = BONUS[colourOf(kit)]?.gives;
+    return { ...lifeOf(kit), ...(own && ['all', 'tactical'].includes(this.custom('nades')) && { t2: own }) };
   },
   /** host: the streaks p can earn, [id, kills] */
   ladder(p) {

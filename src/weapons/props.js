@@ -6,7 +6,7 @@ import { glowMat } from './materials.js';
 import { bombMesh, tagMesh } from './objects.js';
 import { ammoMesh, grenadeMesh, rocketMesh, shellMesh, strikeMesh } from './projectiles.js';
 import { driveMesh, jamMesh, slamMesh, uavMesh } from './streaks.js';
-import { daggerMesh, flashMesh, molotovMesh, smokeMesh, stickyMesh } from './throwables.js';
+import { clawMesh, daggerMesh, flashMesh, molotovMesh, smokeMesh, stickyMesh, stunMesh } from './throwables.js';
 
 const MODELS = {
     // what a hand throws, by its id in THROWS
@@ -15,7 +15,10 @@ const MODELS = {
     fire: molotovMesh,
     dagger: daggerMesh,
     flash: flashMesh,
+    stun: stunMesh,
     smoke: smokeMesh,
+    // the end of the rope, see ability.js
+    claw: clawMesh,
     shell: shellMesh,
     rocket: rocketMesh,
     // what modes are about
