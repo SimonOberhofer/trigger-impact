@@ -1,5 +1,6 @@
 // The HUD: score, health, ammunition, abilities, countdown, kill lines, the replay titles and the kill feed. Canvas parts live in overlay.js.
 import { CUT, END } from './flow.js';
+import { knock, leave, shift } from './motion.js';
 import { clamp, esc } from '../util.js';
 import { ABILITIES, BONUS, CAUSE, CORE, QUICK, RUSH, STREAKS, WEAPONS } from '../weapons/data.js';
 import { colourOf } from '../game/perks.js';
@@ -41,10 +42,12 @@ export class Hud {
     this.overlay.resize(innerWidth, innerHeight, u);
   }
   // DOM writes only when a value has changed
+  /** returns whether it was another one */
   txt(id, v, html) {
-    if (this.last[id] === v) return;
+    if (this.last[id] === v) return false;
     this.last[id] = v;
     $(id)[html ? 'innerHTML' : 'textContent'] = v;
+    return true;
   }
   sty(id, p, v) {
     const k = id + p;
@@ -113,8 +116,9 @@ export class Hud {
       .filter(Boolean)
       .join('');
     $('feed').append(d);
-    while ($('feed').children.length > 5) $('feed').firstChild.remove();
-    setTimeout(() => d.remove(), 5000);
+    const all = $('feed').children;
+    if (all.length > 5) shift($('feed'), () => all[0].remove());
+    setTimeout(() => leave(d), 5000);
   }
   died(e, b) {
     const w = WEAPONS[e.w]?.name || CAUSE[e.w] || '',
@@ -292,7 +296,7 @@ export class Hud {
       ['a', L],
       ['b', R]
     ]) {
-      this.txt('s' + k, String(q.v));
+      if (this.txt('s' + k, String(q.v)) && q.v) knock('s' + k);
       this.txt('n' + k, q.n);
       this.sty('b' + k, 'width', Math.min(100, (q.v / full) * 100) + '%');
       this.sty('b' + k, 'background', q.c);

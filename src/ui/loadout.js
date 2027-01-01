@@ -10,6 +10,7 @@ import { figures } from '../game/figures.js';
 import { colourOf } from '../game/perks.js';
 import { ABILITIES, BONUS, PERKS, WEAPONS, WILDS } from '../weapons/data.js';
 import { $, replay } from './dom.js';
+import { arrive } from './motion.js';
 import { icon, pathOf } from './icons.js';
 import { badge, crest } from './badges.js';
 
@@ -173,13 +174,15 @@ export class Loadout {
     if (slot < 0) {
       $('shI').hidden = true;
       this.seen = null;
-      if (last >= 0) $('sum').querySelector(`[data-slot="${last}"]`).focus({ preventScroll: true });
-      return;
+      if (last < 0) return;
+      $('sum').querySelector(`[data-slot="${last}"]`).focus({ preventScroll: true });
+      return arrive([$('kits'), $('sum')], { back: true });
     }
     this.stage.inFrame(null);
     $('load').scrollTop = 0;
     $('load').querySelector('.on')?.scrollIntoView({ block: 'nearest' });
     this.display(this.kit[PARTS[slot].key]);
+    if (last !== slot) arrive([...(last < 0 ? [$('tabs')] : []), $('load'), $('show')], { back: slot < last });
   }
   /** one step out: from up close to the cards, from the cards to the overview; returns whether there was one */
   up() {
@@ -199,9 +202,12 @@ export class Loadout {
     $('loadout').hidden = this.near;
     $('view').hidden = !this.near;
     this.title.set((this.near ? this.info.name : this.heading(this.slot)).toUpperCase());
-    if (this.near) $($('vEq').hidden ? 'vBack' : 'vEq').focus({ preventScroll: true });
-    else {
+    if (this.near) {
+      $($('vEq').hidden ? 'vBack' : 'vEq').focus({ preventScroll: true });
+      arrive([$('view'), $('show')]);
+    } else {
       this.draw();
+      arrive([$('tabs'), $('load'), $('show')], { back: true });
       $('load').querySelector(`.look[data-id="${this.seen.id}"]`)?.focus();
     }
     return was;
@@ -431,7 +437,7 @@ export class Loadout {
                 : bar
                   ? 'Not with ' + bar
                   : '');
-    return `<div class="card${on ? (until ? ' on until' : ' on') : ban ? ' off' : shut ? ' off shut' : other ? ' too' : bar ? ' off' : ''}${solid(info) ? '' : ' say'}"><button class="look" data-id="${id}"${key ? ` aria-pressed="${on}"` : ''}${no ? ' aria-disabled="true"' : ''}>${picture(id, this.hud.icons)}<span>${name}</span>${solid(info) ? '' : `<small>${esc(info[id].desc)}</small>`}</button>${say ? `<i class="eq${shut ? ' lk' : ''}">${say}</i>` : ''}${solid(info) ? `<button class="insp" data-id="${id}" aria-label="Inspect ${name}">Inspect</button>` : ''}</div>`;
+    return `<div data-k="${key}" class="card${on ? (until ? ' on until' : ' on') : ban ? ' off' : shut ? ' off shut' : other ? ' too' : bar ? ' off' : ''}${solid(info) ? '' : ' say'}"><button class="look" data-id="${id}"${key ? ` aria-pressed="${on}"` : ''}${no ? ' aria-disabled="true"' : ''}>${picture(id, this.hud.icons)}<span>${name}</span>${solid(info) ? '' : `<small>${esc(info[id].desc)}</small>`}</button>${say ? `<i class="eq${shut ? ' lk' : ''}">${say}</i>` : ''}${solid(info) ? `<button class="insp" data-id="${id}" aria-label="Inspect ${name}">Inspect</button>` : ''}</div>`;
   }
   kits() {
     const guns = PARTS.filter(p => p.info === WEAPONS);

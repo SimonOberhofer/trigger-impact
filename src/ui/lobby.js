@@ -6,6 +6,7 @@ import { EVEN } from '../game/vote.js';
 import { mapOf } from '../maps/index.js';
 import { cleanRules, summary } from '../game/custom.js';
 import { $, fill, seg as choices, swatch } from './dom.js';
+import { shift } from './motion.js';
 import { levelBadge } from './ranks.js';
 import { icon } from './icons.js';
 import { BOTS, MODE_LIST } from './menu.js';
@@ -225,7 +226,11 @@ export class Lobby {
   // ---------- the seats
   /** only somebody new slides into a seat, and nobody while the page opens */
   seats() {
-    fill($('roster'), this.seatsHtml());
+    shift(
+      $('roster'),
+      () => fill($('roster'), this.seatsHtml()),
+      el => el.dataset.p
+    );
     // A single update can add several players and rebuild every seat before the browser paints.
     const ids = new Set(this.game.players.keys());
     if (this.menu.screen === 'lobby') {

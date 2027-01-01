@@ -5,6 +5,41 @@
   inherits: false;
   initial-value: 0%;
 }
+@property --dl {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --dk {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --dr {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --dt {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --db {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --da {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 40%;
+}
+@property --dz {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 66%;
+}
 @property --m {
   syntax: '<length>';
   inherits: true;
@@ -36,7 +71,6 @@
   --fly: 1.25;
   --t: clamp(15px, min(2.16vh, 1.22vw), 37px);
   --cut: calc(14 * var(--m));
-  --slam: cubic-bezier(0.12, 0.9, 0.2, 1);
 }
 /* the colour of a perk */
 [data-col='red'] {
@@ -96,6 +130,34 @@ button {
   border: 0;
   background: none;
   padding: 0;
+}
+/* the answer to a finger is the same everywhere; what has more to move repeats it. --slam and the times come from MOVE in src/ui/flow.js */
+:where(button, a, input, .map > span, #road div, #mapP i) {
+  transition:
+    background-color var(--move-touch),
+    color var(--move-touch),
+    opacity var(--move-touch),
+    filter var(--move-touch),
+    scale var(--move-touch);
+}
+:where(button:active:not(:disabled, [aria-disabled='true'])) {
+  scale: 0.97;
+}
+/* what is chosen has a white plate. It moves from the old choice to the new one, see Marks in src/ui/motion.js: in, every button shows the part
+   of it that crosses it; run, one line that runs along below them */
+:is(.seg, #kits, #tabs, #ways, #acW) > *::before,
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--white);
+  clip-path: inset(100% 0 0);
+  --plate: in;
+}
+:is(.seg, #kits, #tabs, #ways, #acW) > .on::before,
+.card.on::before {
+  clip-path: none;
 }
 :focus-visible {
   outline: 2px solid var(--white);
@@ -250,7 +312,7 @@ kbd {
 }
 #hud {
   inset: 0;
-  transition: opacity 0.25s;
+  transition: opacity var(--move-turn);
 }
 #hud.off {
   opacity: 0;
@@ -338,7 +400,7 @@ body.m:has(#invite:not([hidden])) #notes {
 }
 .ab.rdy .ic,
 .st.rdy .ic {
-  animation: ready 0.35s var(--slam);
+  animation: ready var(--move-come) var(--slam);
 }
 /* an ability of a class has the colour of its perks */
 .ab.own::before {
@@ -598,7 +660,7 @@ body.m:has(#invite:not([hidden])) #notes {
   justify-content: flex-start;
 }
 #top .bar i {
-  transition: width 0.3s;
+  transition: width var(--move-turn);
 }
 #top b {
   /* the slant has a fixed width and the padding clears it, so two and three digits get the same margin as one */
@@ -612,7 +674,7 @@ body.m:has(#invite:not([hidden])) #notes {
   text-align: center;
   background: rgba(0, 0, 0, 0.5);
   clip-path: polygon(calc(8 * var(--u)) 0, 100% 0, calc(100% - 8 * var(--u)) 100%, 0 100%);
-  transition: background 0.2s;
+  transition: background var(--move-touch);
 }
 #top.lead #sa,
 #top.trail #sb {
@@ -688,7 +750,7 @@ body.e #goal,
   padding: calc(3 * var(--u)) calc(14 * var(--u));
   background: rgba(0, 0, 0, 0.45);
   clip-path: polygon(calc(8 * var(--u)) 0, 100% 0, calc(100% - 8 * var(--u)) 100%, 0 100%);
-  animation: feed 0.22s var(--slam);
+  animation: feed var(--move-come) var(--slam);
 }
 .fi.mine {
   background: var(--white);
@@ -735,7 +797,7 @@ body.e #goal,
   transform: translateX(-50%);
   display: grid;
   justify-items: center;
-  transition: top 0.18s var(--slam);
+  transition: top var(--move-turn) var(--slam);
 }
 #points.low {
   top: 76%;
@@ -989,7 +1051,7 @@ body.e #goal,
   font-weight: 700;
   text-shadow: none;
   clip-path: polygon(calc(8 * var(--u)) 0, 100% 0, calc(100% - 8 * var(--u)) 100%, 0 100%);
-  animation: feed 0.22s var(--slam) both;
+  animation: feed var(--move-come) var(--slam) both;
 }
 .chip.big {
   background: var(--white);
@@ -1175,7 +1237,7 @@ body.e #goal,
 #top,
 #feed,
 #goal {
-  transition: opacity 0.25s;
+  transition: opacity var(--move-turn);
 }
 #top.film,
 #top.film ~ #feed,
@@ -1392,7 +1454,7 @@ body:has(#finish:not([hidden])) #chat {
   background: var(--panel);
   pointer-events: none;
   font-size: calc(18 * var(--u));
-  animation: land 0.34s var(--slam);
+  animation: land var(--move-come) var(--slam);
 }
 #hold b {
   font-size: calc(38 * var(--u));
@@ -1468,7 +1530,7 @@ body.e.a #finS {
 body.a:not(.m) #shade {
   display: block;
   background: linear-gradient(transparent 12%, rgba(9, 9, 8, 0.5) 34% 60%, transparent 84%);
-  animation: rise 0.3s ease-out backwards;
+  animation: rise var(--move-come) ease-out backwards;
 }
 /* the medals of the match, in the corner below what comes next */
 #earned {
@@ -1498,276 +1560,6 @@ body.a:not(.m) #shade {
 #earned .medal {
   height: calc(78 * var(--u));
   margin: calc(-16 * var(--u)) calc(-13 * var(--u));
-}
-#plates > div {
-  animation: liftIn var(--cut-quick) var(--page-ease) backwards;
-}
-#plates #plate1 {
-  animation-delay: var(--stand-step);
-}
-#plates #plate2 {
-  animation-delay: calc(2 * var(--stand-step));
-}
-#dead {
-  animation: rise var(--cut-quick) ease-out backwards;
-}
-@keyframes rise {
-  from {
-    opacity: 0;
-  }
-}
-#top,
-#feed,
-#goal {
-  transition: opacity 0.25s;
-}
-#top.film,
-#top.film ~ #feed,
-#top.film ~ #goal {
-  opacity: 0;
-}
-#toast {
-  left: 0;
-  right: 0;
-  top: 13%;
-  text-align: center;
-  opacity: 0;
-  font-size: calc(17 * var(--u));
-}
-#toast b {
-  display: block;
-  font-size: calc(23 * var(--u));
-  font-weight: 800;
-}
-#toast span {
-  color: #dbd8d2;
-}
-#toast.on {
-  animation: tst 2s both;
-}
-@keyframes tst {
-  0% {
-    opacity: 0;
-    transform: translateY(calc(8 * var(--m)));
-  }
-  10%,
-  75% {
-    opacity: 1;
-    transform: none;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-#notes {
-  left: calc(40 * var(--u)); /* in line with the minimap */
-  top: calc(12 * var(--m) + 20 * var(--u)); /* below the frame rate */
-  display: grid;
-  gap: calc(4 * var(--m));
-  font-size: calc(16 * var(--u));
-}
-#fps {
-  position: fixed;
-  left: calc(8 * var(--m));
-  top: calc(5 * var(--m));
-  z-index: 5;
-  pointer-events: none;
-  font-size: calc(13 * var(--m));
-  font-weight: 700;
-  text-shadow: 0 1px 3px #000;
-}
-#notes div {
-  animation: tst 4.5s both;
-}
-#chat {
-  position: fixed;
-  left: calc(40 * var(--u));
-  bottom: calc((83 + 132 * var(--radar, 1)) * var(--u));
-  width: calc(270 * var(--u)); /* ends beside the scoreboard */
-  font-size: calc(16 * var(--u));
-  text-shadow: 0 1px calc(4 * var(--m)) #000;
-}
-/* below the awards */
-body:has(#finish:not([hidden])) #chat {
-  left: calc(44 * var(--u));
-  bottom: calc(40 * var(--u));
-  width: min(calc(330 * var(--u)), 26vw);
-}
-#chl div {
-  animation: tst 9s both;
-}
-#chi {
-  width: 100%;
-  margin-top: calc(6 * var(--m));
-}
-#dead {
-  left: 0;
-  right: 0;
-  bottom: 1.6vh;
-  text-align: center;
-  font-size: calc(17 * var(--u));
-}
-#dead div {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: calc(22 * var(--u));
-  min-height: calc(30 * var(--u));
-  margin-top: calc(3 * var(--u));
-}
-/* who it was, on the left in the lower bar */
-#dead #deadP {
-  position: absolute;
-  left: var(--edge);
-  bottom: calc(6 * var(--u));
-  margin: 0;
-}
-#deadP .idc {
-  margin: 0;
-  font-size: min(calc(8.4 * var(--u)), 0.52vw);
-}
-#deadT {
-  font-size: calc(32 * var(--u));
-  line-height: 1.1;
-}
-#deadT b {
-  font-weight: 900;
-}
-#deadV {
-  display: flex;
-  align-items: center;
-  gap: calc(8 * var(--u));
-}
-#deadV b {
-  min-width: calc(34 * var(--u));
-  padding: 0 calc(13 * var(--u));
-  background: rgba(0, 0, 0, 0.6);
-  font-size: calc(22 * var(--u));
-  line-height: 1.35;
-  font-weight: 900;
-  clip-path: polygon(calc(6 * var(--u)) 0, 100% 0, calc(100% - 6 * var(--u)) 100%, 0 100%);
-}
-#deadV b.on {
-  background: var(--white);
-  color: var(--black);
-  text-shadow: none;
-}
-#deadV small {
-  font-size: calc(15 * var(--u));
-}
-#deadC span {
-  margin-left: calc(14 * var(--u));
-}
-#dead div > i {
-  width: calc(180 * var(--u));
-  height: calc(6 * var(--u));
-  background: linear-gradient(var(--white), var(--white)) 0 / calc(100% * var(--p, 0)) 100% no-repeat rgba(246, 243, 238, 0.22);
-  transform: skewX(-14deg);
-}
-#big {
-  left: 0;
-  right: 0;
-  top: 27%;
-  text-align: center;
-  opacity: 0;
-  font-size: calc(84 * var(--u));
-  line-height: 1;
-  font-weight: 900;
-  text-transform: uppercase;
-}
-#big small {
-  display: block;
-  font-size: calc(20 * var(--u));
-  line-height: 1.6;
-  font-weight: 500;
-  font-stretch: 84%;
-  text-transform: none;
-}
-#big.on {
-  animation: big 2.8s both;
-}
-/* the side in Search and Destroy: a sign on top and a plate below, all of it above the numbers of the countdown */
-#big.long {
-  top: 15.5%;
-  animation-duration: 3.9s;
-}
-#big .ic {
-  display: block;
-  width: 0.6em;
-  height: 0.6em;
-  margin: 0 auto 0.06em;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
-}
-#big.long small {
-  width: max-content;
-  max-width: 90vw;
-  margin: 0 auto;
-  padding: 0 1.4em;
-  background: var(--panel);
-  clip-path: polygon(0.5em 0, 100% 0, calc(100% - 0.5em) 100%, 0 100%);
-}
-@keyframes big {
-  0% {
-    opacity: 0;
-    font-stretch: 50%;
-  }
-  12% {
-    opacity: 1;
-    font-stretch: 140%;
-  }
-  22%,
-  80% {
-    opacity: 1;
-    font-stretch: 125%;
-  }
-  100% {
-    opacity: 0;
-    font-stretch: 50%;
-  }
-}
-/* the room changes hands: a band across the frozen picture */
-#hold {
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: 38%;
-  padding: calc(20 * var(--u)) 0;
-  text-align: center;
-  background: var(--panel);
-  pointer-events: none;
-  font-size: calc(18 * var(--u));
-  animation: land 0.34s var(--slam);
-}
-#hold b {
-  font-size: calc(38 * var(--u));
-  line-height: 1.2;
-  font-weight: 900;
-  font-stretch: 100%;
-}
-/* the end of a match: the podium in the middle, the awards on the left, what comes next on the right */
-#finish {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
-}
-#finish::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(90deg, rgba(9, 9, 8, 0.8) 0, rgba(9, 9, 8, 0) 34%, rgba(9, 9, 8, 0) 66%, rgba(9, 9, 8, 0.8) 100%),
-    linear-gradient(180deg, rgba(9, 9, 8, 0.6) 0, rgba(9, 9, 8, 0) 34%);
-}
-#finS {
-  position: absolute;
-  top: 24vh;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-size: calc(24 * var(--u));
-  font-weight: 700;
 }
 #plates > div {
   position: absolute;
@@ -1813,8 +1605,8 @@ body:has(#finish:not([hidden])) #chat {
   top: 50%;
   width: min(calc(330 * var(--u)), 26vw);
   transition:
-    transform 0.5s var(--slam),
-    opacity 0.3s;
+    transform var(--move-come) var(--slam),
+    opacity var(--move-turn);
 }
 #awards {
   left: calc(44 * var(--u));
@@ -1846,7 +1638,7 @@ body:has(#finish:not([hidden])) #chat {
   clip-path: polygon(calc(10 * var(--u)) 0, 100% 0, calc(100% - 10 * var(--u)) 100%, 0 100%);
 }
 #finish.in #awards li {
-  animation: feed 0.35s var(--slam) backwards;
+  animation: feed var(--move-come) var(--slam) backwards;
   animation-delay: calc(var(--stand-first) + var(--i) * var(--stand-step));
 }
 /* a room full of people, each of them with a title */
@@ -2218,8 +2010,8 @@ body:has(#finish:not([hidden])) #chat {
   object-fit: cover;
   filter: brightness(0.72);
   transition:
-    filter 0.25s,
-    transform 0.35s var(--slam);
+    filter var(--move-touch),
+    transform var(--move-come) var(--slam);
 }
 .map:hover img,
 .map:focus-visible img,
@@ -2241,7 +2033,7 @@ body:has(#finish:not([hidden])) #chat {
   align-items: center;
   padding: calc(6 * var(--m)) calc(var(--cut) + 12 * var(--m)) calc(6 * var(--m)) calc(12 * var(--m)); /* the slant takes its part on the right, so both sides look the same */
   background: #0b0b0c;
-  transition: color 0.12s;
+  transition: color var(--move-touch);
 }
 .map > span::before {
   content: '';
@@ -2250,7 +2042,7 @@ body:has(#finish:not([hidden])) #chat {
   z-index: -1;
   background: var(--white);
   transform: translateX(-102%);
-  transition: transform 0.24s var(--slam);
+  transition: transform var(--move-turn) var(--slam);
 }
 .map.on > span {
   color: var(--black);
@@ -2261,7 +2053,7 @@ body:has(#finish:not([hidden])) #chat {
 .map b {
   font-weight: 700;
   white-space: nowrap;
-  transition: font-stretch 0.2s var(--slam);
+  transition: font-stretch var(--move-turn) var(--slam);
 }
 .map:hover b,
 .map:focus-visible b {
@@ -2473,14 +2265,31 @@ tr.dv td {
 }
 
 /* --------------------------------------------------------------- menus */
+/* the darkness behind a page, which every page only sets otherwise, so it flows from one to the next: how dark it is at the left edge (dl), as far
+   as the page goes (dk, up to da) and beyond (dr, from dz on), at the top (dt) and at the bottom (db) */
 #shade {
   display: none;
   background:
-    linear-gradient(90deg, rgba(9, 9, 8, 0.9) 0, rgba(9, 9, 8, 0.72) 40%, rgba(9, 9, 8, 0) 66%),
-    linear-gradient(180deg, rgba(9, 9, 8, 0.72) 0, rgba(9, 9, 8, 0.5) 22%, rgba(9, 9, 8, 0) 40%);
+    linear-gradient(0deg, rgb(9 9 8 / var(--db)) 0, rgb(9 9 8 / calc(var(--db) * 0.68)) 15%, transparent 27%),
+    linear-gradient(90deg, rgb(9 9 8 / var(--dl)) 0, rgb(9 9 8 / var(--dk)) var(--da), rgb(9 9 8 / var(--dr)) var(--dz)),
+    linear-gradient(180deg, rgb(9 9 8 / var(--dt)) 0, rgb(9 9 8 / calc(var(--dt) * 0.7)) 22%, transparent 40%);
+  transition-property: --dl, --dk, --dr, --dt, --db, --da, --dz, display;
+  transition-duration: var(--move-go);
+  transition-behavior: allow-discrete;
 }
 body.m #shade {
   display: block;
+  --dl: 0.9;
+  --dk: 0.72;
+  --dt: 0.72;
+  transition-duration: var(--move-come);
+}
+@starting-style {
+  body.m #shade {
+    --dl: 0;
+    --dk: 0;
+    --dt: 0;
+  }
 }
 #title {
   position: fixed;
@@ -2567,7 +2376,7 @@ h2 {
   justify-content: center;
   overflow: hidden;
   padding-left: 1.4vw;
-  transition: flex-grow 0.26s var(--slam);
+  transition: flex-grow var(--move-turn) var(--slam);
 }
 .rw::before {
   content: '';
@@ -2578,7 +2387,7 @@ h2 {
   clip-path: polygon(0 0, 100% 0, calc(100% - 5vh) 100%, 0 100%);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.24s var(--slam);
+  transition: transform var(--move-turn) var(--slam);
 }
 .rw.on {
   flex-grow: 2.7;
@@ -2600,13 +2409,13 @@ h2 {
   text-transform: uppercase;
   color: #dcd9d3;
   transition:
-    font-stretch 0.28s var(--slam),
-    color 0.1s;
+    font-stretch var(--move-turn) var(--slam),
+    color var(--move-touch);
 }
 .rh .ic {
   width: 0.62em;
   height: 0.62em;
-  transition: transform 0.28s var(--slam);
+  transition: transform var(--move-turn) var(--slam);
 }
 .rw.on .rh {
   font-stretch: var(--wide, 138%);
@@ -2626,8 +2435,8 @@ h2 {
   visibility: hidden;
   padding-right: 6vh;
   transition:
-    height 0.26s var(--slam),
-    opacity 0.16s 0.06s;
+    height var(--move-turn) var(--slam),
+    opacity var(--move-touch) 0.06s;
 }
 .rw.on .rd {
   height: 10vh;
@@ -2748,7 +2557,7 @@ h2 {
   min-height: 0;
   width: 100%;
   object-fit: cover;
-  transition: transform 0.35s var(--slam);
+  transition: transform var(--move-come) var(--slam);
 }
 #peek button:hover img {
   transform: scale(1.07);
@@ -2823,9 +2632,10 @@ h2 {
   background: linear-gradient(104deg, var(--over) calc(var(--wipe) - 1px), var(--base) var(--wipe));
   clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
   transition:
-    --wipe 0.2s var(--slam),
-    font-stretch 0.2s var(--slam),
-    color 0.08s;
+    --wipe var(--move-turn) var(--slam),
+    font-stretch var(--move-turn) var(--slam),
+    color var(--move-touch),
+    scale var(--move-touch);
 }
 .btn:hover:not(:disabled),
 .btn:focus-visible {
@@ -2834,7 +2644,7 @@ h2 {
   font-stretch: 106%;
 }
 .btn:active:not(:disabled) {
-  transform: translateY(2px) scale(0.98);
+  transform: translateY(2px);
 }
 .btn.pri {
   --base: var(--white);
@@ -2924,7 +2734,7 @@ input:not([type='range']):focus {
   right: var(--edge);
   bottom: 5vh;
   width: min(31vw, 396 * var(--m)); /* the headline ends at about two thirds */
-  animation: land 0.28s var(--slam);
+  animation: land var(--move-come) var(--slam);
 }
 #tag p {
   margin: 0 0 calc(5 * var(--m)) calc(16 * var(--m));
@@ -2947,8 +2757,8 @@ input:not([type='range']):focus {
   overflow: hidden;
   transform: skewX(-14.5deg);
   transition:
-    flex-grow 0.24s var(--slam),
-    filter 0.16s;
+    flex-grow var(--move-turn) var(--slam),
+    filter var(--move-touch);
 }
 #cols button:is(.hot, :focus-visible) {
   flex-grow: 1.7;
@@ -2969,8 +2779,8 @@ input:not([type='range']):focus {
   opacity: 0;
   transform: skewX(14.5deg) scale(0.4);
   transition:
-    opacity 0.1s,
-    transform 0.24s var(--slam);
+    opacity var(--move-touch),
+    transform var(--move-turn) var(--slam);
 }
 #cols .on .ic {
   opacity: 1;
@@ -2993,7 +2803,7 @@ input:not([type='range']):focus {
   clip-path: polygon(calc(20 * var(--m)) 0, 100% 0, calc(100% - 20 * var(--m)) 100%, 0 100%);
   text-align: left;
   font-stretch: 92%;
-  animation: land 0.28s var(--slam);
+  animation: land var(--move-come) var(--slam);
 }
 #bAcc[hidden] {
   display: none;
@@ -3093,9 +2903,9 @@ input:not([type='range']):focus {
   overflow: hidden;
 }
 body:has(#account:not([hidden])) #shade {
-  background:
-    linear-gradient(90deg, rgba(9, 9, 8, 0.9) 0, rgba(9, 9, 8, 0.78) 52%, rgba(9, 9, 8, 0) 72%),
-    linear-gradient(180deg, rgba(9, 9, 8, 0.72) 0, rgba(9, 9, 8, 0.5) 22%, rgba(9, 9, 8, 0) 40%);
+  --dk: 0.78;
+  --da: 52%;
+  --dz: 72%;
 }
 #acTabs {
   margin-bottom: min(18 * var(--m), 2vh);
@@ -3398,7 +3208,7 @@ body:has(#account:not([hidden])) #shade {
   right: 100%;
   width: var(--edge);
   height: clamp(92 * var(--m), 15.5vh, 156 * var(--m));
-  transition: opacity 0.16s;
+  transition: opacity var(--move-touch);
 }
 #way #roadR {
   right: auto;
@@ -3568,7 +3378,7 @@ body:has(#account:not([hidden])) #shade {
 }
 #acW .on,
 #acW .on:hover {
-  background: var(--white);
+  background: none;
   color: var(--black);
 }
 #acW .none,
@@ -3634,10 +3444,9 @@ body:has(#account:not([hidden])) #shade {
 }
 /* the seats have to be readable on every map */
 body:has(#lobby:not([hidden])) #shade {
-  background:
-    linear-gradient(0deg, rgba(9, 9, 8, 0.88) 0, rgba(9, 9, 8, 0.6) 15%, rgba(9, 9, 8, 0) 27%),
-    linear-gradient(90deg, rgba(9, 9, 8, 0.9) 0, rgba(9, 9, 8, 0.72) 40%, rgba(9, 9, 8, 0) 62%),
-    linear-gradient(180deg, rgba(9, 9, 8, 0.72) 0, rgba(9, 9, 8, 0.4) 14%, rgba(9, 9, 8, 0) 28%);
+  --dt: 0.6;
+  --db: 0.88;
+  --dz: 62%;
 }
 #menu #lobby:not([hidden]) {
   display: grid;
@@ -3772,6 +3581,13 @@ body:has(#lobby:not([hidden])) #shade {
 .ask::backdrop {
   background: rgba(0, 0, 0, 0.72);
 }
+.ask[open],
+#board:not([hidden]) {
+  animation: liftIn var(--move-turn) var(--slam);
+}
+.ask[open]::backdrop {
+  animation: rise var(--move-turn);
+}
 .ask h2 {
   overflow-wrap: anywhere;
 }
@@ -3846,7 +3662,7 @@ body:has(#lobby:not([hidden])) #shade {
   clip-path: polygon(calc(10 * var(--m)) 0, 100% 0, calc(100% - 10 * var(--m)) 100%, 0 100%);
 }
 .seat.in {
-  animation: feed 0.25s var(--slam);
+  animation: feed var(--move-come) var(--slam);
 }
 .seat b {
   flex: 1;
@@ -3886,6 +3702,7 @@ button.seat:hover {
   gap: calc(4 * var(--m));
 }
 .seg > * {
+  position: relative;
   display: flex;
   align-items: center;
   gap: calc(7 * var(--m));
@@ -3904,7 +3721,7 @@ button.seat:hover {
 }
 .seg .on,
 .seg button.on:hover {
-  background: var(--white);
+  background: none;
   color: var(--black);
 }
 /* what chance has picked */
@@ -3913,7 +3730,7 @@ button.seat:hover {
 }
 .seg .ic {
   font-size: 0.86em;
-  transition: transform 0.3s var(--slam);
+  transition: transform var(--move-turn) var(--slam);
 }
 .seg button:hover .ic {
   transform: rotate(180deg);
@@ -3954,7 +3771,10 @@ button.seat:hover {
   overflow: hidden;
 }
 body:has(#custom:not([hidden])) #shade {
-  background: rgba(9, 9, 8, 0.84);
+  --dl: 0.84;
+  --dk: 0.84;
+  --dr: 0.84;
+  --dt: 0;
 }
 #cuP:not([hidden]) {
   display: flex;
@@ -4092,6 +3912,7 @@ body:has(#custom:not([hidden])) #shade {
   gap: calc(6 * var(--m));
 }
 #ways button {
+  position: relative;
   padding: calc(7 * var(--m)) calc(13 * var(--m)) calc(6 * var(--m)) calc(12 * var(--m));
   text-align: left;
   background: rgba(246, 243, 238, 0.1);
@@ -4110,7 +3931,9 @@ body:has(#custom:not([hidden])) #shade {
   opacity: 0.55;
   border-bottom: 2px solid var(--line);
 }
-.tabs button::after {
+.tabs button::before {
+  --plate: run;
+  transform-origin: left;
   content: '';
   position: absolute;
   left: 0;
@@ -4118,11 +3941,10 @@ body:has(#custom:not([hidden])) #shade {
   bottom: -2px;
   height: calc(4 * var(--m));
   background: var(--white);
-  transform: scaleX(0);
-  transition: transform 0.2s var(--slam);
+  visibility: hidden;
 }
-.tabs .on::after {
-  transform: none;
+.tabs .on::before {
+  visibility: visible;
 }
 .tabs :is(button:hover, .on) {
   opacity: 1;
@@ -4181,7 +4003,7 @@ body:is(.sum, .rows) #menu #loadout {
 }
 #menu :is(#kits, #ways, #tabs) .on,
 #menu :is(#kits, #ways, #tabs) .on:hover {
-  background: var(--white);
+  background: none;
   color: var(--black);
 }
 #kits button {
@@ -4284,16 +4106,22 @@ body:is(.sum, .rows) #menu #loadout {
 }
 /* the sentence on the last card of a row has to be readable on every map */
 body:not(.sum, .rows):has(#loadout:not([hidden])) #shade {
-  background:
-    linear-gradient(90deg, rgba(9, 9, 8, 0.92) 0, rgba(9, 9, 8, 0.84) 62%, rgba(9, 9, 8, 0) 82%),
-    linear-gradient(180deg, rgba(9, 9, 8, 0.72) 0, rgba(9, 9, 8, 0.5) 22%, rgba(9, 9, 8, 0) 40%);
+  --dl: 0.92;
+  --dk: 0.84;
+  --da: 62%;
+  --dz: 82%;
 }
 body.rows:has(#loadout:not([hidden])) #shade {
-  background: rgba(9, 9, 8, 0.88);
+  --dl: 0.88;
+  --dk: 0.88;
+  --dr: 0.88;
+  --dt: 0;
 }
 /* the model is behind this one, so it may not cover it */
 body.sum #shade {
-  background: linear-gradient(180deg, rgba(9, 9, 8, 0.5) 0, rgba(9, 9, 8, 0) 30%);
+  --dl: 0;
+  --dk: 0;
+  --dt: 0.5;
 }
 /* everything on one screen: what one holds and throws, below it what comes on top; at the right who one is */
 #sum:not([hidden]) {
@@ -4330,7 +4158,7 @@ body.sum #shade {
   background: var(--white);
   transform: scaleY(0);
   transform-origin: bottom;
-  transition: transform 0.2s var(--slam);
+  transition: transform var(--move-turn) var(--slam);
 }
 .slot:is(:hover, :focus-visible)::before {
   transform: none;
@@ -4761,19 +4589,10 @@ body.sum #shade {
   clip-path: polygon(calc(12 * var(--m)) 0, 100% 0, calc(100% - 12 * var(--m)) 100%, 0 100%);
 }
 .card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--white);
-  clip-path: inset(100% 0 0);
-  transition: clip-path 0.2s var(--slam);
+  transition: clip-path var(--move-turn) var(--slam);
 }
 .card:hover::before {
   clip-path: inset(calc(100% - 4 * var(--m)) 0 0);
-}
-.card.on::before {
-  clip-path: inset(0);
 }
 .card.on {
   color: var(--black);
@@ -4856,7 +4675,7 @@ body.sum #shade {
   width: 84%;
   min-height: 0;
   object-fit: contain;
-  transition: transform 0.2s var(--slam);
+  transition: transform var(--move-turn) var(--slam);
 }
 .look .ic {
   max-height: calc(64 * var(--m));
@@ -5018,7 +4837,9 @@ body.sum #shade {
 }
 /* up close: the thing has the screen to itself, its name is the headline */
 body.near #shade {
-  display: none;
+  --dl: 0;
+  --dk: 0;
+  --dt: 0;
 }
 #view .btn.pri {
   --over: #64605a;
@@ -5071,7 +4892,7 @@ body.near #shade {
   white-space: nowrap;
 }
 .info h3.go {
-  animation: stretch 0.3s var(--slam);
+  animation: stretch var(--move-come) var(--slam);
 }
 @keyframes stretch {
   from {
@@ -5103,7 +4924,7 @@ body.near #shN {
   height: calc(8 * var(--m));
   background: linear-gradient(var(--white), var(--white)) 0 / calc(100% * var(--v, 0)) 100% no-repeat rgba(246, 243, 238, 0.16);
   transform: skewX(-14deg);
-  transition: background-size 0.3s var(--slam);
+  transition: background-size var(--move-come) var(--slam);
 }
 #shB i {
   position: relative;
@@ -5184,7 +5005,7 @@ body:has(#maps:not([hidden])) #shade {
   white-space: nowrap;
 }
 #mapT.go {
-  animation: stretch 0.3s var(--slam);
+  animation: stretch var(--move-come) var(--slam);
 }
 #mapI > div {
   display: flex;
@@ -5218,7 +5039,7 @@ body:has(#maps:not([hidden])) #shade {
   font-weight: 900;
   font-stretch: 70%;
   text-transform: uppercase;
-  transition: font-stretch 0.2s var(--slam);
+  transition: font-stretch var(--move-turn) var(--slam);
 }
 #ways :is(button:hover, .on) b {
   font-stretch: 100%;
@@ -5249,14 +5070,6 @@ body:has(#maps:not([hidden])) #shade {
 }
 #grid .map {
   font-size: clamp(11 * var(--m), 0.98vw, 17 * var(--m));
-  animation: deal 0.4s var(--slam) backwards;
-  animation-delay: calc(40ms + var(--i) * 20ms);
-}
-@keyframes deal {
-  from {
-    transform: translate(calc(-30 * var(--m)), calc(26 * var(--m)));
-    opacity: 0;
-  }
 }
 #grid img {
   height: min(5.6vw, max(44 * var(--m), 16.8vh - 53 * var(--m))); /* three rows fit into the window of a small laptop */
@@ -5294,8 +5107,8 @@ body:has(#maps:not([hidden])) #shade {
   width: 108vw;
   height: 108vh;
   object-fit: cover;
-  animation: cover 0.36s cubic-bezier(0.3, 0.7, 0.3, 1) backwards;
-  transition: opacity 0.4s;
+  animation: cover var(--move-come) cubic-bezier(0.3, 0.7, 0.3, 1) backwards;
+  transition: opacity var(--move-turn);
 }
 #mapB .off {
   opacity: 0;
@@ -5330,8 +5143,8 @@ body:has(#maps:not([hidden])) #shade {
   background: rgba(12, 12, 11, 0.6);
   transform: skewX(-14deg);
   transition:
-    background 0.2s,
-    color 0.2s;
+    background var(--move-touch),
+    color var(--move-touch);
 }
 #mapP .in {
   color: var(--black);
@@ -5841,10 +5654,13 @@ input[type='range']::-moz-range-thumb {
   body.m:not(:has(#home:not([hidden]))) #title {
     width: 64vw;
   }
-  #shade,
+  body.m #shade,
   body:has(#account:not([hidden])) #shade,
   body:not(.sum, .rows):has(#loadout:not([hidden])) #shade {
-    background: rgba(9, 9, 8, 0.78);
+    --dl: 0.78;
+    --dk: 0.78;
+    --dr: 0.78;
+    --dt: 0;
   }
   #menu #home {
     top: 30vh;

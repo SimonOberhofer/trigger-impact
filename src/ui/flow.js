@@ -1,4 +1,10 @@
 // The beats of everything that changes on the screen, in seconds. CSS takes them from here (`styleFlow`), so picture, sound and camera share one clock.
+/**
+ * Everything that is not a cut, in the menus and in the HUD. touch: the answer to a finger, turn: something changes where it is, come: it arrives,
+ * go: it leaves, always faster than it came. A page arrives as a wave, wave: from its first piece to the last, way: how far each comes (pixels of
+ * the menu), count: a number runs up. slam: arrives fast and brakes hard, the one curve for all of it.
+ */
+export const MOVE = { touch: 0.1, turn: 0.2, come: 0.3, go: 0.14, wave: 0.1, count: 0.5, way: 26, slam: 'cubic-bezier(.12,.9,.2,1)' };
 /** between two pages of the menu: the strokes of the logo run across and uncover the next page */
 export const PAGE = { time: 0.36, exit: 0.2, ease: 'cubic-bezier(.3,.55,.25,1)', cue: 'page' };
 /** every other cut, see slash.js. say: how long words on the field take to open up; sting: how long the field stays shut for them, slam: as they land */
@@ -13,8 +19,10 @@ export const STAND = { alone: 2, approach: 2.6, first: 0.12, step: 0.07, impact:
 export const ARRIVE = { time: 1.5, far: 26, near: 5 };
 
 export function styleFlow() {
-  for (const [name, group] of Object.entries({ page: PAGE, cut: CUT, cover: COVER, end: END, stand: STAND }))
+  const root = document.documentElement.style;
+  root.setProperty('--slam', MOVE.slam);
+  for (const [name, group] of Object.entries({ move: MOVE, page: PAGE, cut: CUT, cover: COVER, end: END, stand: STAND }))
     for (const [key, value] of Object.entries(group))
       if (typeof value === 'number' || ['ease', 'lift'].includes(key))
-        document.documentElement.style.setProperty(`--${name}-${key}`, typeof value === 'number' ? value + 's' : value);
+        root.setProperty(`--${name}-${key}`, typeof value === 'number' ? value + 's' : value);
 }

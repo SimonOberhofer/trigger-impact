@@ -1,5 +1,6 @@
 // Menu screens and the way between them: home, loadout, maps, pause, settings.
 import { CUT, PAGE, styleFlow } from './flow.js';
+import { arrive, Marks } from './motion.js';
 import { slash, sweep } from './slash.js';
 import { COLORS, MODES, SEATS } from '../game/player.js';
 import { MAPS, mapOf } from '../maps/index.js';
@@ -66,6 +67,7 @@ export class Menu {
     this.custom = new CustomPage(this);
     this.page = new AccountPage(this);
     this.rise = new Rise(this);
+    new Marks($('menu'));
     for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => this.back();
     document.body.addEventListener('click', e => {
       this.sound.init();
@@ -128,10 +130,12 @@ export class Menu {
       if (s === 'account') this.page.enter();
       if (s === 'home' || s === 'lobby') this.account.sync(); // what was changed during the match
     }
-    if (!covered && was !== s && !quick && !(was === 'loadout' && this.loadout.quick && !s)) {
+    const cut = !covered && was !== s && !quick && !(was === 'loadout' && this.loadout.quick && !s);
+    if (cut) {
       sweep($('menu'), back);
       this.sound.ui(PAGE.cue);
     }
+    if (s && !covered && was !== s) arrive($('menu'), { back, sweep: cut });
   }
   /** what stands on the page with this screen */
   dress(s) {
