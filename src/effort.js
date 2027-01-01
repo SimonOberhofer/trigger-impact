@@ -1,5 +1,5 @@
 // How much of the chosen graphics this machine can take. When the pictures come too slowly the resolution goes down in small steps, and only when that
-// is used up the quality. What was found is remembered, so that the next match does not begin with stutter again. The setting itself is
+// is used up the quality. At the very first start a few pictures behind the loading screen say where to begin. What was found is remembered, so that the next match does not begin with stutter again. The setting itself is
 // never touched, and choosing it once more starts from the top.
 import { kept } from './storage.js';
 
@@ -8,11 +8,20 @@ const KEY = 'impact-effort',
   /** the lowest resolution, as a share of the whole; the smallest and the largest step down, and the step back up */
   LEAST = 0.65,
   STEP = [0.94, 0.8],
+  /** with less than this share of the pace the resolution alone will not do, and the quality goes down at once */
+  FAR = 0.45,
   BACK = 1.07,
+  /** so much faster than it has to be counts as room to spare; a monitor with 60 shows no more than that */
+  SPARE = 1.05,
   /** seconds: one look at the pace, how long it has to be fine before a step back up, and how soon after that it may turn out to be too much */
   SPAN = 1.5,
   FINE = 20,
   TRIAL = 12,
+  /** milliseconds that a picture of the menu may take at the first start: a match has more to do */
+  ROOM = 13,
+  /** so much of the work of `high` is left in the others, measured on an RTX 3090 on three maps, and in a picture without any points */
+  WORK = { high: 1, medium: 0.9, low: 0.48 },
+  FIXED = 0.2,
   /** a single picture that took longer than this (seconds) is a hitch and says nothing about the graphics */
   HITCH = 0.2;
 
@@ -47,6 +56,15 @@ export class Effort {
   keep() {
     kept.write(KEY, { set: this.set.quality, quality: this.R.quality, scale: +this.R.scale.toFixed(3) });
   }
+  /** the first start: a picture of the menu took so many milliseconds with everything on */
+  begin(ms) {
+    const { R } = this,
+      left = () => WORK[R.quality] * (FIXED + (1 - FIXED) * R.scale ** 2);
+    for (let share, was; (share = ROOM / (ms * left())) < 1 && was !== R.quality + R.scale;) {
+      was = R.quality + R.scale;
+      this.down(share, true);
+    }
+  }
   /** called with every picture of a match */
   tick(dt) {
     const alone = dt > HITCH && !this.hitch;
@@ -58,7 +76,7 @@ export class Effort {
     if (this.time < SPAN) return;
     const fps = this.n / this.time,
       least = this.pace.slow;
-    this.fine = fps > least * 1.15 ? this.fine + this.time : 0;
+    this.fine = fps > least * SPARE ? this.fine + this.time : 0;
     this.time = this.n = 0;
     if (fps >= least) this.slow = 0;
     else if (++this.slow >= 2) this.down(fps / least);
@@ -71,17 +89,18 @@ export class Effort {
     }
   }
   /** share: how much of the pace it should have there is */
-  down(share) {
+  down(share, quiet) {
     const { R } = this;
     this.clear();
     if (this.trial) this.roof = R.scale * 0.99; // it was fine before the step back up
     this.trial = 0;
-    if (R.scale > LEAST + 0.01) this.scale(Math.max(LEAST, R.scale * Math.min(STEP[0], Math.max(STEP[1], Math.sqrt(share)))));
+    if (R.scale > LEAST + 0.01 && !(share < FAR && FINER[R.quality]))
+      this.scale(Math.max(LEAST, R.scale * Math.min(STEP[0], Math.max(STEP[1], Math.sqrt(share)))));
     else if (FINER[R.quality]) {
       R.setQuality(FINER[R.quality]);
       this.roof = 1;
       this.scale(1);
-      this.note('Graphics lowered to keep it smooth');
+      if (!quiet) this.note('Graphics lowered to keep it smooth');
     }
     this.keep();
   }

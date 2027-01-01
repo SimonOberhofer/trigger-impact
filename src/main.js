@@ -40,7 +40,7 @@ import { Stock } from './stock.js';
 import * as data from './weapons/data.js';
 import * as perks from './game/perks.js';
 
-import { loadSettings, saveSettings, takeOver } from './settings.js';
+import { loadSettings, neverSaved, saveSettings, takeOver } from './settings.js';
 import { Account } from './account.js';
 import { Progress } from './progress.js';
 import { Ledger } from './game/ledger.js';
@@ -61,7 +61,8 @@ async function boot() {
   ]);
   loading('models');
   await breath();
-  const S = loadSettings(),
+  const newHere = neverSaved(),
+    S = loadSettings(),
     save = () => {
       saveSettings(S);
       account.touched();
@@ -690,6 +691,7 @@ async function boot() {
   menuView(0.001);
   R.vmVisible = false;
   R.render(0.001);
+  if (newHere) effort.begin(R.time());
   await breath();
   menu.show('home');
   menu.frame(0); // the headline has to be there before the loading screen lets go of it

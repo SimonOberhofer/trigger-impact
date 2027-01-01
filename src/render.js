@@ -297,6 +297,20 @@ export class Renderer {
     this.camera.fov = v;
     this.camera.updateProjectionMatrix();
   }
+  /** milliseconds for one picture, processor and graphics card together: the best of a few, because a card that had nothing to do runs slowly at first */
+  time(most = 10, enough = 8) {
+    const c = this.gl.getContext(),
+      px = new Uint8Array(4);
+    let best = Infinity;
+    for (let i = 0; i < most && best > enough; i++) {
+      const t = performance.now();
+      this.render(0.001);
+      c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, px); // waits until it is drawn
+      best = Math.min(best, performance.now() - t);
+      if (best > 300) break; // no graphics card at all
+    }
+    return best;
+  }
   /** asks for one more picture of the match after the next frame: into `target`, from p, looking along yaw and pitch */
   inset(target, p, yaw, pitch) {
     const c = (this.eye2 ||= new THREE.PerspectiveCamera(70, target.width / target.height, 0.1, 400));

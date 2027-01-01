@@ -6,7 +6,9 @@ const USUAL = [60, 72, 75, 85, 90, 100, 120, 144, 155, 160, 165, 170, 175, 180, 
   NAMES = ['Full', '1/2', '1/3', '1/4'],
   NOTES = ['As fast as the monitor', 'Every second picture', 'Every third picture', 'Every fourth picture'],
   /** nobody gets fewer pictures per second than this from the limit alone */
-  LEAST = 29;
+  LEAST = 29,
+  /** pictures per second that everybody should have: 60, and a few of them may be late */
+  STEADY = 55;
 
 export class Pace {
   constructor(set) {
@@ -24,7 +26,7 @@ export class Pace {
   }
   /** below this the machine cannot keep up, as opposed to being held back by the limit */
   get slow() {
-    return this.every === 1 ? 48 : Math.min(48, (0.8 * (this.rate || 60)) / this.every);
+    return Math.min(STEADY, (0.9 * (this.rate || 60)) / this.every);
   }
   /** called on every refresh; true when it gets a new picture */
   tick(now) {

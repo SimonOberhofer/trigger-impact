@@ -8,7 +8,7 @@ globalThis.localStorage = { getItem: k => kept[k] ?? null, setItem: (k, v) => (k
 const machine = (ms, set = { quality: 'high' }) => {
   const M = { ms, changes: 0, said: 0 },
     R = { quality: set.quality, scale: 1, resize: () => M.changes++, setQuality: q => (R.quality = q) },
-    E = new Effort({ R, set, pace: { slow: 48 }, note: () => M.said++ });
+    E = new Effort({ R, set, pace: { slow: 54 }, note: () => M.said++ });
   M.changes = 0;
   return Object.assign(M, {
     R,
@@ -48,3 +48,13 @@ ok(m.R.quality === 'high' && m.R.scale === 1, 'choosing the setting again starts
 m = machine(12);
 for (let i = 0; i < 40; i++) (m.play(1), m.E.tick(0.6));
 ok(!m.changes, 'single hitches do not count');
+const begun = ms => {
+  const m = machine(ms);
+  m.E.begin(ms);
+  return m;
+};
+const [strong, middling, weak, none] = [6, 17, 45, 900].map(begun);
+ok(strong.R.quality === 'high' && strong.R.scale === 1, 'the first start: a strong machine begins with everything');
+ok(middling.R.quality === 'high' && middling.R.scale < 0.95, `one that is a little too slow with fewer points, ${middling.R.scale.toFixed(2)}`);
+ok(weak.R.quality === 'low' && !weak.said, `a weak one lower, ${weak.R.quality} ${weak.R.scale.toFixed(2)}, without a word about it`);
+ok(none.R.quality === 'low' && none.R.scale < 0.7, 'and one without a graphics card at the very bottom');

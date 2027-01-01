@@ -84,4 +84,6 @@ export function settingsFrom(raw) {
   return S;
 }
 export const loadSettings = () => settingsFrom(kept.read(KEY) || kept.read(OLD) || {});
+/** nobody has played on this machine yet */
+export const neverSaved = () => !kept.read(KEY) && !kept.read(OLD);
 export const saveSettings = S => kept.write(KEY, S);

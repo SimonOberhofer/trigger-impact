@@ -142,7 +142,7 @@ Then the checks for every map that changed:
     node test/overlap.mjs bazaar     # no blocks inside each other
     node test/hanging.mjs bazaar     # no column that ends just below the roof
     node test/zfight.mjs bazaar      # no flickering faces
-    node test/nav.mjs bazaar         # bots find all ways, "all good"
+    node test/nav.mjs bazaar         # bots find all ways, "ok"
     node test/climb.mjs bazaar       # nobody gets stuck, "stuck 0"
     node test/season.mjs ffa minutes=3 maps=bazaar
     npm run test:all

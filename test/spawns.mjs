@@ -59,6 +59,7 @@ for (const def of MAPS.filter(m => !only.length || only.includes(m.id))) {
           nav,
           roster,
           mode: { team },
+          sided: team, // the own people close by count, see places()
           gadgets: new Map(),
           zones: [],
           sided: team,
