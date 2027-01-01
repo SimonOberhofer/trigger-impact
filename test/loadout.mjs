@@ -147,6 +147,7 @@ const pts = await js(() => {
   G.emit({ k: 'start', cfg: G.cfg, left: 300 });
   const [me, a, c] = G.roster;
   for (const q of G.roster) Object.assign(q, { alive: true, hp: 100, sh: 100, safe: 0, streak: 0, multi: 0, brain: q.brain });
+  a.traits = { ...a.traits, soak: false }; // chance may have given it plates that take the rest of a hit
   G.wait = 0;
   me.s.p.set(0, 0, 0);
   a.s.p.set(3, 0, 0);

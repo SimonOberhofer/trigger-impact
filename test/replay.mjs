@@ -437,7 +437,8 @@ const same = async () => {
     }
     return out;
   });
-  const limit = { aim: 1.6, ads: 0.25, charge: 0.05, heat: 0.1, loose: 0.1, gun: 0.08, bolt: 0.05, hands: 14 };
+  // heat: the beam may be one of its ticks ahead
+  const limit = { aim: 1.6, ads: 0.25, charge: 0.05, heat: 0.12, loose: 0.1, gun: 0.08, bolt: 0.05, hands: 14 };
   for (const [id, o] of Object.entries(all)) {
     const bad = Object.keys(limit).filter(k => !(o[k] <= limit[k]));
     ok(o.shown && !bad.length, `${id}: the film shows what I saw, aim within ${o.aim.toFixed(1)} degrees ${bad.map(k => `${k} ${o[k]}`)}`);
