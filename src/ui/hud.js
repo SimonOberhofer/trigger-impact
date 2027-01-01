@@ -3,7 +3,6 @@ import { CUT, END } from './flow.js';
 import { knock, leave, shift } from './motion.js';
 import { clamp, esc } from '../util.js';
 import { ABILITIES, BONUS, CAUSE, CORE, QUICK, RUSH, STREAKS, WEAPONS } from '../weapons/data.js';
-import { colourOf } from '../game/perks.js';
 import { ranking } from '../game/points.js';
 import { CASTS, SLOTS } from '../keys.js';
 import { $, replay } from './dom.js';
@@ -269,17 +268,16 @@ export class Hud {
     const L = this.local;
     for (const [id, key, action] of [
       ['ag', 't1', 'grenade'],
-      ['at', 't2', 'tactical']
+      ['at', 't2', 'tactical'],
+      ['aa', 'ab', 'ability']
     ]) {
       const own = L.kit[key],
         v = L.bag[key],
         { cd } = ABILITIES[own] || {};
       this.cls(id, 'none', !own);
-      // grenades are counted, the ability of a class says when it is back
+      // grenades are counted, an ability says when it is back
       if (own) this.ability(id, v, own, action, cd ? (v < 1 ? Math.ceil((1 - v) * cd) : '') : Math.floor(v));
-      this.cls(id, 'gift', !!cd);
     }
-    this.sty('at', '--c', ABILITIES[L.kit.t2] ? `var(--${colourOf(me.kit)})` : '');
     // a knife out of a kill lies on top of the grenade and is thrown first
     const { spare } = L.bag;
     this.cls('ak', 'none', !(spare >= 1));

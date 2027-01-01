@@ -146,13 +146,16 @@ for (const [own, want, version = 4] of later) {
   ok(got === want, `keys of version ${version}: ${got}`);
 }
 
+const plates = async own => (await moved(own, 7)).plate.slice(0, 2).join();
+ok((await plates({ plate: ['KeyX', 'M3', ''] })) === 'KeyV,M3' && (await plates({ plate: ['KeyN', '', ''] })) === 'KeyN,', 'the plates make room for the ability, unless they have a key of their own'); // prettier-ignore
+
 // ---------- the match
 await solo(p);
 await p.evaluate(() => (NG.input.usingPad = false));
 await p.evaluate(() => (NG.game.me.got[1] = 'strike'));
 await run(p, 0.3);
 const tile = id => p.locator(`#${id} kbd`).textContent();
-ok((await tile('ag')) === 'LMB' && (await tile('st0')) === '3' && (await tile('st1')) === '4', 'the plates of the abilities');
+ok((await tile('ag')) === 'LMB' && (await tile('st0')) === '3' && (await tile('st1')) === '4', 'the keys on the slots');
 await shot('hud');
 let I = await poll('I.mb[0] = 1; I.edge.add("M0")');
 ok(I.grenade && I.grenadeEdge && !I.fire, 'left mouse readies a grenade');

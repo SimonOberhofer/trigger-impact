@@ -29,8 +29,9 @@ const COLOURS = Object.keys(BONUS),
 export const HEADING = 'LOADOUT';
 /** cards side by side; four of them stay in one line, or the last would be alone in the next */
 const cols = n => (n === 4 ? 4 : Math.min(3, n));
-/** does it have a model to look at? Everything else has a sentence instead */
-const solid = info => info !== PERKS && info !== WILDS;
+/** does it have a model to look at? Everything else has a sentence instead, an ability also says how long it takes to come back */
+const solid = info => ![PERKS, WILDS, ABILITIES].includes(info),
+  told = ({ desc, cd }, info) => esc(info === ABILITIES ? `${desc} Comes back in ${cd} seconds.` : desc);
 
 export class Loadout {
   constructor(menu) {
@@ -312,26 +313,18 @@ export class Loadout {
       slot = key => {
         const i = PARTS.findIndex(p => p.key === key),
           { info, name, more: extra, moreName } = PARTS[i],
-          // a class puts its ability where the tactical grenade was, which stays chosen for the day it is no class any more
-          gives = key === 't2' && col && BONUS[col].gives,
-          id = gives || now[key],
-          { name: what, desc } = gives ? ABILITIES[gives] : info[id],
+          id = now[key],
+          thing = info[id],
+          flat = !solid(info) && info !== ABILITIES, // its tile is as narrow as the ones of the grenades beside it
           perk = info === PERKS,
-          say = !solid(info),
           ban = this.banned(id),
-          shut = !gives && this.shut(kit[key], PARTS[i]),
-          idle = col && WILDS[id]?.opens === 't2',
-          note = gives
-            ? `${BONUS[col].name}, in place of ${esc(info[now.t2].name)}`
-            : idle
-              ? `Does nothing beside the ability of the ${BONUS[col].name}.`
-              : '',
-          line = ban || note || (say || key === 'pri' ? esc(desc) : ''),
+          shut = this.shut(kit[key], PARTS[i]),
+          line = ban || (flat || key === 'pri' ? told(thing, info) : ''),
           // what it stands in for, and until when
           wait = shut ? `<span class="lk">${icon('lock')}<em>Level ${shut}, ${esc(info[kit[key]].name)}</em></span>` : '';
-        return `<button class="slot${say ? ' say' : ''}${perk ? ' perk' : ''}${ban || idle ? ' out' : ''}${gives ? ' gift' : ''}" style="grid-area:${key}" data-slot="${i}"${
-          perk ? ` data-col="${info[id].col}"` : gives ? ` data-col="${col}"` : ''
-        }>${key === 'pri' ? '<i id="sumG"></i>' : picture(id, this.hud.icons)}<small>${extra?.includes(id) ? moreName : name}</small><b>${esc(what)}</b>${
+        return `<button class="slot${flat ? ' say' : ''}${perk ? ' perk' : ''}${ban ? ' out' : ''}" style="grid-area:${key}" data-slot="${i}"${
+          perk ? ` data-col="${thing.col}"` : ''
+        }>${key === 'pri' ? '<i id="sumG"></i>' : picture(id, this.hud.icons)}<small>${extra?.includes(id) ? moreName : name}</small><b>${esc(thing.name)}</b>${
           line ? `<span>${line}</span>` : ''
         }${wait}${key === 'pri' ? this.main(id) : ''}</button>`;
       };
@@ -352,20 +345,20 @@ export class Loadout {
   made(col) {
     if (col) return `<div id="made" class="full" data-col="${col}">${this.klass(col)}</div>`;
     const near = COLOURS.find(c => this.count(c) === 2);
-    return `<div id="made"><p>${near ? `One more perk of this colour and you are a <b data-col="${near}">${BONUS[near].name}</b>.` : 'Three perks of one colour make a class. It has an ability in place of the tactical grenade.'}</p><div>${COLOURS.map(
-      c =>
-        `<div class="cl${c === near ? ' near' : ''}" data-col="${c}">${crest(c)}<b>${BONUS[c].name}</b>${this.pips(c)}<span>${icon(BONUS[c].gives)}${ABILITIES[BONUS[c].gives].name}</span></div>`
-    ).join('')}</div></div>`;
+    return `<div id="made"><p>${
+      near
+        ? `One more perk of this colour and you are a <b data-col="${near}">${BONUS[near].name}</b>. ${esc(BONUS[near].desc)}`
+        : 'Three perks of one colour make a class, with a bonus that always counts.'
+    }</p><div>${COLOURS.map(c => `<div class="cl${c === near ? ' near' : ''}" data-col="${c}">${crest(c)}<b>${BONUS[c].name}</b>${this.pips(c)}</div>`).join('')}</div></div>`;
   }
   pips(col) {
     const n = this.count(col);
     return `<i class="pips" aria-label="${n} of 3">${'<u></u>'.repeat(n)}${'<s></s>'.repeat(3 - n)}</i>`;
   }
-  /** everything about a class: its emblem, what always counts, and the ability with its key */
+  /** everything about a class: its emblem and what it gives */
   klass(col) {
-    const { name, desc, gives } = BONUS[col],
-      { name: what, desc: how, cd } = ABILITIES[gives];
-    return `${crest(col)}<h3>${name}</h3>${this.pips(col)}<p>${esc(desc)}</p><div class="gives">${icon(gives)}<b>${this.input.hint('tactical', true)}${what}<em>${cd} s</em></b><span>${esc(how)}</span></div>`;
+    const { name, desc } = BONUS[col];
+    return `${crest(col)}<h3>${name}</h3>${this.pips(col)}<p>${esc(desc)}</p>`;
   }
   /** the page of a part: the way to all the others, and a card for everything that fits */
   cards() {
@@ -375,26 +368,20 @@ export class Loadout {
         on = i === this.slot,
         perks = i === PERKPAGE,
         col = colourOf(now),
-        gives = key === 't2' && col && BONUS[col].gives,
-        what = perks ? (col ? BONUS[col].name : 'Mixed') : gives ? ABILITIES[gives].name : info[now[key]].name,
-        pic = perks ? TRIO.map(p => picture(now[p.key])).join('') : picture(gives || now[key], this.hud.icons);
-      return `<button data-slot="${i}" class="${on ? 'on' : ''}${perks ? ' trio' : ''}"${gives ? ` data-col="${col}"` : ''} aria-pressed="${on}"><small>${this.heading(i)}</small><b>${esc(what)}</b><i>${pic}</i></button>`;
+        what = perks ? (col ? BONUS[col].name : 'Mixed') : info[now[key]].name,
+        pic = perks ? TRIO.map(p => picture(now[p.key])).join('') : picture(now[key], this.hud.icons);
+      return `<button data-slot="${i}" class="${on ? 'on' : ''}${perks ? ' trio' : ''}" aria-pressed="${on}"><small>${this.heading(i)}</small><b>${esc(what)}</b><i>${pic}</i></button>`;
     }).join('');
     const focus = document.activeElement?.closest?.('#load [data-id]'),
       where = focus && `.${focus.className}[data-id="${focus.dataset.id}"]`,
       html = (part, { name, ids }) =>
         `<div class="part" style="--rows:${Math.ceil(ids.length / cols(ids.length))};--cols:${cols(ids.length)}">${name ? `<h2>${name}</h2>` : ''}<div class="lg">${ids.map(id => this.card(part, id)).join('')}</div></div>`,
-      [part, ...ones] = parts,
-      col = part.key === 't2' && colourOf(now);
+      [part, ...ones] = parts;
     $('load').innerHTML = this.rows
       ? this.grid()
-      : (col
-          ? `<p class="note" data-col="${col}">${crest(col)}The ${BONUS[col].name} has <b>${ABILITIES[BONUS[col].gives].name}</b> here. Your grenade counts again with other perks.</p>`
-          : '') +
-        groupsOf(part, kit)
+      : groupsOf(part, kit)
           .map(g => html(part, g))
-          .join('') +
-        (ones.length ? `<div class="ones">${ones.map(p => html(p, p)).join('')}</div>` : '');
+          .join('') + (ones.length ? `<div class="ones">${ones.map(p => html(p, p)).join('')}</div>` : '');
     if (where) ($('load').querySelector(where) || $('load').querySelector(`.look[data-id="${focus.dataset.id}"]`))?.focus();
   }
   /** all perks: one from each column, and three in one line are a class */
@@ -437,7 +424,7 @@ export class Loadout {
                 : bar
                   ? 'Not with ' + bar
                   : '');
-    return `<div data-k="${key}" class="card${on ? (until ? ' on until' : ' on') : ban ? ' off' : shut ? ' off shut' : other ? ' too' : bar ? ' off' : ''}${solid(info) ? '' : ' say'}"><button class="look" data-id="${id}"${key ? ` aria-pressed="${on}"` : ''}${no ? ' aria-disabled="true"' : ''}>${picture(id, this.hud.icons)}<span>${name}</span>${solid(info) ? '' : `<small>${esc(info[id].desc)}</small>`}</button>${say ? `<i class="eq${shut ? ' lk' : ''}">${say}</i>` : ''}${solid(info) ? `<button class="insp" data-id="${id}" aria-label="Inspect ${name}">Inspect</button>` : ''}</div>`;
+    return `<div data-k="${key}" class="card${on ? (until ? ' on until' : ' on') : ban ? ' off' : shut ? ' off shut' : other ? ' too' : bar ? ' off' : ''}${solid(info) ? '' : ' say'}"><button class="look" data-id="${id}"${key ? ` aria-pressed="${on}"` : ''}${no ? ' aria-disabled="true"' : ''}>${picture(id, this.hud.icons)}<span>${name}</span>${solid(info) ? '' : `<small>${told(info[id], info)}</small>`}</button>${say ? `<i class="eq${shut ? ' lk' : ''}">${say}</i>` : ''}${solid(info) ? `<button class="insp" data-id="${id}" aria-label="Inspect ${name}">Inspect</button>` : ''}</div>`;
   }
   kits() {
     const guns = PARTS.filter(p => p.info === WEAPONS);
@@ -481,7 +468,7 @@ export class Loadout {
     $('shT').textContent =
       thing.type || (thing.col ? `Perk, ${BONUS[thing.col].name}` : part.streak ? `Streak, ${part.name.toLowerCase()}` : part.name);
     $('shN').textContent = thing.name;
-    $('shD').textContent = thing.desc;
+    $('shD').innerHTML = told(thing, part.info);
     $('shL').hidden = !shut;
     $('shL').className = 'lk';
     $('shL').innerHTML = shut

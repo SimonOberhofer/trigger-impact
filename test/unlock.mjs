@@ -80,7 +80,7 @@ await pic('near');
 await p.keyboard.press('Enter');
 ok((await chosen()) === 'vector', 'nor does Enter');
 await js(() => NG.menu.loadout.inspect(null));
-await js(() => ((NG.menu.loadout.kit.p1 = 'butcher'), NG.menu.loadout.open(4)));
+await js(() => ((NG.menu.loadout.kit.p1 = 'butcher'), NG.menu.loadout.open(5)));
 await pic('perks');
 await at(8);
 ok(/Butcher/.test(await js(() => document.querySelector('.card.on').textContent)), 'a new level opens the page that is on screen');

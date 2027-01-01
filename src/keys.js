@@ -16,9 +16,10 @@ export const ACTIONS = {
   fire: ['Shoot', 'M0', '', 'P7'],
   ads: ['Aim', 'M2', '', 'P6'],
   reload: ['Reload', 'KeyR', '', 'P2'],
-  plate: ['Put in plates (hold)', 'KeyX', '', 'P12'],
+  plate: ['Put in plates (hold)', 'KeyV', '', 'P12'],
   grenade: ['Lethal grenade', 'KeyE', '', 'P4'],
   tactical: ['Tactical grenade', 'KeyQ', '', ''],
+  ability: ['Ability', 'KeyX', '', ''],
   use: ['Throw back, use', 'KeyG', '', ''],
   ping: ['Ping', 'M1', 'KeyB', ''],
   primary: ['Primary weapon', 'Digit1', '', ''],
@@ -53,12 +54,13 @@ export const VOTES = ['primary', 'special', 'streak1'];
 /** a controller has too few buttons for that: one uses the streak, the other goes to the next one that is ready */
 export const PAD_ONLY = ['super', 'streak'];
 /** version of the defaults, and what a key was up to and including an earlier one, where it has changed since */
-export const KEYSET = 7;
+export const KEYSET = 8;
 const BEFORE = {
   1: { primary: 'Digit1', special: 'Digit2', knife: 'Digit3', heavy: 'Digit4', inspect: 'KeyX' },
   2: { primary: 'KeyE', special: 'KeyF', knife: 'KeyZ', heavy: 'Digit4', inspect: 'KeyX', streak1: 'Digit1', streak2: 'Digit2', streak3: 'Digit3' },
   4: { grenade: 'KeyQ', tactical: 'KeyG', use: 'KeyE', knife: 'KeyF', heavy: 'Digit3', streak1: 'Digit4', streak2: 'Digit5', streak3: 'Digit6' },
-  5: { use: 'KeyF', knife: 'KeyG' }
+  5: { use: 'KeyF', knife: 'KeyG' },
+  7: { plate: 'KeyX' }
 };
 const before = (a, version) => {
   for (const v in BEFORE) if (v >= version && BEFORE[v][a]) return BEFORE[v][a];

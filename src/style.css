@@ -404,11 +404,6 @@ body.m:has(#invite:not([hidden])) #notes {
 .st.rdy .ic {
   animation: ready var(--move-come) var(--slam);
 }
-/* an ability of a class has the colour of its perks */
-.ab.gift::before {
-  background: var(--c);
-  opacity: 0.55;
-}
 /* what a kill has brought, in front of the grenade that has to wait for it */
 .pile {
   display: flex;
@@ -707,6 +702,7 @@ body.e #goal,
 #top[hidden] ~ #goal,
 #hud.gun #ag,
 #hud.gun #at,
+#hud.gun #aa,
 .ab.none,
 #hud.gun #sts {
   display: none;
@@ -4060,12 +4056,12 @@ body.sum #shade {
 #sum:not([hidden]) {
   display: grid;
   grid-template:
-    'pri pri pri pri pri p1' minmax(0, 1fr)
-    'pri pri pri pri pri p2' minmax(0, 1fr)
-    'pri pri pri pri pri p3' minmax(0, 1fr)
-    'spe t1 t1 t2 t2 made' minmax(0, 1.35fr)
-    'wild s1 s2 s2 s3 made' minmax(0, 1.05fr)
-    / 2.6fr 1.4fr 0.7fr 0.7fr 1.4fr 5.2fr;
+    'pri pri pri pri p1' minmax(0, 1fr)
+    'pri pri pri pri p2' minmax(0, 1fr)
+    'pri pri pri pri p3' minmax(0, 1fr)
+    'spe t1 t2 ab made' minmax(0, 1.2fr)
+    'wild s1 s2 s3 made' minmax(0, 1.2fr)
+    / 2.6fr 1.4fr 1.4fr 1.4fr 5.2fr;
   gap: calc(6 * var(--m));
 }
 #sum .slot:is([style*=':p1'], [style*=':p2'], [style*=':p3']),
@@ -4215,18 +4211,12 @@ body.sum #shade {
 .slot.perk > small {
   display: none;
 }
-/* the names of streaks are long and their tiles are not */
-.slot:is([style*=':s1'], [style*=':s2'], [style*=':s3']) {
+/* long names in small tiles */
+.slot:is([style*=':t'], [style*=':ab'], [style*=':s1'], [style*=':s2'], [style*=':s3']) {
   padding-inline: calc(15 * var(--m)) calc(8 * var(--m));
 }
-.slot:is([style*=':s1'], [style*=':s2'], [style*=':s3']) b {
+.slot:is([style*=':t'], [style*=':ab'], [style*=':s1'], [style*=':s2'], [style*=':s3']) b {
   font-size: clamp(11 * var(--m), min(0.94vw, 1.8vh), 15 * var(--m));
-}
-.slot.gift {
-  background: color-mix(in srgb, var(--c) 34%, rgba(9, 9, 8, 0.5));
-}
-.slot.gift > span {
-  color: inherit;
 }
 /* what the three perks make of somebody */
 #made {
@@ -4257,7 +4247,7 @@ body.sum #shade {
 .cl {
   min-height: 0;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
   justify-items: center;
   gap: min(4 * var(--m), 0.5vh);
   font-size: clamp(12 * var(--m), min(1vw, 1.9vh), 16 * var(--m));
@@ -4272,18 +4262,6 @@ body.sum #shade {
 .cl.near .crest {
   opacity: 1;
 }
-.cl span {
-  display: flex;
-  align-items: center;
-  gap: 0.35em;
-  font-size: 0.86em;
-  color: var(--grey);
-}
-.cl span .ic {
-  width: 1.3em;
-  height: 1.3em;
-  color: var(--c);
-}
 .pips {
   display: flex;
   gap: calc(4 * var(--m));
@@ -4297,38 +4275,31 @@ body.sum #shade {
 .pips u {
   background: var(--c);
 }
-/* a class: the emblem, the name, what always counts, and below a line the ability with its key */
+/* a class: the emblem, the name, what it gives */
 #made.full,
 .class {
   display: grid;
-  grid-template: auto auto auto minmax(0, 1fr) / auto minmax(0, 1fr);
+  grid-template: 1fr auto auto 1fr / auto minmax(0, 1fr);
   column-gap: min(18 * var(--m), 1.2vw);
   row-gap: min(3 * var(--m), 0.4vh);
   align-content: center;
 }
 #made.full {
-  grid-template-rows: 1fr auto auto auto 1fr;
   background: color-mix(in srgb, var(--c) 34%, rgba(9, 9, 8, 0.5));
 }
 :is(#made, .class) > .crest {
-  grid-area: 1 / 1 / 4 / 2;
+  grid-area: 1 / 1 / 5 / 2;
   align-self: center;
   width: min(120 * var(--m), 13.5vh);
 }
-#made > .crest {
-  grid-area: 1 / 1 / 6 / 2;
-}
 :is(#made, .class) h3 {
+  grid-area: 2 / 2;
   font-size: clamp(18 * var(--m), min(2vw, 3.8vh), 34 * var(--m));
   line-height: 1.05;
   font-weight: 900;
   font-stretch: 108%;
 }
-#made h3 {
-  grid-row: 2;
-}
 #load .class h3 {
-  grid-area: 1 / 2;
   font-size: clamp(16 * var(--m), min(1.55vw, 3.2vh), 28 * var(--m));
 }
 .class .pips :is(u, s) {
@@ -4338,48 +4309,11 @@ body.sum #shade {
   display: none; /* it is complete, and the perks are right above */
 }
 :is(#made.full, .class) > p {
-  grid-column: 2;
+  grid-area: 3 / 2;
   margin: 0;
   font-size: clamp(11 * var(--m), min(0.88vw, 1.7vh), 14 * var(--m));
   line-height: 1.3;
   color: inherit;
-}
-#made.full > p {
-  grid-row: 3;
-}
-#made.full > .gives {
-  grid-area: 4 / 2;
-}
-.gives {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: calc(10 * var(--m));
-  align-items: center;
-  margin-top: min(6 * var(--m), 0.8vh);
-  padding-top: min(8 * var(--m), 1vh);
-  border-top: 1px solid rgba(246, 243, 238, 0.28);
-}
-.gives > .ic {
-  grid-row: 1 / 3;
-  width: min(36 * var(--m), 4.4vh);
-  height: min(36 * var(--m), 4.4vh);
-}
-.gives b {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  font-size: clamp(12 * var(--m), min(1vw, 1.9vh), 17 * var(--m));
-  font-weight: 800;
-}
-.gives em {
-  margin-left: auto;
-  font-style: normal;
-  font-weight: 600;
-  opacity: 0.75;
-}
-.gives span {
-  font-size: clamp(11 * var(--m), min(0.84vw, 1.6vh), 13 * var(--m));
-  line-height: 1.25;
 }
 /* all perks: a column for each of the three, a line for each colour, at its end the class */
 #load .grid {
@@ -4417,20 +4351,11 @@ body.sum #shade {
 }
 /* how far it is stands beside the name */
 .class > .pips {
-  grid-area: 1 / 2;
+  grid-area: 2 / 2;
   place-self: center end;
-}
-.class > p {
-  grid-row: 2 / 4;
-  font-size: clamp(11 * var(--m), min(0.84vw, 1.55vh), 13 * var(--m));
-  line-height: 1.22;
 }
 .class > .crest {
   width: min(64 * var(--m), 7.2vh);
-}
-.class .gives {
-  grid-column: 1 / 3;
-  align-self: end;
 }
 /* hardly any height: the names have to do */
 @media (max-height: 620px) {
@@ -4455,16 +4380,8 @@ body.sum #shade {
   #load .class > .crest {
     width: 38px;
   }
-  .class > .gives {
-    margin-top: 0;
-    padding-top: 2px;
-  }
 }
-/* not enough room: what the ability does stands on the overview as well */
 @media (max-height: 740px), (max-width: 1150px) {
-  .class .gives span {
-    display: none;
-  }
   #load .look span {
     font-size: 11px;
   }
@@ -4472,21 +4389,6 @@ body.sum #shade {
 .class.full {
   background: color-mix(in srgb, var(--c) 46%, rgba(9, 9, 8, 0.5));
   color: var(--white);
-}
-.note {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 0.35em;
-  margin: 0 !important;
-  padding: calc(8 * var(--m)) calc(18 * var(--m));
-  clip-path: polygon(calc(8 * var(--m)) 0, 100% 0, calc(100% - 8 * var(--m)) 100%, 0 100%);
-  background: color-mix(in srgb, var(--c) 34%, rgba(9, 9, 8, 0.5));
-  font-size: calc(15 * var(--m));
-}
-.note .crest {
-  width: 2em;
-  margin-right: 0.3em;
 }
 #load:not([hidden]) {
   min-height: 0;
@@ -5580,11 +5482,8 @@ input[type='range']::-moz-range-thumb {
   .slot.say span,
   .main,
   #made > p,
-  .class > :is(p, .gives),
+  .class > p,
   .cell .look small {
-    display: none;
-  }
-  #made.full > .gives span {
     display: none;
   }
   #load .grid {
@@ -5632,9 +5531,10 @@ input[type='range']::-moz-range-thumb {
   #sum:not([hidden]) {
     grid-template:
       'pri pri pri pri spe spe' minmax(0, 1.5fr)
-      't1 t1 t2 t2 wild wild' minmax(0, 1fr)
+      't1 t1 t2 t2 ab ab' minmax(0, 1fr)
       'p1 p1 p2 p2 p3 p3' minmax(0, 1fr)
-      'made made made s1 s2 s3' minmax(0, 1.2fr)
+      'made made made wild wild wild' minmax(0, 1fr)
+      's1 s1 s2 s2 s3 s3' minmax(0, 1fr)
       / repeat(6, minmax(0, 1fr));
   }
   /* up close: headline, picture, figures, buttons, one below the other */
