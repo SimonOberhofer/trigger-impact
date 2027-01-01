@@ -4,7 +4,7 @@ import { PERKS, WEAPONS, BONUS } from '../../weapons/data.js';
 import { pick } from '../../util.js';
 import { lifeOf, randomLoadout } from '../loadout.js';
 import { shieldOf } from '../perks.js';
-import { crewOf } from '../zones.js';
+import { crewOf, spotIn } from '../zones.js';
 import { ROUNDS, alive, ends } from './rounds.js';
 
 /** seconds for the zone at the end, and for which a team has to have it for itself */
@@ -89,7 +89,7 @@ export const FIGHT = {
     if (Math.abs(z.c) >= 1) end(z.c > 0 ? 1 : 0, 'zone');
   },
   aim(p, brain) {
-    return this.ms.ph === 'zone' ? brain.around(this.zones[0].p, 1.6) : undefined;
+    return this.ms.ph === 'zone' ? spotIn(this.zones[0], 1.6) : undefined;
   },
   under() {
     const { ms } = this;

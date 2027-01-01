@@ -221,7 +221,9 @@ Special players are lines in `ROLES` (`src/game/roles.js`): speed, size, gear, t
 
 ### Spawns
 
-`src/game/spawns.js` scores every spawn of the map: away from enemies, out of their sight, not beside the last death, in Domination and Hardpoint not beside a point. A duel needs shorter distances than a full room (`WAY`). If an enemy sees or is close to the best of them, random places of the walkable grid are tried as well, up to `SPARE`: in a full room on a small map often only one in a hundred is safe. That can take thousands of rays, so `landing()` does a few places in every step, and the life begins as soon as one is found. `Nav.outlook()` turns the player to where most of the ground is.
+The ground of a zone is not simply a circle: `src/game/ground.js` walks from its middle over everything within `CIRCLE.r` and stops at walls, at drops and at launch pads. Low cover and a few steps belong to it, the room next door and the floor below do not. `survey()` works it out once with the map (`map.grounds`, in the order of `zones`), `within()` in `src/game/zones.js` asks it who counts, `drawingOf()` makes what is seen of it on the ground and `spotIn()` sends bots to it. So what shines is exactly what counts, and a mode with a zone gets all of it by `spots`. `node test/ground.mjs <map> show` draws it.
+
+`src/game/spawns.js` scores every spawn of the map: away from enemies, out of their sight, not beside the last death, in Domination and Hardpoint not beside a point. A duel needs shorter distances than a full room (`WAY`). If an enemy sees or is close to the best of them, random places of the walkable grid are tried as well, up to `SPARE`: in a full room on a small map often only one in a hundred is safe. If not even one of them is, a place near an enemy but behind a wall (`NEXT`) is better than one in front of a gun. That can take thousands of rays, so `landing()` does a few places in every step, and the life begins as soon as one is found. `Nav.outlook()` turns the player to where most of the ground is.
 
 ### Everything that flies, lies or stands
 

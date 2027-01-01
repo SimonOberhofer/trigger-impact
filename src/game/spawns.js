@@ -3,6 +3,8 @@ import { V, drawn, finish, rnd } from '../util.js';
 
 /** an enemy this near is too near, even behind a wall (metres) */
 const CLOSE = 12,
+  /** and this near is out of the question as long as there is anything else: one is heard and found at once */
+  NEXT = 6,
   /** farther away nobody minds being seen */
   SIGHT = 50,
   /** the best way to the next enemy, and in a duel. Farther is a long walk, nearer has no time to look around */
@@ -33,12 +35,12 @@ export const Spawns = {
     }
     return { near, seen, bad: seen > 0 || near < CLOSE };
   },
-  /** the same in short: the first enemy who is too near or sees it is enough */
-  fine(p, eyes) {
-    return (
-      eyes.every(e => e.at.distanceTo(p) >= CLOSE) &&
-      !eyes.some(({ at, head }) => at.distanceTo(p) < SIGHT && [1.6, 0.7].some(h => this.world.col.los(head, V(p.x, p.y + h, p.z))))
-    );
+  /** the same in short: how near the nearest enemy is, or 0 as soon as one is a few steps away or sees it */
+  hidden(p, eyes) {
+    const near = Math.min(99, ...eyes.map(e => e.at.distanceTo(p)));
+    if (near < NEXT) return 0;
+    const seen = ({ at, head }) => at.distanceTo(p) < SIGHT && [1.6, 0.7].some(h => this.world.col.los(head, V(p.x, p.y + h, p.z)));
+    return eyes.some(seen) ? 0 : near;
   },
   /** host: goes on looking for a place for p, a bit in every step; returns it once it is found */
   landing(p) {
@@ -87,17 +89,20 @@ export const Spawns = {
     if (best.bad && this.nav.good.length) {
       // the marked places are all in danger, any open floor may do
       const spare = [],
+        shy = [], // near an enemy, but behind a wall: still better than in front of one
         poor = [];
       for (const n of drawn(this.nav.good, SPARE)) {
         if (spare.length >= ENOUGH) break;
         const at = V(n.x, n.y + 0.05, n.z);
         if (this.world.col.depth(at) || this.world.map.pads.some(q => q.a.distanceTo(at) < 2.5)) continue;
-        if (this.fine(at, eyes)) spare.push(rate({ p: at }));
+        const near = this.hidden(at, eyes);
+        if (near >= CLOSE) spare.push(rate({ p: at }));
+        else if (near) shy.push(at);
         else if (poor.length < WORST) poor.push(at);
         yield;
       }
       if (!spare.length)
-        for (const at of poor) {
+        for (const at of shy.length ? shy.slice(0, WORST) : poor) {
           spare.push(rate({ p: at }));
           yield;
         }

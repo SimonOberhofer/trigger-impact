@@ -8,6 +8,7 @@ import { EVENTS } from '../src/game/events.js';
 import { Vote } from '../src/game/vote.js';
 import { Perks } from '../src/game/perks.js';
 import { Player, MODES, forHeads } from '../src/game/player.js';
+import { CIRCLE } from '../src/game/ground.js';
 import { HOT } from '../src/game/rules/hotzone.js';
 import { V } from '../src/util.js';
 
@@ -85,7 +86,12 @@ let pellet = 0;
 const scan = () => ({ end: V(), hit: { p: q, crit: pellet++ === 0, t: 1, pt: V() } });
 const shot = Combat.shoot.call({ scan, custom: () => true }, p, V(), V(0, 0, -1), 'aa12');
 assert.equal(shot.hits[0].d, WEAPONS.aa12.crit);
-const hill = { ms: { t: 30, held: [0, 0] }, zones: [{ p: V() }], roster: [p], teamScore: [0, 0] };
+const hill = {
+  ms: { t: 30, held: [0, 0] },
+  zones: [{ p: V(), floor: new Float32Array(CIRCLE.turns * CIRCLE.rings) }],
+  roster: [p],
+  teamScore: [0, 0]
+};
 p.s.p.set(0, 0, 0);
 HOT.tick.call(hill, 0.99);
 p.team = 1;

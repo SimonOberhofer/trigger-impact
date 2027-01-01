@@ -1,21 +1,29 @@
 // Domination: three circles on the ground. Standing in one alone takes it, every zone held brings points.
 import * as THREE from 'three';
 import { clamp, damp } from '../util.js';
+import { CIRCLE, drawingOf, onGround, placeIn } from './ground.js';
 
-/** r radius, take seconds for one player from neutral to owned, crew speed-up per extra player, fade seconds back when left alone, every seconds per point */
-const ZONE = { r: 3.2, take: 3.5, crew: 0.5, most: 3, fade: 7, every: 2, worth: 2 };
+/** take seconds for one player from neutral to owned, crew speed-up per extra player, fade seconds back when left alone, every seconds per point */
+const ZONE = { take: 3.5, crew: 0.5, most: 3, fade: 7, every: 2, worth: 2 };
+/** how clear the line around it is */
+const RIM = 0.85;
 export const LETTERS = ['A', 'B', 'C'];
 
-/** is p in the circle, on the same floor? */
-export const within = (z, p) => p.alive && Math.hypot(p.s.p.x - z.p.x, p.s.p.z - z.p.z) < ZONE.r && p.s.p.y > z.p.y - 1 && p.s.p.y < z.p.y + 2.4;
+/** does p stand on its ground? */
+export const within = (z, p) => p.alive && onGround(z.floor, z.p, p.s.p);
+/** somewhere on its ground, at most r metres from the middle */
+export const spotIn = (z, r) => placeIn(z.floor, z.p, r);
 
-let geo;
-const shapes = () =>
-  (geo ||= {
-    ring: new THREE.RingGeometry(ZONE.r - 0.09, ZONE.r, 72).rotateX(-Math.PI / 2),
-    disc: new THREE.CircleGeometry(ZONE.r - 0.09, 72).rotateX(-Math.PI / 2),
-    wall: new THREE.CylinderGeometry(ZONE.r, ZONE.r, 1.1, 72, 1, true).translate(0, 0.55, 0)
-  });
+/** ground, rim and the glow above it in one: `kind` and `k` come from drawingOf() in ground.js */
+const LOOK = {
+  transparent: true,
+  depthWrite: false,
+  side: THREE.DoubleSide,
+  forceSinglePass: true, // back and front never cover each other
+  vertexShader: 'attribute vec3 kind;varying vec3 v;void main(){v=kind;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `varying vec3 v;uniform vec3 col;uniform float fill,line;
+    void main(){if(v.x<.5&&v.y>fill)discard;gl_FragColor=vec4(col,v.x<.5?.16*v.z:v.x<1.5?line:pow(1.-v.y,2.)*.34);}`
+};
 
 /** who of the two teams is in it */
 export const crewOf = (G, z) => [0, 1].map(t => G.roster.filter(p => p.team === t && within(z, p)));
@@ -29,41 +37,40 @@ export const Zones = {
   setZones() {
     this.dropZones();
     this.zoneT = 0; // seconds since the last point
-    const L = this.cfg.mode === 'zones' ? this.world.map.zones.map((p, i) => ({ p, l: LETTERS[i] })) : this.ask('spots') || [];
-    this.zones = L.map(z => ({ o: -1, c: 0, x: 0, ...z, ...this.zoneMesh(z.p) }));
+    const { zones, grounds } = this.world.map,
+      L = this.cfg.mode === 'zones' ? zones.map((p, i) => ({ p, l: LETTERS[i] })) : this.ask('spots') || [];
+    this.zones = L.map(z => {
+      const floor = grounds[zones.indexOf(z.p)];
+      return { o: -1, c: 0, x: 0, ...z, floor, m: this.zoneMesh(z.p, floor) };
+    });
   },
   dropZones() {
-    for (const z of this.zones || []) {
-      this.world.scene.remove(z.g);
-      for (const m of [z.mat, z.wallMat, z.disc.material]) m.dispose();
+    for (const { m } of this.zones || []) {
+      this.world.scene.remove(m);
+      m.geometry.dispose();
+      m.material.dispose();
     }
     this.zones = [];
   },
-  zoneMesh(p) {
-    const G = shapes(),
-      g = new THREE.Group(),
-      soft = { transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }, // flat: back and front never cover each other
-      mat = new THREE.MeshBasicMaterial({ ...soft, opacity: 0.85 }),
-      wallMat = new THREE.ShaderMaterial({
-        ...soft,
-        uniforms: { col: { value: new THREE.Color(1, 1, 1) } },
-        vertexShader: 'varying float h;void main(){h=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader: 'varying float h;uniform vec3 col;void main(){gl_FragColor=vec4(col,pow(1.-h,2.)*.34);}'
-      }),
-      disc = new THREE.Mesh(G.disc, new THREE.MeshBasicMaterial({ ...soft, opacity: 0.16 }));
-    disc.material.color = mat.color; // one colour for all parts
-    wallMat.uniforms.col.value = mat.color;
-    disc.position.y = 0.05;
-    const ring = new THREE.Mesh(G.ring, mat);
-    ring.position.y = 0.06;
-    g.add(ring, disc, new THREE.Mesh(G.wall, wallMat));
-    g.position.copy(this.world.afloat(p));
-    this.world.scene.add(g);
-    return { g, disc, mat, wallMat };
+  zoneMesh(p, floor) {
+    const all = drawingOf(floor, this.world.col.depth(p)),
+      three = from =>
+        new THREE.Float32BufferAttribute(
+          all.flatMap(q => q.slice(from, from + 3)),
+          3
+        ),
+      geo = new THREE.BufferGeometry().setAttribute('position', three(0)).setAttribute('kind', three(3));
+    const m = new THREE.Mesh(
+      geo,
+      new THREE.ShaderMaterial({ ...LOOK, uniforms: { col: { value: new THREE.Color(1, 1, 1) }, fill: { value: 0 }, line: { value: RIM } } })
+    );
+    m.position.copy(p);
+    this.world.scene.add(m);
+    return m;
   },
   /** one that no match ever clears away, see stock.js */
   sampleZone() {
-    return this.zoneMesh(new THREE.Vector3()).g;
+    return this.zoneMesh(new THREE.Vector3(), new Float32Array(CIRCLE.turns * CIRCLE.rings));
   },
   /** what a new host or a late guest needs to know */
   modeState() {
@@ -126,13 +133,12 @@ export const Zones = {
   showZones(dt) {
     const me = this.me;
     for (const z of this.zones) {
-      z.g.visible = this.phase === 'play' || (this.phase === 'end' && !this.winners.on);
-      const col = z.o < 0 ? '#ffffff' : this.side(z.o).color;
-      if (z.col !== col) z.mat.color.set((z.col = col));
-      // the disc fills up while somebody takes the zone
-      z.fill = damp(z.fill || 0, Math.abs(z.c), 10, dt);
-      z.disc.scale.setScalar(Math.max(0.001, z.fill));
-      z.mat.opacity = z.x ? 0.5 + 0.35 * Math.sin(this.time * 14) : 0.85;
+      const { col, fill, line } = z.m.material.uniforms,
+        c = z.o < 0 ? '#ffffff' : this.side(z.o).color;
+      z.m.visible = this.phase === 'play' || (this.phase === 'end' && !this.winners.on);
+      if (z.col !== c) col.value.set((z.col = c));
+      fill.value = damp(fill.value, Math.abs(z.c), 10, dt); // the ground fills up while somebody takes the zone
+      line.value = z.x ? 0.5 + 0.35 * Math.sin(this.time * 14) : RIM;
       z.mine = !!me && within(z, me);
     }
   }
