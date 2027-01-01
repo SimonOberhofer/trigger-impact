@@ -317,6 +317,7 @@ export const EVENTS = {
     // Only bots schedule a new life on death. People confirm after the delay.
     v.readyAt = this.time + e.rs;
     v.respawnAt = v.bot ? v.readyAt : 0;
+    const help = this.mode.assist || POINTS.assist;
     if (b && b !== v && !e.tk) {
       // everybody keeps the same tally of who owes whom
       const mine = b.against(v.id),
@@ -329,7 +330,7 @@ export const EVENTS = {
       if (e.b !== this.myId) this.bodyOf(b)?.rewarded(e);
       b.earn('kill', POINTS.kill);
       b.earn('medal', extra(e));
-      for (const id of e.as || []) this.players.get(id)?.earn('assist', POINTS.assist);
+      for (const id of e.as || []) this.players.get(id)?.earn('assist', help);
     }
     this.fallApart(v.id === this.myId ? null : v.av, v.s, e);
     if (v.id === this.myId) this.local.die(e, b);
@@ -339,7 +340,7 @@ export const EVENTS = {
       else this.sound.play(e.c ? 'critkill' : 'kill', { pos: chestOf(v.s), vol: e.c ? 0.25 : 0.4 });
     }
     for (const id of e.as || []) this.supplied(this.players.get(id));
-    if (e.as?.includes(this.myId)) this.ui.points('Assist', v.name, POINTS.assist);
+    if (e.as?.includes(this.myId)) this.ui.points('Assist', v.name, help);
     this.ui.feed(e, v, b);
   },
   fire(e) {

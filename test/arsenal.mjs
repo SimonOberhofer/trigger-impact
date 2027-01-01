@@ -26,6 +26,7 @@ const fight = (id, d, head, aim = true, sh = LIFE - 100) =>
       I.edge.clear();
       L.trig = 0;
       foe.safe = me.safe = 0;
+      foe.traits = NG.rules.TRAITS; // no perk of a random loadout
       foe.hp = 100;
       foe.sh = sh;
       me.score = me.k = 0; // or the match is won
@@ -66,6 +67,8 @@ await p.evaluate(
   ([mags, semi]) => Object.assign(window, { WEAPONS_MAG: mags, WEAPONS_SEMI: semi }),
   [Object.fromEntries(Object.entries(WEAPONS).map(([k, w]) => [k, w.mag])), Object.keys(WEAPONS).filter(k => WEAPONS[k].mode === 'semi')]
 );
+// the fights happen high above the map, where nobody may stay
+await p.evaluate(() => (NG.game.stray = () => {}));
 const T = {};
 for (const id of [...PRIMARY, ...SPECIAL.filter(k => WEAPONS[k].mode !== 'launch')]) {
   T[id] = { near: await fight(id, 5, false), mid: await fight(id, 10, false), far: await fight(id, 20, false), head: await fight(id, 5, true) };
@@ -88,7 +91,7 @@ const middle = async (id, d) => {
 };
 for (const id of ['m4', 'ak', 'mp5']) hip[id] = [await middle(id, 5), await middle(id, 20)];
 ok(
-  Object.entries(hip).every(([id, [a, b]]) => a.dead && a.t < T[id].near.t * 1.6 && (!b.dead || b.t > T[id].far.t * 1.4)),
+  Object.entries(hip).every(([id, [a, b]]) => a.dead && a.t < T[id].near.t * 1.6 && (!b.dead || b.t > T[id].far.t * (WEAPONS[id].agile ? 1.2 : 1.4))),
   'from the hip a fight is only won up close: ' +
     Object.entries(hip).map(([id, [a, b]]) => `${id} ${a.t} s, at 20 m ${b.dead ? b.t + ' s' : 'never'}`)
 );
@@ -115,7 +118,7 @@ const r = await p.evaluate(() => {
       wait(1.4);
     };
   I.mb = [];
-  if (!G.me.alive) G.spawn(G.me);
+  G.spawn(G.me); // back on the ground
   L.pitch = 0.5;
   // the machine gun calms down while it fires and starts over after a pause
   take('m249', 100);

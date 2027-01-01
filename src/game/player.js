@@ -147,6 +147,7 @@ export const MODES = {
     name: 'Juggernaut',
     from: 4,
     limit: 18,
+    assist: 100, // whoever wears it down has done most of the work
     sides: true,
     solo: true,
     time: 420,

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { ok } from './_page.mjs';
 
 const bundle = await build({
-  entryPoints: ['src/audio.js'],
+  stdin: { contents: `export { Sound } from './src/audio.js'; export { sounds } from './src/audio/bank.js';`, resolveDir: '.' },
   bundle: true,
   format: 'iife',
   globalName: 'Engine',
@@ -29,7 +29,8 @@ try {
       checks = [],
       check = (v, name) => checks.push([!!v, name]);
     s.init();
-    await s.load(() => Promise.resolve());
+    for (const q of Engine.sounds()) s.add(q);
+    s.ready();
     const t = s.tunes;
     const offsets = [],
       start = AudioBufferSourceNode.prototype.start;

@@ -285,5 +285,5 @@ export const clipOf = (w, n) => COMMON[n] || CLIPS[w][n] || { draw: drawClip, re
 /** seconds it takes, as long as nothing speeds it up */
 export const clipTime = (w, n) => (n === 'draw' ? WEAPONS[w].equip : clipOf(w, n)?.dur);
 /** the animations of a reload with `left` rounds in the weapon, one after the other; `n` is how many go in where that is done by hand */
-export const reloadSteps = (w, left = 0, n = WEAPONS[w].mag - left) => WEAPONS[w].shell ? ['rin', ...Array(n).fill('rshell'), left ? 'rout' : 'routp'] : [left ? 'reload' : 'reloadE'];
+const reloadSteps = (w, left = 0, n = WEAPONS[w].mag - left) => WEAPONS[w].shell ? ['rin', ...Array(n).fill('rshell'), left ? 'rout' : 'routp'] : [left ? 'reload' : 'reloadE'];
 export const reloadTime = (...of) => reloadSteps(...of).reduce((t, n) => t + clipTime(of[0], n), 0);

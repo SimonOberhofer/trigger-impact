@@ -2,7 +2,7 @@
 import { V } from './util.js';
 
 /** cells of a plan per metre, and how far it reaches past the edge of the map in metres */
-export const PER = 4;
+const PER = 4;
 const RIM = 2,
   /** what somebody on a floor sees of it, in metres above it: floor up to `step`, then it is in the way up to `head`. Below `drop` it is another floor */
   STEP = 0.8,

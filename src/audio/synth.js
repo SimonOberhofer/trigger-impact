@@ -166,7 +166,7 @@ export function level(b, want, window) {
   return fadeOut(b);
 }
 /** ends on silence, so that no sound stops with a click */
-export function fadeOut(b, len = 0.012) {
+function fadeOut(b, len = 0.012) {
   const n = Math.min(b.length, (len * SR) | 0);
   for (let i = 1; i <= n; i++) b[b.length - i] *= (i - 1) / n;
   return b;

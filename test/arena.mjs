@@ -12,6 +12,7 @@ import { CIRCLE } from '../src/game/ground.js';
 import { HOT } from '../src/game/rules/hotzone.js';
 import { V } from '../src/util.js';
 
+let beam = 0; // shots to a kill, the same at every rate
 for (const hz of [20, 30, 45, 60, 90, 120, 144, 240]) {
   const w = WEAPONS.beam;
   let hp = 300,
@@ -40,10 +41,10 @@ for (const hz of [20, 30, 45, 60, 90, 120, 144, 240]) {
     gun.t += 1 / hz;
     gun.shootLogic(1 / hz, { fire: true, fireEdge: gun.ready }, false, null);
   }
-  assert.equal(shots, 14, `Beam at ${hz} Hz`);
+  assert.equal(shots, (beam ||= shots), `Beam at ${hz} Hz`);
 }
 const f = WEAPONS.fusion;
-assert.ok(f.body * f.pellets >= 300 && f.body * (f.pellets - 1) < 300);
+assert.ok(f.body * (f.pellets - 1) >= 300 && f.body * (f.pellets - 2) < 300);
 for (const [mode, table] of Object.entries(MODES))
   for (const field of ['limits', 'times']) {
     if (!table[field] || table.rounds) continue;

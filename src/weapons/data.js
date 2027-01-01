@@ -33,7 +33,7 @@ export const WEAPONS = {
   mp5: {
     name: 'MP5', type: 'Submachine Gun', slot: 0, desc: 'Fast hands, fast feet. As accurate on the run and in the air as standing still.',
     mode: 'auto', rpm: 800, mag: 30, reserve: 150, reserveMax: 210, brick: 60,
-    body: 21, crit: 28, r0: 16, r1: 32, min: 0.45, zoom: 1.35, ads: 0.19, spread: 0.8, adsSpread: 0.2, bloom: 0.13, bloomMax: 1.2, magnet: 1.15,
+    body: 22, crit: 29, r0: 22, r1: 38, min: 0.45, zoom: 1.35, ads: 0.19, spread: 0.8, adsSpread: 0.2, bloom: 0.13, bloomMax: 1.2, magnet: 1.15,
     kick: [0.24, 0.17], kickRet: 11, vm: { z: 0.018, up: 1.5, roll: 1.1, y: 0.001 }, move: 1.07, shake: 0.24, equip: 0.92,
     tracer: 'pistol', flash: 0.6, reticle: 'cross', bot: [9, 0], force: 4,
     agile: true
@@ -41,7 +41,7 @@ export const WEAPONS = {
   vector: {
     name: 'KRISS Vector', type: 'Submachine Gun', slot: 0, desc: 'Melts plates up close, and nothing is empty sooner.',
     mode: 'auto', rpm: 1100, mag: 33, reserve: 165, reserveMax: 231, brick: 66,
-    body: 18, crit: 22, r0: 12, r1: 27, min: 0.5, zoom: 1.3, ads: 0.18, spread: 0.95, adsSpread: 0.3, bloom: 0.09, bloomMax: 1.3, magnet: 1.3,
+    body: 19, crit: 23, r0: 10, r1: 23, min: 0.45, zoom: 1.3, ads: 0.18, spread: 0.95, adsSpread: 0.3, bloom: 0.09, bloomMax: 1.3, magnet: 1.3,
     kick: [0.13, 0.2], kickRet: 12, vm: { z: 0.012, up: 0.8, roll: 1, y: 0.001 }, move: 1.06, shake: 0.2, equip: 0.97,
     tracer: 'pistol', flash: 0.55, reticle: 'cross', bot: [6, 0], force: 3.5,
     hit: { melt: 1.35 }
@@ -56,7 +56,7 @@ export const WEAPONS = {
   },
   m16: {
     name: 'M16A4', type: 'Burst Rifle', slot: 0, desc: 'Three rounds per pull, best through the ACOG. A hit throws off their aim.',
-    mode: 'burst', burst: 3, burstRpm: 950, rpm: 137, mag: 30, reserve: 90, reserveMax: 135, brick: 45,
+    mode: 'burst', burst: 3, burstRpm: 950, rpm: 130, mag: 30, reserve: 90, reserveMax: 135, brick: 45,
     body: 25, crit: 36, r0: 34, r1: 58, min: 0.6, zoom: 2.1, ads: 0.33, spread: 1.1, adsSpread: 0.05, bloom: 0.3, bloomMax: 1.8, magnet: 0.85,
     kick: [0.62, 0.2], kickRet: 8, vm: { z: 0.032, up: 3.4, roll: 1.6, y: 0.003 }, move: 0.98, shake: 0.42, equip: 1.29, scoped: true,
     tracer: 'rifle', flash: 0.85, reticle: 'chevron', bot: [24, 0], force: 4,
@@ -91,7 +91,7 @@ export const WEAPONS = {
   // no scope and no spread to speak of: three shots do it, two if both are headshots. Rounds go in one by one
   lever: {
     name: 'Model 1894', type: 'Lever-Action Rifle', slot: 0, desc: 'Three shots, two if both hit the head. Each one knocks them back a step.',
-    mode: 'semi', rpm: 86, mag: 8, reserve: 24, reserveMax: 36, brick: 12, shell: true,
+    mode: 'semi', rpm: 82, mag: 8, reserve: 24, reserveMax: 36, brick: 12, shell: true,
     body: 100, crit: 165, r0: 30, r1: 54, min: 0.7, zoom: 1.65, ads: 0.24, spread: 0.45, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 0.95,
     kick: [3.1, 0.5], kickRet: 7, vm: { z: 0.1, up: 9, roll: 3.5, y: 0.012 }, move: 1.03, shake: 1.05, equip: 1.1, bolt: true, pierce: 0.7,
     tracer: 'rifle', flash: 1.3, reticle: 'ring', bot: [20, 0.18], force: 6.5,
@@ -110,7 +110,7 @@ export const WEAPONS = {
   aa12: {
     name: 'AA-12', type: 'Automatic Shotgun', slot: 1, desc: 'Hold the trigger and walk forward. Nobody gets past it.',
     mode: 'auto', rpm: 300, mag: 8, reserve: 8, reserveMax: 24, brick: 8,
-    body: 10, crit: 13, pellets: 8, cone: 3.3, adsCone: 2.3, r0: 8, r1: 17, min: 0.12, zoom: 1.2, ads: 0.31, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.2,
+    body: 11, crit: 14, pellets: 8, cone: 2.8, adsCone: 2.1, r0: 8, r1: 17, min: 0.12, zoom: 1.2, ads: 0.31, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.2,
     kick: [1.5, 0.6], kickRet: 7, vm: { z: 0.07, up: 4, roll: 2.6, y: 0.008 }, move: 0.95, shake: 0.9, equip: 1.4,
     tracer: 'pellet', flash: 1.3, loud: true, reticle: 'spread', bot: [4, 0.05], botUse: [0, 7], force: 7,
     hit: { push: 6, back: 1.4 }
@@ -133,8 +133,8 @@ export const WEAPONS = {
   },
   fusion: {
     name: 'Fusion Rifle', type: 'Prototype', slot: 1, desc: 'Charge a volley. Every bolt drags them closer to you.',
-    mode: 'charge', charge: 0.58, rpm: 90, mag: 4, reserve: 4, reserveMax: 12, brick: 4,
-    body: 43, crit: 43, pellets: 7, boltGap: 0.024, cone: 2.1, adsCone: 0.85, r0: 17, r1: 32, min: 0.35, zoom: 1.45, ads: 0.26, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.1,
+    mode: 'charge', charge: 0.52, rpm: 90, mag: 4, reserve: 4, reserveMax: 12, brick: 4,
+    body: 50, crit: 50, pellets: 7, boltGap: 0.024, cone: 2.1, adsCone: 0.85, r0: 15, r1: 32, min: 0.35, zoom: 1.45, ads: 0.26, spread: 0, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.1,
     kick: [3.4, 0.8], kickRet: 6, vm: { z: 0.11, up: 8, roll: 4, y: 0.016 }, move: 0.98, shake: 1.3, equip: 1.22,
     tracer: 'fusion', flash: 1.3, reticle: 'charge', bot: [12, 0.2], botUse: [4, 14], force: 5.5,
     hit: { push: -4, back: 2 }
@@ -142,7 +142,7 @@ export const WEAPONS = {
   beam: {
     name: 'Beam Rifle', type: 'Prototype', slot: 1, desc: 'A constant beam that burns hotter the longer it stays on target, and holds them in place.',
     mode: 'beam', rpm: 720, mag: 60, reserve: 40, reserveMax: 180, brick: 50,
-    body: 16, crit: 21, ramp: 0.9, rampTime: 1.1, r0: 24, r1: 34, min: 0.35, zoom: 1.5, ads: 0.28, spread: 0.12, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.1,
+    body: 18, crit: 23, ramp: 0.9, rampTime: 1.1, r0: 24, r1: 34, min: 0.35, zoom: 1.5, ads: 0.28, spread: 0.12, adsSpread: 0, bloom: 0, bloomMax: 0, magnet: 1.1,
     kick: [0.05, 0.05], kickRet: 10, vm: { z: 0.004, up: 0.2, roll: 0.2, y: 0 }, move: 0.98, shake: 0.08, equip: 1.22,
     tracer: 'beam', flash: 0.45, reticle: 'beam', bot: [14, 0], botUse: [4, 24], force: 4,
     hit: { slow: [0.5, 0.3] }
@@ -198,8 +198,8 @@ export const THROWS = {
  */
 export const ABILITIES = {
   hook: { name: 'Grapple', type: 'Ability', cd: 11, range: 26, fly: 80, pull: 19, most: 1.7, high: 9, desc: 'A rope pulls you to where you aim. Jump to let go. You cannot shoot on it.' },
-  dash: { name: 'Dash', type: 'Ability', cd: 7, speed: 17, time: 0.17, fills: true, desc: 'A burst of speed to where you move, in the air too. A kill brings it back at once.' },
-  pulse: { name: 'Pulse', type: 'Ability', cd: 18, r: 26, desc: 'Shows every enemy around you through walls for three seconds.' }
+  dash: { name: 'Dash', type: 'Ability', cd: 6, speed: 17, time: 0.17, fills: true, desc: 'A burst of speed to where you move, in the air too. A kill brings it back at once.' },
+  pulse: { name: 'Pulse', type: 'Ability', cd: 20, r: 26, desc: 'Shows every enemy around you through walls for three seconds.' }
 };
 /**
  * What comes to the middle of the map, one after the other, announced `soon` seconds before: the heavy weapon or the Impact Core. first, every: seconds
@@ -211,7 +211,7 @@ export const CORE = { name: 'Impact Core', dur: 20, force: 2.4, charge: 5, speed
 /** what it is called that lies in the middle of the map */
 export const powerName = y => (y === 'core' ? CORE : WEAPONS[HEAVY]).name;
 /** kills in one life, or zones taken, that earn a streak; one is chosen per tier. A duel stops after the first */
-export const TIERS = [3, 6, 9];
+export const TIERS = [3, 5, 7];
 /** kills for the first one after so many lives without any */
 export const MERCY = { lives: 3, kills: 2 };
 // Streaks. dur: how long they last in seconds, `resist` scales damage taken meanwhile, call: what everybody else reads,
@@ -221,8 +221,8 @@ export const STREAKS = {
   jam: { tier: 0, name: 'Counter-UAV', dur: 20, air: 'jamT', call: 'Counter-UAV overhead', desc: 'Scrambles the radar of every enemy for twenty seconds.' },
   ammo: { tier: 0, name: 'Resupply', dur: 0, desc: 'Fills up all your weapons and grenades.' },
   strike: {
-    tier: 1, name: 'Airstrike', dur: 0, call: 'airstrike incoming', range: 70, delay: 1.1, shells: 8, spread: 4.8,
-    desc: 'Eight shells hit the spot you aim at after a second. Roofs protect.'
+    tier: 1, name: 'Airstrike', dur: 0, call: 'airstrike incoming', range: 70, delay: 1.1, shells: 12, spread: 5.5, seek: 10, near: 1.5,
+    desc: 'Twelve shells hit the spot you aim at and whoever runs around there. Roofs protect.'
   },
   crate: {
     tier: 1, name: 'Supply Drop', dur: 0, call: 'supply drop incoming', range: 40, fall: 2.6, height: 34, stay: 60, r: 1.3,
@@ -280,7 +280,7 @@ export const BLAST = {
   flash: { r: 0, dmg: 0, cause: 'flash', gravity: 17, reach: 0.3, bounce: true, fuse: 0.45, last: 1.7, back: true, dazzle: { r: 18, time: 3.6 } },
   stun: { r: 0, dmg: 0, cause: 'stun', gravity: 17, reach: 0.3, bounce: true, fuse: 0.35, last: 1.6, back: true, stun: { r: 7.5, time: 3, slow: 0.45 } },
   smoke: { r: 0, dmg: 0, cause: 'smoke', gravity: 17, reach: 0.3, bounce: true, fuse: 0.4, last: 2, back: true, leaves: 'smoke' },
-  n: { r: 4.4, dmg: 150, push: 13, direct: 85, cause: 'm79', gravity: 13, reach: 0.55 },
+  n: { r: 4.9, dmg: 160, push: 13, direct: 85, cause: 'm79', gravity: 13, reach: 0.55 },
   r: { r: 7, dmg: 330, push: 18, cause: 'rpg', gravity: 0, reach: 0.75 },
   s: { r: STREAKS.slam.r, dmg: STREAKS.slam.dmg, push: 16, cause: 'slam', gravity: 0, reach: 0 },
   a: { r: 5, dmg: 195, push: 13, cause: 'strike', gravity: 0, reach: 0.6 },

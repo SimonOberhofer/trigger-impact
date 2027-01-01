@@ -1,6 +1,6 @@
 // Everything that is thrown or fired and flies. Whoever sent it off simulates it and reports the blast; what each of them does
 // is written in BLAST.
-import { V, rnd, times } from '../util.js';
+import { V, pick, rnd, times } from '../util.js';
 import { BLAST, STREAKS, THROWS } from '../weapons/data.js';
 import { BOOMS } from '../weapons/feel.js';
 import { prop } from '../weapons/props.js';
@@ -26,6 +26,9 @@ const BANG = {
 export const CATCH = { reach: 2.8, host: 5 };
 /** metres from the middle of a body to where something sticks to it */
 const SKIN = 0.2;
+/** the shells of an airstrike: where they come from, seen from where they land, and metres a second */
+const SKY = V(6, 42, 4),
+  DROP = 58;
 const UP = V(0, 1, 0),
   LOOKS = { n: 'shell', r: 'rocket', a: 'strike', ...Object.fromEntries(Object.entries(THROWS).map(([id, t]) => [t.ty, id])) };
 /** the model of a projectile by its type */
@@ -66,10 +69,18 @@ export const Projectiles = {
     this.replay.note({ ...m, id: p.id });
     this.req(m);
   },
-  /** eight shells out of the sky around a point, called by p at this machine */
+  /** shells out of the sky around a point, called by p at this machine. Every second one looks for somebody who stands around there in the open */
   strike(p, at) {
     this.strikes.push({ p, at: at.clone(), t: STREAKS.strike.delay, n: STREAKS.strike.shells });
     if (p.id === this.myId) this.mark(at);
+  },
+  /** an enemy near an airstrike that has nothing over the head, where that one will be when the shell is down */
+  openTarget(p, at) {
+    const { seek } = STREAKS.strike,
+      open = this.roster.filter(q => q.alive && this.enemy(p, q) && q.s.p.distanceTo(at) < seek && !this.world.col.ray(headOf(q.s), UP, 40));
+    if (!open.length) return null;
+    const { s } = pick(open);
+    return s.p.clone().addScaledVector(s.v, SKY.length() / DROP);
   },
   mark(at) {
     this.beacons.push({ at: at.clone(), t: 0 });
@@ -82,9 +93,13 @@ export const Projectiles = {
       if ((s.t -= dt) <= 0 && s.n > 0) {
         const first = s.n-- === U.shells,
           a = rnd(6.28),
-          r = first ? 0 : U.spread * Math.sqrt(rnd(1)),
-          from = s.at.clone().add(V(Math.cos(a) * r + 6, 42, Math.sin(a) * r + 4));
-        this.launch(s.p, 'a', from, V(-6, -42, -4).normalize().multiplyScalar(58));
+          at = first || s.n % 2 ? null : this.openTarget(s.p, s.at),
+          r = first ? 0 : (at ? U.near : U.spread) * Math.sqrt(rnd(1)),
+          from = (at || s.at)
+            .clone()
+            .add(V(Math.cos(a) * r, 0, Math.sin(a) * r))
+            .add(SKY);
+        this.launch(s.p, 'a', from, SKY.clone().normalize().multiplyScalar(-DROP));
         s.t = rnd(0.1, 0.24);
       }
     this.strikes = this.strikes.filter(s => s.n > 0);

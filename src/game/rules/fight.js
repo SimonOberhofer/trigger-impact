@@ -57,7 +57,7 @@ export const FIGHT = {
       this.setZones();
       this.ui.news('Overtime', 'Take the zone in the middle');
     }
-    if (ms.won && old && !old.won) this.ui.round(ms.won[0], HOW[ms.won[1]]);
+    this.rule.ended.call(this, old, HOW);
   },
   tick(dt) {
     const { ms } = this,
