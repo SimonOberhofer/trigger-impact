@@ -189,6 +189,10 @@ export class World {
       { white, light } = (this.padParts ||= this.buildPad());
     return [...Object.values(this.mats), ...surf.samples(), ...backdrop.samples(), drift.sample, (this.banM ||= this.bannerMat()), white, light];
   }
+  /** the columns of light over the launch pads: in the menu the camera may stand right in one */
+  lightPads(on) {
+    if (this.padParts) this.padParts.light.visible = on;
+  }
   /** launch pads: a ring, a column of light and an arrow towards the landing spot */
   pads() {
     const P = (this.padParts ||= this.buildPad()),

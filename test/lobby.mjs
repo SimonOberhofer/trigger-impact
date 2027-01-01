@@ -22,8 +22,8 @@ await js(() => {
   window.press = (k, v) => document.querySelector(`#cfg [data-k=${k}][data-v="${v}"]`).click();
 });
 ok(
-  await js(() => NG.game.players.size === 1 && !count() && document.getElementById('bStart').disabled),
-  'a new room is empty: no bot nobody asked for'
+  await js(() => NG.game.players.size === 1 && !count() && document.getElementById('bStart').textContent === 'Start with bots'),
+  'a new room is empty: no bot nobody asked for, but one can start with some'
 );
 
 // ---------- the draw

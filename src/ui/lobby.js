@@ -129,7 +129,7 @@ export class Lobby {
             ? ''
             : net.sig?.up
               ? this.sent === net.code
-                ? 'Room is open. The link is copied, just send it to your friends.'
+                ? 'Room is open. The link is copied, just send it to your friends. They can join at any time.'
                 : 'Room is open. Send your friends the link, or tell them the code.'
               : this.offline
                 ? 'No connection to the matchmaking service. Check your internet or ad blocker.'
@@ -148,8 +148,8 @@ export class Lobby {
     this.rules();
     this.seats();
     $('bStart').hidden = !game.isHost;
-    $('bStart').disabled = few || game.hold;
-    $('bStart').textContent = few ? 'Waiting for players' : 'Start match';
+    $('bStart').disabled = game.hold;
+    $('bStart').textContent = few ? 'Start with bots' : 'Start match';
     $('bMaps').hidden = game.isHost; // the host gets there by choosing one
     this.status();
   }

@@ -226,7 +226,11 @@ async function boot() {
   };
   $('bSolo').onclick = () => alone({ bots: S.bots, rules: custom.cleanRules({ skill: S.skill }) });
   $('bRange').onclick = () => alone({ mode: 'range', anyMode: false, map: RANGE.id, rot: 0, bots: 7 });
-  $('bStart').onclick = begin;
+  $('bStart').onclick = () => {
+    // nobody is here yet: bots keep the host busy, and friends drop into the running match
+    if (game.players.size < 2) game.setRules({ bots: S.bots });
+    begin();
+  };
   $('bHost').onclick = () => room.open(undefined, false, true);
   const leaveMatch = () => {
     for (const id of ['top', 'board', 'dead', 'cam', 'click', 'finish']) $(id).hidden = true;
@@ -583,6 +587,7 @@ async function boot() {
     const I = step(dt, true),
       play = inMatch();
     veil.frame(menu.screen === 'maps');
+    world.lightPads(play || game.loading);
     if (game.loading) return menu.frame(dt); // it draws its own pictures
     R.vmVisible = play && hands();
     if (!still) hud.draw(dt);

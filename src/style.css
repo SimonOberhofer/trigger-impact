@@ -5009,7 +5009,7 @@ body.sum #shade {
   align-content: center;
   gap: 0.35em 0.7em;
 }
-#kit .ic {
+#kit :is(.ic, .badge) {
   width: min(3.5vh, 2vw);
   height: min(3.5vh, 2vw);
   color: var(--c, inherit);
