@@ -301,6 +301,7 @@ kbd {
 #points,
 #medals,
 #count,
+#away,
 #cam,
 #toast,
 #notes,
@@ -320,7 +321,7 @@ kbd {
 }
 /* a menu over the running match has the screen to itself */
 body.m:has(#top:not([hidden])) #ov,
-body.m :is(#hud, #top, #goal, #feed, #points, #medals, #toast, #chat, #dead, #big, #count, #cam) {
+body.m :is(#hud, #top, #goal, #feed, #points, #medals, #toast, #chat, #dead, #big, #count, #away, #cam) {
   visibility: hidden;
 }
 body.m #notes {
@@ -350,7 +351,7 @@ body.m:has(#invite:not([hidden])) #notes {
   position: relative;
   width: calc(62 * var(--u));
   height: calc(66 * var(--u));
-  padding-bottom: calc(15 * var(--u));
+  padding: calc(14 * var(--u)) 0 calc(16 * var(--u)); /* the number above, the key below, the icon in the middle between them */
   display: grid;
   place-items: center;
   color: var(--dim);
@@ -359,9 +360,9 @@ body.m:has(#invite:not([hidden])) #notes {
   isolation: isolate;
 }
 .ab .ic {
-  width: calc(31 * var(--u));
-  height: calc(31 * var(--u));
-  margin: calc(5 * var(--u)) calc(7 * var(--u)) 0 0;
+  display: block;
+  width: calc(25 * var(--u));
+  height: calc(25 * var(--u));
 }
 /* how many there are, in the corner that is free */
 .ab b {
@@ -404,7 +405,7 @@ body.m:has(#invite:not([hidden])) #notes {
   animation: ready var(--move-come) var(--slam);
 }
 /* an ability of a class has the colour of its perks */
-.ab.own::before {
+.ab.gift::before {
   background: var(--c);
   opacity: 0.55;
 }
@@ -419,11 +420,11 @@ body.m:has(#invite:not([hidden])) #notes {
   left: calc((158 + 132 * var(--radar, 1)) * var(--u));
   bottom: calc(82 * var(--u));
   width: calc(46 * var(--u));
-  height: calc(50 * var(--u));
+  height: calc(56 * var(--u));
 }
 #ap .ic {
-  width: calc(21 * var(--u));
-  height: calc(21 * var(--u));
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
 }
 #ak::before,
 #ap::before {
@@ -1001,6 +1002,25 @@ body:has(#cam:not([hidden])) #points {
     opacity: 0;
     font-stretch: 50%;
   }
+}
+/* outside of the map: seconds to come back */
+#away {
+  left: 0;
+  right: 0;
+  top: 20%;
+  display: none;
+  text-align: center;
+  font-size: calc(22 * var(--u));
+  font-weight: 700;
+}
+#away.on {
+  display: block;
+  animation: land var(--move-come) var(--slam);
+}
+#away b {
+  font-size: calc(96 * var(--u));
+  line-height: 1;
+  font-weight: 900;
 }
 /* what kind of replay in the upper bar, whose in the lower one, see ui/frame.js */
 #cam {

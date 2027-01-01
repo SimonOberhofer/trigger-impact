@@ -66,25 +66,23 @@ const out = await p
       three = (a, b, c) => ({ p1: a, p2: b, p3: c }),
       ahead = d => home.clone().addScaledVector(f, d);
 
-    // ---------- pushes
+    // ---------- hits
     life(me);
     life(A);
-    const pushed = (w, d) => {
+    // the whole of a shot in the body of somebody, and where it has moved them half a second later
+    const pushed = id => {
+      const w = WEAPONS[id];
       place(A, ahead(4));
       run(0.3);
       const from = A.s.p.clone();
       A.hp = 100;
       A.sh = 200;
-      G.damage(A, me, d, false, w, f.toArray());
-      let high = 0;
-      run(0.9, () => (high = Math.max(high, A.s.p.y - from.y)));
-      return [+A.s.p.clone().sub(from).dot(f).toFixed(2), +high.toFixed(2)];
+      G.damage(A, me, w.body * (w.mode === 'charge' ? 1 : w.pellets || 1), false, id, f.toArray());
+      run(0.5);
+      return A.s.p.distanceTo(from);
     };
-    const far = Object.fromEntries(Object.keys(WEAPONS).filter(id => WEAPONS[id].hit?.push).map(id => [id, pushed(id, WEAPONS[id].body * (WEAPONS[id].mode === 'charge' ? 1 : WEAPONS[id].pellets || 1))])); // prettier-ignore
-    is(
-      far.r870[0] > 2 && far.awm[0] > 2 && far.lever[0] > 0.6 && far.ak[0] > 0.05 && far.fusion[0] < -0.1,
-      'a hit moves a body by what its weapon says: ' + JSON.stringify(far)
-    );
+    const far = Object.keys(WEAPONS).filter(id => !WEAPONS[id].shot && pushed(id) > 0.02);
+    is(!far.length, 'no weapon pushes whoever it hits' + (far.length ? ', but ' + far : ''));
     place(A, ahead(4));
     run(0.3);
     G.damage(A, me, 18, false, 'm249', f.toArray());
@@ -97,14 +95,12 @@ const out = await p
     G.damage(A, me, 20, false, 'm4', f.toArray());
     is(melted === Math.round(20 * WEAPONS.vector.hit.melt) && A.sh === 180, 'the Vector melts plates: ' + [melted, 200 - A.sh]);
     place(me, home);
-    run(0.5);
-    L.pitch = -1.5;
     L.equip('r870');
     run(1.5);
     const jump = shoot => {
       place(me, home);
-      L.pitch = -1.5;
       run(0.6);
+      L.pitch = -1.5;
       press('jump');
       let top = 0;
       run(0.25);
@@ -114,8 +110,12 @@ const out = await p
       run(0.7, () => (top = Math.max(top, me.s.p.y - home.y)));
       return top;
     };
-    const [low, high] = [jump(false), jump(true)];
-    is(high > low + 0.8, `a shotgun lifts whoever fires it down in the air: ${low.toFixed(1)} m, ${high.toFixed(1)} m`);
+    const shells = L.it.mag,
+      [low, high] = [jump(false), jump(true)];
+    is(
+      L.it.mag < shells && Math.abs(high - low) < 0.05,
+      `nor whoever fires it: a jump of ${low.toFixed(2)} m, ${high.toFixed(2)} m with a shot of the 870`
+    );
     place(me, home);
     run(0.5);
     me.hp = 100;
@@ -141,7 +141,7 @@ const out = await p
       for (const up of [0.25, 0.15, 0.05, 0])
         for (const [, d] of free(home)) {
           const way = new V(d.x, up, d.z).normalize(),
-            at = G.grip(L.eye(), way);
+            at = G.grip(L.eye(), way)?.at;
           if (at && at.distanceTo(L.eye()) > 9) return at;
         }
     })();
@@ -269,17 +269,61 @@ const out = await p
     is(G.forceOf(me) > 2 * G.forceOf(B) && G.haste(me, 'm4') > 1, 'whoever has it hits harder and runs faster');
     me.coreT = 0;
 
-    // ---------- where nobody should be
+    // ---------- up onto a roof, and out of the map
+    life(me, three('suit', 'move', 'unshaken'));
+    const roof = (() => {
+      for (const n of G.nav.good)
+        for (const d of [new V(1, 0, 0), new V(-1, 0, 0), new V(0, 0, 1), new V(0, 0, -1)]) {
+          const eye = new V(n.x, n.y + 1.6, n.z),
+            wall = G.world.col.ray(eye, d, 12);
+          if (!wall || wall.dist < 4 || Math.abs(wall.normal.y) > 0.3) continue;
+          const top = G.world.col.ray(
+            wall.point
+              .clone()
+              .addScaledVector(d, 1.2)
+              .setY(n.y + 9),
+            up.clone().negate(),
+            9
+          );
+          if (!top || top.normal.y < 0.8 || top.point.y - n.y < 3.5 || G.footing(top.point) || G.outside(top.point)) continue;
+          const edge = wall.point
+              .clone()
+              .addScaledVector(d, 0.05)
+              .setY(top.point.y - 0.2),
+            hold = G.grip(eye, edge.clone().sub(eye).normalize());
+          if (hold && Math.abs(hold.n.y) < 0.3 && hold.at.distanceTo(edge) < 0.3) return { from: new V(n.x, n.y + 0.02, n.z), edge, y: top.point.y };
+        }
+    })();
+    place(me, roof.from);
+    run(0.6);
+    L.bag.t2 = 1;
+    look(roof.edge);
+    press('tacticalEdge');
+    keys.z = -1;
+    run(1.2);
+    delete keys.z;
+    run(0.5);
+    is(me.s.p.y > roof.y - 0.1 && me.s.grounded, `a hook in the edge of a roof takes one up there: ${me.s.p.y.toFixed(1)} of ${roof.y.toFixed(1)} m`);
+    const drop = G.dropSpot(me.s.p.clone());
+    run(9);
+    is(me.alive && !me.away && G.footing(drop), 'one can stay there, and what is dropped there lies where everybody can get it');
+    G.mode.low = true;
+    run(1);
+    const sent = me.away?.up && me.alive;
+    run(6);
+    delete G.mode.low;
+    is(sent && !me.alive, 'not in a mode without roofs: there one is told first');
     life(me);
-    const near0 = G.nav.near;
+    const beyond = new V(G.world.map.bounds.x + 4, 6, 0),
+      stay = s => run(s, () => place(me, beyond));
+    stay(4);
+    NG.hud.draw(1 / 60);
+    const out = !!me.away && me.alive && document.getElementById('away').textContent;
     place(me, home);
     run(0.2);
-    G.nav.near = () => null;
-    run(3);
-    const warned = me.alive;
-    run(5);
-    G.nav.near = near0;
-    is(warned && !me.alive, 'whoever stays where one cannot walk is told first, and falls');
+    const back = !me.away && me.alive;
+    stay(7);
+    is(/^[1-3]Outside/.test(out) && back && !me.alive, 'outside of the map one sees how long there is to come back: ' + out);
     return res;
   })
   .catch(e => [[false, e.stack || e.message]]);

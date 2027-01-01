@@ -18,9 +18,10 @@ export function winchOf(eye, yaw) {
 export const Ability = {
   /** the rope flies to where the body looks, if there is something to hold on to. See rope() for the rest of it */
   hook() {
-    const at = this.G.grip(this.eye(), this.dir());
-    if (!at) return void this.feel('nogrip');
-    this.rope = { at, t: -at.distanceTo(this.eye()) / HOOK.fly };
+    const hold = this.G.grip(this.eye(), this.dir());
+    if (!hold) return void this.feel('nogrip');
+    const { at } = hold;
+    this.rope = { ...hold, t: -at.distanceTo(this.eye()) / HOOK.fly };
     this.ads = 0;
     this.charge = this.burst = 0;
     this.feel('hooked', at);
@@ -50,7 +51,7 @@ export const Ability = {
     if (r.t < 0) return;
     if (!r.on) {
       r.on = true;
-      this.mv.tow = { at: r.at, pull: HOOK.pull, best: Infinity, t: 0 };
+      this.mv.tow = { at: r.at, n: r.n, pull: HOOK.pull, best: Infinity, t: 0 };
       this.feel('pulled');
     } else if (!this.mv.tow || I.jump || I.tacticalEdge || r.t > HOOK.most) this.letGo();
   },

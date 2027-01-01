@@ -213,6 +213,16 @@ export class Hud {
     if (n || !this.swell) this.sound.play(n ? 'beep' : 'start', { vol: n ? 0.8 : 0.6, vary: 0, wet: 0.1 });
     if (!n) this.swell = false;
   }
+  /** outside of the map: how long there is to come back */
+  away(a) {
+    const n = a ? Math.max(1, Math.ceil(a.till - this.game.time)) : 0;
+    if (n === (this.left || 0)) return;
+    this.left = n;
+    $('away').className = n ? 'on' : '';
+    if (!n) return;
+    $('away').innerHTML = `<b>${n}</b><p>${a.up ? 'No roofs in this mode, get down' : 'Outside the map, come back'}</p>`;
+    this.sound.play('beep', { vol: 0.6, vary: 0, wet: 0.1 });
+  }
   /** no points and medals on top of the final scoreboard */
   hush() {
     this.kills.clear();
@@ -252,6 +262,7 @@ export class Hud {
     this.death(me);
     this.objective.dom();
     this.countdown();
+    this.away(on && me.away);
     this.kills.update(dt);
     if (!on || !this.local.it) return;
     this.ammo();
@@ -266,7 +277,7 @@ export class Hud {
       this.cls(id, 'none', !own);
       // grenades are counted, the ability of a class says when it is back
       if (own) this.ability(id, v, own, action, cd ? (v < 1 ? Math.ceil((1 - v) * cd) : '') : Math.floor(v));
-      this.cls(id, 'own', !!cd);
+      this.cls(id, 'gift', !!cd);
     }
     this.sty('at', '--c', ABILITIES[L.kit.t2] ? `var(--${colourOf(me.kit)})` : '');
     // a knife out of a kill lies on top of the grenade and is thrown first

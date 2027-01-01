@@ -132,6 +132,7 @@ export const MODES = {
   },
   infection: {
     name: 'Infection',
+    low: true, // nobody hides on a roof: the infected only have knives
     from: 4,
     limits: { 2: 2, 12: 12 }, // only for the bars at the top: everybody is still there
     sides: true,
@@ -267,7 +268,8 @@ export class Player {
     this.rushT = 0; // faster until then, after a kill
     this.stunT = 0; // hardly moves until then, because of `stunBy`
     this.coreT = 0; // seconds left of the Impact Core
-    this.astray = 0; // seconds away from where one can walk
+    this.astray = 0; // host: seconds outside of the map
+    this.away = null; // and what everybody knows of it: until when to come back, see stray() in impact.js
     this.pulseT = 0; // no pulse until then
     this.plateT = 0; // the last plate put in by hand
     this.supplyT = 0; // a hit with a grenade recharges it again from then on

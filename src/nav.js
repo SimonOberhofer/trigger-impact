@@ -1,4 +1,6 @@
 import { V, angDiff, dirFrom, finish } from './util.js';
+/** metres from the middle of the widest roof to the ground beside it: whoever is up there is looked for below, and finds down again */
+export const WIDE = 16;
 /** Walkable grid sampled from the level, with jump, drop and launch-pad links. */
 export class Nav {
   constructor(col, map) {
@@ -190,13 +192,14 @@ export class Nav {
     if (s.yaw !== undefined) this.looks.set(s, best); // one of the map, it will be asked for again
     return best;
   }
-  near(p) {
+  /** the nearest place to walk on, at most so many metres away to the side */
+  near(p, far = 5) {
     let best = null,
       bd = 1e9;
     const x = Math.round(p.x),
       z = Math.round(p.z);
     // ring by ring, until nothing farther out can be nearer: right above there may be a roof while the floor is a step away
-    for (let r = 0; r < 5 && bd > (r - 0.5) ** 2; r++)
+    for (let r = 0; r < far && bd > (r - 0.5) ** 2; r++)
       for (let i = -r; i <= r; i++)
         for (let j = -r; j <= r; j++) {
           if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
@@ -213,8 +216,8 @@ export class Nav {
     return best;
   }
   path(from, to) {
-    const s = this.near(from),
-      g = this.near(to);
+    const s = this.near(from, WIDE),
+      g = this.near(to, WIDE);
     if (!s || !g) return null;
     // tables for the whole map that are used again and again: `round` tells what of them belongs to this search
     const { N } = this,
