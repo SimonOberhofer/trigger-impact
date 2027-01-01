@@ -492,7 +492,7 @@ export const parts = (kit, { seed = 11, facets = false, slab, foot } = {}) => {
   /** wall with doors and windows, see `panel`. Frames in the `frame` material. sill: { y, mat } threshold in every door, y: how far the higher floor lies above the wall's foot */
   const facade = (axis, at, a, b, y, h, t, holes = [], { frame = 'trim', sill: low, ...o } = {}) => {
     panel(axis, at, a, b, y, h, t, holes, o);
-    const { lining, mat, ...rest } = o,
+    const { lining: _lining, mat: _mat, ...rest } = o,
       put = (p, q, y0, y1, th) =>
         axis === 'x'
           ? box((p + q) / 2, y + y0, at, q - p, y1 - y0, th, frame, { ...rest, ...deco, b: 0.01, seg: 3 })

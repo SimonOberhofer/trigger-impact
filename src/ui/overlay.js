@@ -1,6 +1,6 @@
 // Everything the HUD draws on its canvas: name plates, crosshair, hit markers, damage numbers, medals. The radar has a file of its own.
-import { V, clamp, damp, lerp, smooth } from '../util.js';
-import { chestOf, headOf } from '../game/player.js';
+import { V, clamp, lerp, smooth } from '../util.js';
+import { headOf } from '../game/player.js';
 import { BLAST, PLATES } from '../weapons/data.js';
 import { AMBER, BLUE, ORANGE, RED, SHIELD, WHITE, font } from './dom.js';
 import { iconPath } from './icons.js';

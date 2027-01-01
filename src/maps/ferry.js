@@ -119,7 +119,6 @@ export default {
   build(kit) {
     const { box, ramp, cyl, glow, water, add, xf } = kit,
       {
-        flat,
         deck,
         edging,
         board,
@@ -130,7 +129,6 @@ export default {
         hull,
         prism,
         blob,
-        railing,
         rope,
         bunting
       } = parts(kit, { seed: 8, slab: { b: 0.03, seg: 1.1 }, foot: { mat: 'dark', h: 0.24, t: 0.03 } }),

@@ -18,7 +18,7 @@ Open `impact.html` in a current Chrome, Edge or Firefox.
 
 All keys and controller buttons can be changed under **Settings**, **Keys**.
 
-The website is on GitHub Pages, at `https://simonoberhofer.github.io/<name of the repository>/`. Every push to `main` updates it (`.github/workflows/pages.yml`).
+The website is on GitHub Pages, at `https://simonoberhofer.github.io/<name of the repository>/`. Every push to `main` updates it (`.github/workflows/pages.yml`), if the quick tests pass.
 Nothing in the game knows that name: the build reads it from the address of the repository.
 The file works without it. People on the website and with the file can share a room as long as both show the same version.
 
@@ -119,7 +119,9 @@ How fast everybody moves is in `src/physics.js` (`MOVE`, `FEET`, `SLIDE`).
 
 ## Tests
 
-Build with `npm run dev` first. Every test is a script in `test/` and explains itself in its first line, for example:
+`npm test` builds and runs the quick ones in about a minute and a half, the same as before every update of the website. `npm run test:all` runs everything that can fail by itself. `node test/run.mjs kill scope` runs only these, several at the same time; what they said is in `dist/tests/`.
+
+To run a script by hand, build with `npm run dev` first. Every test is a script in `test/` and explains itself in its first line, for example:
 
     node test/rules.mjs              # healing, explosives, what kills are worth
     node test/perks.mjs              # plates by hand and by kills, every perk, bonus and wildcard
@@ -214,8 +216,8 @@ Build with `npm run dev` first. Every test is a script in `test/` and explains i
 The monkey prints a fingerprint of everything that happened. The same seed gives the same one, so a clean-up
 that must not change the game can be checked against the version before it.
 
-`test/mp.mjs`, `test/mpfull.mjs`, `test/mpmodes.mjs`, `test/mpgoals.mjs`, `test/mpknife.mjs`, `test/mpstreaks.mjs`, `test/mpcustom.mjs`, `test/mpmaps.mjs`, `test/mpload.mjs`, `test/invite.mjs`, `test/dropin.mjs`, `test/latecomer.mjs` and `test/handover.mjs` connect real browser pages and need a local MQTT broker (9001),
-a PeerServer (9002) and `dist/dev.html` served on port 9003.
+`test/mp.mjs`, `test/mpfull.mjs`, `test/mpmodes.mjs`, `test/mpgoals.mjs`, `test/mpknife.mjs`, `test/mpstreaks.mjs`, `test/mpcustom.mjs`, `test/mpmaps.mjs`, `test/mpload.mjs`, `test/invite.mjs`, `test/dropin.mjs`, `test/latecomer.mjs` and `test/handover.mjs` connect real browser pages and need a broker, a PeerServer and a web server on
+this machine. `node test/run.mjs online` starts them by itself, `node test/_servers.mjs` keeps them running for a single test.
 
 ## Credits
 

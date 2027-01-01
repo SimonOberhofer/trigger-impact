@@ -145,7 +145,7 @@ Then the checks for every map that changed:
     node test/nav.mjs bazaar         # bots find all ways, "all good"
     node test/climb.mjs bazaar       # nobody gets stuck, "stuck 0"
     node test/season.mjs ffa minutes=3 maps=bazaar
-    npm test
+    npm run test:all
 
 Check the `view` of the map: the picture on the map card should show the landmark. If shared parts changed, also look at an unchanged map that uses them.
 

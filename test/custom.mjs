@@ -319,8 +319,9 @@ if (part('rules')) {
       const [me, A] = T.play({ back: 0.3, killcam: 0 });
       G.kill(me, A, 'm4', false);
       is(L.dead?.cam === 'over', 'no killcam');
+      T.run(back * 0.3 + 0.1);
       G.handle(me.id, { k: 'go' });
-      T.run(back * 0.3 + 0.3);
+      T.run(0.1);
       is(me.alive, 'and back in the match right after the short wait');
       T.play({ score: 0.5 });
       const goal = G.mode.limit;

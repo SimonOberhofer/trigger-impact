@@ -12,7 +12,7 @@ import { ranking } from './points.js';
 import { roleOf } from './roles.js';
 import { platesOf, rested, shieldOf } from './perks.js';
 import { RULE_REQUESTS } from './rules.js';
-import { COLORS, MODES, Player, SEATS, cleanName, freeColor, onBody, r2, r3 } from './player.js';
+import { COLORS, Player, SEATS, cleanName, freeColor, onBody, r2, r3 } from './player.js';
 
 /** seconds the best three stand there after a match and its films */
 const PODIUM_TIME = 9,

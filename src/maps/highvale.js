@@ -145,7 +145,7 @@ export default {
     const { ramp, cyl, glow, add, xf, fall } = kit,
       /** laths and posts are too thin for anybody to see that their edges are sharp */
       box = (x, y, z, w, h, d, mat, o = {}) => kit.box(x, y, z, w, h, d, mat, [w, h, d].sort((a, b) => a - b)[1] < 0.3 ? { ...o, b: 0 } : o),
-      { flat, mass, deck, edging, sill, cover, facade, pool, tree, bush, spruce, gable, bluff, rope, bunting, sconce } = parts(kit, {
+      { flat, mass, deck, edging, sill, cover, facade, pool, bush, spruce, gable, bluff, rope, bunting, sconce } = parts(kit, {
         seed: 6,
         slab: { b: 0.05, seg: 1.2 }
       }),

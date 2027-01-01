@@ -21,7 +21,7 @@ Measure every idea against these principles.
 ## Working
 
 - Commit straight to `main`, no pull requests, in small steps that run. Every push goes live, that is fine while people play.
-- `npm run dev` builds `dist/dev.html` for the tests, `window.NG` is the way into the running game. `npx prettier --check src test *.mjs` has to pass.
+- `npm run dev` builds `dist/dev.html` for the tests, `window.NG` is the way into the running game. `npm test` has to pass before a push, it checks formatting and lint too: what fails does not go live.
 - Test features with scripts in `test/`, only the ones that fit. By hand and with pictures once after a large package. No test twice.
 
 ## Documents

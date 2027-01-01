@@ -70,7 +70,6 @@ function blade(b) {
 
 export function knifeModel() {
   const b = new Build(glowMat(6, 0.5, 0.35)),
-    turn = [LEAN, 0, 0],
     box = (mat, u, v, x, len, w, t, bev = 0.0012) => {
       const [f, y] = at(u, v);
       b.box(mat, x, y, f, t, len, w, bev, [-LEAN, 0, 0]);

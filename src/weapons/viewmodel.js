@@ -8,7 +8,7 @@ import { CARRY, carry, putIn, tapping } from './carry.js';
 import { WEAPONS, FLASHCOL, HEAVY } from './data.js';
 import { FEEL, FLASH, flames } from './feel.js';
 import { caseMat, caseShape } from '../litter.js';
-import { POCKET, PUT, REACH, WORN, clipOf, gripAt, heldAt, inHand, kindle, litAt, reached, thumbAt, touches, track, Z } from './clips.js';
+import { POCKET, PUT, WORN, clipOf, gripAt, heldAt, inHand, kindle, litAt, reached, thumbAt, touches, track, Z } from './clips.js';
 import { HandClock } from './handclock.js';
 import { cues } from './cues.js';
 import { paint } from './screens.js';

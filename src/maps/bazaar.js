@@ -115,7 +115,7 @@ export default {
       glow = (x, y, z, w, h, d, o) => raw.glow(x, y, z, w, h, d, { ...o, ...N }),
       ramp = (a, b, c, d, e, f, w, m = 'stone', o) => raw.ramp(a, b, c, d, e, f, w, m, { ...o, ...N }),
       add = (g, m, o) => raw.add(g, m, { ...o, ...N });
-    const { flat, deck, edging, sill, board, cover, crate, pillar, wall, arch, dome, rock, palm, rope, bunting, creeper } = parts(
+    const { flat, deck, edging, sill, board, cover, crate, pillar, wall, arch, dome, rock, palm, bunting, creeper } = parts(
         { ...raw, box, cyl, glow, add },
         { slab: { b: 0.05, seg: 0.9 }, foot: { mat: 'dark', h: 0.26, t: 0.04 } }
       ),

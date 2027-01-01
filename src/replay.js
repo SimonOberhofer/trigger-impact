@@ -740,7 +740,6 @@ export class Replay {
       if (this.ride?.f.ty === e.ty && this.ride.f.by === e.id) this.flight.shake = 1;
     } else if (e.k === 'fire' && e.id === by) {
       const again = this.hand(e), // a later bolt of the same pull
-        w = WEAPONS[e.w],
         through = E.scoped > 0.5,
         way = dirFrom(E.s.yaw, E.s.pitch),
         m = through ? this.cam.position.clone().addScaledVector(way, 0.8) : this.vm.muzzleWorld(this.cam);

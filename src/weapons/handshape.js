@@ -70,7 +70,6 @@ function skeleton(P, out) {
 }
 const REST = skeleton(BIND, Array.from({ length: JOINTS }, M)),
   BACK = REST.map(m => m.clone().invert()),
-  half = M(),
   ps = V(),
   ss = V();
 /** how a pose moves the skin of a right hand, one matrix per bone */
@@ -241,8 +240,7 @@ function held(x, y, z) {
     const d = finger(j, x, y, z);
     if (d < best) ((best = d), (i = j));
   }
-  const f = i < 4 ? FINGERS[i] : THUMB,
-    L = LINES[i],
+  const L = LINES[i],
     b = 1 + i * 6,
     // how far past a joint, from 0 to 1
     past = (j, r) => {

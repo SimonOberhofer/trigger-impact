@@ -53,6 +53,7 @@ export async function studio(built) {
   p.on('console', m => /Light bake/.test(m.text()) && console.warn(m.text()));
   await p.setContent('<body style="margin:0"><canvas style="display:block;width:100vw;height:100vh"></canvas>');
   await p.addScriptTag({ content: js });
+  /* global shoot */ // in the page
   return { shoot: async (...a) => Buffer.from(await p.evaluate(a => shoot(...a), a), 'base64'), close: () => b.close() };
 }
 

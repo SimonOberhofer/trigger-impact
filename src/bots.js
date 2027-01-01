@@ -612,7 +612,7 @@ export class Bot {
   }
   /** nobody in view: a plate as soon as there has been peace for a while and there are rounds in the magazine, then more rounds */
   plates(I, T) {
-    const { p, G, body } = this,
+    const { p, body } = this,
       { busy } = body.hands,
       { w, it } = body;
     if (T) this.lone = graded(PLATING, this.level);

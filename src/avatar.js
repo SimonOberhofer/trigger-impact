@@ -22,7 +22,6 @@ const /** ankle above the ground with the sole flat */
   X = V(1, 0, 0),
   Y = V(0, 1, 0),
   DOWN = V(0, -1, 0),
-  way = V(),
   q1 = new THREE.Quaternion(),
   q2 = new THREE.Quaternion(),
   q3 = new THREE.Quaternion(),
