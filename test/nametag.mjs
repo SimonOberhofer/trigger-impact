@@ -63,7 +63,7 @@ await js(() => {
 });
 ok((await seat(1)) === 'Anna1' && (await seat(3)) === 'Cleo', 'a new card shows at once');
 await js(() => {
-  const r = { id: 'a', at: Date.now(), mode: 'ffa', map: '', won: true, done: true, humans: true, secs: 400, pts: 9000, k: 1, d: 1, a: 0 };
+  const r = { id: 'a', at: Date.now(), mode: 'ffa', map: 'depot', won: true, done: true, humans: true, secs: 400, pts: 9000, k: 1, d: 1, a: 0 };
   NG.progress.add(r);
 });
 ok(await js(() => NG.game.me.card.l === NG.progress.level.level && NG.game.me.card.l > 1), 'the room sees the own new level');

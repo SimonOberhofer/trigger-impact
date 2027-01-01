@@ -29,6 +29,23 @@ const settled = async () => {
   throw new Error('the menu never comes to rest');
 };
 
+/** the same picture; an edge may be rounded to the next of 255 steps */
+const alike = (a, b) =>
+  p.evaluate(
+    async pics => {
+      const [x, y] = await Promise.all(
+        pics.map(async data => {
+          const img = await createImageBitmap(await (await fetch('data:image/png;base64,' + data)).blob()),
+            c = new OffscreenCanvas(img.width, img.height).getContext('2d');
+          c.drawImage(img, 0, 0);
+          return c.getImageData(0, 0, img.width, img.height).data;
+        })
+      );
+      return x.length === y.length && x.every((v, i) => Math.abs(v - y[i]) <= 1);
+    },
+    [a, b].map(q => q.toString('base64'))
+  );
+
 // ---------- preferences of the system
 for (const screen of ['home', 'loadout', 'options']) {
   await p.emulateMedia(PLAIN);
@@ -39,7 +56,7 @@ for (const screen of ['home', 'loadout', 'options']) {
   await p.emulateMedia(OTHER);
   await done();
   const other = await settled(),
-    same = plain.equals(other);
+    same = plain.equals(other) || (await alike(plain, other));
   if (!same) for (const [k, v] of Object.entries({ plain, other })) fs.writeFileSync(`/tmp/looks_${screen}_${k}.png`, v);
   ok(same, `${screen}: the same picture with reduced motion, high contrast and dark mode`);
 }

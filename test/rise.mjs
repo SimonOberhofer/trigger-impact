@@ -43,10 +43,13 @@ const { outputFiles } = await esbuild.build({
   define: { DEV: 'true', SITE: '""', REPO: '""', RELEASE: '""', BUILD: '""' },
   plugins: [
     {
-      name: 'pictures', // the maps have none here
+      name: 'pictures', // the maps have empty ones here
       setup(b) {
         b.onResolve({ filter: /^map-pictures$/ }, () => ({ path: 'map-pictures', namespace: 'none' }));
-        b.onLoad({ filter: /./, namespace: 'none' }, () => ({ contents: 'module.exports = {}' }));
+        b.onLoad({ filter: /./, namespace: 'none' }, () => ({
+          contents: `module.exports = Object.fromEntries(require('./src/maps/index.js').MAPS.map(m => [m.id, '']))`,
+          resolveDir: ROOT
+        }));
       }
     }
   ]
