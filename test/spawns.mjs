@@ -61,6 +61,7 @@ for (const def of MAPS.filter(m => !only.length || only.includes(m.id))) {
           mode: { team },
           gadgets: new Map(),
           zones: [],
+          sided: team,
           enemy: (a, b) => a !== b && (!team || a.team !== b.team)
         },
         { p } = G.spawnPoint(roster[0]),
@@ -70,7 +71,7 @@ for (const def of MAPS.filter(m => !only.length || only.includes(m.id))) {
       close += d.near < 6;
       way += d.near / ROUNDS;
     }
-    if (seen > ROUNDS * 0.12) problems.push(`in sight of an enemy ${seen} times of ${ROUNDS}${team ? ' in teams' : ''}`);
+    if (seen > ROUNDS * 0.05) problems.push(`in sight of an enemy ${seen} times of ${ROUNDS}${team ? ' in teams' : ''}`);
     if (close > ROUNDS * 0.015) problems.push(`next to an enemy ${close} times`);
     report.push(`${team ? 'teams' : 'alone'} of ${n}: seen ${seen}/${ROUNDS}, ${way.toFixed(0)} m to the next enemy`);
   }
@@ -82,7 +83,17 @@ for (const def of MAPS.filter(m => !only.length || only.includes(m.id))) {
         return { id, alive: id > 0, team: id % 2, s: { p: V(q.x, q.y, q.z), crouch: 0 } };
       }),
       zones = map.zones.map(p => ({ p, x: 0, o: Math.floor(dice() * 3) - 1 })),
-      G = { ...Spawns, world: { map, col }, nav, roster, zones, mode: { team: true }, gadgets: new Map(), enemy: (a, b) => a.team !== b.team },
+      G = {
+        ...Spawns,
+        world: { map, col },
+        nav,
+        roster,
+        zones,
+        mode: { team: true },
+        sided: true,
+        gadgets: new Map(),
+        enemy: (a, b) => a.team !== b.team
+      },
       { p } = G.spawnPoint(roster[0]);
     walks.push(
       Math.min(

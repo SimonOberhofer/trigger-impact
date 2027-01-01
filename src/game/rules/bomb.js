@@ -3,7 +3,7 @@
 import { V, pick } from '../../util.js';
 import { BLAST } from '../../weapons/data.js';
 import { prop } from '../../weapons/props.js';
-import { LETTERS, within } from '../zones.js';
+import { LETTERS, spotIn, within } from '../zones.js';
 import { r3 } from '../player.js';
 import { ROUNDS, alive, ends } from './rounds.js';
 
@@ -180,7 +180,7 @@ export const BOMB = {
     const { ms } = this;
     if (ms.ph === 'over') return undefined;
     if (ms.ph === 'set') return brain.around(V(...ms.at), p.team === ms.atk ? 6 : 0.9);
-    if (p.team === ms.atk) return brain.around(this.zones[this.plan].p, 1.8);
+    if (p.team === ms.atk) return spotIn(this.zones[this.plan], 1.8);
     // half of them at each place, on the lookout
     const i = alive(this, p.team).indexOf(p) % 2;
     return brain.around(this.zones[i].p, 7);

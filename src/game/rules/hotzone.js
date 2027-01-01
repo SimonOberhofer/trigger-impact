@@ -1,6 +1,6 @@
 // Hardpoint: one zone at a time, and it moves on. A team that has it for itself gets a point every second.
 import { pick } from '../../util.js';
-import { LETTERS, crewOf } from '../zones.js';
+import { LETTERS, crewOf, spotIn } from '../zones.js';
 
 /** seconds before the zone moves in which the next one is known, seconds held for the points of a player */
 const SOON = 12,
@@ -52,8 +52,9 @@ const rules = {
   },
   aim(p, brain) {
     const { ms } = this,
-      to = ms.t < SOON - 4 && brain.calm > 0.45 ? this.world.map.zones[ms.n] : this.zones[0]?.p;
-    return brain.mem && brain.mem.p.distanceTo(brain.mv.pos) < 12 ? undefined : to && brain.around(to, 2.4);
+      [z] = this.zones;
+    if (!z || (brain.mem && brain.mem.p.distanceTo(brain.mv.pos) < 12)) return;
+    return ms.t < SOON - 4 && brain.calm > 0.45 ? brain.around(this.world.map.zones[ms.n], 2.4) : spotIn(z, 2.4);
   },
   marks() {
     const { ms } = this;
