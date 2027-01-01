@@ -235,6 +235,7 @@ export class Stage {
   /** what is on the rack, also usable on top of a running match */
   rackUp(dt, on) {
     const panel = $('show').getBoundingClientRect(),
+      cards = $('load').getBoundingClientRect().right, // 0 while they are not there
       frame = this.frame?.isConnected && this.frame.getBoundingClientRect(),
       W = innerWidth,
       H = innerHeight;
@@ -261,7 +262,7 @@ export class Stage {
     const far = 1.25,
       px = (2 * far * Math.tan((20 * Math.PI) / 180)) / H,
       fit = (l, r, t, b) => ({ x: (l + r) / 2, y: (t + b) / 2, s: Math.min(((r - l) * 0.9) / room.w, ((b - t) * 0.84) / room.h) }),
-      over = near ? fit(W * 0.04, W * 0.96, H * 0.17, panel.top) : fit(W * (W > 900 ? 0.66 : 0.57), W * 0.98, H * 0.04, panel.top),
+      over = near ? fit(W * 0.04, W * 0.96, H * 0.17, panel.top) : fit(Math.max(W * 0.57, cards), W * 0.98, H * 0.04, panel.top),
       beside = near && panel.left > W * 0.3 ? fit(W * 0.04, panel.left, H * 0.17, H * 0.86) : over,
       best = frame ? fit(frame.left, frame.right, frame.top, frame.bottom) : beside.s > over.s ? beside : over,
       goal = {

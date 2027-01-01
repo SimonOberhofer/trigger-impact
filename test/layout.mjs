@@ -168,7 +168,7 @@ const PAGES = {
     NG.input.k.clear();
     NG.game.cfg.rot = 2;
     NG.game.left = 0.01;
-    NG.game.replay.finale = () => {};
+    NG.game.replay.finale = () => setTimeout(() => NG.menu.announce(NG.menu.banner), 200); // no film: the result goes to its corner
     Object.defineProperty(NG.game.replay, 'busy', { get: () => false });
     Object.defineProperty(NG.game.winners, 't', { get: () => 9, set() {} }); // the panels are in at once
     // as many awards as there can be

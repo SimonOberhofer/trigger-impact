@@ -395,6 +395,7 @@ export class Replay {
       this.reel.shift();
       if (clip) return this.play(clip);
     }
+    this.game.ui.replay(null); // without any film the result still makes room for the podium
   }
   play(clip) {
     this.stop(this.reel);
