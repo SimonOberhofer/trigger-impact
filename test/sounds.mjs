@@ -15,7 +15,7 @@ const BANK = { ...GUNS, ...EFFECTS, ...HANDLING, ...MOVEMENT, ...DESIGNED, ...FO
   db = x => 10 * Math.log10(x + 1e-12);
 /** what the body does: always behind the weapons */
 const SOFT = ['cloth', 'slash', 'unsheath', 'whoosh2', 'throw', 'jump', 'land', 'slide', 'wind'],
-  LOOPS = ['wind', 'beam', 'drone', 'torch', 'falls'];
+  LOOPS = ['wind', 'beam', 'drone', 'torch', 'falls', 'ropereel'];
 
 /** loudest 50 ms, and how much of the energy lies above 3 kHz: without it everything sounds as if under water */
 function measure(b) {

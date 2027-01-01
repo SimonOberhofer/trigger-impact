@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { Avatar } from './avatar.js';
 import { OUTFITS, geos } from './avatar/body.js';
+import { Rope } from './game/rope.js';
 import { MAPS, RANGE } from './maps/index.js';
 import { isClear, themeOf } from './theme.js';
 import { silhouettes } from './ui/silhouettes.js';
@@ -89,7 +90,7 @@ export class Stock {
     const chip = new THREE.BoxGeometry(0.01, 0.01, 0.01),
       piece = m => new THREE.Mesh(chip, m);
     this.shelf = new THREE.Group();
-    this.shelf.add(...things, ...world.samples().map(piece), this.game.sampleZone());
+    this.shelf.add(...things, ...world.samples().map(piece), this.game.sampleZone(), new Rope(new THREE.Group()).all);
     this.rack = new THREE.Group(); // what a hand holds has other lamps than the world, so it is another shader
     this.rack.add(...things.map(t => t.clone()), ...Object.values(MAT).map(piece));
     yield;
