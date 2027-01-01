@@ -182,7 +182,11 @@ ok(lead > 3, `it starts ${lead.toFixed(1)} s before the kill`);
 await until('G.replay.t > G.replay.clip.kill - 0.06', 8);
 ok(await get(() => NG.game.replay.grip > 0.8), 'in slow motion');
 await shot('final');
-ok(await until('G.replay.clip?.kind === "best"', 6), 'then the Play of the Game');
+ok(
+  (await until('G.replay.sting > 0', 6)) && /Play of.*the Game/.test(await get(() => document.getElementById('slashT').textContent)),
+  'the next one is announced'
+);
+ok(await until('G.replay.clip?.kind === "best"', 1.2), 'then the Play of the Game');
 ok(await get(() => NG.game.replay.outside), 'which begins with a look at who did it');
 await run(
   p,
@@ -210,7 +214,8 @@ await until('G.replay.t > G.replay.clip.kill - 0.02', 12);
 await run(p, 0.15);
 await shot('best');
 ok(await until('!G.replay.busy', 8), 'the films end');
-ok(await get(() => NG.game.winners.on), 'and there is the podium');
+ok((await get(() => heard.filter(n => n === 'slowdown').length)) === 2, 'each film slows down with a sound');
+ok(await get(() => (heard.length = 0) || NG.game.winners.on), 'and there is the podium');
 const start = await get(() => window.built);
 ok((await music()) === 'menu alone', 'with the music of the menu');
 ok(start < 120, `without a hitch: ${start.toFixed(0)} ms`);
@@ -254,7 +259,6 @@ ok(await get(up => NG.world.def.id === up.map && NG.game.cfg.mode === up.mode, p
 ok(await get(() => !NG.game.winners.on && NG.game.players.size > 1), 'the podium is gone');
 ok((await music()) === null, 'and its music too');
 ok((await get(() => kinds.join())) === 'final,best', 'nothing was shown twice');
-ok((await get(() => heard.filter(n => n === 'slowdown').length)) === 2, 'each film slows down with a sound');
 ok((await get(() => heard.filter(n => n === 'plate').length)) === panel.awards, 'every award locks in place with one');
 
 // ---------- the last kill is the best one: shown once
@@ -270,8 +274,11 @@ await get(() => {
     return n === 'hero' ? { stop: () => (window.cut++, v?.stop()) } : v;
   };
 });
-await until('G.replay.hero', 3);
-ok(await get(() => heard.includes('hero') && !heard.includes('whoosh2') && !cut), 'the look at who did it has a sound of its own');
+await until('G.replay.hero', 4);
+ok(
+  await get(() => heard.includes('hero') && !heard.slice(heard.indexOf('hero')).includes('whoosh2') && !cut),
+  'the look at who did it has a sound of its own'
+);
 await get(() => NG.game.replay.stop());
 ok(await get(() => cut === 1), 'which ends when it is skipped');
 await get(() => {

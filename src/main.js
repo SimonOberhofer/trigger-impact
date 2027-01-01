@@ -320,6 +320,7 @@ async function boot() {
         if (end) {
           // they come in at the podium and have not played, so they neither win nor lose
           result = { text: 'MATCH OVER', sub: outcome(end.win, end.name) };
+          finish.result(result);
           menu.announce(result.text);
         }
         menu.show(null, true);
@@ -353,8 +354,10 @@ async function boot() {
         won = team ? w === game.me?.team : w === game.myId;
       result = {
         text: team && w < 0 ? 'DRAW' : won ? 'VICTORY' : 'DEFEAT',
-        sub: won && !game.mode.names ? 'You win' : outcome(w, game.players.get(w)?.name)
+        sub: won && !game.mode.names ? 'You win' : outcome(w, game.players.get(w)?.name),
+        score: team && [game.me?.team || 0, 1 - (game.me?.team || 0)].map(t => game.teamScore[t])
       };
+      hud.mourn = result.text === 'DEFEAT';
       const report = ledger.end(team && w < 0 ? null : won),
         balance = ledger.book.end(w);
       finish.gained = report && progress.add(report); // for the end of the match
@@ -364,7 +367,8 @@ async function boot() {
       hud.hush();
       $('toast').className = $('big').className = ''; // the headline takes their place
       clearTimeout(hud.later);
-      menu.announce(result.text);
+      finish.result(result);
+      menu.announce(result.text, true);
     },
     score() {
       const last = game.mode.limit - 1;
@@ -428,6 +432,7 @@ async function boot() {
       sound.play(ours ? 'captured' : 'lost', { vol: 0.45, wet: 0.2, vary: 0 });
     },
     feed: (e, v, b) => hud.feed(e, v, b),
+    sting: color => hud.sting(color),
     /** a replay begins (see Hud.replay) or ends (null) */
     replay(r) {
       hud.replay(r);
@@ -562,7 +567,7 @@ async function boot() {
     $('board').classList.toggle('res', !!result);
     if (board) hud.txt('board', boardHtml(game, net, result), true);
     $('board').hidden = !board;
-    finish.draw(!!result && play && menu.screen === null && !game.replay.busy, board, result);
+    finish.draw(!!result && play && menu.screen === null && !game.replay.busy, board);
   };
   const goingOn = {}; // for the report on how a match ran
   const frame = now => {
@@ -574,7 +579,7 @@ async function boot() {
     if (dt <= 0) return;
     simLast = performance.now();
     const still = paused();
-    if (!still) world.update(dt);
+    if (!still) world.update(dt * game.drag);
     const I = step(dt, true),
       play = inMatch();
     veil.frame(menu.screen === 'maps');
@@ -583,7 +588,7 @@ async function boot() {
     if (!still) hud.draw(dt);
     if (!play) menuView(dt);
     stage.rackUp(dt, menu.screen === 'loadout');
-    if (!still) fx.update(dt);
+    if (!still) fx.update(dt * game.drag);
     panels(play, I.score);
     menu.frame(dt);
     sound.setScene(play ? world.def.sounds || world.id : null);

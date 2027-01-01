@@ -33,6 +33,7 @@ import { Arrival } from './game/arrival.js';
 import { Range, RANGE_MODE } from './game/range.js';
 import { Replication } from './game/replication.js';
 import { Replay } from './replay.js';
+import { END } from './ui/flow.js';
 import { Podium } from './podium.js';
 import { survey } from './survey.js';
 
@@ -311,6 +312,7 @@ export class Game {
     this.nextIn = Math.max(0, this.nextIn - dt);
     this.ledger?.step(dt);
     const active = this.phase === 'play' || this.phase === 'end';
+    dt *= this.drag;
     if (active) {
       for (const p of this.players.values()) {
         if (p.id === this.myId || !p.alive) continue;
@@ -327,8 +329,12 @@ export class Game {
       if (visual) (this.stepPlanes(), this.stepCalls(dt), this.showZones(dt), this.showRopes());
       this.replay.film();
     }
-    this.sync(dt);
+    this.sync(dt / this.drag);
     if (visual && active) for (const p of this.players.values()) if (p.id !== this.myId) this.show(p, dt);
+  }
+  /** how fast everything moves: the last moment of a match stretches while the result is read */
+  get drag() {
+    return this.phase === 'end' && this.replay.wait > 0 ? END.drag : 1;
   }
   /** the own state goes out at a steady rate, a little slower in a full room */
   sync(dt) {

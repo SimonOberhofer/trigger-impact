@@ -1011,29 +1011,31 @@ body.e #goal,
 }
 #cam div {
   position: absolute;
-  inset: auto 0 1.6vh;
+  inset: auto 0 3.4vh;
 }
 #cam div b {
-  font-size: calc(46 * var(--u));
-  line-height: 1.1;
+  font-size: calc(54 * var(--u));
+  line-height: 1.05;
   font-weight: 900;
-  font-stretch: 110%;
+  font-stretch: 112%;
 }
-#cam div b {
+#cam div p {
   display: flex;
   justify-content: center;
   align-items: center;
+  font-weight: 700;
+}
+#cam > small {
+  position: absolute;
+  right: calc(44 * var(--u));
+  bottom: 3.4vh;
+  font-size: calc(15 * var(--u));
+  color: var(--grey);
 }
 /* the strokes of the rare ones reach far beyond the plate */
 .medal {
   height: 1.93em;
   margin: -0.45em -0.25em;
-}
-#cam div b span {
-  margin-right: 0.3em;
-}
-#cam p {
-  color: #d5d8dc;
 }
 /* the best kills of a match, one mark for each */
 .pips {
@@ -1066,65 +1068,399 @@ body.e #goal,
 #cam.hero section {
   position: absolute;
   display: block;
-  left: 8vw;
-  bottom: 27vh;
+  left: 6vw;
+  top: 50%;
   text-align: left;
+  translate: 0 -50%;
   animation: drift var(--end-hero) linear forwards;
 }
 @keyframes drift {
   to {
-    transform: translateX(1.6vw);
+    transform: translateX(1.8vw);
   }
 }
-#cam h2 {
-  margin: 0;
-  font-size: calc(92 * var(--u));
-  line-height: 0.92;
-  font-weight: 900;
-  font-stretch: 112%;
-  text-transform: uppercase;
-}
-#cam h2 span {
-  display: block;
-  animation: hero var(--cut-open) var(--page-ease) 0.12s backwards;
-}
-#cam h2 span + span {
-  animation-delay: var(--cut-close);
+#cam section .chip {
+  font-size: calc(22 * var(--u));
+  animation: hero var(--cut-open) var(--page-ease) 0.16s backwards;
 }
 @keyframes hero {
   from {
     transform: translateX(-2.8vw);
     opacity: 0;
-    clip-path: polygon(0 0, 12% 0, 6% 100%, 0 100%);
-  }
-  to {
-    clip-path: polygon(-5% -10%, 108% -10%, 102% 110%, -5% 110%);
   }
 }
 #cam .idc {
-  margin: calc(20 * var(--u)) 0 calc(8 * var(--u));
-  font-size: calc(13 * var(--u));
-  animation: liftIn var(--cut-open) var(--page-ease) var(--cut-open) backwards;
+  margin: calc(12 * var(--u)) 0 calc(22 * var(--u));
+  font-size: calc(14.5 * var(--u));
+  animation: hero var(--cut-open) var(--page-ease) 0.24s backwards;
 }
-#cam section p {
-  font-size: calc(21 * var(--u));
-  font-weight: 700;
-  color: var(--white);
-  animation: liftIn var(--cut-open) var(--page-ease) 0.58s backwards;
+/* what it was, each with a blow */
+#cam ul {
+  display: flex;
+  gap: calc(26 * var(--u));
+  margin: 0 0 0 calc(18 * var(--u));
+  padding: 0;
+  list-style: none;
 }
-#cam section .medal {
-  height: calc(74 * var(--u));
-  margin: calc(6 * var(--u)) 0 0 calc(-8 * var(--u));
-  animation: liftIn var(--cut-quick) var(--page-ease) var(--end-hit) backwards;
+#cam li {
+  display: grid;
+  justify-items: center;
+  gap: calc(10 * var(--u));
+  min-width: calc(112 * var(--u));
+  white-space: nowrap;
+  font-size: calc(19 * var(--u));
+  font-weight: 800;
+  animation: doneSlam 0.34s calc(var(--end-hit) + var(--i) * var(--end-each)) both;
 }
-#cam section .medal + .medal {
-  animation-delay: calc(var(--end-hit) + var(--stand-step));
-}
-#cam section .medal + .medal + .medal {
-  animation-delay: calc(var(--end-hit) + 2 * var(--stand-step));
+#cam li .medal {
+  height: calc(150 * var(--u));
+  margin: calc(-26 * var(--u));
 }
 #cam:not(.hero) > :is(div, .chip),
-#finS,
+#plates > div {
+  animation: liftIn var(--cut-quick) var(--page-ease) backwards;
+}
+#plates #plate1 {
+  animation-delay: var(--stand-step);
+}
+#plates #plate2 {
+  animation-delay: calc(2 * var(--stand-step));
+}
+#dead {
+  animation: rise var(--cut-quick) ease-out backwards;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+  }
+}
+#top,
+#feed,
+#goal {
+  transition: opacity 0.25s;
+}
+#top.film,
+#top.film ~ #feed,
+#top.film ~ #goal {
+  opacity: 0;
+}
+#toast {
+  left: 0;
+  right: 0;
+  top: 13%;
+  text-align: center;
+  opacity: 0;
+  font-size: calc(17 * var(--u));
+}
+#toast b {
+  display: block;
+  font-size: calc(23 * var(--u));
+  font-weight: 800;
+}
+#toast span {
+  color: #d5d8dc;
+}
+#toast.on {
+  animation: tst 2s both;
+}
+@keyframes tst {
+  0% {
+    opacity: 0;
+    transform: translateY(calc(8 * var(--m)));
+  }
+  10%,
+  75% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+#notes {
+  left: calc(40 * var(--u)); /* in line with the minimap */
+  top: calc(12 * var(--m) + 20 * var(--u)); /* below the frame rate */
+  display: grid;
+  gap: calc(4 * var(--m));
+  font-size: calc(16 * var(--u));
+}
+#fps {
+  position: fixed;
+  left: calc(8 * var(--m));
+  top: calc(5 * var(--m));
+  z-index: 5;
+  pointer-events: none;
+  font-size: calc(13 * var(--m));
+  font-weight: 700;
+  text-shadow: 0 1px 3px #000;
+}
+#notes div {
+  animation: tst 4.5s both;
+}
+#chat {
+  position: fixed;
+  left: calc(40 * var(--u));
+  bottom: calc((83 + 132 * var(--radar, 1)) * var(--u));
+  width: calc(270 * var(--u)); /* ends beside the scoreboard */
+  font-size: calc(16 * var(--u));
+  text-shadow: 0 1px calc(4 * var(--m)) #000;
+}
+/* below the awards */
+body:has(#finish:not([hidden])) #chat {
+  left: calc(44 * var(--u));
+  bottom: calc(40 * var(--u));
+  width: min(calc(330 * var(--u)), 26vw);
+}
+#chl div {
+  animation: tst 9s both;
+}
+#chi {
+  width: 100%;
+  margin-top: calc(6 * var(--m));
+}
+#dead {
+  left: 0;
+  right: 0;
+  bottom: 1.6vh;
+  text-align: center;
+  font-size: calc(17 * var(--u));
+}
+#dead div {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(22 * var(--u));
+  min-height: calc(30 * var(--u));
+  margin-top: calc(3 * var(--u));
+}
+/* who it was, on the left in the lower bar */
+#dead #deadP {
+  position: absolute;
+  left: var(--edge);
+  bottom: calc(6 * var(--u));
+  margin: 0;
+}
+#deadP .idc {
+  margin: 0;
+  font-size: min(calc(8.4 * var(--u)), 0.52vw);
+}
+#deadT {
+  font-size: calc(32 * var(--u));
+  line-height: 1.1;
+}
+#deadT b {
+  font-weight: 900;
+}
+#deadV {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+}
+#deadV b {
+  min-width: calc(34 * var(--u));
+  padding: 0 calc(13 * var(--u));
+  background: rgba(0, 0, 0, 0.6);
+  font-size: calc(22 * var(--u));
+  line-height: 1.35;
+  font-weight: 900;
+  clip-path: polygon(calc(6 * var(--u)) 0, 100% 0, calc(100% - 6 * var(--u)) 100%, 0 100%);
+}
+#deadV b.on {
+  background: var(--white);
+  color: var(--black);
+  text-shadow: none;
+}
+#deadV small {
+  font-size: calc(15 * var(--u));
+}
+#deadC span {
+  margin-left: calc(14 * var(--u));
+}
+#dead div > i {
+  width: calc(180 * var(--u));
+  height: calc(6 * var(--u));
+  background: linear-gradient(var(--white), var(--white)) 0 / calc(100% * var(--p, 0)) 100% no-repeat rgba(245, 246, 247, 0.22);
+  transform: skewX(-14deg);
+}
+#big {
+  left: 0;
+  right: 0;
+  top: 27%;
+  text-align: center;
+  opacity: 0;
+  font-size: calc(84 * var(--u));
+  line-height: 1;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+#big small {
+  display: block;
+  font-size: calc(20 * var(--u));
+  line-height: 1.6;
+  font-weight: 500;
+  font-stretch: 84%;
+  text-transform: none;
+}
+#big.on {
+  animation: big 2.8s both;
+}
+/* the side in Search and Destroy: a sign on top and a plate below, all of it above the numbers of the countdown */
+#big.long {
+  top: 15.5%;
+  animation-duration: 3.9s;
+}
+#big .ic {
+  display: block;
+  width: 0.6em;
+  height: 0.6em;
+  margin: 0 auto 0.06em;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
+}
+#big.long small {
+  width: max-content;
+  max-width: 90vw;
+  margin: 0 auto;
+  padding: 0 1.4em;
+  background: var(--panel);
+  clip-path: polygon(0.5em 0, 100% 0, calc(100% - 0.5em) 100%, 0 100%);
+}
+@keyframes big {
+  0% {
+    opacity: 0;
+    font-stretch: 50%;
+  }
+  12% {
+    opacity: 1;
+    font-stretch: 140%;
+  }
+  22%,
+  80% {
+    opacity: 1;
+    font-stretch: 125%;
+  }
+  100% {
+    opacity: 0;
+    font-stretch: 50%;
+  }
+}
+/* the room changes hands: a band across the frozen picture */
+#hold {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 38%;
+  padding: calc(20 * var(--u)) 0;
+  text-align: center;
+  background: var(--panel);
+  pointer-events: none;
+  font-size: calc(18 * var(--u));
+  animation: land 0.34s var(--slam);
+}
+#hold b {
+  font-size: calc(38 * var(--u));
+  line-height: 1.2;
+  font-weight: 900;
+  font-stretch: 100%;
+}
+/* the end of a match: the podium in the middle, the awards on the left, what comes next on the right */
+#finish {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+#finish::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgba(8, 8, 9, 0.8) 0, rgba(8, 8, 9, 0) 34%, rgba(8, 8, 9, 0) 66%, rgba(8, 8, 9, 0.8) 100%),
+    linear-gradient(180deg, rgba(8, 8, 9, 0.6) 0, rgba(8, 8, 9, 0) 34%);
+}
+/* below the headline: the score and who has won */
+#finS {
+  position: fixed;
+  top: 24vh;
+  left: 0;
+  right: 0;
+  display: none;
+  justify-content: center;
+  align-items: center;
+  gap: calc(14 * var(--u));
+  pointer-events: none;
+  z-index: 1;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  font-size: calc(24 * var(--u));
+  font-weight: 700;
+}
+body.e:not(.m) #finS {
+  display: flex;
+}
+body:has(#board:not([hidden])) #finS {
+  visibility: hidden;
+}
+#finS b {
+  font-size: 1.6em;
+  line-height: 1;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+#finS i {
+  width: 0.34em;
+  height: 1.5em;
+  transform: skewX(-12deg);
+  background: linear-gradient(90deg, currentColor 36%, transparent 0 64%, currentColor 0);
+}
+#finS span {
+  margin-left: calc(8 * var(--u));
+}
+/* the result alone over the last moment of the match */
+body.e.a:not(.m) #title {
+  left: calc(50vw - 560 * var(--u));
+  width: calc(1120 * var(--u));
+  height: 27vh;
+  top: 26vh;
+}
+body.e.a #finS {
+  top: 56vh;
+  font-size: calc(34 * var(--u));
+  animation: liftIn var(--cut-open) var(--page-ease) 0.3s backwards;
+}
+body.a:not(.m) #shade {
+  display: block;
+  background: linear-gradient(transparent 12%, rgba(8, 8, 9, 0.5) 34% 60%, transparent 84%);
+  animation: rise 0.3s ease-out backwards;
+}
+/* the medals of the match, in the corner below what comes next */
+#earned {
+  position: absolute;
+  right: calc(44 * var(--u));
+  bottom: calc(40 * var(--u));
+  width: min(calc(330 * var(--u)), 26vw);
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(6 * var(--u)) calc(14 * var(--u));
+  font-size: calc(16 * var(--u));
+  font-weight: 800;
+}
+#earned p {
+  width: 100%;
+  font-size: calc(16 * var(--u));
+  font-weight: 600;
+}
+#earned div {
+  display: flex;
+  align-items: center;
+  gap: calc(3 * var(--u));
+}
+#finish.in #earned div {
+  animation: doneSlam 0.3s calc(var(--stand-first) + 0.35s + var(--i) * var(--stand-step)) both;
+}
+#earned .medal {
+  height: calc(78 * var(--u));
+  margin: calc(-16 * var(--u)) calc(-13 * var(--u));
+}
 #plates > div {
   animation: liftIn var(--cut-quick) var(--page-ease) backwards;
 }
@@ -1455,7 +1791,7 @@ body:has(#finish:not([hidden])) #chat {
   right: calc(44 * var(--u));
   transform: translate(120%, -50%);
 }
-#finish:not(.in) :is(#awards, #next, #finK) {
+#finish:not(.in) :is(#awards, #next, #earned, #finK) {
   opacity: 0;
 }
 #finish.in :is(#awards, #next) {
@@ -4936,6 +5272,38 @@ input[type='range']::-moz-range-thumb {
   to {
     font-stretch: 120%;
   }
+}
+/* between the strokes of whoever it is about */
+#slashT::before,
+#slashT::after {
+  position: absolute;
+  top: calc(50% - 1em);
+  width: 0.62em;
+  height: 2em;
+  transform: skewX(-12deg);
+  background: linear-gradient(90deg, var(--tone) 42%, transparent 0 62%, var(--tone) 0 78%, transparent 0);
+  animation: stroke var(--cut-open) calc(var(--cut-close) * 1.4) var(--slam) backwards;
+}
+#slashT:has(span)::before {
+  content: '';
+  left: calc(50% - 5em);
+}
+#slashT:has(span)::after {
+  content: '';
+  right: calc(50% - 5em);
+  background: linear-gradient(90deg, var(--tone) 16%, transparent 0 36%, var(--tone) 0 78%, transparent 0);
+}
+@keyframes stroke {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+#slash.open #slashT {
+  transform: translateX(calc(100vw + 2 * var(--lean)));
+  transition: transform var(--cut-open) cubic-bezier(0.55, 0, 0.3, 1);
 }
 /* between two pages only the strokes, moved by sweep() */
 #wipe {

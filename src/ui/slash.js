@@ -18,6 +18,7 @@ class Slash {
     this.state = 'shut';
     this.by = by; // the last one who wanted it shut
     if (shut) return;
+    this.say();
     this.set(quick ? 'shut now' : 'from');
     if (!quick) this.set('shut');
   }
@@ -26,8 +27,7 @@ class Slash {
     if (!this.shut || this.by !== by) return;
     this.state = 'open';
     this.by = null;
-    this.say();
-    this.set('open');
+    this.set('open'); // and takes its words along
   }
   /** a word on the field while it is shut; tone: the colour of whoever it is about */
   say(lines = [], tone = '') {

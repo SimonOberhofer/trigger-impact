@@ -104,6 +104,7 @@ export class Replay {
     this.flight = new FlightCam();
     this.clip = null;
     this.hero = 0; // seconds left of the look at the killer
+    this.sting = 0; // and of the words in front of it
     this.reel = []; // films still to come
     this.reset();
   }
@@ -120,7 +121,7 @@ export class Replay {
   }
   /** a replay is on the screen, or about to be */
   get busy() {
-    return !!this.clip || this.wait > 0 || !!this.reel.length;
+    return !!this.clip || this.wait > 0 || this.sting > 0 || !!this.reel.length;
   }
   /** the camera is not in the eyes of the killer at the moment */
   get outside() {
@@ -133,6 +134,7 @@ export class Replay {
   }
   /** how loud the music goes along with the film, 0 for none */
   get backing() {
+    if (this.sting > 0) return BACKING.hero; // it begins with the words
     if (this.clip?.kind !== 'best') return 0;
     const film = lerp(BACKING.film, BACKING.slow, this.grip);
     return lerp(film, BACKING.hero, smooth(this.hero / CLOSE));
@@ -141,6 +143,7 @@ export class Replay {
   get closing() {
     const c = this.clip,
       d = this.game.local.dead;
+    if (this.sting > 0) return true; // its words are still being read
     if (this.hero > 0) return this.hero < CLOSE;
     if (c) return (c.to - this.t) / pace(this.t, c.slow) < CLOSE;
     if (this.wait > 0) return this.wait < CLOSE;
@@ -360,7 +363,7 @@ export class Replay {
     return this.programme(byKill).reduce(
       (n, c) =>
         n +
-        (c.kind === 'best' ? HERO.time : 0) +
+        (c.kind === 'best' ? CUT.sting + HERO.time : 0) +
         runtime(
           c.from,
           c.to,
@@ -376,12 +379,20 @@ export class Replay {
   finale(byKill) {
     this.stop();
     this.reel = this.programme(byKill).map(c => c.kind);
+    this.told = false;
     this.wait = INTRO;
   }
-  /** the next film there is something to see of */
+  /** the next film there is something to see of; the best one is announced on the field of the cut first */
   roll() {
     while (this.reel.length) {
-      const clip = this.reel.shift() === 'best' ? this.best : this.cut(this.final);
+      const best = this.reel[0] === 'best',
+        clip = best ? this.best : this.cut(this.final);
+      if (clip && best && !this.told) {
+        this.told = true;
+        this.sting = CUT.sting;
+        return this.game.ui.sting(this.game.colorOf({ ...clip.who.get(clip.by), id: clip.by }));
+      }
+      this.reel.shift();
       if (clip) return this.play(clip);
     }
   }
@@ -589,7 +600,7 @@ export class Replay {
   }
   /** reel: what is still to come after this */
   stop(reel = []) {
-    this.wait = this.hero = 0;
+    this.wait = this.hero = this.sting = 0;
     this.reel = reel;
     if (!this.clip) return;
     this.clip = null;
@@ -623,6 +634,11 @@ export class Replay {
     if (this.wait > 0 && (this.wait -= dt) <= 0) {
       if (this.next) this.keep();
       this.roll();
+    }
+    if (this.sting > 0 && ((this.sting -= dt) <= 0 || skip)) {
+      this.sting = 0;
+      this.roll();
+      return !!this.clip;
     }
     const c = this.clip;
     if (!c) return false;
@@ -735,7 +751,8 @@ export class Replay {
   }
   happen(e) {
     const { fx, sound, game: G, eye: E } = this,
-      by = this.clip.by,
+      c = this.clip,
+      by = c.by,
       g = this.ghosts.get(e.id);
     if (e.k === 'boom') {
       G.boomLook(V(...e.p), e.ty);
@@ -779,7 +796,7 @@ export class Replay {
       if (!v) return;
       G.fallApart(v.av, v.s, e);
       if (e.b !== by) return;
-      G.local.hud.filmed();
+      G.local.hud.filmed(c.kind !== 'cam' && e, c.who.get(e.v)?.name);
       if (!this.ride) G.local.hud.mark(e.c ? 'killc' : 'kill');
       sound.play(e.c ? 'critkill' : 'kill', { vol: 0.8, wet: 0.1 });
     }

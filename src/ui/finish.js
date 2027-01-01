@@ -3,9 +3,11 @@
 import { STAND } from './flow.js';
 import { esc } from '../util.js';
 import { AWARDS } from '../game/awards.js';
+import { MEDALS } from '../game/medals.js';
 import { MODES } from '../game/player.js';
 import { mapOf } from '../maps/index.js';
 import { $, swatch } from './dom.js';
+import { picture } from './emblems.js';
 import { mapCard } from './mapcard.js';
 import { levelBadge } from './ranks.js';
 import { Gain } from './rise.js';
@@ -13,6 +15,8 @@ import { castFrom, voteHtml } from './vote.js';
 
 /** seconds the best three have the picture to themselves */
 const ALONE = STAND.alone;
+/** so many kinds of medals have their place */
+const EARNED = 10;
 
 export class Finish {
   constructor({ game, hud, input }) {
@@ -22,8 +26,12 @@ export class Finish {
     this.gain = new Gain({ game, hud });
     castFrom($('next'), game);
   }
+  /** the line below the headline, from the last moment of the match on. score: [ours, theirs] of two teams */
+  result({ sub, score }) {
+    $('finS').innerHTML = (score ? `<b>${score[0]}</b><i></i><b>${score[1]}</b>` : '') + `<span>${esc(sub)}</span>`;
+  }
   /** on: the films are over and no menu is in the way; board: the scoreboard covers everything */
-  draw(on, board, result) {
+  draw(on, board) {
     const { game: G, hud } = this,
       { winners: stand } = G,
       show = on && !board;
@@ -33,7 +41,6 @@ export class Finish {
     if (beside && show && this.presented !== stand.awards) this.enter();
     this.open = beside;
     if (!show) return;
-    hud.txt('finS', result.sub);
     this.plates();
     hud.cls('finish', 'in', beside);
     if (!beside) return;
@@ -45,6 +52,7 @@ export class Finish {
     const { winners: stand } = this.game;
     this.presented = stand.awards;
     this.gain.start(this.gained);
+    this.medals(this.gained?.r.medals);
     $('awards').innerHTML = stand.awards
       .map(
         (a, i) =>
@@ -55,6 +63,19 @@ export class Finish {
     stand.awards.forEach((_, i) =>
       this.game.sound.play(STAND.cue, { vol: 0.8, delay: STAND.first + STAND.impact + i * STAND.step, vary: 0.06, wet: 0.1 })
     );
+  }
+  /** what the player has earned in the match: a badge for each kind of medal, the rarest first */
+  medals(own = {}) {
+    const L = Object.values(MEDALS).filter(m => own[m.id] > 0);
+    L.sort((a, b) => b.tier - a.tier || b.points - a.points);
+    $('earned').innerHTML = L.length ? `<p>Your medals</p>` : '';
+    L.slice(0, EARNED).forEach((m, i) => {
+      const d = document.createElement('div');
+      d.style.setProperty('--i', i);
+      d.append(picture(m.id));
+      if (own[m.id] > 1) d.append(`×${own[m.id]}`);
+      $('earned').append(d);
+    });
   }
   plates() {
     const { winners: stand, mode } = this.game,

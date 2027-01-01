@@ -293,9 +293,10 @@ export class Menu {
     this.rise.frame(dt);
   }
   /** a word in splinters over the running game, for the end of a match. An open page keeps its own headline until it closes, see show() */
-  announce(word) {
+  announce(word, alone = false) {
     this.banner = word;
     document.body.classList.toggle('e', !!word);
+    document.body.classList.toggle('a', !!word && alone); // large in the middle, over the last moment of the match
     if (this.screen) return;
     if (word) this.title.set(word, false, true);
     else this.title.forget();

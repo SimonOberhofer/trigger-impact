@@ -11,9 +11,11 @@ import { WINNERS } from './spot.js';
 import { V, clamp, rnd, smooth, times } from './util.js';
 
 const { places: PLACES, far: FAR, arc: ARC } = WINNERS,
-  /** seconds for the way from one side to the other, and for the first steps towards them */
+  /** seconds for the way from one side to the other, and for the first steps back from the winner to all three */
   ROUND = 22,
   NEAR = STAND.approach,
+  /** how much closer the camera begins, and how much higher it looks, metres */
+  CLOSE = [2.7, 0.75],
   STILL = V();
 
 export class Podium {
@@ -115,11 +117,12 @@ export class Podium {
     const { feet, f } = this.spot,
       angle = -ARC * Math.cos((this.t / ROUND) * Math.PI) * 0.95,
       way = f.clone().applyAxisAngle(V(0, 1, 0), angle),
-      far = FAR + 0.55 * (1 - smooth(this.t / NEAR)) - 0.35 * smooth(this.t / 20);
+      near = Math.pow(1 - clamp(this.t / NEAR, 0, 1), 3),
+      far = FAR - CLOSE[0] * near - 0.35 * smooth(this.t / 20);
     cam.position.copy(feet).addScaledVector(way, far);
-    cam.position.y += 1.02;
+    cam.position.y += 1.02 + 0.3 * near;
     this.R.setFov(1.42);
-    cam.lookAt(feet.x, feet.y + 1.16, feet.z);
+    cam.lookAt(feet.x, feet.y + 1.16 + CLOSE[1] * near, feet.z);
     cam.updateMatrixWorld();
     this.R.final.u.scope.value = this.R.final.u.low.value = this.R.final.u.hurt.value = this.R.final.u.serum.value = 0;
     this.sound.listener(cam.position, way.negate());
