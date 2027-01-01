@@ -45,7 +45,7 @@ const f = WEAPONS.fusion;
 assert.ok(f.body * f.pellets >= 300 && f.body * (f.pellets - 1) < 300);
 for (const [mode, table] of Object.entries(MODES))
   for (const field of ['limits', 'times']) {
-    if (!table[field] || mode === 'bomb') continue;
+    if (!table[field] || table.rounds) continue;
     for (let n = 3; n <= 12; n++) assert.ok(forHeads(table[field], n) >= forHeads(table[field], n - 1), mode);
   }
 const p = new Player(1, {}),
