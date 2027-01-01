@@ -48,6 +48,20 @@ ok(m.R.quality === 'high' && m.R.scale === 1, 'choosing the setting again starts
 m = machine(12);
 for (let i = 0; i < 40; i++) (m.play(1), m.E.tick(0.6));
 ok(!m.changes, 'single hitches do not count');
+m = machine(70);
+m.play(30);
+m.ms = 12;
+m.play(600);
+ok(m.R.quality === 'high' && m.R.scale === 1 && !m.E.lowered, 'the quality comes back as well when there is room');
+m = machine(30);
+m.play(1500);
+const calm = m.changes;
+m.play(600);
+ok(m.changes === calm, `and stays away where it is too much: ${m.R.quality} ${m.R.scale.toFixed(2)}`);
+m = machine(1);
+m.E.chosen();
+for (let t = 0; t < 60; t += 1 / 40) m.E.tick(1 / 40);
+ok(m.R.quality === 'high' && m.R.scale === 1, 'nothing stays lowered when that does not help');
 const begun = ms => {
   const m = machine(ms);
   m.E.begin(ms);
