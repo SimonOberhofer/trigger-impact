@@ -62,6 +62,8 @@ const gun = async () => {
     check(!me.need.length && !L.tied, 'neither streaks nor grenades');
     G.kill(me, A, 'mp5', false);
     run(G.mode.back + 0.4);
+    G.handle(me.id, { k: 'go' });
+    run(0.4);
     check(me.alive && L.id === 'r870', 'the rung survives a death: ' + L.id);
     A.score = 4;
     B.score = 3;

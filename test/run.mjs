@@ -17,7 +17,7 @@ const ROOT = path.resolve(import.meta.dirname, '..'),
   QUICK = [...GATE, ...words('rules same streaks')],
   ALL = words(`
     sounds music materials solid spot overlap joints water scope kill loading menu account ammo arrival arsenal artifacts botcam cells
-    colours cost custom finish goals gunplay hits hud keys knife layout ledger live loadout lobby looks marks medals modes monkey moving
+    colours cost custom finish goals gunplay hits hud impact keys knife layout ledger live loadout lobby looks marks medals modes monkey moving
     nametag pace perks pings plants podium progress range release reload replay rewards rise shade shots stalls steps still throws tree
     unlock browse`),
   ONLINE = words('mp mpfull mpmodes mpgoals mpknife mpkick mpstreaks mpcustom mpmaps mpload invite dropin latecomer handover'),

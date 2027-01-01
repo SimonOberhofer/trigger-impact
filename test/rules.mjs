@@ -42,6 +42,7 @@ const out = await p.evaluate(() => {
   const place = (q, d) => {
     if (!q.alive) G.spawn(q);
     q.safe = 0;
+    q.traits = NG.rules.TRAITS; // nothing that perks change
     q.hp = 100;
     q.sh = NG.rules.shieldOf(q);
     const f = L.dir().setY(0).normalize();
@@ -78,6 +79,7 @@ const out = await p.evaluate(() => {
   ok(heals.join() === '30+100,100+40,100+40,100+40,100+40', 'healing after a kill and without hits: ' + heals);
 
   // resistance
+  place(B, 8); // out there, where nobody can walk, it has fallen
   const hit = d => {
     me.hp = 100;
     me.sh = NG.rules.shieldOf(me);

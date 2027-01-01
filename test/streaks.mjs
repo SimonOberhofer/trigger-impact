@@ -330,7 +330,7 @@ await p.evaluate(() => {
     k = T.crate,
     me = G.me,
     before = me.k;
-  bots[1].traits = NG.rules.TRAITS; // three perks of Bulwark would save it
+  bots[1].traits = NG.rules.TRAITS; // a Ranger would save it
   run(1.8);
   ok(!bots[1].alive && me.k === before + 1, 'it crushes whoever stands under it');
   ok(!L.inv.rpg, 'and lies there');

@@ -51,6 +51,7 @@ const r = await p.evaluate(draw => {
       foe.respawnAt = 0.001;
       step(1);
     }
+    foe.traits = NG.rules.TRAITS; // a Ranger would not fall
     foe.hp = 100;
     foe.sh = NG.rules.shieldOf(foe);
     foe.av.revive();
