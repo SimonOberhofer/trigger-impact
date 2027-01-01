@@ -350,7 +350,7 @@ body.m:has(#invite:not([hidden])) #notes {
   position: relative;
   width: calc(62 * var(--u));
   height: calc(66 * var(--u));
-  padding-bottom: calc(15 * var(--u));
+  padding: calc(14 * var(--u)) 0 calc(16 * var(--u)); /* the number above, the key below, the icon in the middle between them */
   display: grid;
   place-items: center;
   color: var(--dim);
@@ -359,9 +359,9 @@ body.m:has(#invite:not([hidden])) #notes {
   isolation: isolate;
 }
 .ab .ic {
-  width: calc(31 * var(--u));
-  height: calc(31 * var(--u));
-  margin: calc(5 * var(--u)) calc(7 * var(--u)) 0 0;
+  display: block;
+  width: calc(25 * var(--u));
+  height: calc(25 * var(--u));
 }
 /* how many there are, in the corner that is free */
 .ab b {
@@ -404,7 +404,7 @@ body.m:has(#invite:not([hidden])) #notes {
   animation: ready var(--move-come) var(--slam);
 }
 /* an ability of a class has the colour of its perks */
-.ab.own::before {
+.ab.gift::before {
   background: var(--c);
   opacity: 0.55;
 }
@@ -419,11 +419,11 @@ body.m:has(#invite:not([hidden])) #notes {
   left: calc((158 + 132 * var(--radar, 1)) * var(--u));
   bottom: calc(82 * var(--u));
   width: calc(46 * var(--u));
-  height: calc(50 * var(--u));
+  height: calc(56 * var(--u));
 }
 #ap .ic {
-  width: calc(21 * var(--u));
-  height: calc(21 * var(--u));
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
 }
 #ak::before,
 #ap::before {

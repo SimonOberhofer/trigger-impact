@@ -67,6 +67,15 @@ export const look = () => {
         h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
       if (w > 1.5 && h > 3.5) out.push(`overlap ${Math.round(w)}x${Math.round(h)}: ${a.name} and ${b.name}`);
     }
+  // and the icon of a slot in the HUD
+  for (const i of document.querySelectorAll('#hud :is(.ab, .st .plate) .ic')) {
+    const r = i.getBoundingClientRect(),
+      q = i.closest('.ab, .plate').getBoundingClientRect(),
+      x = r.x + r.width / 2 - q.x - q.width / 2,
+      y = r.y + r.height / 2 - q.y - q.height / 2;
+    if (r.width && Math.abs(x) + Math.abs(y) > q.height * 0.05)
+      out.push(`icon not in the middle by ${x.toFixed(1)}, ${y.toFixed(1)}: ${i.closest('[id]').id}`);
+  }
   // the text of a button or a strip stands in its middle: every slanted box with a single line and nothing else in it
   const lines = new Map();
   for (const { el, r, whole } of items) {

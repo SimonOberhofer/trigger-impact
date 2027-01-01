@@ -266,7 +266,7 @@ export class Hud {
       this.cls(id, 'none', !own);
       // grenades are counted, the ability of a class says when it is back
       if (own) this.ability(id, v, own, action, cd ? (v < 1 ? Math.ceil((1 - v) * cd) : '') : Math.floor(v));
-      this.cls(id, 'own', !!cd);
+      this.cls(id, 'gift', !!cd);
     }
     this.sty('at', '--c', ABILITIES[L.kit.t2] ? `var(--${colourOf(me.kit)})` : '');
     // a knife out of a kill lies on top of the grenade and is thrown first
