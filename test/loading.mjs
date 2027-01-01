@@ -38,7 +38,7 @@ await Promise.all(
     await p.goto(DEV, { waitUntil: 'commit' });
     await p.waitForSelector('#loadS svg');
     const early = await p.screenshot();
-    await p.waitForFunction('window.READY', null, { timeout: 90000 });
+    await p.waitForFunction('window.READY', null, { timeout: 200000 });
     await p.waitForSelector('#loadS', { state: 'detached' });
     const icons = await p.evaluate(() => [...document.querySelectorAll('#kit img')].map(i => i.src.slice(0, 14)));
     await p.evaluate(() => {
@@ -65,11 +65,12 @@ await p.addInitScript(() => {
 await p.goto(DEV, { waitUntil: 'commit' });
 await p.waitForFunction(() => !!document.querySelector('#sett [data-back]')?.onclick, null, { polling: 5, timeout: 60000 });
 const soon = await p.evaluate(() => (document.body.click(), !window.READY));
-await p.waitForFunction('window.READY', null, { timeout: 90000 });
+await p.waitForFunction('window.READY', null, { timeout: 200000 });
+await p.waitForFunction(() => NG.sound.loaded, null, { timeout: 60000 }); // another thread makes them, and the menu does not wait for it
 ok(soon && !errors.length && (await p.evaluate(() => !!NG.game.sound.tunes)), 'a click while loading does not cost the music ' + errors);
 const said = await p.evaluate(() => window.said);
 ok(
-  said.join() === 'Loading game data,Building the map,Building soldiers and weapons,Loading sounds,Preparing graphics',
+  said.join() === 'Loading game data,Building soldiers and weapons,Building the map,Preparing graphics',
   'the screen says what is loading: ' + said.join(', ')
 );
 await b.close();

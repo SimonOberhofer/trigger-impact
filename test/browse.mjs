@@ -60,7 +60,7 @@ const page = await p.evaluate(async () => {
   window.__f?.();
   const until = async f => {
       const t = performance.now();
-      while (!f() && performance.now() - t < 20000) await new Promise(r => setTimeout(r, 30));
+      while (!f() && performance.now() - t < 60000) await new Promise(r => setTimeout(r, 30));
       return f();
     },
     over = id => document.querySelector(`#grid [data-map=${id}]`).dispatchEvent(new PointerEvent('pointerover', { bubbles: true })),

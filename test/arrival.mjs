@@ -36,8 +36,13 @@ ok(worst(l, 'work') < 160, `no step of the map takes long: ${worst(l, 'work')} m
 ok(start < 120, `the start itself has nothing left to do: ${Math.round(start)} ms`);
 const there = await p.evaluate(() => {
   const { game: G, hud } = NG,
-    { floors, plans } = hud.overlay.radar;
-  return { map: G.world.id, plans: floors.every(f => plans.get(f)?.done), people: G.roster.every(q => q.id === G.myId || q.av), wait: G.wait };
+    { radar } = hud.overlay;
+  return {
+    map: G.world.id,
+    plans: radar.nav === G.nav && radar.plans.length > 0,
+    people: G.roster.every(q => q.id === G.myId || q.av),
+    wait: G.wait
+  };
 });
 ok(there.map === 'highvale' && there.plans && there.people && there.wait > 0.5, 'map, people and radar are there: ' + JSON.stringify(there));
 await p.waitForFunction(() => getComputedStyle(document.getElementById('veil')).visibility === 'hidden', null, { timeout: 30000 }); // this machine is still busy with the one picture

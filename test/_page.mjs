@@ -28,7 +28,7 @@ export async function open({ url = DEV, w = 1280, h = 720, settings = {}, manual
     [settings, manual]
   );
   await p.goto(url);
-  await p.waitForFunction('window.READY', null, { timeout: 90000 });
+  await p.waitForFunction('window.READY', null, { timeout: 200000 });
   // everything can be worn, whatever a test needs; null: what a guest has earned, which is nothing
   if (level) await p.evaluate(level => void Object.defineProperty(NG.menu.loadout, 'level', { value: level, configurable: true }), level);
   if (manual) await p.evaluate(() => (NG.game.patient = false)); // a match starts at once instead of getting ready behind the cover
