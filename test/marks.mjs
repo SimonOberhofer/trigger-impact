@@ -34,12 +34,19 @@ const r = await p.evaluate(draw => {
   for (const q of G.players.values()) if (q.bot) q.brain.update = () => {};
   G.me.safe = 1e9;
   // the wall of materials, a few shots on each
-  const eye = z => V(11, 1.4, z);
-  for (const z of [15.5, 18, 20.5, 23, 25.5]) {
+  // the last one is a lamp of four tubes, and the first shot goes into one of them
+  for (const [z, y] of [
+    [14.6, 1.4],
+    [17.6, 1.4],
+    [20.6, 1.4],
+    [23.6, 1.4],
+    [26.6, 1.15]
+  ]) {
+    // prettier-ignore
     fx.clear();
     stand(11.2, z, -Math.PI / 2, 0);
     for (let i = 0; i < 7; i++) {
-      const o = eye(z).add(V(0, 0.25 * Math.sin(i * 2.4), 0.45 * Math.cos(i * 2.4))),
+      const o = V(11, y, z).add(V(0, 0.25 * Math.sin(i * 2.4), 0.45 * Math.cos(i * 2.4))),
         h = G.world.col.ray(o, V(1, 0, 0), 5);
       if (h) fx.impact(h.point, h.normal, h.mat, 1);
     }
