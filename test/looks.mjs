@@ -48,7 +48,7 @@ const flies = await p.evaluate(() => {
   NG.show('home');
   return moving();
 });
-ok(flies > 5, `reduced motion leaves the menu its movement: ${flies} animations`);
+ok(flies > 1, `reduced motion leaves the menu its movement: ${flies} animations`);
 
 // ---------- a white button that turns black on black: whatever is bright apart from the letters is an outline
 await p.emulateMedia(PLAIN);

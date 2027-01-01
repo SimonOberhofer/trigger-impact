@@ -279,9 +279,9 @@ export const Host = {
     let i = 0;
     for (const p of this.players.values()) p.respawnAt = this.time + 0.1 + 0.05 * i++;
     this.ask('begin');
-    if (!this.practice) this.countdown(3);
+    if (!this.practice) this.countdown(4.2); // with time for the flight into the match, see local/approach.js
   },
-  /** everybody stands still for so many seconds: 3, 2, 1, go */
+  /** everybody stands still for so many seconds, the last of them 3, 2, 1, go */
   countdown(s) {
     this.emit({ k: 'wait', s });
   },

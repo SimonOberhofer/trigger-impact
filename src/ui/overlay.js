@@ -111,7 +111,7 @@ export class Overlay {
       if (own) this.theirs.draw(this.x, this.view, eye, dt, 0, this.view.H * (1 - BOTTOM) - 16 * this.view.u);
       return this.frame.draw(this.x, this.view);
     }
-    if (G.winners.on) return this.frame.draw(this.x, this.view);
+    if (G.winners.on || this.local.approach.on) return this.frame.draw(this.x, this.view);
     if (me) {
       this.behind(me);
       this.plates(me);

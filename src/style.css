@@ -925,10 +925,10 @@ body.e #goal,
   justify-content: center;
   align-items: center;
 }
-/* the splinters of the rare ones reach far beyond the plate */
+/* the strokes of the rare ones reach far beyond the plate */
 .medal {
-  height: 1.75em;
-  margin: -0.36em -0.16em;
+  height: 1.93em;
+  margin: -0.45em -0.25em;
 }
 #cam div b span {
   margin-right: 0.3em;
@@ -970,7 +970,7 @@ body.e #goal,
   left: 8vw;
   bottom: 27vh;
   text-align: left;
-  animation: drift var(--cut-hero) linear forwards;
+  animation: drift var(--end-hero) linear forwards;
 }
 @keyframes drift {
   to {
@@ -1016,13 +1016,13 @@ body.e #goal,
 #cam section .medal {
   height: calc(74 * var(--u));
   margin: calc(6 * var(--u)) 0 0 calc(-8 * var(--u));
-  animation: liftIn var(--cut-quick) var(--page-ease) var(--cut-hit) backwards;
+  animation: liftIn var(--cut-quick) var(--page-ease) var(--end-hit) backwards;
 }
 #cam section .medal + .medal {
-  animation-delay: calc(var(--cut-hit) + var(--stand-step));
+  animation-delay: calc(var(--end-hit) + var(--stand-step));
 }
 #cam section .medal + .medal + .medal {
-  animation-delay: calc(var(--cut-hit) + 2 * var(--stand-step));
+  animation-delay: calc(var(--end-hit) + 2 * var(--stand-step));
 }
 #cam:not(.hero) > :is(div, .chip),
 #finS,
@@ -2029,7 +2029,6 @@ body.m:not(:has(#home:not([hidden]))) #title {
   height: 13vh;
 }
 body.e:not(.m) #title {
-  opacity: var(--reveal, 1);
   left: calc(50vw - 330 * var(--u));
   width: calc(660 * var(--u));
   height: 17vh;
@@ -2052,7 +2051,6 @@ body.m #menu {
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: var(--dim) transparent;
-  animation: pageIn var(--page-time) var(--page-ease);
 }
 #menu #home {
   top: 21vh;
@@ -2097,14 +2095,6 @@ h2 {
   overflow: hidden;
   padding-left: 1.4vw;
   transition: flex-grow 0.26s var(--slam);
-  animation: rowin 0.42s var(--slam) backwards;
-  animation-delay: calc(60ms + var(--i) * 42ms);
-}
-@keyframes rowin {
-  from {
-    transform: translateX(-60%);
-    opacity: 0;
-  }
 }
 .rw::before {
   content: '';
@@ -4758,36 +4748,107 @@ input[type='range']::-moz-range-thumb {
   flex: none;
 }
 
-/* A single translucent edge follows the page. */
+/* The cut of the game, see ui/slash.js: a black field with the strokes of the logo in front of it and behind it. --lean is what the slant takes at
+   the height of the window, so that the field covers every corner. */
+#slash,
 #wipe {
   position: fixed;
   inset: 0;
+  overflow: hidden;
   pointer-events: none;
+  visibility: hidden;
+}
+#slash {
+  --lean: 24vh;
+  z-index: 96;
+  --tone: var(--white);
+}
+#slash i {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: calc(-1 * var(--lean));
+  width: calc(100vw + 2 * var(--lean));
   background: var(--black);
-  opacity: 0;
-  transform-origin: right;
+  transform: translateX(calc(-100% - 8vw)) skewX(-12deg);
 }
-#wipe.go {
-  animation: slab var(--page-time) var(--page-ease);
+#slash i::before,
+#slash i::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4vw;
+  background: linear-gradient(90deg, var(--black) 1.1vw, var(--tone) 0 2.5vw, transparent 0 3.3vw, var(--tone) 0 3.7vw, transparent 0);
 }
-#wipe.out {
-  transform-origin: left;
+#slash i::before {
+  left: calc(100% - 1px);
 }
-@keyframes slab {
+#slash i::after {
+  right: calc(100% - 1px);
+  scale: -1 1;
+}
+#slash:is(.from, .shut) {
+  visibility: visible;
+}
+#slash.shut i {
+  transform: translateX(0) skewX(-12deg);
+  transition: transform var(--cut-close) cubic-bezier(0.5, 0, 0.35, 1);
+}
+#slash.now i {
+  transition: none;
+}
+#slash.open {
+  visibility: hidden;
+  transition: visibility 0s var(--cut-open);
+}
+#slash.open i {
+  transform: translateX(calc(100% + 8vw)) skewX(-12deg);
+  transition: transform var(--cut-open) cubic-bezier(0.55, 0, 0.3, 1);
+}
+/* what is said between two films: squeezed letters that spring open, one line after the other */
+#slashT {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  font-size: min(15vh, 10vw);
+  line-height: 0.9;
+  font-weight: 900;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+#slashT span {
+  animation: say var(--cut-say) var(--slam) both;
+  animation-delay: calc(var(--cut-close) * 0.55 + var(--i) * 70ms);
+}
+@keyframes say {
   from {
-    opacity: 0.52;
-    transform: scaleX(1.12) skewX(-10deg);
+    font-stretch: 50%;
+    opacity: 0;
+    transform: translateX(-7vw);
+  }
+  45% {
+    opacity: 1;
+    font-stretch: 132%;
+    transform: none;
   }
   to {
-    opacity: 0;
-    transform: scaleX(0) skewX(-10deg);
+    font-stretch: 120%;
   }
 }
-@keyframes pageIn {
-  from {
-    opacity: 0.32;
-    translate: var(--shift, 0px) 0;
-  }
+/* between two pages only the strokes, moved by sweep() */
+#wipe {
+  z-index: 2;
+}
+#wipe i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2.3vw;
+  background: linear-gradient(90deg, var(--white) 0.42vw, transparent 0 1.1vw, var(--white) 0);
 }
 @keyframes liftIn {
   from {
@@ -4872,22 +4933,24 @@ input[type='range']::-moz-range-thumb {
   inset: 0;
   overflow: hidden;
   z-index: 98;
-  background: var(--black);
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity var(--cover-open) ease-out,
-    visibility 0s var(--cover-open);
+    opacity var(--cover-leave),
+    visibility 0s var(--cover-leave);
   pointer-events: none;
 }
 #veil.on {
   opacity: 1;
   visibility: visible;
-  transition: opacity var(--cover-close) ease-in;
+  transition: opacity var(--cover-leave) var(--cut-close);
   pointer-events: auto;
 }
-#veil.on div {
-  animation: liftIn var(--cover-open) var(--page-ease);
+#veil.err {
+  background: var(--black);
+}
+#veil.on div > * {
+  animation: liftIn var(--cut-open) var(--page-ease) calc(var(--cut-close) * 0.8) backwards;
 }
 /* the picture is made for a card. Blurred it does not look coarse on a whole screen; larger than that, as the blur fades out at the edges */
 #veil img {

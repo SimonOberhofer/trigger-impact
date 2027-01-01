@@ -5,11 +5,15 @@ import { DEFAULT_LOADOUT, PUNCH, UNMANNED } from './weapons/data.js';
 import { chestOf, headOf } from './game/player.js';
 import { CAM_DELAY } from './replay.js';
 import { Soldier } from './soldier.js';
+import { ARRIVE } from './ui/flow.js';
+import { Approach } from './local/approach.js';
 import { Aim } from './local/aim.js';
 import { Felt } from './local/feel.js';
 import { Hits } from './local/hits.js';
 import { LocalStreaks } from './local/streaks.js';
-const UP = V(0, 1, 0);
+const UP = V(0, 1, 0),
+  /** the flight into the match is over that many seconds before it starts, just after the 3 has appeared */
+  COUNT = 2.75;
 /** hands and weapon while you are dead */
 const UNSEEN = { ads: 0, speed: 0, vx: 0, vy: 0, vz: 0, grounded: true, dx: 0, dy: 0, sun: 1, mag: 1, hidden: true };
 /** how far the edges of the picture swell, t seconds after a heartbeat: the two strokes of the sound `heart` */
@@ -31,6 +35,7 @@ export class Local extends Soldier {
     this.glare = this.glareN = 0;
     this.pick = 0; // tier of the streak the controller uses, as long as that one is ready
     this.dead = null;
+    this.approach = new Approach(this);
     this.vm.onCase = c => this.fx.dropCase(c.case, c.m.position.clone().add(this.cam.position), c.v.clone().add(this.mv.vel), c.m.quaternion);
     this.vm.onScreen = (name, t, touch) => this.watch(name, t, touch);
     this.seenT = -9; // the last picture from the drone
@@ -78,6 +83,9 @@ export class Local extends Soldier {
     this.watched.clear();
     super.spawn(p, yaw, e);
     this.hud.spawned();
+    this.approach.end();
+    const time = this.G.wait - COUNT;
+    if (time > 0.5 && this.G.phase === 'play') this.approach.begin(Math.min(ARRIVE.time, time), super.eye(), yaw);
   }
   arm(e) {
     this.zoomLag = 1;
@@ -101,6 +109,7 @@ export class Local extends Soldier {
     }
     this.act(dt, I);
     this.feelAim(dt);
+    if (this.approach.on) this.approach.step(dt);
     if (G.shines(me)) G.point(me, this.cam.position, this.dir(), this.vm.thingWorld(this.cam, 'pointer', 0, 0.056, -0.085));
     this.lockOn();
   }

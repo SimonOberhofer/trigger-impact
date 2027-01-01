@@ -1,11 +1,11 @@
-// Headline made of splinters. The word is cut into triangles that fly apart when something hits them
-// and spring back into place. Every menu screen reuses the same field, so headings break into one another.
+// Headline made of splinters. The word is cut into triangles that fly apart when something hits them and spring back into place. Between two pages it
+// is the strokes of slash.js that hit it: the old word breaks where they pass, and the next one closes up behind them.
 import { PAGE } from './flow.js';
 import { clamp } from '../util.js';
 import { FONT, WHITE } from './dom.js';
 import { LOGO, NAME, SPOKEN } from './logo.js';
-const STIFF = 170,
-  DAMP = 15;
+const STIFF = 260,
+  DAMP = 24;
 
 export class Shards {
   constructor(canvas) {
@@ -26,10 +26,18 @@ export class Shards {
     this.c.height = this.h = Math.round(r.height * d);
     if (rebuild && this.word) this.build(false);
   }
-  /** shows a new word: the old splinters burst away, the new ones slam in. The first one stands already, the loading screen showed it */
-  set(word) {
+  /** nobody has seen the word for a while: the next one has nothing to break */
+  forget() {
+    this.word = '';
+    this.cells = this.old = [];
+    this.x.clearRect(0, 0, this.w, this.h);
+  }
+  /** shows a new word. back: the strokes come from the right; enter: it flies in although there was none before. The very first one stands already,
+   *  the loading screen showed it */
+  set(word, back = false, enter = false) {
     if (word === this.word) return;
-    const fly = !!this.word;
+    const fly = !!this.word || enter,
+      way = (this.way = back ? -1 : 1);
     this.word = word;
     this.c.setAttribute('aria-label', word === NAME ? SPOKEN : word);
     this.resize(false);
@@ -40,9 +48,10 @@ export class Shards {
         : this.cells.map(c => ({
             ...c,
             life: 1,
-            vx: c.vx + (c.cx - this.w * 0.3) * 1.6,
-            vy: c.vy + (Math.random() - 0.7) * 900,
-            vr: (Math.random() - 0.5) * 14
+            wait: this.passes(c.cx),
+            vx: c.vx + way * (300 + Math.random() * 900) * this.d,
+            vy: c.vy + (Math.random() - 0.6) * 700 * this.d,
+            vr: (Math.random() - 0.5) * 16
           }));
     // The front-page logo has a wider canvas than a page heading.
     this.oldScale = Math.min(1, this.w / this.src.width, this.h / this.src.height);
@@ -68,6 +77,11 @@ export class Shards {
     x.textBaseline = 'alphabetic';
     const cap = x.measureText('H').actualBoundingBoxAscent;
     x.fillText(this.word, 0, cap + (h - cap) * 0.5);
+  }
+  /** seconds until the strokes are at a place of the field, which takes up the left half of the page */
+  passes(x) {
+    const k = clamp(x / this.w, 0, 1);
+    return PAGE.time * (this.way > 0 ? 0.05 + 0.2 * k : 0.55 - 0.3 * k);
   }
   build(fly) {
     const { w, h, src } = this,
@@ -119,10 +133,11 @@ export class Shards {
             grow = 1 + 1.2 / Math.sqrt(step),
             c = { cx, cy, p: t.map(([X, Y]) => [(X - cx) * grow, (Y - cy) * grow]), ox: 0, oy: 0, r: 0, vx: 0, vy: 0, vr: 0, wait: 0 };
           if (fly) {
-            c.ox = (Math.random() - 0.2) * w * 0.35;
-            c.oy = -h * (0.6 + Math.random() * 1.2);
-            c.r = (Math.random() - 0.5) * 5;
-            c.wait = PAGE.exit * (0.35 + (cx / w) * 0.65);
+            // dragged along by the strokes, they spring back to where they belong
+            c.ox = this.way * (0.06 + Math.random() * 0.16) * w;
+            c.oy = (Math.random() - 0.5) * h * 0.5;
+            c.r = (Math.random() - 0.5) * 2.4;
+            c.wait = this.passes(cx) + 0.05;
           }
           this.cells.push(c);
         }
@@ -167,8 +182,12 @@ export class Shards {
     const x = this.x;
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.clearRect(0, 0, this.w, this.h);
-    this.old = this.old.filter(c => (c.life -= dt / PAGE.exit) > 0);
+    this.old = this.old.filter(c => (c.life -= (c.wait -= dt) > 0 ? 0 : dt / PAGE.exit) > 0);
     for (const c of this.old) {
+      if (c.wait > 0) {
+        this.piece(c, this.oldSrc, 1, this.oldScale);
+        continue;
+      }
       c.vy += 2600 * dt;
       c.ox += c.vx * dt;
       c.oy += c.vy * dt;

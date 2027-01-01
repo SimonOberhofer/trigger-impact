@@ -535,7 +535,7 @@ async function boot() {
     return I;
   };
   /** the weapon in front of the picture: in the own life and through the eyes of a killer */
-  const hands = () => !game.winners.on && (game.replay.clip ? !game.replay.outside : !!game.me?.alive);
+  const hands = () => !game.winners.on && (game.replay.clip ? !game.replay.outside : !!game.me?.alive && !local.approach.on);
   const menuView = dt => {
     R.final.u.hurt.value = R.final.u.low.value = R.final.u.flash.value = R.final.u.scope.value = R.final.u.kill.value = R.final.u.serum.value = 0;
     sound.setLow(0);

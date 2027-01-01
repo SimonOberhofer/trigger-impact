@@ -108,7 +108,7 @@ One frame, in this order:
 Nobody stands on a map while somebody else still builds it, and nothing is left to be done once the countdown runs.
 
 1. The host calls `goOn()`: `decide()` settles mode, map and teams, and `load` tells everybody.
-2. `expect()` closes the cover (`Veil`: name and picture of the map, blurred because it is made for a small card, and a bar). Behind it `readying()` works out the map, the soldiers with their weapons and the plans of the minimap, then draws the whole map once and goes on drawing until the pictures come evenly, for `SETTLE` at most.
+2. `expect()` closes the cover (`slash`, with `Veil` on it: name and picture of the map, blurred because it is made for a small card, and a bar). Behind it `readying()` works out the map, the soldiers with their weapons and the plans of the minimap, then draws the whole map once and goes on drawing until the pictures come evenly, for `SETTLE` at most.
 3. Each player answers with `ready`. The host starts once nobody is left in `awaited`, or after `PATIENCE`. `start` then only puts people on the map.
 
 - **Coming in at the podium:** `init` brings what `Podium.gather()` has settled (`fin`), so whoever comes sees the best three, the awards and the vote, with the headline MATCH OVER because they have neither won nor lost. If `load` arrives while the map of that podium is still worked out, `queue()` leaves it out and goes straight to the next match. `ready` names the map it is meant for, or the host would take the one for the podium as the one for the next match.
@@ -522,20 +522,23 @@ Before and after any effect look at the frame rate: `node test/perf.mjs` says wh
 - A new event that changes what a hand does or what is seen in the world has to be handled in `happen()` or `hand()` too, else the film lacks it. Look at a killcam once after such a change: `test/botcam.mjs` compares films with what happened.
 - While a film runs the live match goes on, silent and without effects (`mute`).
 - `findSpot()` looks for level ground with a free view for the soldiers in the menu and on the podium, there with `room` for the whole step under each of them; `podium` in a map fixes it by hand.
-- The black bars at the top and bottom (`Frame`) fall shut for every cut between match, film and next life. The view never jumps.
+- Every change between match, film and next life is a [cut](#16-interface). The view never jumps.
 
 ## 16 Interface
 
 **Files:** `src/ui/*.js`, `src/style.css`, `src/index.html`, `src/keys.js`, `src/settings.js`.
 
-**Transitions.** Keep beats in `src/ui/flow.js` in seconds. `Menu` publishes them as CSS variables once. The existing screen, load and replay states own the timing. A click changes state immediately, including during an animation.
+**Transitions.** There is one cut in the whole game: the two strokes of the logo drive across the screen and everything behind them has changed. Beats are in `src/ui/flow.js` in seconds; `styleFlow()` publishes them as CSS variables. A click changes the state at once, also during an animation.
 
-| Owner                    | Movement and timing                                                                                                                                                                                                             | Sound                                                                                 |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `Menu.show` and `Shards` | Onward pages enter from the right, Back mirrors them. A translucent diagonal edge retreats over 240 ms with a fast ease-out. Old letters scatter for 150 ms. Quick loadout bypasses the wipe.                                   | One page cue per switch                                                               |
-| `Veil`                   | Ease in over 180 ms, lift the map caption, ease out over 350 ms. Keep the existing 40 ms safety margin before building. Guests drop the lobby under the same cover.                                                             | One page cue when covering, countdown and start track keep the match clock            |
-| `Frame`                  | Top and bottom close to centre in 240 ms and open in 450 ms (300 ms back to play), with smoothstep. Text fades with the lid. Keep a complete closed frame even on skip or a direct cut to the podium.                           | Cut whoosh or the 3.4 s hero cue. Stop the cue on skip.                               |
-| `Replay` and `Finish`    | Result for 1.8 s, available films in order. Reveal the two title lines, player card, then medals on the 850 ms aim beat. Move towards the podium for 3 s. After 2 s bring in awards at 70 ms intervals alongside XP and voting. | Ease the score down into the film. Trigger each plate once, 130 ms into its entrance. |
+| Owner | What one sees | Sound |
+| --- | --- | --- |
+| `sweep()` in `src/ui/slash.js`, called by `Menu.show` | Between two pages only the strokes run, from left to right, for Back from right to left. They uncover the next page (`clip-path` of `#menu`), the map behind it stays as it is. `Shards` breaks the old headline where they pass and closes the next one up behind them. The quick loadout has none of it. | One page cue |
+| `slash` (the only `Slash`) | A black field between the strokes drives in from the left (`close`), everything changes behind it, and it drives out on the right (`open`). Only CSS transforms, so it goes on while a map is worked out. Whoever closed it last has to open it: `Frame` for films and the podium, `Veil` for the way into a match. `say()` puts words on the field, `clear()` takes it away when a page needs the screen. | of whoever cuts |
+| `Veil` | Name and picture of the map stand on the closed field. The page in front stays until it is covered (`Menu.dress`). | One page cue |
+| `Frame` | The bars at the top and bottom of a film. `closing` in `Replay` closes the field in time, `cut()` shuts it at once after a skip. | `whoosh2` or the hero cue |
+| `Approach` in `src/local/approach.js` | The first picture of a match: from above the map down into the eyes of the own soldier, in the part of the countdown before the 3. It comes from the direction with the most room, never from under the edge of the map, and stays away under a low roof. HUD and weapon come up when it has landed. | none |
+
+To look at any of it picture by picture, use `stage()` in `test/_film.mjs`: game, timers and CSS run on one clock that only moves when asked to.
 
 - **Look:** black, white and grey, slanted cuts, the font Anybody whose width moves. Colour belongs to maps and players; red is for danger and the other side. Values are at the top of `src/style.css`, the same ones for the canvas in `src/ui/dom.js`.
 - **Two layers of the HUD:** text and numbers are HTML (`src/ui/hud.js`, `index.html`), what moves every frame is one canvas (`src/ui/overlay.js` with `reticle.js`, `vitals.js`, `medals.js`, `objective.js`, `radar.js`). `Hud.txt()`, `sty()` and `cls()` write to the page only when a value has changed: use them, a write in every frame costs layout.

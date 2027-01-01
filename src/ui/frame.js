@@ -1,57 +1,57 @@
-// Dead, or watching a replay: the picture gets black bars at the top and bottom. They fall shut like an eyelid for every cut
-// between the match, the killcam and the next life, so the view never jumps. Drawn on the HUD canvas, texts sit in the bars.
+// Dead, or watching a film: the picture gets black bars at the top and bottom, drawn on the canvas of the HUD, with the texts in them. Every change between
+// the match, a film and the next life is a cut of its own, see slash.js.
 import { CUT } from './flow.js';
+import { slash } from './slash.js';
 import { clamp, damp, lerp, smooth } from '../util.js';
 
 /** height of the open bars, in parts of the screen */
 export const TOP = 0.095;
 export const BOTTOM = 0.18;
-/** seconds the lid takes to fall shut and to open */
+/** seconds the field of a cut takes to cover the picture, and the bars to come and go */
 export const CLOSE = CUT.close;
 const OPEN = CUT.open,
-  QUICK = CUT.quick; // back in the match
+  QUICK = CUT.quick;
 
 export class Frame {
   bars = 0;
-  lid = 0;
   film = 0; // how much of the colour is gone, for the last pass of the renderer
-  /** a cut happens now: whatever comes next opens up from black */
+  /** a cut happens now: whatever comes next is uncovered */
   cut() {
-    this.lid = 1;
+    slash.close(this, true);
     this.fresh = true;
   }
   reset() {
     this.fresh = false;
-    this.bars = this.lid = this.film = 0;
+    this.bars = this.film = 0;
+    slash.clear(this);
   }
-  /** on: bars wanted, shut: a cut is about to happen, film: 0 colour, 1 grey */
+  /** on: bars wanted, shut: a cut is about to happen or its words are still being read, film: 0 colour, 1 grey */
   update(dt, on, shut, film) {
-    this.bars = clamp(this.bars + (on ? dt / OPEN : -dt / QUICK), 0, 1);
-    this.lid = clamp(this.lid + (shut ? dt / CLOSE : this.fresh ? 0 : -dt / (on ? OPEN : QUICK)), 0, 1);
+    // nobody sees the bars come behind the field
+    this.bars = this.fresh ? +on : clamp(this.bars + (on ? dt / OPEN : -dt / QUICK), 0, 1);
     this.film = this.fresh ? film : damp(this.film, film, 5, dt);
-    this.fresh = false; // black for one whole picture
+    if (shut) slash.close(this);
+    else if (!this.fresh) slash.open(this);
+    this.fresh = false; // covered for one whole picture
   }
   draw(x, { W, H }) {
-    const b = smooth(this.bars),
-      k = smooth(this.lid);
-    if (b + k <= 0) return;
-    const s = W * 0.008, // both edges lean by the same amount and meet without a gap
-      y0 = lerp(H * TOP * b, H / 2 + 1, k),
-      y1 = lerp(H * (1 - BOTTOM * b), H / 2 - 1, k),
-      lean = s * Math.max(b, k);
+    const b = smooth(this.bars);
+    if (b <= 0) return;
+    const lean = W * 0.008 * b, // both edges lean by the same amount
+      y0 = lerp(0, H * TOP, b),
+      y1 = lerp(H, H * (1 - BOTTOM), b);
     x.globalAlpha = 1;
     x.fillStyle = '#0b0b0c';
-    x.beginPath();
-    x.moveTo(0, 0);
-    x.lineTo(W, 0);
-    x.lineTo(W, y0 - lean);
-    x.lineTo(0, y0 + lean);
-    x.fill();
-    x.beginPath();
-    x.moveTo(0, H);
-    x.lineTo(W, H);
-    x.lineTo(W, y1 - lean);
-    x.lineTo(0, y1 + lean);
-    x.fill();
+    for (const [edge, y] of [
+      [0, y0],
+      [H, y1]
+    ]) {
+      x.beginPath();
+      x.moveTo(0, edge);
+      x.lineTo(W, edge);
+      x.lineTo(W, y - lean);
+      x.lineTo(0, y + lean);
+      x.fill();
+    }
   }
 }

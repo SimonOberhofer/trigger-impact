@@ -56,7 +56,7 @@ const cam = async () => {
   await run(p, 0.5, 'NG.input.k.add("KeyW")');
   await shot('count');
   const at = await get(() => NG.game.me.s.p.toArray());
-  await run(p, 2.2, 'NG.input.k.add("KeyW")');
+  await run(p, 3.3, 'NG.input.k.add("KeyW")');
   ok((await get(() => NG.game.wait)) > 0 && (await get(() => NG.game.left)) === from, 'the clock waits for the countdown');
   ok(
     await p.evaluate(a => NG.game.me.alive && Math.hypot(NG.game.me.s.p.x - a[0], NG.game.me.s.p.z - a[2]) < 0.05, at),
@@ -92,7 +92,7 @@ const cam = async () => {
   await run(p, 0.5);
   await shot('dead');
   ok(await until('G.replay.clip', 1), 'the killcam starts');
-  ok(await get(() => NG.hud.frame.lid > 0.5 && NG.hud.frame.bars === 1), 'from behind closed bars');
+  ok(await get(() => document.getElementById('slash').className !== '' && NG.hud.frame.bars === 1), 'behind a cut');
   // the picture closest to the kill, and which way its camera looks
   const watch = `const { replay: r } = NG.game, gap = r.clip ? Math.abs(r.t - r.clip.kill) : 9;
     if (gap < (window.gap ?? 9)) { window.gap = gap; window.rode = !!r.ride; window.view = NG.R.camera.getWorldDirection(NG.game.me.s.p.clone()); }`;

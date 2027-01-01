@@ -1,5 +1,5 @@
 // The HUD: score, health, ammunition, abilities, countdown, kill lines, the replay titles and the kill feed. Canvas parts live in overlay.js.
-import { CUT } from './flow.js';
+import { CUT, END } from './flow.js';
 import { clamp, esc, smooth } from '../util.js';
 import { BONUS, CAUSE, QUICK, RUSH, STREAKS, WEAPONS } from '../weapons/data.js';
 import { colourOf } from '../game/perks.js';
@@ -174,7 +174,7 @@ export class Hud {
       this.opening = null;
       return $('cam').classList.remove('hero');
     }
-    this.opening = r?.hero ? this.sound.play(CUT.opener, { vol: 0.8, vary: 0, wet: 0.1 }) : null;
+    this.opening = r?.hero ? this.sound.play(END.opener, { vol: 0.8, vary: 0, wet: 0.1 }) : null;
     if (r && !this.opening) this.sound.play(CUT.cue, { vol: 0.3, rate: 0.6, wet: 0.3 });
     $('cam').hidden = !r;
     this.cls('dead', 'cam', r?.kind === 'cam');
@@ -199,7 +199,7 @@ export class Hud {
   }
   /** 3, 2, 1, go in the middle of the screen */
   countdown() {
-    const n = this.game.phase === 'play' ? Math.ceil(this.game.wait) : 0;
+    const n = this.game.phase === 'play' && this.game.wait <= 3 ? Math.ceil(this.game.wait) : 0;
     if (n === (this.count || 0)) return;
     const over = !n && this.game.phase === 'play' && this.count;
     this.count = n;
@@ -240,17 +240,11 @@ export class Hud {
       film = clip ? { cam: 1, final: 0.6 * G.replay.grip, best: 0 }[clip.kind] : lost ? 0.6 : 0;
     this.frame.update(dt, lost || !!clip, G.replay.closing, film);
     this.R.final.u.film.value = this.frame.film;
-    if (this.frame.lid !== this.lastLid) {
-      this.lastLid = this.frame.lid;
-      const opacity = (1 - smooth(this.frame.lid * 1.45)).toFixed(3);
-      for (const id of ['cam', 'dead', 'finish']) this.sty(id, 'opacity', opacity);
-      this.sty('title', '--reveal', opacity);
-    }
     this.cls('top', 'film', lost || !!clip || G.winners.on);
     this.overlay.draw(dt);
     if (G.phase !== 'play' && G.phase !== 'end') return;
     const me = G.me,
-      on = !!me?.alive && G.phase === 'play';
+      on = !!me?.alive && G.phase === 'play' && !this.local.approach.on;
     this.cls('hud', 'off', !on);
     this.score(me);
     this.death(me);

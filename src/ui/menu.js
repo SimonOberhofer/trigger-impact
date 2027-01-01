@@ -1,11 +1,12 @@
 // Menu screens and the way between them: home, loadout, maps, pause, settings.
-import { PAGE, styleFlow } from './flow.js';
+import { CUT, PAGE, styleFlow } from './flow.js';
+import { slash, sweep } from './slash.js';
 import { COLORS, MODES, SEATS } from '../game/player.js';
 import { MAPS, mapOf } from '../maps/index.js';
 import { EVEN } from '../game/vote.js';
 import { PARTS } from '../game/loadout.js';
 import { CUSTOM } from '../game/custom.js';
-import { $, replay } from './dom.js';
+import { $ } from './dom.js';
 import { icon } from './icons.js';
 import { NAME } from './logo.js';
 import { Shards } from './shards.js';
@@ -111,15 +112,14 @@ export class Menu {
     if (s !== 'lobby' && $('kickDialog').open) $('kickDialog').close();
     if (was === 'account' && s !== was) this.page.leave();
     this.screen = s;
-    for (const q in TITLES) $(q).hidden = q !== s;
-    $('tag').hidden = $('bAcc').hidden = s !== 'home';
-    $('ver').hidden = !['home', 'lobby', 'pause'].includes(s);
-    $('invite').hidden = s !== 'lobby' && !(s === 'pause' && this.net.role);
-    $('show').hidden = s !== 'loadout';
-    $('mapB').hidden = s !== 'maps';
-    document.body.classList.toggle('m', !!s);
+    clearTimeout(this.going);
+    // the page stays until the cut has covered it
+    if (!s && covered && !slash.shut) this.going = setTimeout(() => this.dress(s), CUT.close * 1000);
+    else this.dress(s);
+    const back = !s || this.from[was] === s;
     if (s) {
-      this.title.set(this.titles[s]);
+      if (!this.game.loading) slash.clear(); // a page has the screen to itself
+      this.title.set(this.titles[s], back);
       if (s === 'home') this.refresh();
       if (s === 'loadout') this.loadout.enter(quick);
       if (s === 'maps') this.maps.enter();
@@ -127,13 +127,25 @@ export class Menu {
       if (s === 'custom') this.custom.enter();
       if (s === 'account') this.page.enter();
       if (s === 'home' || s === 'lobby') this.account.sync(); // what was changed during the match
-    } else if (this.banner) this.title.set(this.banner); // back to the result of the match
-    const back = !s || this.from[was] === s;
-    $('menu').style.setProperty('--shift', quick ? '0px' : back ? '-' + PAGE.travel : PAGE.travel);
+    }
     if (!covered && was !== s && !quick && !(was === 'loadout' && this.loadout.quick && !s)) {
-      replay($('wipe'), back ? 'go out' : 'go');
+      sweep($('menu'), back);
       this.sound.ui(PAGE.cue);
     }
+  }
+  /** what stands on the page with this screen */
+  dress(s) {
+    for (const q in TITLES) $(q).hidden = q !== s;
+    $('tag').hidden = $('bAcc').hidden = s !== 'home';
+    $('ver').hidden = !['home', 'lobby', 'pause'].includes(s);
+    $('invite').hidden = s !== 'lobby' && !(s === 'pause' && this.net.role);
+    $('show').hidden = s !== 'loadout';
+    $('mapB').hidden = s !== 'maps';
+    document.body.classList.toggle('m', !!s);
+    if (s) return;
+    if (this.banner)
+      this.title.set(this.banner); // back to the result of the match
+    else this.title.forget();
   }
   /** another headline for a page, also while it is open */
   headline(s, word) {
@@ -284,6 +296,8 @@ export class Menu {
   announce(word) {
     this.banner = word;
     document.body.classList.toggle('e', !!word);
-    if (word && !this.screen) this.title.set(word);
+    if (this.screen) return;
+    if (word) this.title.set(word, false, true);
+    else this.title.forget();
   }
 }

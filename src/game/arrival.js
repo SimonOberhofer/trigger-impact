@@ -1,10 +1,10 @@
 // The way into a match. Everybody gets the map, the people and the first pictures ready behind a cover (src/ui/veil.js) and says so, and only then
 // the host starts: nobody stands on the map while somebody else still builds it. What the host tells meanwhile waits in line.
-import { COVER } from '../ui/flow.js';
+import { CUT } from '../ui/flow.js';
 import { dirFrom } from '../util.js';
 
 /** milliseconds until the cover is closed, how long the host waits for somebody slow, and the most the first pictures get to settle */
-const CLOSE = COVER.close * 1000 + 40,
+const CLOSE = CUT.close * 1000 + 40,
   PATIENCE = 25000,
   SETTLE = 1500,
   /** the picture counts as calm after so many in a row that took no longer than this (ms) */

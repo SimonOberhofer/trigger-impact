@@ -1,22 +1,26 @@
-// The badges of the medals, drawn here and nowhere else: a plate with a metal rim, enamel in the colour of its family, a symbol on it,
-// and splinters behind it for the rare ones. Everything lies on a square from -50 to 50. Each badge is drawn once per size and kept.
+// The badges of the medals, drawn here and nowhere else. Each is a plate cut in two by the slant of the logo, bright above and deep below, in the colour of
+// its family, with a white symbol large enough to be read beside the crosshair. What is rare carries the strokes of the logo on both sides: one in
+// silver, two in gold. Everything lies on a square from -50 to 50. Each badge is drawn once per size and kept.
 import { clamp } from '../util.js';
 import { MEDALS } from '../game/medals.js';
 import { SKULL, SKULL_CRACK, SKULL_FACE, SKULL_SHADE, iconPath } from './icons.js';
 
-/** colour of the enamel [light, full, deep] and outline of the plate, half of it, from the top to the bottom */
+/** colour of the field [light, full, deep] and outline of the plate, half of it, from the top to the bottom */
 const FAMILY = {
-  aim: { col: ['#ff7466', '#e0232b', '#5a0710'], half: [[0, -46], [10, -39], [31, -39], [40, -27], [36, 14], [0, 47]] }, // prettier-ignore
-  multi: { col: ['#ffd77a', '#f0901a', '#6b2f04'], half: [[0, -41], [27, -41], [47, 0], [27, 41], [0, 41]] }, // prettier-ignore
-  streak: { col: ['#cfa6ff', '#7b3bea', '#260c5e'], half: [[0, -48], [15, -33], [41, -33], [35, 4], [40, 31], [14, 33], [0, 47]] }, // prettier-ignore
-  rival: { col: ['#8ec5ff', '#2c6fe0', '#0a2459'], half: [[0, -36], [12, -42], [38, -38], [41, -8], [27, 26], [0, 46]] }, // prettier-ignore
-  feat: { col: ['#86f2e6', '#109c9d', '#043c40'], half: [[0, -47], [11, -43], [43, -11], [43, 11], [11, 43], [0, 47]] }, // prettier-ignore
-  blast: { col: ['#ffb784', '#e8541a', '#571a06'], half: [[0, -43], [19, -43], [43, -19], [43, 19], [19, 43], [0, 43]] }, // prettier-ignore
-  steel: { col: ['#93a5b8', '#43566b', '#141c25'], half: [[0, -45], [28, -34], [40, -10], [30, 28], [0, 46]] } // prettier-ignore
+  aim: { col: ['#ff8a7a', '#f02f35', '#8e0c18'], half: [[0, -47], [37, -30], [37, 12], [0, 47]] }, // prettier-ignore
+  multi: { col: ['#ffe08a', '#ffa51f', '#b25a00'], half: [[0, -42], [28, -42], [48, 0], [28, 42], [0, 42]] }, // prettier-ignore
+  streak: { col: ['#d9b8ff', '#8e49ff', '#4517a3'], half: [[0, -48], [14, -36], [40, -40], [40, 20], [0, 48]] }, // prettier-ignore
+  rival: { col: ['#a9d2ff', '#2f7dff', '#0f3c9e'], half: [[0, -42], [40, -42], [40, 4], [22, 34], [0, 46]] }, // prettier-ignore
+  feat: { col: ['#9ffbee', '#14b8b0', '#04625f'], half: [[0, -48], [44, -4], [44, 4], [0, 48]] }, // prettier-ignore
+  blast: { col: ['#ffc79a', '#ff6a1f', '#a83303'], half: [[0, -42], [26, -42], [42, -26], [42, 26], [26, 42], [0, 42]] }, // prettier-ignore
+  steel: { col: ['#dbe4ee', '#7c8c9e', '#37434f'], half: [[0, -46], [32, -34], [32, 30], [0, 46]] } // prettier-ignore
 };
 /** metal of the rim by tier: in the dark and in the light */
 export const METAL = [null, [[62, 70, 80], [236, 242, 248]], [[112, 66, 14], [255, 232, 160]], [[126, 96, 60], [255, 250, 232]]]; // prettier-ignore
-const LIGHT = [-0.5, -0.87];
+/** the same for a medal: steel, silver, gold */
+const RIM = [null, [[46, 52, 60], [188, 198, 208]], [[92, 102, 114], [250, 252, 255]], [[150, 84, 6], [255, 228, 124]]]; // prettier-ignore
+const LIGHT = [-0.5, -0.87],
+  BLACK = '#0b0b0c';
 
 const P = d => new Path2D(d);
 // symbols that the icon set does not have, 24 px high like the icons
@@ -74,7 +78,31 @@ export function skull(x, s, dx, dy, dark, crack) {
   x.restore();
 }
 const skulls = (s, at) => (x, dark) => at.forEach(([dx, dy, k = 1]) => skull(x, s * k, dx, dy, dark));
-const own = (path, s, o) => (x, dark) => sym(x, typeof path === 'string' ? iconPath(path) : path, s, o);
+/** a symbol of a medal: flat and white with a black edge, its lower half in the shade like the plate behind it */
+function mark(x, path, s, { dx = 0, dy = 0, turn = 0, mid = 12 } = {}) {
+  const put = f => {
+    x.save();
+    x.translate(dx, dy);
+    x.rotate((turn * Math.PI) / 180);
+    x.scale(s, s);
+    x.translate(-mid, -mid);
+    f();
+    x.restore();
+  };
+  x.lineJoin = 'round';
+  put(() => {
+    x.strokeStyle = x.fillStyle = BLACK;
+    x.lineWidth = 7 / s;
+    x.stroke(path);
+  });
+  put(() => ((x.fillStyle = '#ffffff'), x.fill(path, 'evenodd')));
+  x.save();
+  below(x);
+  x.clip();
+  put(() => ((x.fillStyle = '#c9d1da'), x.fill(path, 'evenodd')));
+  x.restore();
+}
+const own = (path, s, o) => x => mark(x, typeof path === 'string' ? iconPath(path) : path, s, o);
 
 /** every medal: its family and what is on it */
 const LOOK = {
@@ -117,12 +145,12 @@ const LOOK = {
   sentback: [
     'blast',
     (x, dark) => (
-      sym(x, TURN, 2.5, { dy: 1 }),
+      mark(x, TURN, 2.5, { dy: 1 }),
       x.beginPath(),
       x.arc(0, 1, 12, 0, 7),
       (x.fillStyle = dark),
       x.fill(),
-      sym(x, iconPath('grenade'), 0.95, { dy: 1 })
+      mark(x, iconPath('grenade'), 0.95, { dy: 1 })
     )
   ],
   attached: ['blast', own('sticky', 2.2)],
@@ -133,10 +161,10 @@ const LOOK = {
   crushed: ['blast', own('crate', 2.3)],
   shutdown: ['rival', own(POWER, 2.2, { dy: -1 })],
   shutdown2: ['rival', own(POWER, 2.2, { dy: -1 })],
-  revenge: ['rival', (x, dark) => (sym(x, KNIFE, 2.2, { turn: 38, dy: -2 }), sym(x, KNIFE, 2.2, { turn: -38, dy: -2 }))],
+  revenge: ['rival', (x, dark) => (mark(x, KNIFE, 2.2, { turn: 38, dy: -2 }), mark(x, KNIFE, 2.2, { turn: -38, dy: -2 }))],
   payback: ['rival', own(TURN, 2.15, { dy: -2 })],
-  nemesis: ['rival', (x, dark) => (sym(x, HORNS, 1.75, { mid: 0, dy: 4 }), skull(x, 1.75, 0, 4, dark))],
-  avenger: ['rival', (x, dark) => (sym(x, KNIFE, 2.3, { dy: -2 }), wings(x))]
+  nemesis: ['rival', (x, dark) => (mark(x, HORNS, 1.75, { mid: 0, dy: 4 }), skull(x, 1.75, 0, 4, dark))],
+  avenger: ['rival', (x, dark) => (mark(x, KNIFE, 2.3, { dy: -2 }), wings(x))]
 };
 /** two strokes on each side of the blade */
 function wings(x) {
@@ -179,7 +207,6 @@ export function rim(x, from, to, metal, dent) {
 }
 // ---------- single pieces of the same metal, for what is not a plate: the emblems of prestige and the banners.
 // A piece is [points clockwise, where each of them goes on the ridge]
-const BLACK = '#0b0b0c';
 const turned = (L, deg, [cx, cy]) => {
   const a = (deg * Math.PI) / 180,
     [c, s] = [Math.cos(a), Math.sin(a)];
@@ -240,71 +267,60 @@ export function dark(x, R, cx, cy) {
   return g;
 }
 
-/** what sticks out behind the plate of a rare medal: splinters, more of them for an epic one */
-function splinters(x, tier, metal, col) {
-  const blades = tier > 2 ? [[-58, 36, 7], [-30, 43, 9], [-2, 45, 9], [26, 40, 8]] : [[-26, 38, 7], [2, 42, 8], [28, 36, 7]]; // prettier-ignore
-  for (const s of [-1, 1])
-    for (const [turn, len, w] of blades) {
-      x.save();
-      x.scale(s, 1);
-      x.rotate((turn * Math.PI) / 180);
-      const tip = [30 + len * (tier > 2 ? 0.95 : 0.72), -2];
-      for (const [side, k] of [
-        [-w, 0.95],
-        [w, 0.35]
-      ]) {
-        // prettier-ignore
-        trace(x, [[24, 0], [32, side], tip]); // prettier-ignore
-        x.fillStyle = mix(metal, k);
-        x.fill();
-      }
-      trace(x, [[40, 0], [44, -2.500], [tip[0] - 7, -1.500], [44, 1.500]]); // prettier-ignore
-      x.fillStyle = col[1];
-      x.fill();
-      x.restore();
+/** the strokes of the logo beside the plate of a rare medal: [distance from the plate, half its height, half its width], the first one behind it */
+const WINGS = [null, [], [[8, 30, 5.5]], [[8, 36, 6.5], [22, 24, 4.5]]]; // prettier-ignore
+function wing(x, tier, half, metal) {
+  const wide = Math.max(...half.map(([px]) => px));
+  for (const [gap, h, w] of WINGS[tier])
+    for (const s of [-1, 1]) {
+      const [out, ridge] = stroke(s * (wide + gap), h, w);
+      trace(x, out);
+      x.strokeStyle = BLACK;
+      x.lineWidth = 7;
+      x.stroke();
+      rim(x, out, ridge, metal);
     }
 }
-/** the badge of a medal on a square from -50 to 50; the splinters reach out to 75 */
+/** the line in which a plate is cut: everything below it is in the shade */
+const below = x => trace(x, [[LEAN * 60 + 2, -60], [90, -60], [90, 60], [-LEAN * 60 + 2, 60]]); // prettier-ignore
+/** the badge of a medal on a square from -50 to 50; the strokes reach out to 84 */
 function draw(x, id) {
   const { tier } = MEDALS[id],
     [family, symbol] = LOOK[id],
     { col, half } = FAMILY[family],
-    metal = METAL[tier],
+    metal = RIM[tier],
     out = outline(half),
-    dark = col[2];
+    field = shrink(out, 0.87);
   x.lineJoin = 'miter';
-  if (tier > 1) splinters(x, tier, metal, col);
-  trace(x, shrink(out, 1.06));
-  x.fillStyle = '#0b0b0c';
+  wing(x, tier, half, metal);
+  trace(x, out);
+  x.strokeStyle = x.fillStyle = BLACK;
+  x.lineWidth = 7;
+  x.stroke();
   x.fill();
   rim(x, out, shrink(out, 0.91), metal);
-  rim(x, shrink(out, 0.91), shrink(out, 0.84), metal, true);
-  const field = shrink(out, 0.84);
-  trace(x, field);
-  const g = x.createRadialGradient(-8, -18, 4, 0, 0, 52);
-  g.addColorStop(0, col[0]);
-  g.addColorStop(0.42, col[1]);
-  g.addColorStop(1, col[2]);
-  x.fillStyle = g;
-  x.fill();
   x.save();
+  trace(x, field);
   x.clip();
-  // the two strokes of the logo in the enamel
-  x.fillStyle = 'rgba(255,255,255,.13)';
-  for (const [a, w] of [
-    [-26, 13],
-    [-6, 5]
-  ]) {
-    // prettier-ignore
-    trace(x, [[a + 16, -50], [a + 16 + w, -50], [a - 16 + w, 50], [a - 16, 50]]); // prettier-ignore
-    x.fill();
-  }
+  const g = x.createLinearGradient(-20, -46, 10, 46);
+  g.addColorStop(0, col[0]);
+  g.addColorStop(0.45, col[1]);
+  g.addColorStop(1, col[1]);
+  x.fillStyle = g;
+  x.fillRect(-60, -60, 120, 120);
+  below(x);
+  x.fillStyle = col[2];
+  x.fill();
+  // where it is cut, the edge catches the light
+  trace(x, [[LEAN * 60, -60], [LEAN * 60 + 2.5, -60], [-LEAN * 60 + 2.5, 60], [-LEAN * 60, 60]]); // prettier-ignore
+  x.fillStyle = col[0];
+  x.fill();
   x.restore();
-  symbol(x, dark);
+  symbol(x, col[2]);
 }
 
-/** half the width of a drawing, splinters included */
-export const REACH = 76;
+/** half the width of a drawing, strokes included */
+export const REACH = 84;
 const kept = new Map();
 /** the finished badge as a canvas, px: how many pixels the plate is high */
 export function emblem(id, px) {
