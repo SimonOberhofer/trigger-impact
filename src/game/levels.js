@@ -12,7 +12,7 @@ export const xpOf = ({ pts, done, win, humans }) => Math.round((pts + (done ? XP
  *  of all modes (measured with bots, eight in a match), so level 10 takes about 8 of them and level 50 about 150 */
 const FIRST = 1000,
   MORE = 240;
-export const stepOf = level => FIRST + MORE * (level - 1);
+const stepOf = level => FIRST + MORE * (level - 1);
 /** XP at which a level begins */
 export const startOf = level => (level - 1) * FIRST + (MORE * (level - 1) * (level - 2)) / 2;
 /** { level, into: XP since it began, need: XP it takes; 0 at the top } */

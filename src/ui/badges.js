@@ -2,13 +2,13 @@
 // of its own, so that nobody needs to see the colour, and an animal for the class. Plain path strings on a 24 x 24 grid, no page needed.
 
 /** the plate behind every perk of a colour: one stroke of the logo, a lens, a shield */
-export const SHAPE = {
+const SHAPE = {
   red: 'M7.6 1.400H23.300L16.400 22.600H.7z',
   blue: 'M6.300 1.800h11.400L23.600 12l-5.900 10.200H6.300L.4 12z',
   green: 'M12 .600L22.200 4v9.200L12 23.400 1.800 13.200V4z'
 };
 /** the animal of the class as [left side in the light, right side in the shade, what is dark in it]: a bull, an owl, a stag */
-export const CREST = {
+const CREST = {
   red: [
     'M12 6.800L8.600 7.800 5.600 6.900 3.900 2.200 1 7.100l1.600 4.400 4.100 1.400 1.100 5L10 22h2z',
     'M12 6.800l3.400 1 3-.9 1.700-4.700L23 7.100l-1.600 4.400-4.100 1.400-1.100 5L14 22h-2z',
