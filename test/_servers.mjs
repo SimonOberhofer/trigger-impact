@@ -11,7 +11,9 @@ export async function servers() {
   const broker = await Aedes.createBroker(),
     mqtt = http.createServer(),
     page = http.createServer((q, a) => {
-      a.setHeader('content-type', 'text/html; charset=utf-8');
+      const song = q.url.match(/^\/sound\/(\w+\.mp3)$/)?.[1]; // the music comes in files of its own, see src/audio/tracks.js
+      a.setHeader('content-type', song ? 'audio/mpeg' : 'text/html; charset=utf-8');
+      if (song) return fs.createReadStream(`${ROOT}/sound/${song}`).on('error', () => ((a.statusCode = 404), a.end())).pipe(a); // prettier-ignore
       if (/^\/(\?|$)/.test(q.url)) fs.createReadStream(ROOT + '/dist/dev.html').pipe(a);
       else ((a.statusCode = q.url === '/favicon.ico' ? 204 : 404), a.end()); // every browser asks for that picture by itself
     });

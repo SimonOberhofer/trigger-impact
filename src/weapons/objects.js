@@ -114,8 +114,8 @@ export function coreMesh(lamp) {
     for (const y of [-0.05, 0.05]) disc('rubber', y, 0.0125, 0.022, 0.003, ...at);
   }
   // what is in it, held by three rings
-  disc('glow', 0, 0.031, 0.21, 0.008);
-  for (const y of [-0.045, 0, 0.045]) disc('dark', y, 0.041, 0.011, 0.003);
+  disc('glow', 0, 0.05, 0.21, 0.01);
+  for (const y of [-0.045, 0, 0.045]) disc('dark', y, 0.056, 0.009, 0.003);
   b.tube('black', [[-0.066, 0.17, 0], [-0.066, 0.226, 0], [-0.04, 0.246, 0], [0.04, 0.246, 0], [0.066, 0.226, 0], [0.066, 0.17, 0]], 0.0095, 26); // prettier-ignore
   return b.done({}).group;
 }
