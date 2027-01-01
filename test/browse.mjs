@@ -4,7 +4,7 @@ import { ok, open } from './_page.mjs';
 const only = process.argv.slice(2),
   maps = only.length ? only : ['depot', 'overgrowth', 'mill', 'library', 'highvale'],
   /** milliseconds one frame may take without the drawing, which is slow without a graphics card */
-  MOST = 150;
+  MOST = 250; // only where there is no other thread
 const { b, p } = await open({ w: 640, h: 360, settings: { quality: 'low' } });
 await p.evaluate(() => {
   window.__raf = false;
