@@ -6,6 +6,9 @@ import { angDiff, clamp, damp, smooth } from '../util.js';
 import { PLATES } from '../weapons/data.js';
 import { RED, SHIELD, WHITE, font } from './dom.js';
 const WIDTH = 340,
+  /** beside the radar: where the bar begins without one, and how large the number above it is */
+  LEFT = 64,
+  NUMBER = [27, 42],
   /** height of the bar and of the strokes, and the gaps between them, in units of the view */
   BAR = 14,
   STROKE = 8,
@@ -114,13 +117,15 @@ export class Vitals {
       });
     }
   }
-  /** going: how far the plate in the hand is, from 0 to 1. foot: the lower edge of the bar, as in the match unless given */
-  draw(x, view, me, dt, going = 0, foot = view.H - 44 * view.u) {
+  /** going: how far the plate in the hand is, from 0 to 1. radar: how wide it is, the bar begins beside it in the corner, with the number on
+   *  top; or foot: the lower edge of the bar in the middle of a film, with the number in front */
+  draw(x, view, me, dt, { going = 0, radar = 0, foot }) {
     const { cx, u } = view,
       { traits } = me,
       box = { w: WIDTH * u, u, n: traits.plates };
-    box.x = cx - box.w / 2 + (Math.random() - 0.5) * 9 * this.jolt * u;
-    box.y = foot + (Math.random() - 0.5) * 7 * this.jolt * u;
+    const corner = foot === undefined;
+    box.x = (corner ? (LEFT + radar) * u : cx - box.w / 2) + (Math.random() - 0.5) * 9 * this.jolt * u;
+    box.y = (foot ?? view.H - 44 * u) + (Math.random() - 0.5) * 7 * this.jolt * u;
     this.step(me, going, dt, box);
     const path = (X, Y, w, h) => {
         const s = h * SLANT;
@@ -180,14 +185,14 @@ export class Vitals {
       }
       x.globalAlpha = this.rest;
     }
-    x.font = font(900, 27 * u);
-    x.textAlign = 'right';
+    x.font = font(900, NUMBER[+corner] * u);
+    x.textAlign = corner ? 'left' : 'right';
     x.lineJoin = 'round';
     x.lineWidth = 4 * u;
     x.strokeStyle = 'rgba(0,0,0,.55)';
     x.fillStyle = this.sh > 0 ? WHITE : colour;
     const n = Math.ceil(this.shown),
-      [tx, ty] = [box.x - 14 * u, box.y + 1 * u];
+      [tx, ty] = corner ? [box.x, box.y - 44 * u] : [box.x - 14 * u, box.y + 1 * u];
     x.strokeText(n, tx, ty);
     x.fillText(n, tx, ty);
     for (const b of this.bits) {

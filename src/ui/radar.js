@@ -7,9 +7,10 @@ import { BLUE, RED, WHITE, font } from './dom.js';
 /** an ammunition box: green like the light it leaves behind when it is taken */
 const AMMO = '#4de666';
 
-/** radius on the screen at size 1, which the style sheet knows as well, and how many metres it covers: more on a large map */
-const SIZE = 66,
-  SEES = [26, 36];
+/** radius on the screen at size 1, which the style sheet knows as well */
+export const RADAR = 66;
+/** how many metres it covers: more on a large map */
+const SEES = [26, 36];
 
 /** how bright the kinds of cells of a plan are, see plans.js */
 const LIGHT = { [FLOOR]: 0.17, [STAIRS]: 0.3, [LOWER]: 0.07, [BLOCK]: 0.03, [EDGE]: 0.62 };
@@ -79,7 +80,7 @@ export class Radar {
   draw(x, { H, u }, me) {
     const G = this.game,
       { bounds } = G.world.map,
-      r = SIZE * this.local.set.radar * u,
+      r = RADAR * this.local.set.radar * u,
       cx = 40 * u + r,
       cy = H - 40 * u - r,
       yaw = this.local.yaw,

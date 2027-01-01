@@ -1,7 +1,8 @@
 // The HUD: score, health, ammunition, abilities, countdown, kill lines, the replay titles and the kill feed. Canvas parts live in overlay.js.
 import { CUT, END } from './flow.js';
 import { clamp, esc } from '../util.js';
-import { BONUS, CAUSE, CORE, QUICK, RUSH, STREAKS, WEAPONS } from '../weapons/data.js';
+import { ABILITIES, BONUS, CAUSE, CORE, QUICK, RUSH, STREAKS, WEAPONS } from '../weapons/data.js';
+import { colourOf } from '../game/perks.js';
 import { ranking } from '../game/points.js';
 import { CASTS, SLOTS } from '../keys.js';
 import { $, replay } from './dom.js';
@@ -251,10 +252,15 @@ export class Hud {
       ['ag', 't1', 'grenade'],
       ['at', 't2', 'tactical']
     ]) {
-      const own = L.kit[key];
+      const own = L.kit[key],
+        v = L.bag[key],
+        { cd } = ABILITIES[own] || {};
       this.cls(id, 'none', !own);
-      if (own) this.ability(id, L.bag[key], own, action, Math.floor(L.bag[key]));
+      // grenades are counted, the ability of a class says when it is back
+      if (own) this.ability(id, v, own, action, cd ? (v < 1 ? Math.ceil((1 - v) * cd) : '') : Math.floor(v));
+      this.cls(id, 'own', !!cd);
     }
+    this.sty('at', '--c', ABILITIES[L.kit.t2] ? `var(--${colourOf(me.kit)})` : '');
     // a knife out of a kill lies on top of the grenade and is thrown first
     const { spare } = L.bag;
     this.cls('ak', 'none', !(spare >= 1));
@@ -349,7 +355,7 @@ export class Hud {
       .join('');
     this.txt('oth', other, true);
   }
-  /** the ladder on the right, a step per streak: its name or what is missing, its key, and beside it a rung per kill on the way there */
+  /** a tile per streak with its key, below it a rung per kill on the way there, and in front of them one line about what comes next */
   streaks(me) {
     const { need, got, str, run } = me,
       pad = this.input.usingPad,
@@ -357,6 +363,7 @@ export class Hud {
       other = this.local.otherTier(),
       next = need.findIndex(n => run < n);
     this.cls('sts', 'none', !need.length && now < 0);
+    let text = ''; // the best one that is ready, or how far the next one is
     for (let i = 0; i < 3; i++) {
       const id = 'st' + i,
         u = got[i] || str[i];
@@ -366,16 +373,16 @@ export class Hud {
       const key = pad ? [now === i && 'super', other === i && 'streak'].find(Boolean) : CASTS[i],
         from = need[i - 1] || 0,
         left = need[i] - run;
-      let text = '',
-        rungs = '';
-      if (got[i]) text = `<b>${STREAKS[u].name}</b>`;
-      else if (i === next) text = `<span>${left} more kill${left > 1 ? 's' : ''}</span>`;
+      let rungs = '';
+      if (got[i]) text = STREAKS[u].name;
+      else if (i === next) text ||= `${left} more kill${left > 1 ? 's' : ''}`;
       for (let n = from; n < (need[i] || 0); n++) rungs += n < run ? '<i class="on"></i>' : '<i></i>';
-      this.txt(id, `${text}${key ? this.input.hint(key, true) : ''}<div class="plate">${icon(u)}</div><div class="rungs">${rungs}</div>`, true);
+      this.txt(id, `${key ? this.input.hint(key, true) : ''}<div class="plate">${icon(u)}</div><div class="rungs">${rungs}</div>`, true);
       this.cls(id, 'rdy', !!got[i]);
       this.cls(id, 'key', pad ? i === now : !!got[i]);
       this.cls(id, 'used', !got[i] && left <= 0);
     }
+    this.txt('stT', text);
   }
   /** n: how many there are, for what can be counted */
   ability(id, v, picture, action, n) {

@@ -269,156 +269,93 @@ body.m #notes {
 body.m:has(#invite:not([hidden])) #notes {
   top: calc(3.6vh + 54 * var(--m));
 }
-/* both beside the minimap, whose size is a setting */
-#abil {
+/* the bottom right corner has everything one fights with: streaks, weapons, and in the last row grenades and bullets */
+#arms {
   position: absolute;
-  left: calc((64 + 132 * var(--radar, 1)) * var(--u));
-  bottom: calc(42 * var(--u));
+  right: calc(44 * var(--u));
+  bottom: calc(36 * var(--u));
+  display: grid;
+  justify-items: end;
+  gap: calc(12 * var(--u));
+}
+#ammo {
   display: flex;
-  gap: calc(8 * var(--u));
   align-items: flex-end;
+  gap: calc(6 * var(--u));
 }
 .ab {
   position: relative;
-  width: calc(50 * var(--u));
-  height: calc(56 * var(--u));
+  width: calc(62 * var(--u));
+  height: calc(66 * var(--u));
+  padding-bottom: calc(15 * var(--u));
   display: grid;
   place-items: center;
-  align-content: center;
-  gap: calc(2 * var(--u));
   color: var(--dim);
-  clip-path: polygon(18% 0, 100% 0, 82% 100%, 0 100%);
-  background: rgba(0, 0, 0, 0.5);
+  clip-path: polygon(20% 0, 100% 0, 80% 100%, 0 100%);
+  background: rgba(8, 8, 9, 0.6);
   isolation: isolate;
 }
-/* streaks: three steps of a ladder at the right edge, the first one at the bottom */
-#sts {
-  position: absolute;
-  right: calc(44 * var(--u));
-  bottom: calc(300 * var(--u));
-  display: flex;
-  flex-direction: column-reverse;
-  gap: calc(7 * var(--u));
-}
-#sts.none,
-.st.none {
-  display: none;
-}
-.st {
-  height: calc(58 * var(--u));
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: calc(9 * var(--u));
-  white-space: nowrap;
-  font-size: calc(15 * var(--u));
-  font-weight: 700;
-}
-.rungs {
-  align-self: stretch;
-  width: calc(9 * var(--u));
-  display: flex;
-  flex-direction: column-reverse;
-  gap: calc(3 * var(--u));
-  transform: skewY(-14deg);
-}
-.rungs i {
-  flex: 1;
-  background: rgba(0, 0, 0, 0.5);
-}
-.rungs .on {
-  background: var(--white);
-}
-.st b {
-  font-weight: 800;
-}
-#oth kbd,
-.st kbd {
-  border: 0;
-  padding: calc(3 * var(--u)) calc(7 * var(--u));
-  font-size: calc(14 * var(--u));
-  line-height: 1;
-  background: rgba(0, 0, 0, 0.5);
-}
-/* the key of a streak that is still to come */
-.st:not(.rdy) kbd {
-  opacity: 0.7;
-}
-.st .plate {
-  width: calc(54 * var(--u));
-  height: calc(46 * var(--u));
-  margin-right: calc(-1 * var(--u));
-  display: grid;
-  place-items: center;
-  clip-path: polygon(18% 0, 100% 0, 82% 100%, 0 100%);
-  background: rgba(0, 0, 0, 0.5);
-  color: rgba(255, 255, 255, 0.7);
-}
-.st .ic {
-  width: calc(27 * var(--u));
-  height: calc(27 * var(--u));
-}
-.st.used :is(kbd, .plate) {
-  opacity: 0.45;
-}
-.st.rdy .plate {
-  color: var(--white);
-}
-.st.key .plate,
-.st.key kbd {
-  background: var(--white);
-  color: var(--black);
-  text-shadow: none;
-}
 .ab .ic {
-  width: calc(26 * var(--u));
-  height: calc(26 * var(--u));
+  width: calc(33 * var(--u));
+  height: calc(33 * var(--u));
 }
-.ab span {
-  display: flex;
-  align-items: center;
-  gap: calc(3 * var(--u));
-}
+/* how many there are, in the corner that is free */
 .ab b {
-  font-size: calc(19 * var(--u));
-  font-weight: 800;
+  position: absolute;
+  right: calc(7 * var(--u));
+  top: calc(3 * var(--u));
+  font-size: calc(17 * var(--u));
+  font-weight: 900;
   line-height: 1;
+}
+.ab :is(kbd, .pad) {
+  position: absolute;
+  left: 0;
+  right: 20%;
+  bottom: calc(4 * var(--u));
+  text-align: center;
 }
 .ab kbd {
   border: 0;
   padding: 0;
-  font-size: calc(13 * var(--u));
+  font-size: calc(13.5 * var(--u));
   line-height: 1;
 }
+/* it fills up from below until it is there, then it stands on a white line */
 .ab::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.17);
   transform-origin: bottom;
   transform: scaleY(var(--p, 0));
 }
 .ab.rdy {
   color: var(--white);
+  background: linear-gradient(transparent calc(100% - 3 * var(--u)), var(--c, var(--white)) 0) rgba(8, 8, 9, 0.6);
 }
 .ab.rdy .ic,
 .st.rdy .ic {
   animation: ready 0.35s var(--slam);
 }
-/* what a kill has brought, above the grenade that has to wait for it */
-.pile {
-  display: grid;
-  gap: calc(8 * var(--u));
+/* an ability of a class has the colour of its perks */
+.ab.own::before {
+  background: var(--c);
+  opacity: 0.55;
 }
-/* right above the strokes of the plates */
+/* what a kill has brought, in front of the grenade that has to wait for it */
+.pile {
+  display: flex;
+  gap: inherit;
+}
+/* above the plates, beside the number */
 #ap {
   position: absolute;
-  left: 50%;
+  left: calc((158 + 132 * var(--radar, 1)) * var(--u));
   bottom: calc(82 * var(--u));
-  width: calc(42 * var(--u));
-  height: calc(46 * var(--u));
-  margin-left: calc(-21 * var(--u));
+  width: calc(46 * var(--u));
+  height: calc(50 * var(--u));
 }
 #ap .ic {
   width: calc(21 * var(--u));
@@ -449,30 +386,142 @@ body.m:has(#invite:not([hidden])) #notes {
     transform: scale(1.9);
   }
 }
-#ammo {
+/* streaks: a tile for each, below it a rung for every kill on the way, and in front of them what comes next */
+#sts {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--u));
+  white-space: nowrap;
+  font-size: calc(15 * var(--u));
+  font-weight: 800;
+}
+#stT {
+  margin-right: calc(10 * var(--u));
+}
+#sts.none,
+.st.none {
+  display: none;
+}
+.st {
+  position: relative;
+  width: calc(60 * var(--u));
+  height: calc(54 * var(--u));
+}
+.st .plate {
   position: absolute;
-  right: calc(44 * var(--u));
-  bottom: calc(36 * var(--u));
+  inset: 0 0 calc(8 * var(--u));
+  display: grid;
+  place-items: center;
+  clip-path: polygon(18% 0, 100% 0, 82% 100%, 0 100%);
+  background: rgba(8, 8, 9, 0.6);
+  color: rgba(255, 255, 255, 0.6);
+}
+.st .ic {
+  width: calc(27 * var(--u));
+  height: calc(27 * var(--u));
+}
+.st :is(kbd, .pad) {
+  position: absolute;
+  z-index: 1;
+  right: calc(2 * var(--u));
+  top: calc(2 * var(--u));
+}
+.st kbd {
+  border: 0;
+  padding: 0;
+  min-width: calc(14 * var(--u));
+  font-size: calc(12.5 * var(--u));
+  line-height: 1;
+}
+.rungs {
+  position: absolute;
+  left: 0;
+  right: calc(11 * var(--u));
+  bottom: 0;
+  height: calc(5 * var(--u));
+  display: flex;
+  gap: calc(2.5 * var(--u));
+  transform: skewX(-14deg);
+}
+.rungs i {
+  flex: 1;
+  background: rgba(8, 8, 9, 0.6);
+}
+.rungs .on {
+  background: var(--white);
+}
+/* the key of a streak that is still to come, and one that has been used */
+.st:not(.rdy) kbd {
+  opacity: 0.6;
+}
+.st.used :is(kbd, .plate) {
+  opacity: 0.4;
+}
+.st.rdy .plate {
+  color: var(--white);
+}
+.st.key :is(.plate, kbd) {
+  color: var(--black);
+  text-shadow: none;
+}
+.st.key .plate {
+  background: var(--white);
+}
+/* the other weapon small, the one in the hands large */
+#guns {
+  display: flex;
+  align-items: center;
+  gap: calc(26 * var(--u));
+}
+#wi {
+  height: calc(58 * var(--u));
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+}
+#oth {
+  display: grid;
+  justify-items: end;
+  gap: calc(4 * var(--u));
+  font-size: calc(15 * var(--u));
+  font-weight: 700;
+}
+#oth div {
+  display: flex;
+  align-items: center;
+  gap: calc(9 * var(--u));
+}
+#oth :is(img, span) {
+  opacity: 0.72;
+}
+#oth img {
+  height: calc(27 * var(--u));
+}
+#oth kbd {
+  border: 0;
+  padding: calc(3 * var(--u)) calc(7 * var(--u));
+  font-size: calc(14 * var(--u));
+  line-height: 1;
+  background: rgba(8, 8, 9, 0.6);
+}
+/* as wide as three digits at full width, so that nothing beside it moves when the magazine empties */
+#rounds {
+  width: calc(236 * var(--u));
   text-align: right;
 }
 #wn {
   font-size: calc(17 * var(--u));
   font-weight: 700;
+  line-height: 1.2;
 }
-#wr {
+#rounds p {
   display: flex;
-  align-items: flex-end;
   justify-content: flex-end;
-  gap: calc(14 * var(--u));
-}
-#wi {
-  height: calc(52 * var(--u));
-  margin-bottom: calc(10 * var(--u));
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+  align-items: baseline;
+  gap: calc(10 * var(--u));
+  height: calc(66 * var(--u));
 }
 #mag {
-  font-size: calc(74 * var(--u));
-  line-height: 0.95;
+  font-size: calc(84 * var(--u));
+  line-height: calc(68 * var(--u));
   font-weight: 900;
   font-stretch: var(--w, 120%);
 }
@@ -480,33 +529,17 @@ body.m:has(#invite:not([hidden])) #notes {
   color: var(--red);
 }
 #res {
-  font-size: calc(25 * var(--u));
-  font-weight: 700;
-  color: var(--grey);
-  margin-bottom: calc(5 * var(--u));
+  min-width: calc(50 * var(--u));
+  text-align: left;
+  font-size: calc(28 * var(--u));
+  font-weight: 800;
+  color: #d5d8dc;
 }
 #res.low {
   color: var(--red);
 }
 #res:empty {
   display: none;
-}
-#oth {
-  display: grid;
-  justify-items: end;
-  gap: calc(4 * var(--u));
-  margin-bottom: calc(10 * var(--u));
-  opacity: 0.66;
-  font-size: calc(15 * var(--u));
-  font-weight: 600;
-}
-#oth div {
-  display: flex;
-  align-items: center;
-  gap: calc(10 * var(--u));
-}
-#oth img {
-  height: calc(25 * var(--u));
 }
 #ovr {
   display: none;
@@ -523,6 +556,9 @@ body.m:has(#invite:not([hidden])) #notes {
 }
 #ammo.over #ovr {
   display: grid;
+}
+#ammo.over #wn {
+  display: none;
 }
 #ammo.over #mag {
   text-shadow: 0 0 calc(16 * var(--u)) var(--white);

@@ -1,6 +1,6 @@
 // Killcam, and after the match the kill that ended it and the best one of all. Every machine films the match as it sees it and plays it back through the killer's eyes,
 // so nothing extra goes over the wire.
-import { END } from './ui/flow.js';
+import { CUT, END } from './ui/flow.js';
 import { V, angDiff, clamp, damp, lerp, smooth, dirFrom, Spring } from './util.js';
 import { Avatar } from './avatar.js';
 import { AREAS, BLADE_CLIPS, BLAST, HEAVY, LAUNCHER, PUNCH, QUICK, UNMANNED, WEAPONS, WEAPON_IDS } from './weapons/data.js';

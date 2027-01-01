@@ -7,7 +7,7 @@ import { iconPath } from './icons.js';
 import { Reticle } from './reticle.js';
 import { BOTTOM } from './frame.js';
 import { Vitals, angleTo } from './vitals.js';
-import { Radar } from './radar.js';
+import { RADAR, Radar } from './radar.js';
 
 const ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 
@@ -105,7 +105,7 @@ export class Overlay {
       if (G.replay.clip.e.v === G.myId && me?.av.g.visible && !me.av.debris)
         this.label(headOf(me.s).add(V(0, 0.42, 0)), 'You', font(700, 16 * this.view.u));
       if (own) this.hitMarks(dt);
-      if (own) this.theirs.draw(this.x, this.view, eye, dt, 0, this.view.H * (1 - BOTTOM) - 16 * this.view.u);
+      if (own) this.theirs.draw(this.x, this.view, eye, dt, { foot: this.view.H * (1 - BOTTOM) - 16 * this.view.u });
       return this.frame.draw(this.x, this.view);
     }
     if (G.winners.on || this.local.approach.on || G.drag < 1) return this.frame.draw(this.x, this.view);
@@ -124,7 +124,7 @@ export class Overlay {
     this.direction(dt);
     if (me?.alive && G.phase === 'play') {
       this.grenades(me);
-      this.vitals.draw(this.x, this.view, me, dt, this.local.going());
+      this.vitals.draw(this.x, this.view, me, dt, { going: this.local.going(), radar: 2 * RADAR * this.local.set.radar });
     }
     if (me && !this.frame.bars && G.phase === 'play') this.radar.draw(this.x, this.view, me);
     this.frame.draw(this.x, this.view);
