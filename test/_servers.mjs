@@ -13,7 +13,7 @@ export async function servers() {
     page = http.createServer((q, a) => {
       a.setHeader('content-type', 'text/html; charset=utf-8');
       if (/^\/(\?|$)/.test(q.url)) fs.createReadStream(ROOT + '/dist/dev.html').pipe(a);
-      else ((a.statusCode = 404), a.end());
+      else ((a.statusCode = q.url === '/favicon.ico' ? 204 : 404), a.end()); // every browser asks for that picture by itself
     });
   new WebSocketServer({ server: mqtt, handleProtocols: () => 'mqtt' }).on('connection', s => {
     const stream = createWebSocketStream(s);
