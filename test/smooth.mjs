@@ -68,5 +68,8 @@ for (const line in LINES)
   for (const way in WAYS) {
     const { jerk, late } = play(WAYS[way], LINES[line], 120),
       [most, slow] = { good: [0.07, 75], usual: [0.1, 110], bad: [0.16, 190] }[line];
-    ok(jerk < most && late < slow, `${way} on a ${line} line: at most ${(jerk * 100).toFixed(1)} cm out of step in a picture, ${late.toFixed(0)} ms behind`);
+    ok(
+      jerk < most && late < slow,
+      `${way} on a ${line} line: at most ${(jerk * 100).toFixed(1)} cm out of step in a picture, ${late.toFixed(0)} ms behind`
+    );
   }
