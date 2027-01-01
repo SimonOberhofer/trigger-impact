@@ -19,8 +19,7 @@ const filled = (col, p, yaw, far = 45) => {
   return hit / all;
 };
 for (const def of MAPS.filter(m => !only.length || only.includes(m.id))) {
-  const dice = rounds(),
-    map = buildMap(def),
+  const map = buildMap(def),
     col = new Collider(map.collide, map),
     nav = new Nav(col, map),
     views = map.spawns.map(s => {
@@ -30,7 +29,9 @@ for (const def of MAPS.filter(m => !only.length || only.includes(m.id))) {
     }),
     worst = views.reduce((a, b) => (b.full < a.full ? b : a)),
     tight = Math.min(...views.map(v => v.room));
-  const problems = [];
+  // three.js numbers every shape by chance: begun before the map is built, the dice would fall differently after any change of its looks
+  const dice = rounds(),
+    problems = [];
   if (worst.full < 0.6)
     problems.push(
       `void ahead at ${views
