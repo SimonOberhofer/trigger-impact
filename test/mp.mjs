@@ -28,6 +28,10 @@ for (const p of [H, C])
   await p.evaluate(() => {
     document.getElementById('click').hidden = true;
   });
+// nobody may fall while the next one is loading
+await H.evaluate(() => {
+  for (const p of NG.game.players.values()) if (p.bot) p.brain.update = () => {};
+});
 await enter(D, code);
 await D.waitForFunction(() => NG.game.me?.alive, null, { timeout: 30000 });
 ok(1, 'late join spawns into the running match');
