@@ -141,11 +141,11 @@ function build(menu) {
     const { k, v } = b.dataset,
       was = S[k];
     S[k] = !rowOf(k)[2] ? v === '1' : typeof was === 'number' ? +v : v;
-    if (S[k] === was) return;
+    if (S[k] === was && !(k === 'quality' && menu.effort.lowered)) return; // the same quality once more asks for all of it
     save();
+    TELL[k]?.(menu);
     draw(menu);
     $('setl').querySelector(`[data-k=${k}][data-v="${v}"]`).focus({ preventScroll: true });
-    TELL[k]?.(menu);
   };
   draw(menu);
 }
@@ -166,5 +166,6 @@ function draw(menu) {
       list = rowOf(k)[2]?.(menu),
       now = k === 'pace' ? menu.pace.every : menu.set[k];
     e.innerHTML = seg(k, list ? now : +!!now, list || ON_OFF);
+    if (k === 'quality') e.previousElementSibling.textContent = ['Graphics', menu.effort?.lowered].filter(Boolean).join(', ');
   }
 }
