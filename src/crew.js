@@ -55,27 +55,18 @@ export class Surveyor {
   }
 }
 
-/**
- * Builds the soldiers in all their clothes beside the page. { first, all }: resolve once those in `outfit` are there, and once all of them are. If nobody
- * can do that they are there just the same: then geos() builds them when they are asked for.
- */
-export function makeBodies(outfit) {
+/** Builds the soldier beside the page and resolves once it is there. If nobody can do that it is there just the same: then geos() builds it when it is asked for */
+export function makeBodies() {
   const w = hire(),
-    first = Promise.withResolvers(),
-    all = Promise.withResolvers(),
-    end = () => (w?.terminate(), first.resolve(), all.resolve());
+    { promise, resolve } = Promise.withResolvers(),
+    end = () => (w?.terminate(), resolve());
   if (!w) end();
   else {
-    let left = 2; // near and far
     w.onerror = end;
-    w.onmessage = ({ data }) => {
-      if (!data.body) return end();
-      bringBody(...data.body, unpack(data.pieces));
-      if (!--left) first.resolve();
-    };
-    w.postMessage(['bodies', outfit]);
+    w.onmessage = ({ data }) => (data.body ? bringBody(data.far, unpack(data.pieces)) : end());
+    w.postMessage(['bodies']);
   }
-  return { first: first.promise, all: all.promise };
+  return promise;
 }
 
 /** makes all sounds for `sound`, beside the page if that is possible. pause: lets the page draw, in case it is not */

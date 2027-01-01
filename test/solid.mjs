@@ -173,10 +173,10 @@ if (!ask.length) {
   }
 }
 if (!ask.length || ask.includes('soldier')) {
-  for (const [far, outfit] of VARIANTS)
+  for (const far of VARIANTS)
     look(
-      `soldier ${outfit}${far ? ' far away' : ''}`,
-      Object.entries(geos(far, outfit)).map(([k, g]) => [corners(g.whole), k, held(g.whole)]),
+      `soldier${far ? ' far away' : ''}`,
+      Object.entries(geos(far)).map(([k, g]) => [corners(g.whole), k, held(g.whole)]),
       far ? 0.004 : 0.0005 // nobody sees a crack from afar
     );
   console.log('     weapons, things and soldiers looked at');

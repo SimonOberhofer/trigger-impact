@@ -160,12 +160,10 @@ export const MAT = {
   glove: gloveMat(),
   cuff: wearMat({ color: 0x393a40, metalness: 0, roughness: 0.8 }, 0.5, 2.2),
   strap: wearMat({ color: 0x292a2e, metalness: 0, roughness: 0.92 }, 1.4, 9),
-  sleeve: sleeveMat({ color: 0x4a4c51, metalness: 0, roughness: 0.92, vertexColors: true }),
+  sleeve: sleeveMat({ color: 0x71747e, metalness: 0, roughness: 0.92, vertexColors: true }),
   cloth: wearMat({ color: 0x6b5e47, metalness: 0, roughness: 0.94 }, 1.1, 5),
   canvas: wearMat({ color: 0xa9a48f, metalness: 0, roughness: 0.92, side: THREE.DoubleSide }, 0.6, 0.12),
-  // the armour of the soldiers, see avatar/body.js, and what is in the colour of whoever plays here: ViewModel.wear() sets it
-  china: wearMat({ color: 0xa39b8d, metalness: 0, roughness: 0.42 }, 0.5, 1, { edge: [0.06, 0.057, 0.053, 0.9] }),
-  own: wearMat({ color: 0xffffff, metalness: 0.05, roughness: 0.5 }, 0.35, 1, { edge: [0.2, 0.205, 0.21, 0.5] }),
+  plate: wearMat({ color: 0x4d5058, metalness: 0.05, roughness: 0.4 }, 0.5),
   glass: new THREE.MeshStandardMaterial({ color: 0x0a1218, metalness: 1, roughness: 0.05 }),
   // glue out of a bucket, still wet
   paste: wearMat({ color: 0xd6bd8a, metalness: 0, roughness: 0.2 }, 0.35, 1.5),

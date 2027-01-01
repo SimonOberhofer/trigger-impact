@@ -67,7 +67,7 @@ async function boot() {
       saveSettings(S);
       account.touched();
     },
-    bodies = makeBodies(perks.colourOf(loadouts.kitOf(S)) || 'plain'),
+    bodies = makeBodies(),
     canvas = $('gl');
   // the page can be left or another tab can sign in while all of this is only being made
   let made = false;
@@ -409,6 +409,7 @@ async function boot() {
     /** a round begins: which side one is on this time. It stays for the whole countdown, and in the first round takes the place of
      *  the map's name */
     begins(title, sub, sign) {
+      hud.hush(); // what the last round brought has made room
       big(title, sub, sign);
       sound.play('captured', { vol: 0.4, wet: 0.2, vary: 0 });
     },
@@ -637,7 +638,7 @@ async function boot() {
     vm,
     cam,
     game,
-    bodies: bodies.all,
+    bodies,
     icons: hud.icons,
     onIcons: () => menu.screen === 'loadout' && menu.loadout.redraw()
   }));
@@ -679,7 +680,7 @@ async function boot() {
         R.render(dt);
       }
     };
-  await bodies.first;
+  await bodies;
   loading('map');
   game.setMap(first, true);
   while (game.coming) (game.work(30), await breath());

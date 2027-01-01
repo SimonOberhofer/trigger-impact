@@ -40,10 +40,9 @@ async function map(id) {
 }
 export const WORK = {
   map: id => map(id).catch(e => postMessage({ map: id, failed: e.stack || String(e) })),
-  /** the soldiers in all their clothes, first those that are needed first */
-  bodies(outfit) {
-    const first = v => +(v[1] !== outfit);
-    for (const v of VARIANTS.toSorted((a, b) => first(a) - first(b))) send({ body: v, pieces: geos(...v) });
+  /** the soldier, up close and from afar */
+  bodies() {
+    for (const far of VARIANTS) send({ body: true, far, pieces: geos(far) });
     send({ bodies: true });
   },
   async sounds() {

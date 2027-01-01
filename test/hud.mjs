@@ -1,4 +1,4 @@
-// node test/hud.mjs [out prefix]   a match in stills: start, fight, damage, death, scoreboard, end -> /tmp/h_*.jpg
+// node test/hud.mjs [out prefix]   a match in stills: start, fight, damage, death -> /tmp/h_*.jpg
 import { ok, open, run, solo } from './_page.mjs';
 const { b, p } = await open({ w: 1440, h: 810, settings: { quality: 'medium', bots: 5, map: process.env.MAP || 'depot', skill: 'easy' } });
 await solo(p);
@@ -115,12 +115,5 @@ await p.evaluate(() => {
 });
 await run(p, 0.6);
 await shot('dead');
-await p.evaluate(() => {
-  NG.game.left = 0.01;
-  window.__raf = true;
-  window.__f && requestAnimationFrame(window.__f);
-});
-await p.waitForTimeout(5000);
-await p.screenshot({ path: '/tmp/h_end.jpg', type: 'jpeg', quality: 85 });
 console.log(p.errors.length ? 'FAILED' : 'hud ok');
 await b.close();

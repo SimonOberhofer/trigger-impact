@@ -4,7 +4,7 @@
 // The menu only waits for what it shows itself. The rest follows behind it in small steps, and behind the cover of the first match in large ones.
 import * as THREE from 'three';
 import { Avatar } from './avatar.js';
-import { OUTFITS, geos } from './avatar/body.js';
+import { geos } from './avatar/body.js';
 import { Rope } from './game/rope.js';
 import { MAPS, RANGE } from './maps/index.js';
 import { isClear, themeOf } from './theme.js';
@@ -65,7 +65,7 @@ export class Stock {
     const { R, world, vm, cam, icons } = this,
       things = [];
     yield* this.until(this.bodies);
-    for (const o of OUTFITS) for (const far of [false, true]) yield geos(far, o);
+    for (const far of [false, true]) yield geos(far);
     const soldier = (this.soldier = new Avatar(new THREE.Group(), '#fff'));
     yield;
     for (const id in WEAPONS) {
@@ -161,16 +161,15 @@ export class Stock {
     this.world.shade.all = true; // the shadows too
     R.gl.setRenderTarget(stamp);
     R.gl.render(R.vmScene, R.vmCamera);
-    // the soldier in all clothes, up close, from afar, and in pieces
+    // the soldier up close, from afar, and in pieces
     soldier.distance = () => {};
-    for (const outfit of OUTFITS)
-      for (const far of [false, true])
-        for (const broken of [false, true]) {
-          Object.assign(soldier, { outfit, far, broken });
-          soldier.dress();
-          R.gl.setRenderTarget(stamp);
-          R.gl.render(R.scene, this.cam);
-        }
+    for (const far of [false, true])
+      for (const broken of [false, true]) {
+        Object.assign(soldier, { far, broken });
+        soldier.dress();
+        R.gl.setRenderTarget(stamp);
+        R.gl.render(R.scene, this.cam);
+      }
     R.gl.setRenderTarget(null);
     stamp.dispose();
     for (const [o, k, was] of empty) o[k] = was;
