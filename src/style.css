@@ -5247,6 +5247,11 @@ input[type='range']::-moz-range-thumb {
     opacity var(--cut-open),
     visibility 0s var(--cut-open);
 }
+/* its words are gone before the picture is back */
+#cut.open #cutT {
+  opacity: 0;
+  transition: opacity var(--move-go);
+}
 /* what is said between two films: squeezed letters that spring open, one line after the other */
 #cutT {
   position: absolute;
