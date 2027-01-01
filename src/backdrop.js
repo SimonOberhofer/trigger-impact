@@ -1,13 +1,17 @@
 // Everything beyond the map: sky, sea of clouds and the land on the horizon. Colours come from the theme of the map.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { BRUSH, PAINT } from './paint.js';
 import { NOISE } from './surfaces.js';
 import { V, lerp, rng, smooth } from './util.js';
 
-const SKYFRAG = `precision highp float; varying vec3 vD; uniform float time; uniform vec3 sun; uniform float env,planet,stars,puffs; uniform vec3 kH,kM,kZ,kG,kS,kA,kL,kU; ${NOISE}
+const SKYFRAG = `precision highp float; varying vec3 vD; uniform float time; uniform vec3 sun; uniform float env,planet,stars,puffs; uniform vec3 kH,kM,kZ,kG,kS,kA,kL,kU; ${NOISE} ${BRUSH}
 float cl(vec2 p){return fbm(p,256.);}
 float cu(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p,256.);p=p*2.03+7.;a*=.5;}return s;}
-void main(){ vec3 d=normalize(vD); float y=d.y,t=max(y,0.); float s=max(dot(d,sun),0.);
+void main(){ vec3 d=normalize(vD);
+ // painted: everything along one stroke has the colour of its middle
+ vec3 d0=d; if(painted>0.&&env<.5){vec2 u=vec2(atan(d.x,d.z)*1.9,d.y*2.2);vec4 a=brush(u,5.969),b=brush(u.yx+.4,3.98);d=normalize(d+(vec3(a.r,b.r,b.r)-.5)*vec3(.13,.07,-.10)*smoothstep(0.,.25,d.y));}
+ float y=d.y,t=max(y,0.); float s=max(dot(d,sun),0.);
  vec3 c=mix(mix(kH,kM,smoothstep(0.,.3,t)),kZ,smoothstep(.15,.95,t));
  c=mix(c,kS,.55*exp(-t*9.)*(0.4+.6*pow(s,2.)));
  if(y<0.) c=mix(c,kG,smoothstep(0.,.45,-y));
@@ -29,7 +33,7 @@ void main(){ vec3 d=normalize(vD); float y=d.y,t=max(y,0.); float s=max(dot(d,su
   float m=smoothstep(.72-.30*puffs,.92-.26*puffs,n+.12*smoothstep(.0,.35,y))*smoothstep(.015,.10,y);float l=clamp((n-k)*3.4+.62,0.,1.);
   vec3 cc=mix(kL,kU*(1.+.5*pow(s,4.)),l);cc=mix(cc,kH,.55*exp(-y*9.));c=mix(c,cc,m*.94);}
  // sun
- c+=kA*1.12*pow(s,40.)*.55+kA*pow(s,7.)*.32; if(env<.5)c+=kA*6.5*smoothstep(.99935,.9997,s); else c+=kA*7.*smoothstep(.985,.995,s);
+ c+=kA*1.12*pow(s,40.)*.55+kA*pow(s,7.)*.32; if(env<.5)c+=kA*6.5*smoothstep(.99935,.9997,max(dot(d0,sun),0.)); else c+=kA*7.*smoothstep(.985,.995,s);
  gl_FragColor=vec4(c,1.); }`;
 const SKYVERT = 'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}';
 
@@ -466,7 +470,7 @@ export class Backdrop {
         new THREE.Mesh(
           geo,
           new THREE.ShaderMaterial({
-            uniforms: { ...this.skyU, env: { value: env } },
+            uniforms: { ...this.skyU, ...PAINT, env: { value: env } },
             vertexShader,
             fragmentShader: SKYFRAG,
             side: THREE.BackSide,
@@ -510,13 +514,16 @@ export class Backdrop {
   landMat() {
     const m = new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 0.8 });
     m.onBeforeCompile = s => {
-      s.uniforms.dusk = this.dusk;
+      Object.assign(s.uniforms, PAINT, { dusk: this.dusk });
       s.vertexShader = s.vertexShader
         .replace('#include <common>', '#include <common>\nattribute float face;varying float vFace,vUp;varying vec3 vAt,vFacing;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFace=face;vAt=position;vFacing=normal;vUp=normal.y;');
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', `#include <common>\nuniform float dusk;varying float vFace,vUp;varying vec3 vAt,vFacing;${NOISE}`)
-        .replace('#include <color_fragment>', `#include <color_fragment>\n${LANDFRAG}`)
+        .replace('#include <common>', `#include <common>\nuniform float dusk;varying float vFace,vUp;varying vec3 vAt,vFacing;${NOISE}${BRUSH}`)
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>\n${LANDFRAG}\nif(painted>0.)diffuseColor.rgb*=mix(vec3(1.),stroke(brush(abs(vFacing.x)>.7?vAt.zy:abs(vFacing.y)>.7?vAt.xz:vAt.xy,120.).r),.6);`
+        )
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,.22,pane);')
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vec3(1.,.72,.42)*lamp*.9*dusk;');
     };

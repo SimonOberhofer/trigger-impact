@@ -231,6 +231,8 @@ const THEME = {
   windowCol: [2.2, 1.5, 0.8],
   /** what stands on the horizon, see LANDS in backdrop.js: islands, gardens, mountains, mesas, city, harbour, town or null */
   land: 'islands',
+  /** 1: the map looks painted, see paint.js. Its `pal` is then taken as it is written, and may be as colourful as it likes */
+  paint: 0,
   /** how much of the open ground is under puddles, 0 to 1 */
   wet: 0,
   /** how many windows out there have a light on: 0 by day, 1 in the evening */
