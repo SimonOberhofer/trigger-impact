@@ -109,6 +109,8 @@ const D = {
   chat: 'M2 3h20v13H11l-6 5v-5H2zM6 7v2h12V7zM6 11v2h8v-2z'
 };
 export const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${D[n]}"/></svg>`;
+/** the same as plain text, for a picture that is put together out of several, see badges.js */
+export const pathOf = n => D[n];
 const paths = {};
 export const iconPath = n => (paths[n] ||= new Path2D(D[n]));
 /** cause of death as an image for the kill feed */

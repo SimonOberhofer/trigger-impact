@@ -216,7 +216,7 @@ const html = fs
   .readFileSync('src/index.html', 'utf8')
   .replace('/*CSS*/', () => css)
   .replace('/*FONT*/', () => font)
-  .replace('<!--LOGO-->', () => `<svg viewBox="0 0 ${LOGO.w} 1000" preserveAspectRatio="xMinYMid" fill="#f5f6f7"><path d="${LOGO.path}"/></svg>`)
+  .replace('<!--LOGO-->', () => `<svg viewBox="0 0 ${LOGO.w} 1000" preserveAspectRatio="xMinYMid" fill="#f6f3ee"><path d="${LOGO.path}"/></svg>`)
   .replace('<!--PARTS-->', () => parts)
   .replace('/*JS*/', () => js.replace(/<\/script/g, '<\\/script'));
 fs.mkdirSync('dist', { recursive: true });

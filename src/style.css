@@ -1,4 +1,4 @@
-/* TRIGGER//IMPACT: black, white, grey. Colour belongs to the maps and to the players.
+/* TRIGGER//IMPACT: graphite, a warm white, grey. Colour belongs to the maps and to the players.
    Everything is cut at the same slant (--cut), type is one variable face that gets squeezed and stretched. */
 @property --wipe {
   syntax: '<percentage>';
@@ -15,11 +15,11 @@
   color-scheme: only light;
   forced-color-adjust: none;
   --black: #0b0b0c;
-  --panel: rgba(11, 11, 12, 0.84);
-  --white: #f5f6f7;
-  --grey: #aeb2b8;
-  --dim: #7f848b;
-  --line: rgba(245, 246, 247, 0.16);
+  --panel: rgba(17, 17, 16, 0.86);
+  --white: #f6f3ee;
+  --grey: #b6b2ab;
+  --dim: #85817a;
+  --line: rgba(246, 243, 238, 0.16);
   --red: #ff3d3d;
   --blue: #5aa2ff;
   --green: #46c26a;
@@ -147,7 +147,7 @@ kbd {
   line-height: 1;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  background: rgba(245, 246, 247, 0.16);
+  background: rgba(246, 243, 238, 0.16);
   color: var(--white);
   clip-path: polygon(0.3em 0, 100% 0, calc(100% - 0.3em) 100%, 0 100%);
 }
@@ -164,7 +164,7 @@ kbd {
   height: 10em;
   font-size: calc(10 * var(--m));
   padding: 0 1.8em 0 3.2em;
-  background: #17191c center / 100% 100%;
+  background: #1a1918 center / 100% 100%;
   color: var(--white);
   text-shadow: none;
   text-align: left;
@@ -190,7 +190,7 @@ kbd {
   position: absolute;
   z-index: -1;
   inset: 0 -3.4em 0 -2em;
-  background: linear-gradient(90deg, transparent, rgba(11, 11, 12, 0.7) 2em);
+  background: linear-gradient(90deg, transparent, rgba(12, 12, 11, 0.7) 2em);
   clip-path: polygon(0 0, 100% 0, calc(100% - 3em) 100%, 0 100%);
 }
 .idc.rails figcaption::before {
@@ -215,7 +215,7 @@ kbd {
   font-size: 1.6em;
   font-style: normal;
   font-weight: 700;
-  color: #d5d8dc;
+  color: #dbd8d2;
 }
 .idc em {
   position: relative;
@@ -292,7 +292,7 @@ body.m:has(#invite:not([hidden])) #notes {
   place-items: center;
   color: var(--dim);
   clip-path: polygon(20% 0, 100% 0, 80% 100%, 0 100%);
-  background: rgba(8, 8, 9, 0.6);
+  background: rgba(9, 9, 8, 0.6);
   isolation: isolate;
 }
 .ab .ic {
@@ -333,7 +333,7 @@ body.m:has(#invite:not([hidden])) #notes {
 }
 .ab.rdy {
   color: var(--white);
-  background: linear-gradient(transparent calc(100% - 3 * var(--u)), var(--c, var(--white)) 0) rgba(8, 8, 9, 0.6);
+  background: linear-gradient(transparent calc(100% - 3 * var(--u)), var(--c, var(--white)) 0) rgba(9, 9, 8, 0.6);
 }
 .ab.rdy .ic,
 .st.rdy .ic {
@@ -413,7 +413,7 @@ body.m:has(#invite:not([hidden])) #notes {
   display: grid;
   place-items: center;
   clip-path: polygon(18% 0, 100% 0, 82% 100%, 0 100%);
-  background: rgba(8, 8, 9, 0.6);
+  background: rgba(9, 9, 8, 0.6);
   color: rgba(255, 255, 255, 0.6);
 }
 .st .ic {
@@ -445,7 +445,7 @@ body.m:has(#invite:not([hidden])) #notes {
 }
 .rungs i {
   flex: 1;
-  background: rgba(8, 8, 9, 0.6);
+  background: rgba(9, 9, 8, 0.6);
 }
 .rungs .on {
   background: var(--white);
@@ -500,7 +500,7 @@ body.m:has(#invite:not([hidden])) #notes {
   padding: calc(3 * var(--u)) calc(7 * var(--u));
   font-size: calc(14 * var(--u));
   line-height: 1;
-  background: rgba(8, 8, 9, 0.6);
+  background: rgba(9, 9, 8, 0.6);
 }
 /* as wide as three digits at full width, so that nothing beside it moves when the magazine empties */
 #rounds {
@@ -533,7 +533,7 @@ body.m:has(#invite:not([hidden])) #notes {
   text-align: left;
   font-size: calc(28 * var(--u));
   font-weight: 800;
-  color: #d5d8dc;
+  color: #dbd8d2;
 }
 #res.low {
   color: var(--red);
@@ -780,7 +780,7 @@ body.e #goal,
   inset: 0;
   z-index: -1;
   transform: skewX(-14deg);
-  background: linear-gradient(90deg, transparent, rgba(8, 8, 9, 0.66) 16%, rgba(8, 8, 9, 0.5) 70%, transparent);
+  background: linear-gradient(90deg, transparent, rgba(9, 9, 8, 0.66) 16%, rgba(9, 9, 8, 0.5) 70%, transparent);
   animation: doneBand 0.2s var(--slam) backwards;
 }
 /* a light runs along it from one end to the other */
@@ -876,7 +876,7 @@ body.e #goal,
   gap: calc(10 * var(--u));
   margin-top: calc(2 * var(--u));
   line-height: 1.2;
-  color: #e4e6e9;
+  color: #e9e6e0;
   animation: doneSay 0.22s 0.1s var(--slam) backwards;
 }
 .done p span {
@@ -1082,7 +1082,7 @@ body.e #goal,
 .pips u {
   width: calc(22 * var(--u));
   height: calc(9 * var(--u));
-  background: rgba(245, 246, 247, 0.25);
+  background: rgba(246, 243, 238, 0.25);
   transform: skewX(-14deg);
 }
 .pips .on {
@@ -1194,7 +1194,7 @@ body.e #goal,
   font-weight: 800;
 }
 #toast span {
-  color: #d5d8dc;
+  color: #dbd8d2;
 }
 #toast.on {
   animation: tst 2s both;
@@ -1315,7 +1315,7 @@ body:has(#finish:not([hidden])) #chat {
 #dead div > i {
   width: calc(180 * var(--u));
   height: calc(6 * var(--u));
-  background: linear-gradient(var(--white), var(--white)) 0 / calc(100% * var(--p, 0)) 100% no-repeat rgba(245, 246, 247, 0.22);
+  background: linear-gradient(var(--white), var(--white)) 0 / calc(100% * var(--p, 0)) 100% no-repeat rgba(246, 243, 238, 0.22);
   transform: skewX(-14deg);
 }
 #big {
@@ -1411,8 +1411,8 @@ body:has(#finish:not([hidden])) #chat {
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(90deg, rgba(8, 8, 9, 0.8) 0, rgba(8, 8, 9, 0) 34%, rgba(8, 8, 9, 0) 66%, rgba(8, 8, 9, 0.8) 100%),
-    linear-gradient(180deg, rgba(8, 8, 9, 0.6) 0, rgba(8, 8, 9, 0) 34%);
+    linear-gradient(90deg, rgba(9, 9, 8, 0.8) 0, rgba(9, 9, 8, 0) 34%, rgba(9, 9, 8, 0) 66%, rgba(9, 9, 8, 0.8) 100%),
+    linear-gradient(180deg, rgba(9, 9, 8, 0.6) 0, rgba(9, 9, 8, 0) 34%);
 }
 /* below the headline: the score and who has won */
 #finS {
@@ -1465,7 +1465,7 @@ body.e.a #finS {
 }
 body.a:not(.m) #shade {
   display: block;
-  background: linear-gradient(transparent 12%, rgba(8, 8, 9, 0.5) 34% 60%, transparent 84%);
+  background: linear-gradient(transparent 12%, rgba(9, 9, 8, 0.5) 34% 60%, transparent 84%);
   animation: rise 0.3s ease-out backwards;
 }
 /* the medals of the match, in the corner below what comes next */
@@ -1538,7 +1538,7 @@ body.a:not(.m) #shade {
   font-weight: 800;
 }
 #toast span {
-  color: #d5d8dc;
+  color: #dbd8d2;
 }
 #toast.on {
   animation: tst 2s both;
@@ -1659,7 +1659,7 @@ body:has(#finish:not([hidden])) #chat {
 #dead div > i {
   width: calc(180 * var(--u));
   height: calc(6 * var(--u));
-  background: linear-gradient(var(--white), var(--white)) 0 / calc(100% * var(--p, 0)) 100% no-repeat rgba(245, 246, 247, 0.22);
+  background: linear-gradient(var(--white), var(--white)) 0 / calc(100% * var(--p, 0)) 100% no-repeat rgba(246, 243, 238, 0.22);
   transform: skewX(-14deg);
 }
 #big {
@@ -1755,8 +1755,8 @@ body:has(#finish:not([hidden])) #chat {
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(90deg, rgba(8, 8, 9, 0.8) 0, rgba(8, 8, 9, 0) 34%, rgba(8, 8, 9, 0) 66%, rgba(8, 8, 9, 0.8) 100%),
-    linear-gradient(180deg, rgba(8, 8, 9, 0.6) 0, rgba(8, 8, 9, 0) 34%);
+    linear-gradient(90deg, rgba(9, 9, 8, 0.8) 0, rgba(9, 9, 8, 0) 34%, rgba(9, 9, 8, 0) 66%, rgba(9, 9, 8, 0.8) 100%),
+    linear-gradient(180deg, rgba(9, 9, 8, 0.6) 0, rgba(9, 9, 8, 0) 34%);
 }
 #finS {
   position: absolute;
@@ -1777,7 +1777,7 @@ body:has(#finish:not([hidden])) #chat {
   padding: calc(4.5 * var(--u)) calc(18 * var(--u)) calc(4.5 * var(--u)) calc(12 * var(--u));
   white-space: nowrap;
   font-size: calc(17 * var(--u));
-  background: rgba(11, 11, 12, 0.86);
+  background: rgba(12, 12, 11, 0.86);
   text-shadow: none;
   clip-path: polygon(calc(9 * var(--u)) 0, 100% 0, calc(100% - 9 * var(--u)) 100%, 0 100%);
 }
@@ -1803,7 +1803,7 @@ body:has(#finish:not([hidden])) #chat {
   color: var(--grey);
 }
 #plates #plate0 small {
-  color: #3c4046;
+  color: #42403c;
 }
 #awards,
 #next {
@@ -1839,7 +1839,7 @@ body:has(#finish:not([hidden])) #chat {
   gap: 0 calc(12 * var(--u));
   align-items: baseline;
   padding: calc(7.5 * var(--u)) calc(20 * var(--u)) calc(7.5 * var(--u)) calc(16 * var(--u));
-  background: rgba(11, 11, 12, 0.72);
+  background: rgba(12, 12, 11, 0.72);
   text-shadow: none;
   clip-path: polygon(calc(10 * var(--u)) 0, 100% 0, calc(100% - 10 * var(--u)) 100%, 0 100%);
 }
@@ -1886,7 +1886,7 @@ body:has(#finish:not([hidden])) #chat {
   color: var(--grey);
 }
 #awards .me small {
-  color: #3c4046;
+  color: #42403c;
 }
 #next h2 {
   margin: 0 0 calc(12 * var(--u));
@@ -1942,7 +1942,7 @@ body:has(#finish:not([hidden])) #chat {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: rgba(11, 11, 12, 0.86);
+  background: rgba(12, 12, 11, 0.86);
   clip-path: polygon(calc(10 * var(--u)) 0, 100% 0, calc(100% - 10 * var(--u)) 100%, 0 100%);
 }
 .lp canvas {
@@ -2036,7 +2036,7 @@ body:has(#finish:not([hidden])) #chat {
   height: calc(40 * var(--u));
   padding: 0 calc(15 * var(--u)) 0 calc(13 * var(--u));
   font-size: calc(15 * var(--u));
-  background: rgba(245, 246, 247, 0.14);
+  background: rgba(246, 243, 238, 0.14);
   clip-path: polygon(calc(8 * var(--u)) 0, 100% 0, calc(100% - 8 * var(--u)) 100%, 0 100%);
 }
 :is(#gainO, #rise .got) b {
@@ -2056,7 +2056,7 @@ body:has(#finish:not([hidden])) #chat {
 }
 /* the last level has the whole strip to itself */
 #gain.top #gainO > div {
-  background: linear-gradient(100deg, rgba(255, 216, 154, 0.34), rgba(245, 246, 247, 0.12));
+  background: linear-gradient(100deg, rgba(255, 216, 154, 0.34), rgba(246, 243, 238, 0.12));
 }
 #rise {
   position: fixed;
@@ -2275,7 +2275,7 @@ body:has(#finish:not([hidden])) #chat {
   color: var(--grey);
 }
 .map.on small {
-  color: #3c4046;
+  color: #42403c;
 }
 /* who has voted for it */
 .map em {
@@ -2322,7 +2322,7 @@ body:has(#finish:not([hidden])) #chat {
   top: 52%;
   transform: translate(-50%, -50%);
   width: min(calc(860 * var(--u)), 94vw);
-  background: rgba(11, 11, 12, 0.92);
+  background: rgba(12, 12, 11, 0.92);
   padding: calc(20 * var(--u)) calc(30 * var(--u)) calc(24 * var(--u));
   text-shadow: none;
   clip-path: polygon(calc(18 * var(--u)) 0, 100% 0, 100% 100%, 0 100%, 0 calc(18 * var(--u)));
@@ -2449,13 +2449,13 @@ td .ic {
 }
 /* how close everybody is to the goal */
 tr[style] {
-  background: linear-gradient(rgba(245, 246, 247, 0.13), rgba(245, 246, 247, 0.13)) 0 / var(--p) 100% no-repeat rgba(245, 246, 247, 0.04);
+  background: linear-gradient(rgba(246, 243, 238, 0.13), rgba(246, 243, 238, 0.13)) 0 / var(--p) 100% no-repeat rgba(246, 243, 238, 0.04);
 }
 tr.out td {
   opacity: 0.45;
 }
 tr.me {
-  background: linear-gradient(var(--white), var(--white)) 0 / var(--p) 100% no-repeat #cfd2d6;
+  background: linear-gradient(var(--white), var(--white)) 0 / var(--p) 100% no-repeat #d5d2cb;
 }
 tr.me td,
 tr.me small {
@@ -2474,8 +2474,8 @@ tr.dv td {
 #shade {
   display: none;
   background:
-    linear-gradient(90deg, rgba(8, 8, 9, 0.9) 0, rgba(8, 8, 9, 0.72) 40%, rgba(8, 8, 9, 0) 66%),
-    linear-gradient(180deg, rgba(8, 8, 9, 0.72) 0, rgba(8, 8, 9, 0.5) 22%, rgba(8, 8, 9, 0) 40%);
+    linear-gradient(90deg, rgba(9, 9, 8, 0.9) 0, rgba(9, 9, 8, 0.72) 40%, rgba(9, 9, 8, 0) 66%),
+    linear-gradient(180deg, rgba(9, 9, 8, 0.72) 0, rgba(9, 9, 8, 0.5) 22%, rgba(9, 9, 8, 0) 40%);
 }
 body.m #shade {
   display: block;
@@ -2548,7 +2548,7 @@ h2 {
   margin-top: 0;
 }
 #menu p {
-  color: #c9ccd1;
+  color: #cfcbc5;
 }
 
 /* the front page: rows of type that fight for space */
@@ -2596,7 +2596,7 @@ h2 {
   font-stretch: 50%;
   white-space: nowrap;
   text-transform: uppercase;
-  color: #d7dade;
+  color: #dcd9d3;
   transition:
     font-stretch 0.28s var(--slam),
     color 0.1s;
@@ -2633,7 +2633,7 @@ h2 {
   visibility: visible;
 }
 #menu .rd p {
-  color: #3c4046;
+  color: #42403c;
   flex: 1;
 }
 #menu .rd :is(.btn, input) {
@@ -2688,7 +2688,7 @@ h2 {
 }
 .cy > span {
   text-align: left;
-  color: #4a4f56;
+  color: #524f4a;
 }
 .cy b {
   font-weight: 800;
@@ -2718,7 +2718,7 @@ h2 {
   white-space: nowrap;
 }
 .facts span {
-  color: #4a4f56;
+  color: #524f4a;
 }
 .facts b {
   font-weight: 800;
@@ -2791,7 +2791,7 @@ h2 {
   text-transform: none;
 }
 .rw input {
-  background: #dfe1e4 !important;
+  background: #e4e1db !important;
   border-color: var(--black) !important;
   color: var(--black);
 }
@@ -2808,7 +2808,7 @@ h2 {
 /* the colour that wipes over a button (--over) and the one below it (--base) are one gradient. As two layers the lower one
    shines through at the cut edges and draws a thin outline */
 .btn {
-  --base: rgba(245, 246, 247, 0.17);
+  --base: rgba(246, 243, 238, 0.17);
   --over: var(--white);
   position: relative;
   overflow: hidden;
@@ -2844,7 +2844,7 @@ h2 {
   color: var(--white);
 }
 .rd .btn {
-  --over: #5a6068;
+  --over: #64605a;
 }
 .rd .btn:hover:not(:disabled),
 .rd .btn:focus-visible {
@@ -2872,7 +2872,7 @@ h2 {
   text-align: left;
 }
 input:not([type='range']) {
-  background: rgba(245, 246, 247, 0.14);
+  background: rgba(246, 243, 238, 0.14);
   border: 0;
   border-bottom: 3px solid var(--grey);
   padding: calc(7 * var(--m)) calc(12 * var(--m));
@@ -3092,8 +3092,8 @@ input:not([type='range']):focus {
 }
 body:has(#account:not([hidden])) #shade {
   background:
-    linear-gradient(90deg, rgba(8, 8, 9, 0.9) 0, rgba(8, 8, 9, 0.78) 52%, rgba(8, 8, 9, 0) 72%),
-    linear-gradient(180deg, rgba(8, 8, 9, 0.72) 0, rgba(8, 8, 9, 0.5) 22%, rgba(8, 8, 9, 0) 40%);
+    linear-gradient(90deg, rgba(9, 9, 8, 0.9) 0, rgba(9, 9, 8, 0.78) 52%, rgba(9, 9, 8, 0) 72%),
+    linear-gradient(180deg, rgba(9, 9, 8, 0.72) 0, rgba(9, 9, 8, 0.5) 22%, rgba(9, 9, 8, 0) 40%);
 }
 #acTabs {
   margin-bottom: min(18 * var(--m), 2vh);
@@ -3158,7 +3158,7 @@ body:has(#account:not([hidden])) #shade {
   gap: calc(18 * var(--m));
   margin-bottom: calc(6 * var(--m));
   padding: min(9 * var(--m), 1.1vh) calc(24 * var(--m)) min(9 * var(--m), 1.1vh) calc(20 * var(--m));
-  background: rgba(20, 21, 23, 0.74);
+  background: rgba(22, 21, 20, 0.74);
   clip-path: polygon(calc(8 * var(--m)) 0, 100% 0, calc(100% - 8 * var(--m)) 100%, 0 100%);
 }
 #acName[hidden] {
@@ -3176,7 +3176,7 @@ body:has(#account:not([hidden])) #shade {
   align-items: center;
   column-gap: calc(16 * var(--m));
   padding: min(14 * var(--m), 1.6vh) calc(24 * var(--m)) min(14 * var(--m), 1.6vh) calc(20 * var(--m));
-  background: rgba(20, 21, 23, 0.74);
+  background: rgba(22, 21, 20, 0.74);
   clip-path: polygon(calc(12 * var(--m)) 0, 100% 0, calc(100% - 12 * var(--m)) 100%, 0 100%);
 }
 #acLv i {
@@ -3255,7 +3255,7 @@ body:has(#account:not([hidden])) #shade {
   padding: calc(10 * var(--m)) calc(16 * var(--m)) calc(8 * var(--m)) calc(18 * var(--m));
   display: flex;
   flex-direction: column;
-  background: rgba(20, 21, 23, 0.82);
+  background: rgba(22, 21, 20, 0.82);
   clip-path: polygon(calc(14 * var(--m)) 0, 100% 0, calc(100% - 14 * var(--m)) 100%, 0 100%);
   transition: background 0.16s;
 }
@@ -3318,13 +3318,13 @@ body:has(#account:not([hidden])) #shade {
   color: var(--grey);
 }
 #road li:hover div {
-  background: rgba(44, 46, 50, 0.9);
+  background: rgba(49, 47, 44, 0.9);
 }
 #road :is(.got, .now) div > :is(img, q, .ic:not(:first-child)) {
   opacity: 1;
 }
 #road .got div {
-  background: rgba(74, 78, 85, 0.8);
+  background: rgba(82, 78, 73, 0.8);
 }
 #road .got :is(b, .ic:first-child) {
   color: var(--white);
@@ -3339,7 +3339,7 @@ body:has(#account:not([hidden])) #shade {
   color: var(--c);
 }
 #road .now small {
-  color: #4a4e55;
+  color: #514e49;
 }
 /* the silhouettes of the weapons are white */
 #road .now img:not([data-banner]) {
@@ -3359,7 +3359,7 @@ body:has(#account:not([hidden])) #shade {
   top: 50%;
   height: calc(4 * var(--m));
   margin-top: calc(-2 * var(--m));
-  background: linear-gradient(90deg, var(--white) var(--p), rgba(245, 246, 247, 0.22) 0);
+  background: linear-gradient(90deg, var(--white) var(--p), rgba(246, 243, 238, 0.22) 0);
 }
 #road li:last-child p::before {
   display: none;
@@ -3377,12 +3377,12 @@ body:has(#account:not([hidden])) #shade {
   font-size: clamp(12 * var(--m), 1.8vh, 17 * var(--m));
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  background: #2b2d31;
+  background: #2f2d2b;
   color: var(--grey);
   clip-path: polygon(calc(7 * var(--m)) 0, 100% 0, calc(100% - 7 * var(--m)) 100%, 0 100%);
 }
 #road .got span {
-  background: #5a6068;
+  background: #64605a;
   color: var(--white);
 }
 #road .now span {
@@ -3422,7 +3422,7 @@ body:has(#account:not([hidden])) #shade {
 #acF > div {
   position: relative;
   padding: min(9 * var(--m), 1vh) calc(14 * var(--m)) min(8 * var(--m), 0.9vh) calc(16 * var(--m));
-  background: rgba(245, 246, 247, 0.1);
+  background: rgba(246, 243, 238, 0.1);
   clip-path: polygon(calc(12 * var(--m)) 0, 100% 0, calc(100% - 12 * var(--m)) 100%, 0 100%);
 }
 #acF small {
@@ -3473,7 +3473,7 @@ body:has(#account:not([hidden])) #shade {
   --u: var(--m);
 }
 #account tbody tr {
-  background-color: rgba(20, 21, 23, 0.74);
+  background-color: rgba(22, 21, 20, 0.74);
 }
 #account td {
   white-space: nowrap;
@@ -3499,7 +3499,7 @@ body:has(#account:not([hidden])) #shade {
   display: grid;
   justify-items: center;
   padding: calc(8 * var(--m)) calc(4 * var(--m));
-  background: rgba(20, 21, 23, 0.74);
+  background: rgba(22, 21, 20, 0.74);
   clip-path: polygon(calc(9 * var(--m)) 0, 100% 0, calc(100% - 9 * var(--m)) 100%, 0 100%);
   text-align: center;
 }
@@ -3558,11 +3558,11 @@ body:has(#account:not([hidden])) #shade {
   gap: calc(2 * var(--m));
   padding: calc(10 * var(--m)) calc(12 * var(--m));
   text-align: left;
-  background: rgba(46, 48, 52, 0.86);
+  background: rgba(50, 48, 46, 0.86);
   clip-path: polygon(calc(9 * var(--m)) 0, 100% 0, calc(100% - 9 * var(--m)) 100%, 0 100%);
 }
 #acW button:hover {
-  background: rgba(80, 83, 89, 0.9);
+  background: rgba(87, 84, 79, 0.9);
 }
 #acW .on,
 #acW .on:hover {
@@ -3571,7 +3571,7 @@ body:has(#account:not([hidden])) #shade {
 }
 #acW .none,
 #acW .none:hover {
-  background: rgba(20, 21, 23, 0.74);
+  background: rgba(22, 21, 20, 0.74);
   cursor: default;
 }
 #acW button:focus-visible {
@@ -3633,9 +3633,9 @@ body:has(#account:not([hidden])) #shade {
 /* the seats have to be readable on every map */
 body:has(#lobby:not([hidden])) #shade {
   background:
-    linear-gradient(0deg, rgba(8, 8, 9, 0.88) 0, rgba(8, 8, 9, 0.6) 15%, rgba(8, 8, 9, 0) 27%),
-    linear-gradient(90deg, rgba(8, 8, 9, 0.9) 0, rgba(8, 8, 9, 0.72) 40%, rgba(8, 8, 9, 0) 62%),
-    linear-gradient(180deg, rgba(8, 8, 9, 0.72) 0, rgba(8, 8, 9, 0.4) 14%, rgba(8, 8, 9, 0) 28%);
+    linear-gradient(0deg, rgba(9, 9, 8, 0.88) 0, rgba(9, 9, 8, 0.6) 15%, rgba(9, 9, 8, 0) 27%),
+    linear-gradient(90deg, rgba(9, 9, 8, 0.9) 0, rgba(9, 9, 8, 0.72) 40%, rgba(9, 9, 8, 0) 62%),
+    linear-gradient(180deg, rgba(9, 9, 8, 0.72) 0, rgba(9, 9, 8, 0.4) 14%, rgba(9, 9, 8, 0) 28%);
 }
 #menu #lobby:not([hidden]) {
   display: grid;
@@ -3863,7 +3863,7 @@ body:has(#lobby:not([hidden])) #shade {
   color: var(--black);
 }
 .seat.free {
-  background: rgba(11, 11, 12, 0.42);
+  background: rgba(12, 12, 11, 0.42);
   font-weight: 700;
   color: var(--grey);
 }
@@ -3873,7 +3873,7 @@ button.seat:hover .ic {
   color: var(--white);
 }
 button.seat:hover {
-  background: rgba(245, 246, 247, 0.28);
+  background: rgba(246, 243, 238, 0.28);
 }
 .seat button {
   padding: calc(8 * var(--m)) calc(4 * var(--m));
@@ -3887,7 +3887,7 @@ button.seat:hover {
   display: flex;
   align-items: center;
   gap: calc(7 * var(--m));
-  background: rgba(245, 246, 247, 0.13);
+  background: rgba(246, 243, 238, 0.13);
   padding: min(8.5 * var(--m), 0.95vh) clamp(10 * var(--m), 1vw, 19 * var(--m));
   font-weight: 700;
   font-size: clamp(12 * var(--m), 2.05vh, 23 * var(--m));
@@ -3898,7 +3898,7 @@ button.seat:hover {
   padding-inline: clamp(8 * var(--m), 0.62vw, 13 * var(--m));
 }
 .seg button:hover:not(:disabled) {
-  background: rgba(245, 246, 247, 0.32);
+  background: rgba(246, 243, 238, 0.32);
 }
 .seg .on,
 .seg button.on:hover {
@@ -3952,7 +3952,7 @@ button.seat:hover {
   overflow: hidden;
 }
 body:has(#custom:not([hidden])) #shade {
-  background: rgba(8, 8, 9, 0.84);
+  background: rgba(9, 9, 8, 0.84);
 }
 #cuP:not([hidden]) {
   display: flex;
@@ -4001,7 +4001,7 @@ body:has(#custom:not([hidden])) #shade {
   font-weight: 800;
 }
 #custom .own {
-  background: rgba(66, 69, 74, 0.86);
+  background: rgba(72, 69, 65, 0.86);
 }
 #custom .own .ic {
   font-size: 0.8em;
@@ -4040,11 +4040,11 @@ body:has(#custom:not([hidden])) #shade {
   align-items: center;
   gap: calc(3 * var(--m));
   padding: calc(7 * var(--m)) calc(10 * var(--m)) calc(5 * var(--m));
-  background: rgba(245, 246, 247, 0.12);
+  background: rgba(246, 243, 238, 0.12);
   clip-path: polygon(calc(9 * var(--m)) 0, 100% 0, calc(100% - 9 * var(--m)) 100%, 0 100%);
 }
 .bn:hover {
-  background: rgba(245, 246, 247, 0.26);
+  background: rgba(246, 243, 238, 0.26);
 }
 .bn img {
   width: 100%;
@@ -4060,7 +4060,7 @@ body:has(#custom:not([hidden])) #shade {
   white-space: nowrap;
 }
 .bn.out {
-  background: rgba(20, 21, 23, 0.8);
+  background: rgba(22, 21, 20, 0.8);
 }
 .bn.out :is(img, .ic) {
   visibility: hidden;
@@ -4081,15 +4081,6 @@ body:has(#custom:not([hidden])) #shade {
   opacity: 0.5;
 }
 
-/* loadout: five to switch between, below them everything that is carried, or the page of one slot */
-#menu #loadout {
-  width: min(52vw, 1000 * var(--m));
-}
-#menu #loadout:not([hidden]) {
-  display: flex;
-  flex-direction: column;
-}
-#kits,
 .tabs:not([hidden]) {
   flex: none;
   display: grid;
@@ -4097,297 +4088,11 @@ body:has(#custom:not([hidden])) #shade {
   grid-auto-columns: minmax(0, 1fr);
   gap: calc(6 * var(--m));
 }
-#kits button,
 #ways button {
   padding: calc(7 * var(--m)) calc(13 * var(--m)) calc(6 * var(--m)) calc(12 * var(--m));
   text-align: left;
-  background: rgba(245, 246, 247, 0.1);
+  background: rgba(246, 243, 238, 0.1);
   clip-path: polygon(calc(12 * var(--m)) 0, 100% 0, calc(100% - 12 * var(--m)) 100%, 0 100%);
-}
-:is(#kits, #ways) button:hover {
-  background: rgba(245, 246, 247, 0.26);
-}
-:is(#kits, #ways) .on,
-:is(#kits, #ways) .on:hover {
-  background: var(--white);
-  color: var(--black);
-}
-#kits b {
-  display: flex;
-  align-items: center;
-  gap: calc(6 * var(--m));
-  padding-left: 3px;
-  font-size: clamp(11 * var(--m), 1.06vw, 16 * var(--m));
-  font-weight: 800;
-}
-#kits kbd {
-  flex: none;
-}
-#kits b span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#kits em {
-  display: grid;
-  grid-template: 100% / 1fr 1fr auto;
-  align-items: center;
-  gap: calc(6 * var(--m));
-  height: min(26 * var(--m), 3.6vh);
-  margin-top: calc(4 * var(--m));
-}
-#kits img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-#kits .on img {
-  filter: invert(1);
-}
-/* the colours of the perks */
-#kits i {
-  display: grid;
-  gap: 3px;
-}
-#kits u {
-  width: calc(9 * var(--m));
-  height: calc(5 * var(--m));
-  background: var(--c);
-  clip-path: polygon(2px 0, 100% 0, calc(100% - 2px) 100%, 0 100%);
-}
-/* everything on one screen: the first weapon large, the rest around it, what helps on the right */
-body:is(.sum, .rows) #menu #loadout {
-  width: auto;
-  right: var(--edge);
-}
-/* the sentence on the last card of a row has to be readable on every map */
-body:not(.sum, .rows):has(#loadout:not([hidden])) #shade {
-  background:
-    linear-gradient(90deg, rgba(8, 8, 9, 0.9) 0, rgba(8, 8, 9, 0.78) 52%, rgba(8, 8, 9, 0) 72%),
-    linear-gradient(180deg, rgba(8, 8, 9, 0.72) 0, rgba(8, 8, 9, 0.5) 22%, rgba(8, 8, 9, 0) 40%);
-}
-body.rows:has(#loadout:not([hidden])) #shade {
-  background: rgba(8, 8, 9, 0.84);
-}
-/* the model is behind this one, so it may not cover it */
-body.sum #shade {
-  background: linear-gradient(180deg, rgba(8, 8, 9, 0.5) 0, rgba(8, 8, 9, 0) 30%);
-}
-#sum:not([hidden]) {
-  flex: 1 1 0;
-  min-height: calc(240 * var(--m));
-  margin-top: min(14 * var(--m), 1.6vh);
-  display: grid;
-  grid-template-areas:
-    'pri pri pri p1 p1 p1'
-    'pri pri pri p2 p2 p2'
-    'pri pri pri p3 p3 p3'
-    'spe t1 t2 bonus bonus bonus'
-    'wild wild wild s1 s2 s3';
-  grid-template-rows: repeat(5, minmax(0, 1fr));
-  grid-template-columns: 1.9fr 1fr 1fr 1.2fr 1.2fr 1.2fr;
-  gap: calc(6 * var(--m));
-}
-.slot {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
-  padding: min(9 * var(--m), 1vh) calc(16 * var(--m)) min(8 * var(--m), 0.9vh) calc(18 * var(--m));
-  text-align: left;
-  background: rgba(245, 246, 247, 0.09);
-  clip-path: polygon(calc(12 * var(--m)) 0, 100% 0, calc(100% - 12 * var(--m)) 100%, 0 100%);
-}
-.slot::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--white);
-  transform: scaleY(0.015);
-  transform-origin: bottom;
-  opacity: 0;
-  transition: transform 0.2s var(--slam);
-}
-.slot:is(:hover, :focus-visible)::before {
-  transform: none;
-  opacity: 1;
-}
-.slot:is(:hover, :focus-visible) {
-  color: var(--black);
-}
-/* the model stands in front of this one, on the canvas behind the page */
-.slot[style*='pri']::before {
-  opacity: 0;
-}
-.slot[style*='pri']:is(:hover, :focus-visible) {
-  color: inherit;
-  background: rgba(245, 246, 247, 0.17);
-}
-.slot small,
-.slot span {
-  font-size: clamp(11 * var(--m), min(0.95vw, 1.9vh), 15 * var(--m));
-  line-height: 1.3;
-  font-weight: 500;
-  color: var(--grey);
-}
-.slot:not([style*='pri']):is(:hover, :focus-visible) :is(small, span) {
-  color: var(--dim);
-}
-.slot b {
-  font-size: clamp(13 * var(--m), min(1.25vw, 2.4vh), 21 * var(--m));
-  line-height: 1.2;
-  font-weight: 800;
-  white-space: nowrap;
-}
-.slot :is(img, .ic),
-#sumG {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  object-fit: contain;
-}
-/* the picture in the corner on the right, beside the heading and above the name */
-.slot:not(.say) :is(img, .ic) {
-  grid-area: 1 / 1 / 3 / 2;
-  justify-self: end;
-  width: 62%;
-  object-position: right;
-}
-.slot:not(.say) .ic {
-  width: auto;
-  max-width: 42%;
-  aspect-ratio: 1;
-}
-.slot:not(.say) :is(small, b, span),
-#sumG {
-  grid-column: 1;
-}
-.slot:not(.say) small {
-  grid-row: 1;
-}
-.slot:not(.say) b {
-  grid-row: 3;
-}
-.slot:not(.say) span {
-  grid-row: 4;
-}
-#sumG {
-  grid-row: 1 / 3;
-}
-.slot:is(:hover, :focus-visible) img {
-  filter: invert(1);
-}
-.slot[style*='pri'] b {
-  font-size: clamp(22 * var(--m), min(2.6vw, 5vh), 46 * var(--m));
-  line-height: 1.05;
-  font-weight: 900;
-  font-stretch: 108%;
-}
-/* with a sentence: the icon on its tile, and the words beside it */
-.slot.say {
-  grid-template: 1fr auto auto 1fr / auto minmax(0, 1fr);
-  column-gap: min(18 * var(--m), 1.3vw);
-  padding-block: 0;
-  padding-left: 0;
-}
-.slot.say .ic {
-  grid-area: 1 / 1 / 5 / 2;
-  width: min(104 * var(--m), 11vh);
-  height: 100%;
-  max-height: none;
-  margin: 0;
-  padding: min(16 * var(--m), 1.7vh) min(16 * var(--m), 1.7vh) min(16 * var(--m), 1.7vh) calc(min(16 * var(--m), 1.7vh) + 5 * var(--m));
-  background: var(--c, rgba(245, 246, 247, 0.16));
-  color: var(--white);
-}
-.slot.say:is(:hover, :focus-visible) .ic {
-  background: var(--c, var(--black));
-}
-.slot.say small {
-  display: none;
-}
-.slot.say b {
-  grid-area: 2 / 2;
-}
-.slot.say span {
-  grid-area: 3 / 2;
-}
-/* how far each colour is, or what the complete one brings */
-#bonus {
-  grid-area: bonus;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: calc(6 * var(--m));
-}
-.bonus {
-  display: grid;
-  grid-template: 1fr auto auto auto 1fr / auto minmax(0, 1fr);
-  column-gap: min(12 * var(--m), 0.9vw);
-  padding: 0 calc(14 * var(--m)) 0 calc(18 * var(--m));
-  border-top: 2px solid var(--line);
-  color: var(--grey);
-}
-.bonus .ic {
-  grid-area: 1 / 1 / 6 / 2;
-  align-self: center;
-  width: min(34 * var(--m), 4vh);
-  height: min(34 * var(--m), 4vh);
-  color: var(--c);
-}
-.bonus b {
-  grid-area: 2 / 2;
-  font-size: clamp(12 * var(--m), min(1.05vw, 2.1vh), 18 * var(--m));
-  line-height: 1.2;
-  font-weight: 800;
-}
-.bonus i {
-  grid-area: 3 / 2;
-  display: flex;
-  gap: calc(4 * var(--m));
-  padding-top: calc(4 * var(--m));
-}
-.bonus :is(u, s) {
-  width: calc(18 * var(--m));
-  height: calc(5 * var(--m));
-  background: var(--line);
-  clip-path: polygon(2px 0, 100% 0, calc(100% - 2px) 100%, 0 100%);
-}
-.bonus u {
-  background: var(--c);
-}
-/* with what it brings: grey until all three are in */
-.bonus.full {
-  padding-left: min(16 * var(--m), 1.7vh);
-}
-.bonus.full .ic {
-  width: min(52 * var(--m), 6vh);
-  height: min(52 * var(--m), 6vh);
-}
-.bonus.full:not(.all) .ic {
-  color: var(--dim);
-}
-.bonus.full b {
-  font-size: clamp(14 * var(--m), min(1.5vw, 2.9vh), 26 * var(--m));
-  font-weight: 900;
-}
-.bonus.full i {
-  grid-row: 4;
-  padding-top: calc(7 * var(--m));
-}
-.bonus.all {
-  border-color: var(--c);
-  background: color-mix(in srgb, var(--c) 24%, transparent);
-  color: var(--white);
-}
-#bonus .full i {
-  display: none; /* it is complete, and the perks are right above */
-}
-.bonus span {
-  grid-area: 3 / 2;
-  font-size: clamp(11 * var(--m), min(0.95vw, 1.9vh), 15 * var(--m));
-  line-height: 1.3;
 }
 /* the way to the other pages of a page, with a line under the open one */
 #menu .tabs {
@@ -4419,23 +4124,554 @@ body.sum #shade {
 .tabs :is(button:hover, .on) {
   opacity: 1;
 }
-/* the slots of the loadout: what is in each of them */
-#tabs {
-  margin-top: min(16 * var(--m), 1.9vh);
+/* the plate of a colour with a perk or the animal of a class on it: the symbol is always light, so it reads on every ground */
+:is(.badge, .crest) {
+  display: block;
+  overflow: visible;
 }
-#tabs :is(img, .ic) {
+:is(.badge, .crest) .pl {
+  fill: var(--c);
+}
+.badge .sy,
+.crest .li {
+  fill: var(--white);
+}
+.crest .sh {
+  fill: color-mix(in srgb, var(--white) 78%, var(--c));
+}
+.crest .da {
+  fill: color-mix(in srgb, #0b0b0c 62%, var(--c));
+}
+/* loadout. At the left the way: the five loadouts, or on a page what is in this one. Beside it what one came for */
+#menu #loadout {
+  top: 17vh;
+  width: min(62vw, 1240 * var(--m));
+}
+#menu #loadout:not([hidden]) {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(calc(150 * var(--m)), 13.5vw) minmax(0, 1fr);
+  gap: min(16 * var(--m), 1.8vh) min(20 * var(--m), 1.3vw);
+}
+body:is(.sum, .rows) #menu #loadout {
+  width: auto;
+  right: var(--edge);
+}
+#loadout .acts {
+  grid-column: 1 / 3;
+}
+:is(#kits, #tabs):not([hidden]) {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: calc(6 * var(--m));
+}
+:is(#kits, #tabs) button {
+  position: relative;
+  min-height: 0;
+  padding: min(8 * var(--m), 1vh) calc(14 * var(--m)) min(8 * var(--m), 1vh) calc(18 * var(--m));
+  text-align: left;
+  background: rgba(246, 243, 238, 0.07);
+  clip-path: polygon(calc(12 * var(--m)) 0, 100% 0, calc(100% - 12 * var(--m)) 100%, 0 100%);
+}
+#menu :is(#kits, #ways, #tabs) button:hover {
+  background: rgba(246, 243, 238, 0.22);
+}
+#menu :is(#kits, #ways, #tabs) .on,
+#menu :is(#kits, #ways, #tabs) .on:hover {
+  background: var(--white);
+  color: var(--black);
+}
+#kits button {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto;
+  gap: min(4 * var(--m), 0.5vh) calc(8 * var(--m));
+}
+#kits b {
+  grid-column: 1 / 3;
+  display: flex;
+  align-items: center;
+  gap: calc(7 * var(--m));
+  font-size: clamp(12 * var(--m), min(1.1vw, 2.1vh), 18 * var(--m));
+  font-weight: 800;
+}
+#kits kbd {
+  flex: none;
+}
+#kits b span,
+#tabs b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#kits em {
+  display: grid;
+  grid-template: minmax(0, 1fr) minmax(0, 0.72fr) / 100%;
+  min-height: 0;
+}
+#kits img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  object-position: left;
+}
+#kits img + img {
+  width: 76%;
+  opacity: 0.6;
+}
+:is(#kits, #tabs) .on img {
+  filter: invert(1);
+}
+/* the emblem of its class, or its three perks one below the other */
+#kits i {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  width: min(46 * var(--m), 5.6vh);
+}
+#kits .crest {
+  width: 100%;
+}
+#kits .badge {
+  width: min(20 * var(--m), 2.5vh);
+}
+/* the parts of this loadout: what each is for, what is in it */
+#tabs button {
+  display: grid;
+  grid-template: auto auto / minmax(0, 1fr) auto;
+  align-content: center;
+  column-gap: calc(8 * var(--m));
+}
+#tabs small {
+  font-size: clamp(11 * var(--m), min(0.8vw, 1.6vh), 13 * var(--m));
+  line-height: 1.2;
+  color: var(--grey);
+}
+#tabs .on small {
+  color: var(--dim);
+}
+#tabs b {
+  grid-row: 2;
+  font-size: clamp(12 * var(--m), min(1vw, 1.9vh), 16 * var(--m));
+  line-height: 1.25;
+  font-weight: 800;
+}
+#tabs i {
+  grid-area: 1 / 2 / 3 / 3;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  width: min(64 * var(--m), 4vw);
+  height: min(34 * var(--m), 4.2vh);
+}
+#tabs i > * {
+  min-width: 0;
+  height: 100%;
+  object-fit: contain;
+  object-position: right;
+}
+#tabs .trio i > * {
+  width: 32%;
+}
+#tabs button[data-col] .ic {
+  color: var(--c);
+}
+/* the sentence on the last card of a row has to be readable on every map */
+body:not(.sum, .rows):has(#loadout:not([hidden])) #shade {
+  background:
+    linear-gradient(90deg, rgba(9, 9, 8, 0.92) 0, rgba(9, 9, 8, 0.84) 62%, rgba(9, 9, 8, 0) 82%),
+    linear-gradient(180deg, rgba(9, 9, 8, 0.72) 0, rgba(9, 9, 8, 0.5) 22%, rgba(9, 9, 8, 0) 40%);
+}
+body.rows:has(#loadout:not([hidden])) #shade {
+  background: rgba(9, 9, 8, 0.88);
+}
+/* the model is behind this one, so it may not cover it */
+body.sum #shade {
+  background: linear-gradient(180deg, rgba(9, 9, 8, 0.5) 0, rgba(9, 9, 8, 0) 30%);
+}
+/* everything on one screen: what one holds and throws, below it what comes on top; at the right who one is */
+#sum:not([hidden]) {
+  display: grid;
+  grid-template:
+    'pri pri pri pri pri p1' minmax(0, 1fr)
+    'pri pri pri pri pri p2' minmax(0, 1fr)
+    'pri pri pri pri pri p3' minmax(0, 1fr)
+    'spe t1 t1 t2 t2 made' minmax(0, 1.35fr)
+    'wild s1 s2 s2 s3 made' minmax(0, 1.05fr)
+    / 2.6fr 1.4fr 0.7fr 0.7fr 1.4fr 5.2fr;
+  gap: calc(6 * var(--m));
+}
+#sum .slot:is([style*=':p1'], [style*=':p2'], [style*=':p3']),
+#made {
+  margin-left: min(14 * var(--m), 1vw);
+}
+.slot {
+  position: relative;
+  isolation: isolate;
+  min-height: 0;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  padding: min(10 * var(--m), 1.1vh) calc(16 * var(--m)) min(9 * var(--m), 1vh) calc(18 * var(--m));
+  text-align: left;
+  background: rgba(246, 243, 238, 0.07);
+  clip-path: polygon(calc(12 * var(--m)) 0, 100% 0, calc(100% - 12 * var(--m)) 100%, 0 100%);
+}
+.slot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--white);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.2s var(--slam);
+}
+.slot:is(:hover, :focus-visible)::before {
+  transform: none;
+}
+.slot:is(:hover, :focus-visible) {
+  color: var(--black);
+}
+/* the model stands in front of this one, on the canvas behind the page */
+.slot[style*=':pri']::before {
+  display: none;
+}
+.slot[style*=':pri']:is(:hover, :focus-visible) {
+  color: inherit;
+  background: rgba(246, 243, 238, 0.15);
+}
+.slot :is(small, span) {
+  font-size: clamp(11 * var(--m), min(0.92vw, 1.8vh), 15 * var(--m));
+  line-height: 1.3;
+  font-weight: 500;
+  color: var(--grey);
+}
+.slot:not([style*=':pri']):is(:hover, :focus-visible) :is(small, span) {
+  color: var(--dim);
+}
+.slot b {
+  font-size: clamp(13 * var(--m), min(1.2vw, 2.3vh), 20 * var(--m));
+  line-height: 1.2;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.slot > :is(img, .ic),
+#sumG {
+  grid-area: 2 / 1;
   width: 100%;
   height: 100%;
   min-height: 0;
   object-fit: contain;
 }
-#tabs .ic {
-  color: var(--c, inherit);
+.slot > .ic {
+  max-height: min(58 * var(--m), 7vh);
+  align-self: center;
+}
+.slot > small {
+  grid-area: 1 / 1;
+}
+.slot > b {
+  grid-area: 3 / 1;
+}
+.slot > span {
+  grid-area: 4 / 1;
+}
+.slot:is(:hover, :focus-visible) img {
+  filter: invert(1);
+}
+/* the first weapon: name and sentence at the lower left, what it is good at beside them */
+.slot[style*=':pri'] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+  column-gap: min(24 * var(--m), 1.6vw);
+  padding-bottom: min(14 * var(--m), 1.5vh);
+}
+.slot[style*=':pri'] #sumG {
+  grid-area: 1 / 1 / 3 / 3;
+}
+.slot[style*=':pri'] b {
+  font-size: clamp(22 * var(--m), min(2.7vw, 5.2vh), 48 * var(--m));
+  line-height: 1.05;
+  font-weight: 900;
+  font-stretch: 108%;
+}
+.main {
+  grid-area: 3 / 2 / 5 / 3;
+  align-self: end;
+  display: grid;
+  gap: min(5 * var(--m), 0.6vh);
+}
+.main u {
+  display: grid;
+  grid-template-columns: 6em 1fr;
+  align-items: center;
+  font-size: clamp(11 * var(--m), min(0.84vw, 1.6vh), 14 * var(--m));
+  line-height: 1.15;
+  text-decoration: none;
+  color: var(--grey);
+}
+.main em {
+  font-style: normal;
+}
+.main u::after {
+  content: '';
+  height: calc(6 * var(--m));
+  background: linear-gradient(var(--white), var(--white)) 0 / calc(100% * var(--v)) 100% no-repeat rgba(246, 243, 238, 0.16);
+  transform: skewX(-14deg);
+}
+/* an icon and words beside it: perks and wildcards */
+.slot.say {
+  grid-template: 1fr auto auto auto 1fr / auto minmax(0, 1fr);
+  column-gap: min(16 * var(--m), 1.1vw);
+  padding-block: 0;
+}
+.slot.say > :is(.ic, .badge) {
+  grid-area: 1 / 1 / 6 / 2;
+  align-self: center;
+  width: min(44 * var(--m), 5.4vh);
+  height: auto;
+}
+.slot.say > .badge {
+  width: min(62 * var(--m), 7.4vh);
+}
+.slot.say > small {
+  grid-area: 2 / 2;
+}
+.slot.say > b {
+  grid-area: 3 / 2;
+}
+.slot.say > span {
+  grid-area: 4 / 2;
+}
+.slot.perk > small {
+  display: none;
+}
+/* the names of streaks are long and their tiles are not */
+.slot:is([style*=':s1'], [style*=':s2'], [style*=':s3']) {
+  padding-inline: calc(15 * var(--m)) calc(8 * var(--m));
+}
+.slot:is([style*=':s1'], [style*=':s2'], [style*=':s3']) b {
+  font-size: clamp(11 * var(--m), min(0.94vw, 1.8vh), 15 * var(--m));
+}
+.slot.gift {
+  background: color-mix(in srgb, var(--c) 34%, rgba(9, 9, 8, 0.5));
+}
+.slot.gift > span {
+  color: inherit;
+}
+/* what the three perks make of somebody */
+#made {
+  grid-area: made;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: min(8 * var(--m), 1vh);
+  padding: min(12 * var(--m), 1.4vh) calc(18 * var(--m));
+  background: rgba(246, 243, 238, 0.07);
+  clip-path: polygon(calc(12 * var(--m)) 0, 100% 0, calc(100% - 12 * var(--m)) 100%, 0 100%);
+}
+#made > p {
+  margin: 0;
+  font-size: clamp(11 * var(--m), min(0.92vw, 1.8vh), 15 * var(--m));
+  line-height: 1.3;
+  color: var(--grey);
+}
+#made > p b {
+  color: var(--white);
+}
+#made:not(.full) > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(8 * var(--m));
+  min-height: 0;
+}
+.cl {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  justify-items: center;
+  gap: min(4 * var(--m), 0.5vh);
+  font-size: clamp(12 * var(--m), min(1vw, 1.9vh), 16 * var(--m));
+  line-height: 1.2;
+}
+.cl .crest {
+  height: 100%;
+  max-height: min(84 * var(--m), 10vh);
+  align-self: center;
+  opacity: 0.55;
+}
+.cl.near .crest {
+  opacity: 1;
+}
+.cl span {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  font-size: 0.86em;
+  color: var(--grey);
+}
+.cl span .ic {
+  width: 1.3em;
+  height: 1.3em;
+  color: var(--c);
+}
+.pips {
+  display: flex;
+  gap: calc(4 * var(--m));
+}
+.pips :is(u, s) {
+  width: calc(18 * var(--m));
+  height: calc(5 * var(--m));
+  background: var(--line);
+  clip-path: polygon(2px 0, 100% 0, calc(100% - 2px) 100%, 0 100%);
+}
+.pips u {
+  background: var(--c);
+}
+/* a class: the emblem, the name, what always counts, and below a line the ability with its key */
+#made.full,
+.class {
+  display: grid;
+  grid-template: auto auto auto minmax(0, 1fr) / auto minmax(0, 1fr);
+  column-gap: min(18 * var(--m), 1.2vw);
+  row-gap: min(3 * var(--m), 0.4vh);
+  align-content: center;
+}
+#made.full {
+  grid-template-rows: 1fr auto auto auto 1fr;
+  background: color-mix(in srgb, var(--c) 34%, rgba(9, 9, 8, 0.5));
+}
+:is(#made, .class) > .crest {
+  grid-area: 1 / 1 / 4 / 2;
+  align-self: center;
+  width: min(120 * var(--m), 13.5vh);
+}
+#made > .crest {
+  grid-area: 1 / 1 / 6 / 2;
+}
+:is(#made, .class) h3 {
+  font-size: clamp(18 * var(--m), min(2vw, 3.8vh), 34 * var(--m));
+  line-height: 1.05;
+  font-weight: 900;
+  font-stretch: 108%;
+}
+#made h3 {
+  grid-row: 2;
+}
+#made > .pips {
+  display: none; /* it is complete, and the perks are right above */
+}
+:is(#made.full, .class) > p {
+  grid-column: 2;
+  margin: 0;
+  font-size: clamp(11 * var(--m), min(0.88vw, 1.7vh), 14 * var(--m));
+  line-height: 1.3;
+  color: inherit;
+}
+#made.full > p {
+  grid-row: 3;
+}
+#made.full > .gives {
+  grid-area: 4 / 2;
+}
+.gives {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: calc(10 * var(--m));
+  align-items: center;
+  margin-top: min(6 * var(--m), 0.8vh);
+  padding-top: min(8 * var(--m), 1vh);
+  border-top: 1px solid rgba(246, 243, 238, 0.28);
+}
+.gives > .ic {
+  grid-row: 1 / 3;
+  width: min(36 * var(--m), 4.4vh);
+  height: min(36 * var(--m), 4.4vh);
+}
+.gives b {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: clamp(12 * var(--m), min(1vw, 1.9vh), 17 * var(--m));
+  font-weight: 800;
+}
+.gives em {
+  margin-left: auto;
+  font-style: normal;
+  font-weight: 600;
+  opacity: 0.75;
+}
+.gives span {
+  font-size: clamp(11 * var(--m), min(0.84vw, 1.6vh), 13 * var(--m));
+  line-height: 1.25;
+}
+/* all perks: a column for each of the three, a line for each colour, at its end the class */
+#load .grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: auto repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)) minmax(0, 1.36fr);
+  gap: calc(6 * var(--m));
+}
+.cell {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: calc(6 * var(--m));
+  min-height: 0;
+}
+.cell .card {
+  background: color-mix(in srgb, var(--c) 17%, rgba(246, 243, 238, 0.05));
+}
+.cell .look small {
+  font-size: clamp(11 * var(--m), min(0.8vw, 1.55vh), 13 * var(--m));
+  line-height: 1.2;
+}
+.cell .say .look,
+.cell .card.say .look {
+  padding-inline: calc(16 * var(--m)) calc(12 * var(--m));
+}
+.class {
+  padding: min(10 * var(--m), 1.2vh) calc(18 * var(--m)) min(10 * var(--m), 1.2vh) calc(20 * var(--m));
+  clip-path: polygon(calc(12 * var(--m)) 0, 100% 0, calc(100% - 12 * var(--m)) 100%, 0 100%);
+  background: color-mix(in srgb, var(--c) 12%, rgba(9, 9, 8, 0.5));
+  color: var(--grey);
+}
+.class h3 {
+  color: var(--white);
+}
+.class .pips {
+  grid-column: 2;
+}
+.class > .crest {
+  width: min(66 * var(--m), 7.8vh);
+}
+.class .gives {
+  grid-column: 1 / 3;
+  align-self: end;
+}
+.class.full {
+  background: color-mix(in srgb, var(--c) 46%, rgba(9, 9, 8, 0.5));
+  color: var(--white);
+}
+.note {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  margin: 0 !important;
+  padding: calc(8 * var(--m)) calc(18 * var(--m));
+  clip-path: polygon(calc(8 * var(--m)) 0, 100% 0, calc(100% - 8 * var(--m)) 100%, 0 100%);
+  background: color-mix(in srgb, var(--c) 34%, rgba(9, 9, 8, 0.5));
+  font-size: calc(15 * var(--m));
+}
+.note .crest {
+  width: 2em;
+  margin-right: 0.3em;
 }
 #load:not([hidden]) {
-  flex: 1 1 0;
-  min-height: calc(190 * var(--m));
-  margin-top: min(14 * var(--m), 1.6vh);
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: min(12 * var(--m), 1.4vh);
@@ -4453,12 +4689,6 @@ body.sum #shade {
   display: flex;
   flex-direction: column;
 }
-/* a line of perks, and what all three of its colour bring */
-.part[data-col] {
-  display: grid;
-  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
-  gap: calc(6 * var(--m));
-}
 .lg {
   flex: 1;
   display: grid;
@@ -4470,7 +4700,7 @@ body.sum #shade {
   position: relative;
   isolation: isolate;
   display: flex;
-  background: rgba(245, 246, 247, 0.1);
+  background: rgba(246, 243, 238, 0.1);
   clip-path: polygon(calc(12 * var(--m)) 0, 100% 0, calc(100% - 12 * var(--m)) 100%, 0 100%);
 }
 .card::before {
@@ -4493,7 +4723,7 @@ body.sum #shade {
 }
 /* worn as well, in another slot: seen at a glance, but the slot this page is about stays the brightest */
 .card.too {
-  background: rgba(245, 246, 247, 0.32);
+  background: rgba(246, 243, 238, 0.32);
 }
 /* a perk does not allow it */
 .card.off .look {
@@ -4521,7 +4751,7 @@ body.sum #shade {
   padding: calc(6 * var(--m)) calc(16 * var(--m)) calc(6 * var(--m)) calc(18 * var(--m));
   text-align: left;
 }
-.say .look .ic {
+.say .look :is(.ic, .badge) {
   grid-area: 1 / 1 / 5 / 2;
   align-self: center;
   width: min(46 * var(--m), 5.6vh);
@@ -4692,7 +4922,7 @@ body.sum #shade {
 }
 /* beside the name, the sentence needs the lines below it */
 .slot.say .lk {
-  grid-area: 2 / 2;
+  grid-area: 3 / 2;
   place-self: center end;
 }
 #menu #shL:not([hidden]) {
@@ -4702,9 +4932,7 @@ body.sum #shade {
   font-weight: 700;
 }
 #loadout .acts {
-  flex: none;
   align-items: center;
-  margin-top: min(16 * var(--m), 1.8vh);
 }
 #loadout .acts label {
   margin-left: calc(14 * var(--m));
@@ -4736,7 +4964,7 @@ body.near #shade {
   display: none;
 }
 #view .btn.pri {
-  --over: #5a6068;
+  --over: #64605a;
 }
 #view {
   position: fixed;
@@ -4816,7 +5044,7 @@ body.near #shN {
 #shB i,
 #shC::before {
   height: calc(8 * var(--m));
-  background: linear-gradient(var(--white), var(--white)) 0 / calc(100% * var(--v, 0)) 100% no-repeat rgba(245, 246, 247, 0.16);
+  background: linear-gradient(var(--white), var(--white)) 0 / calc(100% * var(--v, 0)) 100% no-repeat rgba(246, 243, 238, 0.16);
   transform: skewX(-14deg);
   transition: background-size 0.3s var(--slam);
 }
@@ -4863,9 +5091,9 @@ body.near #shN {
 /* the picture is the point of this page, so only what lies under text gets darker */
 body:has(#maps:not([hidden])) #shade {
   background:
-    linear-gradient(0deg, rgba(8, 8, 9, 0.94) 0, rgba(8, 8, 9, 0.8) 38%, rgba(8, 8, 9, 0) 62%),
-    linear-gradient(68deg, rgba(8, 8, 9, 0.82) 0, rgba(8, 8, 9, 0.62) 34%, rgba(8, 8, 9, 0) 60%),
-    linear-gradient(180deg, rgba(8, 8, 9, 0.55) 0, rgba(8, 8, 9, 0) 24%);
+    linear-gradient(0deg, rgba(9, 9, 8, 0.94) 0, rgba(9, 9, 8, 0.8) 38%, rgba(9, 9, 8, 0) 62%),
+    linear-gradient(68deg, rgba(9, 9, 8, 0.82) 0, rgba(9, 9, 8, 0.62) 34%, rgba(9, 9, 8, 0) 60%),
+    linear-gradient(180deg, rgba(9, 9, 8, 0.55) 0, rgba(9, 9, 8, 0) 24%);
 }
 #mapI {
   flex: none;
@@ -4945,7 +5173,7 @@ body:has(#maps:not([hidden])) #shade {
   color: var(--grey);
 }
 #ways .on span {
-  color: #3c4046;
+  color: #42403c;
 }
 #grid {
   display: grid;
@@ -5042,7 +5270,7 @@ body:has(#maps:not([hidden])) #shade {
   font-style: normal;
   font-weight: 800;
   color: var(--dim);
-  background: rgba(11, 11, 12, 0.6);
+  background: rgba(12, 12, 11, 0.6);
   transform: skewX(-14deg);
   transition:
     background 0.2s,
@@ -5103,11 +5331,11 @@ body:has(#maps:not([hidden])) #shade {
   align-items: center;
   padding: 0 calc(var(--cut) + 6 * var(--m)) 0 var(--cut);
   font-size: clamp(14 * var(--m), 1.95vh, 21 * var(--m));
-  background: rgba(20, 21, 23, 0.74);
+  background: rgba(22, 21, 20, 0.74);
   clip-path: polygon(calc(8 * var(--m)) 0, 100% 0, calc(100% - 8 * var(--m)) 100%, 0 100%);
 }
 .set:hover {
-  background: rgba(46, 48, 52, 0.86);
+  background: rgba(50, 48, 46, 0.86);
 }
 .set > [data-c] {
   grid-column: 2 / -1;
@@ -5164,11 +5392,11 @@ input[type='range']::-moz-range-thumb {
   line-height: 1.2;
 }
 #keys > div:not(:first-child) {
-  background: rgba(20, 21, 23, 0.74);
+  background: rgba(22, 21, 20, 0.74);
   clip-path: polygon(calc(8 * var(--m)) 0, 100% 0, calc(100% - 8 * var(--m)) 100%, 0 100%);
 }
 #keys > div:not(:first-child):hover {
-  background: rgba(46, 48, 52, 0.86);
+  background: rgba(50, 48, 46, 0.86);
 }
 #keys em {
   font-style: normal;
@@ -5190,7 +5418,7 @@ input[type='range']::-moz-range-thumb {
   overflow: hidden;
 }
 #keys button {
-  background: rgba(245, 246, 247, 0.13);
+  background: rgba(246, 243, 238, 0.13);
   clip-path: polygon(calc(8 * var(--m)) 0, 100% 0, calc(100% - 8 * var(--m)) 100%, 0 100%);
 }
 #keys .stick {
@@ -5198,12 +5426,12 @@ input[type='range']::-moz-range-thumb {
   place-items: center;
 }
 #keys .free {
-  background: rgba(245, 246, 247, 0.05);
+  background: rgba(246, 243, 238, 0.05);
 }
 #keys button:hover,
 #keys button:focus-visible {
   outline: 0;
-  background: rgba(245, 246, 247, 0.32);
+  background: rgba(246, 243, 238, 0.32);
 }
 #keys button.on {
   background: var(--white);
@@ -5402,7 +5630,7 @@ input[type='range']::-moz-range-thumb {
 /* a dark glint that keeps running while a step takes its time */
 .loadbar::after {
   content: '';
-  background: linear-gradient(90deg, transparent, rgba(11, 11, 12, 0.55), transparent) 0 / 30% 100% no-repeat;
+  background: linear-gradient(90deg, transparent, rgba(12, 12, 11, 0.55), transparent) 0 / 30% 100% no-repeat;
   animation: glint 1.3s linear infinite;
 }
 @keyframes glint {
@@ -5559,35 +5787,54 @@ input[type='range']::-moz-range-thumb {
   #shade,
   body:has(#account:not([hidden])) #shade,
   body:not(.sum, .rows):has(#loadout:not([hidden])) #shade {
-    background: rgba(8, 8, 9, 0.78);
+    background: rgba(9, 9, 8, 0.78);
   }
   #menu #home {
     top: 30vh;
   }
-  .part[data-col] {
-    grid-template-columns: minmax(0, 2.8fr) minmax(0, 1fr);
+  /* the way across the top instead of at the left, without the small print */
+  #menu #loadout:not([hidden]) {
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    gap: 1.2vh;
   }
-  .rows .look small,
-  .rows .bonus span {
-    font-size: 11px;
-    line-height: 1.15;
+  #loadout .acts {
+    grid-column: 1;
   }
-  .rows .look {
-    padding-block: 2px;
+  :is(#kits, #tabs):not([hidden]) {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+    gap: 3px;
   }
-  .rows .bonus.full {
-    padding-inline: 8px 4px;
-  }
-  .rows .bonus.full :is(b, .ic) {
-    font-size: 14px;
-    max-width: 28px;
-  }
-  .rows .bonus.full b {
-    max-width: none;
-  }
-  /* their sentences are on the pages of the slots */
-  .slot.say span {
+  #kits :is(em, i),
+  #tabs :is(small, b) {
     display: none;
+  }
+  :is(#kits, #tabs) button {
+    padding: 5px 8px 5px 12px;
+  }
+  #tabs button {
+    display: flex;
+    justify-content: center;
+  }
+  #tabs i {
+    width: 100%;
+    height: 24px;
+    justify-content: center;
+  }
+  /* their sentences are on the page of the perks */
+  .slot.say span,
+  .main,
+  #made > p,
+  .class > :is(p, .gives),
+  .cell .look small {
+    display: none;
+  }
+  #made.full > .gives span {
+    display: none;
+  }
+  #load .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   /* no room beside the headline: the way in goes below it, above everything else */
   #invite {
@@ -5629,13 +5876,12 @@ input[type='range']::-moz-range-thumb {
     display: none;
   }
   #sum:not([hidden]) {
-    grid-template-areas:
-      'pri pri pri pri spe spe'
-      't1 t1 t2 t2 wild wild'
-      'p1 p1 p2 p2 p3 p3'
-      'bonus bonus bonus s1 s2 s3';
-    grid-template-rows: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template:
+      'pri pri pri pri spe spe' minmax(0, 1.5fr)
+      't1 t1 t2 t2 wild wild' minmax(0, 1fr)
+      'p1 p1 p2 p2 p3 p3' minmax(0, 1fr)
+      'made made made s1 s2 s3' minmax(0, 1.2fr)
+      / repeat(6, minmax(0, 1fr));
   }
   /* up close: headline, picture, figures, buttons, one below the other */
   body.near #show {

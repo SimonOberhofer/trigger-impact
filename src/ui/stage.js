@@ -261,7 +261,7 @@ export class Stage {
     const far = 1.25,
       px = (2 * far * Math.tan((20 * Math.PI) / 180)) / H,
       fit = (l, r, t, b) => ({ x: (l + r) / 2, y: (t + b) / 2, s: Math.min(((r - l) * 0.9) / room.w, ((b - t) * 0.84) / room.h) }),
-      over = near ? fit(W * 0.04, W * 0.96, H * 0.17, panel.top) : fit(W * 0.57, W * 0.98, 0, panel.top),
+      over = near ? fit(W * 0.04, W * 0.96, H * 0.17, panel.top) : fit(W * (W > 900 ? 0.66 : 0.57), W * 0.98, H * 0.04, panel.top),
       beside = near && panel.left > W * 0.3 ? fit(W * 0.04, panel.left, H * 0.17, H * 0.86) : over,
       best = frame ? fit(frame.left, frame.right, frame.top, frame.bottom) : beside.s > over.s ? beside : over,
       goal = {
@@ -309,7 +309,7 @@ function backlight() {
     [0.7, 0.13],
     [1, 0]
   ])
-    g.addColorStop(at, `rgba(184, 190, 200, ${a})`);
+    g.addColorStop(at, `rgba(204, 199, 190, ${a})`);
   x.fillStyle = g;
   x.fillRect(0, 0, 128, 128);
   const map = new THREE.CanvasTexture(c);
@@ -326,8 +326,8 @@ function backdrop() {
     x = c.getContext('2d');
   c.width = c.height = 128;
   const g = x.createRadialGradient(60, 58, 0, 64, 64, 90);
-  g.addColorStop(0, '#3a3e45');
-  g.addColorStop(0.55, '#1a1c20');
+  g.addColorStop(0, '#42403d');
+  g.addColorStop(0.55, '#1e1d1b');
   g.addColorStop(1, '#0b0b0c');
   x.fillStyle = g;
   x.fillRect(0, 0, 128, 128);

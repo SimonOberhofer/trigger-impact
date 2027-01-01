@@ -480,7 +480,7 @@ await p.evaluate(() => {
     G.start();
     G.wait = 0;
     T.run(0.5);
-    return G.me.need.length + ' ' + getComputedStyle(document.getElementById('st0')).display.replace('flex', 'on');
+    return G.me.need.length + ' ' + (getComputedStyle(document.getElementById('st0')).display === 'none' ? 'none' : 'on');
   };
   ok(need({ mode: 'ffa' }) === '3 on', 'free for all: three');
   ok(need({ mode: 'ffa', bots: 1 }) === '1 on', 'a duel: only the first');

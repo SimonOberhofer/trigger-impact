@@ -24,7 +24,7 @@ export const ON_OFF = [
 ];
 
 /** palette of the canvas overlay; the style sheet uses the same values */
-export const WHITE = '#f5f6f7',
+export const WHITE = '#f6f3ee',
   RED = '#ff3d3d',
   BLUE = '#5aa2ff',
   SHIELD = '#8fd0ff',

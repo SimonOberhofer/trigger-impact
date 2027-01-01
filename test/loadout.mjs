@@ -65,13 +65,14 @@ const ways = await js(() => {
   see();
   for (let i = 0; i < 2; i++) (NG.menu.back(), see());
   L.open(4);
-  out.push(!document.querySelector('.look[data-id=snap]')); // a perk is only there for its own slot
+  L.open(5); // all three perks share one page
+  out.push(L.slot === 4 && document.querySelectorAll('#load .cell').length === 9);
   take('butcher');
   take('butcher'); // once more: that is it
   see();
   Object.assign(L.kit, { p1: 'sense', p2: 'hush', p3: 'blank' });
   L.open(-1);
-  out.push(document.querySelector('#bonus .all b').textContent);
+  out.push(document.querySelector('#made.full h3').textContent);
   L.open(7);
   take('both');
   L.open(1);
@@ -98,8 +99,8 @@ const odd = await js(() => {
     out = [];
   NG.menu.go('loadout');
   L.open(0);
-  const n = document.querySelectorAll('#tabs [data-slot]').length;
-  for (let slot = 0; slot < n; slot++) {
+  const slots = [...document.querySelectorAll('#tabs [data-slot]')].map(b => +b.dataset.slot);
+  for (const slot of slots) {
     L.open(slot);
     for (const { dataset } of document.querySelectorAll('#load .insp')) {
       const { id } = dataset;

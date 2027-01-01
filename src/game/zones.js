@@ -139,4 +139,4 @@ export const Zones = {
 };
 /** letter, colour and hold of every zone, for HUD and radar */
 export const zoneView = G =>
-  G.zones.map(z => ({ z, l: z.l, own: z.o < 0 ? '#f5f6f7' : G.side(z.o).color, to: G.side(z.c > 0 ? 1 : 0).color, k: Math.abs(z.c) }));
+  G.zones.map(z => ({ z, l: z.l, own: z.o < 0 ? '#f6f3ee' : G.side(z.o).color, to: G.side(z.c > 0 ? 1 : 0).color, k: Math.abs(z.c) }));

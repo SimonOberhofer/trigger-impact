@@ -1,6 +1,7 @@
-// The loadout page: five loadouts to switch between, an overview of everything in the one that is on, a page with cards for each of its
-// slots, and a look at a thing up close with its figures. Slots, cards and lines all come from PARTS, EXTRAS and figures(), so new weapons
-// and streaks show up by themselves.
+// The loadout page: the five loadouts at the left, everything in the one that is on beside them, and at the right its three perks and the class
+// they make. Behind each part is a page with cards for what fits; all perks share one, where a line is a colour and a full line is a class.
+// A thing can be looked at up close with its figures. Parts, cards and lines all come from PARTS, EXTRAS and figures(), so new weapons and
+// streaks show up by themselves.
 // The same page opens from the menu and over the running match, where a single key picks a loadout and leads straight back.
 import { esc } from '../util.js';
 import { EXTRAS, NAME_LENGTH, PARTS, barOf, groupsOf, kitOf, played, sameLoadout, withPart } from '../game/loadout.js';
@@ -9,10 +10,20 @@ import { figures } from '../game/figures.js';
 import { colourOf } from '../game/perks.js';
 import { ABILITIES, BONUS, PERKS, WEAPONS, WILDS } from '../weapons/data.js';
 import { $, replay } from './dom.js';
-import { icon } from './icons.js';
+import { icon, pathOf } from './icons.js';
+import { badge, crest } from './badges.js';
 
-/** picture of a weapon, or the icon of anything else */
-export const picture = (id, icons) => (WEAPONS[id] ? `<img src="${icons[id] || ''}" alt="">` : icon(id));
+/** picture of a weapon, a perk on the plate of its colour, or the icon of anything else */
+export const picture = (id, icons) =>
+  WEAPONS[id] ? `<img src="${icons[id] || ''}" alt="">` : PERKS[id] ? badge(PERKS[id].col, pathOf(id)) : icon(id);
+/** the colours in the order of the page, the parts with the perks, and which of PARTS opens their common page */
+const COLOURS = Object.keys(BONUS),
+  TRIO = PARTS.filter(p => p.info === PERKS),
+  PERKPAGE = PARTS.indexOf(TRIO[0]),
+  /** one entry for each page */
+  PAGES = PARTS.map((p, i) => i).filter(i => i === PERKPAGE || PARTS[i].info !== PERKS),
+  /** the figures that tell two weapons apart at a glance */
+  MAIN = ['Damage', 'Fire rate', 'Range', 'Aiming', 'Movement'];
 
 export const HEADING = 'LOADOUT';
 /** cards side by side; four of them stay in one line, or the last would be alone in the next */
@@ -98,9 +109,10 @@ export class Loadout {
     const own = isOpen(id, this.level) || this.free(id) ? 0 : opensAt(id);
     return part?.more?.includes(id) ? Math.max(own, this.shut(this.kit.wild)) : own;
   }
-  /** what is on the open page: the part, and what belongs to it without a choice */
+  /** what is on the open page: the part, or all three with a perk, and what belongs to it without a choice */
   get parts() {
     const part = PARTS[this.slot];
+    if (this.rows) return TRIO;
     return part ? [part, ...EXTRAS.filter(p => p.on === part.key)] : [];
   }
   /** everything on it, also what a perk bars: one sees why it is not there to take */
@@ -110,7 +122,7 @@ export class Loadout {
   shown(part) {
     return groupsOf(part, this.kit).flatMap(g => g.ids);
   }
-  /** the page of a perk is wide: its cards say everything, and beside each colour stands what three of it bring */
+  /** the page of the perks is wide: its cards say everything, and at the end of each line stands the class it makes */
   get rows() {
     return PARTS[this.slot]?.info === PERKS;
   }
@@ -145,14 +157,18 @@ export class Loadout {
     if (G.phase !== 'play' || sameLoadout(this.before, this.kit)) return;
     this.hud.toast(this.kit.name, G.me?.alive && !G.wait && !G.practice ? 'From your next life' : '');
   }
+  heading(slot) {
+    return slot === PERKPAGE ? 'Perks' : PARTS[slot].name;
+  }
   /** the page of a slot, or the overview with -1 */
   open(slot) {
     const last = this.slot;
+    if (PARTS[slot]?.info === PERKS) slot = PERKPAGE;
     this.slot = slot;
     document.body.classList.toggle('sum', slot < 0);
     document.body.classList.toggle('rows', this.rows);
     $('show').hidden = slot < 0 || this.rows;
-    this.title.set(slot < 0 ? HEADING : PARTS[slot].name.toUpperCase());
+    this.title.set(slot < 0 ? HEADING : this.heading(slot).toUpperCase());
     this.draw();
     if (slot < 0) {
       $('shI').hidden = true;
@@ -182,7 +198,7 @@ export class Loadout {
     document.body.classList.toggle('near', this.near);
     $('loadout').hidden = this.near;
     $('view').hidden = !this.near;
-    this.title.set((this.near ? this.info.name : PARTS[this.slot].name).toUpperCase());
+    this.title.set((this.near ? this.info.name : this.heading(this.slot)).toUpperCase());
     if (this.near) $($('vEq').hidden ? 'vBack' : 'vEq').focus({ preventScroll: true });
     else {
       this.draw();
@@ -203,7 +219,8 @@ export class Loadout {
       if (this.near) this.turn(by);
       else {
         this.sound.ui('move');
-        this.open(this.slot < 0 ? (by > 0 ? 0 : PARTS.length - 1) : (this.slot + by + PARTS.length) % PARTS.length);
+        const at = PAGES.indexOf(this.slot);
+        this.open(PAGES[at < 0 ? (by > 0 ? 0 : PAGES.length - 1) : (at + by + PAGES.length) % PAGES.length]);
       }
       return false;
     }
@@ -269,6 +286,7 @@ export class Loadout {
     if (document.activeElement !== $('kitN')) $('kitN').value = this.kit.name;
     const all = this.slot < 0;
     $('sum').hidden = !all;
+    $('kits').hidden = !all;
     $('tabs').hidden = $('load').hidden = all;
     $('sumB').textContent = all ? 'Done' : 'Back';
     if (all) this.overview();
@@ -284,61 +302,107 @@ export class Loadout {
   overview() {
     const { kit, now } = this,
       col = colourOf(now),
-      own = Object.fromEntries(PARTS.map(p => [p.key, p.info[now[p.key]]])),
       focus = document.activeElement?.closest?.('#sum [data-slot]')?.dataset.slot,
-      slot = (key, more = '') => {
+      slot = key => {
         const i = PARTS.findIndex(p => p.key === key),
           { info, name, more: extra, moreName } = PARTS[i],
-          id = now[key],
+          // a class puts its ability where the tactical grenade was, which stays chosen for the day it is no class any more
+          gives = key === 't2' && col && BONUS[col].gives,
+          id = gives || now[key],
+          { name: what, desc } = gives ? ABILITIES[gives] : info[id],
+          perk = info === PERKS,
           say = !solid(info),
           ban = this.banned(id),
-          shut = this.shut(kit[key], PARTS[i]),
+          shut = !gives && this.shut(kit[key], PARTS[i]),
+          idle = col && WILDS[id]?.opens === 't2',
+          note = gives
+            ? `${BONUS[col].name}, in place of ${esc(info[now.t2].name)}`
+            : idle
+              ? `Does nothing beside the ability of the ${BONUS[col].name}.`
+              : '',
+          line = ban || note || (say || key === 'pri' ? esc(desc) : ''),
           // what it stands in for, and until when
           wait = shut ? `<span class="lk">${icon('lock')}<em>Level ${shut}, ${esc(info[kit[key]].name)}</em></span>` : '';
-        return `<button class="slot${say ? ' say' : ''}${ban ? ' out' : ''}" style="grid-area:${key}" data-slot="${i}"${own[key].col ? ` data-col="${own[key].col}"` : ''}>${
-          key === 'pri' ? '<i id="sumG"></i>' : picture(id, this.hud.icons)
-        }<small>${ban || (extra?.includes(id) ? moreName : name)}</small><b>${esc(own[key].name)}</b>${say ? `<span>${ban || esc(own[key].desc)}</span>` : wait || more}${say ? wait : ''}</button>`;
-      },
-      // the three colours: the one that is complete says what it brings, the others only how far they are
-      bonus = Object.keys(BONUS)
-        .filter(c => !col || c === col)
-        .map(c => this.bonus(c, !!col))
-        .join('');
-    $('sum').innerHTML =
-      slot('pri', `<span>${esc(own.pri.desc)}</span>`) +
-      PARTS.filter(p => p.key !== 'pri')
-        .map(p => slot(p.key))
-        .join('') +
-      `<div id="bonus">${bonus}</div>`;
+        return `<button class="slot${say ? ' say' : ''}${perk ? ' perk' : ''}${ban || idle ? ' out' : ''}${gives ? ' gift' : ''}" style="grid-area:${key}" data-slot="${i}"${
+          perk ? ` data-col="${info[id].col}"` : gives ? ` data-col="${col}"` : ''
+        }>${key === 'pri' ? '<i id="sumG"></i>' : picture(id, this.hud.icons)}<small>${extra?.includes(id) ? moreName : name}</small><b>${esc(what)}</b>${
+          line ? `<span>${line}</span>` : ''
+        }${wait}${key === 'pri' ? this.main(id) : ''}</button>`;
+      };
+    $('sum').innerHTML = PARTS.map(p => slot(p.key)).join('') + this.made(col);
     if (focus) $('sum').querySelector(`[data-slot="${focus}"]`).focus({ preventScroll: true });
     this.stage.show(now.pri);
     this.stage.inFrame($('sumG'), this.quick ? 0.25 : 0);
   }
-  /** how many perks of a colour are in, and with `say` what three of them bring */
-  bonus(col, say) {
-    const { name, desc, gives } = BONUS[col],
-      { now } = this,
-      n = [now.p1, now.p2, now.p3].filter(id => PERKS[id].col === col).length;
-    return `<div class="bonus${say ? ' full' : ''}${n === 3 ? ' all' : ''}" data-col="${col}">${icon(col)}<b>${name}</b><i>${'<u></u>'.repeat(n)}${'<s></s>'.repeat(3 - n)}</i>${say ? `<span><b>${ABILITIES[gives].name}</b> instead of your tactical. ${esc(ABILITIES[gives].desc)} ${esc(desc)}</span>` : ''}</div>`;
+  /** the figures of a weapon that say what it is for */
+  main(id) {
+    const lines = figures(id).filter(([name]) => MAIN.includes(name));
+    return `<div class="main">${lines.map(([name, , v]) => `<u style="--v:${v}"><em>${name}</em></u>`).join('')}</div>`;
   }
-  /** the page of a slot: the way to all the others, and a card for everything that fits */
+  count(col) {
+    return TRIO.filter(p => PERKS[this.now[p.key]]?.col === col).length;
+  }
+  /** the class the three perks make, or how far each of the three is */
+  made(col) {
+    if (col) return `<div id="made" class="full" data-col="${col}">${this.klass(col)}</div>`;
+    const near = COLOURS.find(c => this.count(c) === 2);
+    return `<div id="made"><p>${near ? `One more perk of this colour and you are a <b data-col="${near}">${BONUS[near].name}</b>.` : 'Three perks of one colour make a class. It has an ability in place of the tactical grenade.'}</p><div>${COLOURS.map(
+      c =>
+        `<div class="cl${c === near ? ' near' : ''}" data-col="${c}">${crest(c)}<b>${BONUS[c].name}</b>${this.pips(c)}<span>${icon(BONUS[c].gives)}${ABILITIES[BONUS[c].gives].name}</span></div>`
+    ).join('')}</div></div>`;
+  }
+  pips(col) {
+    const n = this.count(col);
+    return `<i class="pips" aria-label="${n} of 3">${'<u></u>'.repeat(n)}${'<s></s>'.repeat(3 - n)}</i>`;
+  }
+  /** everything about a class: its emblem, what always counts, and the ability with its key */
+  klass(col) {
+    const { name, desc, gives } = BONUS[col],
+      { name: what, desc: how, cd } = ABILITIES[gives];
+    return `${crest(col)}<h3>${name}</h3>${this.pips(col)}<p>${esc(desc)}</p><div class="gives">${icon(gives)}<b>${this.input.hint('tactical', true)}${what}<em>${cd} s</em></b><span>${esc(how)}</span></div>`;
+  }
+  /** the page of a part: the way to all the others, and a card for everything that fits */
   cards() {
     const { kit, now, parts } = this;
-    $('tabs').innerHTML = PARTS.map(({ key, name, info }, i) => {
-      const { col, name: what } = info[now[key]],
-        on = i === this.slot;
-      return `<button data-slot="${i}" class="${on ? 'on' : ''}"${col ? ` data-col="${col}"` : ''} aria-pressed="${on}" title="${name}: ${esc(what)}" aria-label="${name}: ${esc(what)}">${picture(now[key], this.hud.icons)}</button>`;
+    $('tabs').innerHTML = PAGES.map(i => {
+      const { key, info } = PARTS[i],
+        on = i === this.slot,
+        perks = i === PERKPAGE,
+        col = colourOf(now),
+        gives = key === 't2' && col && BONUS[col].gives,
+        what = perks ? (col ? BONUS[col].name : 'Mixed') : gives ? ABILITIES[gives].name : info[now[key]].name,
+        pic = perks ? TRIO.map(p => picture(now[p.key])).join('') : picture(gives || now[key], this.hud.icons);
+      return `<button data-slot="${i}" class="${on ? 'on' : ''}${perks ? ' trio' : ''}"${gives ? ` data-col="${col}"` : ''} aria-pressed="${on}"><small>${this.heading(i)}</small><b>${esc(what)}</b><i>${pic}</i></button>`;
     }).join('');
     const focus = document.activeElement?.closest?.('#load [data-id]'),
       where = focus && `.${focus.className}[data-id="${focus.dataset.id}"]`,
-      html = (part, { name, ids, col }) =>
-        `<div class="part" style="--rows:${Math.ceil(ids.length / cols(ids.length))};--cols:${cols(ids.length)}"${col ? ` data-col="${col}"` : ''}>${name ? `<h2>${name}</h2>` : ''}<div class="lg">${ids.map(id => this.card(part, id)).join('')}</div>${col ? this.bonus(col, true) : ''}</div>`,
-      [part, ...ones] = parts;
-    $('load').innerHTML =
-      groupsOf(part, kit)
-        .map(g => html(part, g))
-        .join('') + (ones.length ? `<div class="ones">${ones.map(p => html(p, p)).join('')}</div>` : '');
+      html = (part, { name, ids }) =>
+        `<div class="part" style="--rows:${Math.ceil(ids.length / cols(ids.length))};--cols:${cols(ids.length)}">${name ? `<h2>${name}</h2>` : ''}<div class="lg">${ids.map(id => this.card(part, id)).join('')}</div></div>`,
+      [part, ...ones] = parts,
+      col = part.key === 't2' && colourOf(now);
+    $('load').innerHTML = this.rows
+      ? this.grid()
+      : (col
+          ? `<p class="note" data-col="${col}">${crest(col)}The ${BONUS[col].name} has <b>${ABILITIES[BONUS[col].gives].name}</b> here. Your grenade counts again with other perks.</p>`
+          : '') +
+        groupsOf(part, kit)
+          .map(g => html(part, g))
+          .join('') +
+        (ones.length ? `<div class="ones">${ones.map(p => html(p, p)).join('')}</div>` : '');
     if (where) ($('load').querySelector(where) || $('load').querySelector(`.look[data-id="${focus.dataset.id}"]`))?.focus();
+  }
+  /** all perks: one from each column, and three in one line are a class */
+  grid() {
+    const full = colourOf(this.now);
+    return (
+      `<div class="grid">${TRIO.map((p, i) => `<h2>${['First', 'Second', 'Third'][i]} perk</h2>`).join('')}<h2>Three in a line</h2>` +
+      COLOURS.map(
+        c =>
+          TRIO.map(p => `<div class="cell" data-col="${c}">${p.ids.filter(id => PERKS[id].col === c).map(id => this.card(p, id)).join('')}</div>`).join('') + // prettier-ignore
+          `<div class="class${c === full ? ' full' : ''}" data-col="${c}">${this.klass(c)}</div>`
+      ).join('') +
+      '</div>'
+    );
   }
   card(part, id) {
     const { key, info, alike } = part,
@@ -373,8 +437,12 @@ export class Loadout {
     const guns = PARTS.filter(p => p.info === WEAPONS);
     $('kits').innerHTML = this.set.kits
       .map((chosen, i) => {
-        const kit = this.carried(chosen);
-        return `<button data-kit="${i}" class="${i === this.set.kit ? 'on' : ''}" aria-pressed="${i === this.set.kit}"><b><kbd>${i + 1}</kbd><span>${esc(chosen.name)}</span></b><em>${guns.map(({ key }) => picture(kit[key], this.hud.icons)).join('')}<i>${[kit.p1, kit.p2, kit.p3].map(id => `<u data-col="${PERKS[id].col}"></u>`).join('')}</i></em></button>`;
+        const kit = this.carried(chosen),
+          col = colourOf(kit),
+          on = i === this.set.kit;
+        return `<button data-kit="${i}" class="${on ? 'on' : ''}" aria-pressed="${on}"><b><kbd>${i + 1}</kbd><span>${esc(chosen.name)}</span></b><em>${guns.map(({ key }) => picture(kit[key], this.hud.icons)).join('')}</em><i>${
+          col ? crest(col) : TRIO.map(p => picture(kit[p.key])).join('')
+        }</i></button>`;
       })
       .join('');
   }
