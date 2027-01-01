@@ -227,7 +227,7 @@ async function boot() {
   $('bSolo').onclick = () => alone({ bots: S.bots, rules: custom.cleanRules({ skill: S.skill }) });
   $('bRange').onclick = () => alone({ mode: 'range', anyMode: false, map: RANGE.id, rot: 0, bots: 7 });
   $('bStart').onclick = begin;
-  $('bHost').onclick = () => room.open();
+  $('bHost').onclick = () => room.open(undefined, false, true);
   const leaveMatch = () => {
     for (const id of ['top', 'board', 'dead', 'cam', 'click', 'finish']) $(id).hidden = true;
     result = null;

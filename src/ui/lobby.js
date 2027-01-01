@@ -91,6 +91,17 @@ export class Lobby {
       timer = setTimeout(() => (b.textContent = label), 1800);
     };
   }
+  /** the link of a new room is on the clipboard at once: nobody opens one to sit in it alone. Where the browser does not allow it, the button is there */
+  async share() {
+    const { code } = this.net;
+    try {
+      await navigator.clipboard.writeText(inviteLink(code));
+    } catch {
+      return;
+    }
+    this.sent = code;
+    this.status();
+  }
   invite() {
     const { code } = this.net,
       { open } = this,
@@ -117,7 +128,9 @@ export class Lobby {
           : !net.role
             ? ''
             : net.sig?.up
-              ? 'Room is open. Send your friends the link, or tell them the code.'
+              ? this.sent === net.code
+                ? 'Room is open. The link is copied, just send it to your friends.'
+                : 'Room is open. Send your friends the link, or tell them the code.'
               : this.offline
                 ? 'No connection to the matchmaking service. Check your internet or ad blocker.'
                 : net.sig?.disconnected

@@ -45,7 +45,11 @@ export async function chooseMap(p, id) {
 }
 export async function enter(p, code) {
   await p.hover('[data-r=join]');
-  await p.fill('#code', code);
-  await p.click('#fJoin button');
+  // the whole link, as a friend sends it: only its code is taken, and it goes in by itself
+  await p.evaluate(code => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text', `https://example.org/play/#${code}`);
+    document.getElementById('code').dispatchEvent(new ClipboardEvent('paste', { clipboardData, cancelable: true }));
+  }, code);
 }
 export const closeAll = () => Promise.all(people.map(b => b.close()));

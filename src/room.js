@@ -20,6 +20,8 @@ const ERRORS = {
   nat: 'Room found, but the direct connection failed. Try another network, turn off VPN or switch hosts.',
   silent: 'The host does not answer. Please try again.'
 };
+/** letters and digits of a room code */
+const CODE = 6;
 /** notes for this tab only. Without them a reload simply starts on the front page, and joins as somebody new */
 const SEAT = 'impact-seat', // [code, number, whether the host left an empty room, whether that room was locked]
   ROOM = 'impact-room';
@@ -34,7 +36,7 @@ export const inviteLink = code => {
 };
 const invited = () => {
   const c = cleanCode(location.hash.slice(1));
-  return c.length === 6 ? c : '';
+  return c.length === CODE ? c : '';
 };
 export class Room {
   /** me: () => what the others learn about this player, config: () => rules of a new room, leave: message => back to the front page */
@@ -44,7 +46,18 @@ export class Room {
     net.onLeave = (id, bye) => this.lost(id, bye);
     net.onDeposed = () => this.stepDown();
     net.taken = id => game.players.has(id) || game.gone.has(id);
-    $('code').oninput = e => (e.target.value = cleanCode(e.target.value));
+    // a whole code goes in by itself, and out of a pasted link only its code is taken
+    const field = $('code');
+    field.oninput = () => {
+      field.value = cleanCode(field.value);
+      if (field.value.length === CODE && !this.busy) this.join(field.value);
+    };
+    field.onpaste = e => {
+      const text = e.clipboardData.getData('text').trim();
+      e.preventDefault();
+      field.value = text.slice(text.lastIndexOf('#') + 1);
+      field.oninput();
+    };
     $('fJoin').onsubmit = e => {
       e.preventDefault();
       if (this.busy) this.giveUp();
@@ -57,14 +70,16 @@ export class Room {
     });
   }
   // ---------- in and out
-  /** a new room, or an old one that everybody has left */
-  async open(old, locked = false) {
+  /** a new room, or an old one that everybody has left. fresh: somebody asked for it just now and wants to hand out the link */
+  async open(old, locked = false, fresh = false) {
     const { game, menu } = this;
     this.giveUp();
     game.cfg = { ...this.config(), locked };
     game.openLobby(this.me());
     menu.show('lobby');
-    if (await this.announce(old)) this.seated();
+    if (!(await this.announce(old))) return;
+    this.seated();
+    if (fresh) this.lobby.share();
   }
   /** lets friends in from now on, in the lobby or in the middle of a match. Nothing waits for it: without internet the match goes on alone */
   async announce(old) {
@@ -86,7 +101,7 @@ export class Room {
     const { net, game, menu } = this,
       c = cleanCode(code),
       re = this.seat(c);
-    if (c.length !== 6) return menu.stat('A room code has six characters.', 1);
+    if (c.length !== CODE) return menu.stat('A room code has six characters.', 1);
     const way = (this.way = {});
     this.set.named = true;
     this.wait(true);
