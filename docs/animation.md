@@ -6,21 +6,21 @@ For whoever adds or changes a movement. How the parts of the system are built is
 
 A picture shown exactly as it was drawn is stiff. Each of these is taken care of once, for every clip:
 
-| What one should see                                         | What does it                                                                          |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Nothing stops dead or all at the same moment                | `Follow`: everything has weight, runs over a little and settles                       |
-| One clip turns into another without a jerk                  | `Blend`: starts from where something is **and how fast it moves**                     |
-| Hands never jump, also when a weapon is changed in between  | the same `Blend` for every hand, whatever it goes by                                  |
-| A phone comes from somewhere and goes somewhere             | it is fetched from below the picture and put away there                               |
-| What is broken off is put away first                        | `putBy()`: down with it, then the hand is free                                        |
-| What is held moves along while one looks around             | the free hand hangs on the same body as the weapon                                    |
-| Nobody who stands still is a statue                         | `sway()`, breath, weight that goes from one leg to the other                          |
-| Soldiers push off, brake and turn with their weight         | the trunk tips over and comes back, the weapon comes later                            |
-| Arms are never twisted across the belly                     | the supporting hand finds its place around the barrel, elbows stay on their side      |
-| Taking aim takes the whole body                             | `AIM`: knees, stock, muzzle and head one after the other, each with its weight        |
-| Wrists are nearly straight                                  | the grip is turned to the forearm, not the wrist to the grip                          |
-| The neck stays calm behind the sight                        | the weapon comes up to the eye, the head only leans over a little                     |
-| A thumb goes from button to button and the hand works along | one turn of the thumb for all buttons, a bow in between, all fingers press against it |
+| What one should see                                         | What does it                                                                                                                                                 |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Nothing stops dead or all at the same moment                | `Follow`: everything has weight, runs over a little and settles                                                                                              |
+| One clip turns into another without a jerk                  | `Blend`: starts from where something is **and how fast it moves**                                                                                            |
+| Hands never jump, also when a weapon is changed in between  | the same `Blend` for every hand, whatever it goes by                                                                                                         |
+| A phone comes from somewhere and goes somewhere             | it is fetched from below the picture and put away there                                                                                                      |
+| What is broken off is put away first                        | `putBy()`: down with it, then the hand is free                                                                                                               |
+| What is held moves along while one looks around             | the free hand hangs on the same body as the weapon                                                                                                           |
+| Nobody who stands still is a statue                         | `sway()`, breath, weight that goes from one leg to the other; in the menu everybody rests on one leg and holds the weapon a little in their own way (`seed`) |
+| Soldiers push off, brake and turn with their weight         | the trunk tips over and comes back, the weapon comes later                                                                                                   |
+| Arms are never twisted across the belly                     | the supporting hand finds its place around the barrel, elbows stay on their side                                                                             |
+| Taking aim takes the whole body                             | `AIM`: knees, stock, muzzle and head one after the other, each with its weight                                                                               |
+| Wrists are nearly straight                                  | the grip is turned to the forearm, not the wrist to the grip                                                                                                 |
+| The neck stays calm behind the sight                        | the weapon comes up to the eye, the head only leans over a little                                                                                            |
+| A thumb goes from button to button and the hand works along | one turn of the thumb for all buttons, a bow in between, all fingers press against it                                                                        |
 
 ## The layers
 

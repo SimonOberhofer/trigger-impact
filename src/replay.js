@@ -709,12 +709,14 @@ export class Replay {
         g = this.ghosts.get(id),
         own = id === c.by && !(this.ride && this.flight.k > 0.4),
         off = last?.p ? -1 : this.t - (last?.at ?? -9);
+      if (own) this.roped = !!hook && off < 0;
       if (!hook || off > BACK || !(own || g?.av.g.visible)) {
+        g?.av.holdRope(false);
         this.ropes.get(id)?.hide();
         continue;
       }
       if (!this.ropes.has(id)) this.ropes.set(id, new Rope(this.world.scene));
-      const from = own ? winchOf(this.cam.position, this.eye.s.yaw) : chestOf(g.s),
+      const from = own ? (this.vm?.ropeWorld(this.cam) ?? winchOf(this.cam.position, this.eye.s.yaw)) : g.av.holdRope(off < 0) || chestOf(g.s),
         to = V(...hook),
         t = this.t - (last.p ? last.at + to.distanceTo(from) / ABILITIES.hook.fly : last.at);
       this.ropes.get(id).show({ from, at: to, t, off, color: G.colorOf({ ...w, id }) }, this.cam.position);
@@ -963,8 +965,10 @@ export class Replay {
       vx: side,
       vy: s.v.y,
       vz: s.v.x * sin + s.v.z * cos,
+      sink: this.duck(s.crouch, dt),
       grounded: s.grounded,
       sprint: s.sprint,
+      rope: this.roped,
       raise: E.traits.raise,
       sliding: s.sliding,
       dx: clamp(E.dy * rate, -8, 8),
@@ -977,6 +981,13 @@ export class Replay {
       charge: E.charge / (w.charge || 1),
       hidden: E.scoped > 0.3
     });
+  }
+  /** how fast the eye goes down while ducking, as in the match */
+  duck(crouch, dt) {
+    const E = this.eye,
+      was = E.high ?? eyeHeight(crouch);
+    E.high = eyeHeight(crouch);
+    return dt > 0 ? (was - E.high) / dt : 0;
   }
   /** a weapon that charges: the film knows when it is going to fire */
   load(c, w) {

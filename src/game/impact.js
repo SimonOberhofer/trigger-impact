@@ -105,9 +105,11 @@ export const Impact = {
     line.at = null;
     line.rope.hide();
   },
-  /** where the rope leaves the body of p */
+  /** where the rope leaves the body of p: out of the fist that holds it, and out of the vest when there is none */
   ropeFrom(p) {
-    return p.id === this.myId ? this.local.winch() : chestOf(p.s);
+    const own = p.id === this.myId;
+    if (own) return this.local.vm.ropeWorld(this.local.cam) || this.local.winch();
+    return p.av?.holdRope(!!p.rope) || chestOf(p.s);
   },
   /** the winch runs as long as this is called. pos: where, null for one's own */
   reel(id, pos) {
