@@ -60,6 +60,7 @@ ok(fits(c), 'they count for the guest: ' + JSON.stringify(c));
 // ---------- in the middle of the match
 await enter(D, code);
 await playing(D);
+await D.waitForTimeout(300); // a new life begins with the next picture
 const d = await life(D);
 ok(fits(d), 'and for whoever comes late: ' + JSON.stringify(d));
 ok(
@@ -80,8 +81,10 @@ await C.waitForFunction(() => /Friendly fire/.test(document.body.textContent), n
 ok(friendly.join() === '0,0', 'a friend killed is no point, and the page of the guest says what it was');
 await D.waitForFunction(() => !NG.game.me.alive, null, { timeout: 4000 });
 ok(await D.evaluate(() => !NG.game.replay.clip), 'no killcam for the guest either');
+await D.waitForFunction(() => NG.game.time > NG.game.me.readyAt, null, { timeout: 15000 });
+await D.evaluate(() => NG.game.req({ k: 'go' }));
 await playing(D);
-await D.waitForTimeout(300); // a new life begins with the next picture
+await D.waitForTimeout(300);
 const e = await life(D);
 ok(fits(e), 'the next life has the same rules: ' + JSON.stringify(e));
 ok(![H, C, D].some(p => p.errors.length), 'no errors');
