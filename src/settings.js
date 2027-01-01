@@ -1,7 +1,7 @@
 // Player settings, kept in localStorage.
 import { COLORS, MODES, cleanName } from './game/player.js';
 import { readKits } from './game/loadout.js';
-import { cleanRules } from './game/custom.js';
+import { CUSTOM, cleanRules } from './game/custom.js';
 import { mapOf } from './maps/index.js';
 import { ACTIONS, KEYSET, RESERVED, moveKeys } from './keys.js';
 import { kept } from './storage.js';
@@ -37,7 +37,7 @@ const DEFAULTS = {
   mode: 'ffa', // empty: a different one every round
   bots: 5, // against the computer
   roomBots: 0, // in a room with friends
-  skill: 1, // against the computer
+  skill: 'auto', // against the computer, see `skill` in game/custom.js
   custom: {}, // the last rules of one's own for a room, see game/custom.js; a new room begins with Standard
   mapVote: true, // in a room: everybody chooses the next map (called `vote` while it was off by default)
   map: '', // empty: a different one every round
@@ -68,6 +68,7 @@ export function settingsFrom(raw) {
   if (![1, 2, 3, 4].includes(S.pace)) S.pace = 1;
   if (!COLORS.includes(S.color)) S.color = DEFAULTS.color;
   if (!mapOf(S.map)) S.map = '';
+  if (!CUSTOM.find(c => c.key === 'skill').list.some(([v]) => v === S.skill)) S.skill = DEFAULTS.skill;
   if (S.mode && !Object.hasOwn(MODES, S.mode)) S.mode = DEFAULTS.mode;
   const fits = c => typeof c === 'string' && c.length < 24 && !RESERVED.test(c);
   S.keys = Object.fromEntries(

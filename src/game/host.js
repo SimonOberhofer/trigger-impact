@@ -2,9 +2,10 @@
 import { V, clamp, rnd, pick } from '../util.js';
 import { WEAPONS, BLADE_CLIPS, BLAST, CAUSE, HEAVY, LATE, REGEN, STREAKS, TIERS } from '../weapons/data.js';
 import { Bot, botName } from '../bots.js';
+import { kitFor, natureFor } from '../botminds.js';
 import { MAPS } from '../maps/index.js';
 import { cleanCard } from './cards.js';
-import { cleanLoadout, randomLoadout } from './loadout.js';
+import { cleanLoadout } from './loadout.js';
 import { Target } from './range.js';
 import { CATCH } from './projectiles.js';
 import { ranking } from './points.js';
@@ -19,6 +20,8 @@ const PODIUM_TIME = 9,
   FULL_REEL_AFTER = 120,
   /** and longer still when the next map is put to the vote */
   VOTE_TIME = 2;
+/** share of their lives after which bots take another loadout, so that one meets more than a handful of weapons in a match */
+const ANEW = 0.35;
 const num = x => Number.isFinite(x),
   vec = a => Array.isArray(a) && a.length >= 3 && a.slice(0, 3).every(num);
 
@@ -168,8 +171,9 @@ export const Host = {
       let id = 100;
       while (this.players.has(id)) id++;
       const used = new Set(this.roster.map(p => p.name));
-      const p = this.addPlayer(id, { name: botName(used), color: freeColor(this.roster, id - 97), bot: true, ...randomLoadout() });
-      p.brain = new (this.practice ? Target : Bot)(this, p);
+      const nature = natureFor(this.roster.map(p => p.brain?.nature?.id)),
+        p = this.addPlayer(id, { name: botName(used), color: freeColor(this.roster, id - 97), bot: true, ...kitFor(nature) });
+      p.brain = new (this.practice ? Target : Bot)(this, p, nature);
       bots.push(p);
       this.emit({ k: 'join', p: p.pub() });
       if (this.phase === 'play') p.respawnAt = this.time + 1;
@@ -377,6 +381,7 @@ export const Host = {
       if (how.on) e.on = 1; // it stuck to them
       if (v.blindT > this.time) e.bl = 1;
       this.credit(v, by, e, how.s);
+      this.measure(by, v);
       if (this.gunGame) this.climb(by, e);
     } else if (!this.teamWin) v.score = Math.max(0, v.score - 1);
     v.dry = v.streak || v.run ? 0 : v.dry + 1;
@@ -389,6 +394,7 @@ export const Host = {
       const p = this.dropSpot(v.s.p.clone().add(V(rnd(-0.7, 0.7), 0, rnd(-0.7, 0.7))));
       this.addPick('brick', p, 22);
     }
+    if (v.bot && !this.practice && Math.random() < ANEW) this.emit({ k: 'choice', id: v.id, ...kitFor(v.brain.nature) });
     this.checkEnd(true);
   },
   /** who hurt this player last, within so many seconds */

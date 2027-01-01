@@ -16,6 +16,7 @@ import { Game } from './game.js';
 import { Local } from './local.js';
 import { MAPS, RANGE } from './maps/index.js';
 import { LETTERS } from './game/zones.js';
+import * as minds from './botminds.js';
 import * as loadouts from './game/loadout.js';
 import { cardOf, cleanLooks } from './game/cards.js';
 import { cleanName } from './game/player.js';
@@ -632,7 +633,7 @@ async function boot() {
       stage,
       pace,
       stock,
-      rules: { ...data, ...loadouts, ...perks, ...custom },
+      rules: { ...data, ...loadouts, ...perks, ...custom, ...minds },
       step,
       resume,
       capture,

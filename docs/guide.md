@@ -157,7 +157,7 @@ Nobody stands on a map while somebody else still builds it, and nothing is left 
 - **A perk can bar something** (`bars` in `PERKS`): with Butcher there is no throwing knife in the loadout, only a knife kill brings one. `idsOf()` leaves it out for the menu, bots and everything from the network, perks and wildcard are settled before the rest, and its card stays, dark, with the name of the perk (`barOf()`).
 - What a kill brings into the hand (`bag.spare`, the knife of Butcher) is thrown before the grenade and pulses above it in the HUD, while the grenade is greyed out.
 - Roles and Gun Game have no perks: whoever plays there has what the mode gives.
-- **Balance:** `test/balance.mjs` lets bots with every colour and mixes play each other and prints kills per death. Look at a full match and a small one, they favour different things. `test/drift.mjs` holds perks, explosives, plates, Infection and Search and Destroy against the range that Simon has approved (`USUAL`) and names the knob; run it after every change to weapons, bots or modes, with `minutes=30` if a number is close to its edge.
+- **Balance:** `test/season.mjs` lets bots play whole matches and prints kills per death for everything in a loadout (`all`). `any` deals loadouts by chance, so that only the part itself makes a difference; without it bots carry what suits them, which is how it is played. `set=` tries other numbers without touching the code. Look at several maps, they favour different things.
 
 ### Custom rules
 
@@ -324,7 +324,7 @@ A clip is plain data: how long it takes (`dur`) and for each thing that moves a 
 | `parts`        | a named part of the model, `vis` whether it is there                                     |
 | `lh`, `rh`     | which anchor or part a hand holds from when on                                           |
 | `cam`          | what the free hand brings before the eyes: it moves the object, the hand follows         |
-| `ward`         | counter-swing of the free hand below the knife                                                 |
+| `ward`         | counter-swing of the free hand below the knife                                           |
 | `vest`         | the edge of the own vest, which only comes into view while a plate goes in (`dress()`)   |
 | `view`         | the roll of the picture                                                                  |
 | `tap`, `press` | a thumb on buttons, `screen` and `on` what the display shows                             |
@@ -374,7 +374,7 @@ Tests: `test/live.mjs` (running matches, where walking, hits, clips and weapon c
 
 ## 10 Bots
 
-**Files:** `src/bots.js` (the head: where to, whom, when), `src/botarm.js` (what it does with the free hand and with streaks), `src/botkeys.js` (its fingers), `src/nav.js` (the walkable grid). Bots only exist on the host; everybody else sees them as players.
+**Files:** `src/bots.js` (the head: where to, whom, when), `src/botminds.js` (how good it is and what it is like), `src/botarm.js` (what it does with the free hand and with streaks), `src/botkeys.js` (its fingers), `src/nav.js` (the walkable grid). Bots only exist on the host; everybody else sees them as players.
 
 - **A bot is a head on the body everybody has.** `brain.body` is a `Soldier` (chapter 6), and `Bot.update()` ends in `body.update(dt, keys)`. The head reads the match and wants keys; it never calls anything that acts in the match and never writes into its body. `test/same.mjs` reads the code for both. So a new weapon, grenade or rule works for bots by itself, and a time or a limit is never written for them.
 - **`Keypad`** turns what the head wants into presses: a key has to be up for `UP` before it goes down again, and a tap lasts one frame. `keys.up(k)` says whether a click is possible.
@@ -384,16 +384,18 @@ Tests: `test/live.mjs` (running matches, where walking, hits, clips and weapon c
 - **When it shoots:** `attack()` waits until the sight it wants is up and holds the trigger of an automatic weapon for about `PULL.shots`, then rests.
 - **Changing weapons** is `choose()`. Because it takes time (`swapIn()`), the distance has to be wrong by `STAY` metres before a bot gives away what it has in hand, and an enemy it has just lost from view still counts for that distance.
 - **Ammunition:** the emptier its reserve (`need`), the more a box is worth to a bot, and with the last rounds of its first weapon the nearest box comes before what the mode is about (`supplies()`). Without a round left it takes its other weapon or the knife.
-- **Skill** is one line of `SK` per level, `skillOf()` says which one a bot has: time to react, speed of turning, error, how quickly it settles, how often it aims at the head. The error of the aim shrinks while it keeps looking at the same enemy.
+- **How good** a bot is stands on the scale of `LEVELS` (`src/botminds.js`), from easy over normal and hard to brutal, and it can stand anywhere in between. So every number that depends on it is a list with one value for each level and is asked with `graded()`; `SKILL` has the hands and eyes. The error of the aim shrinks while it keeps looking at the same enemy.
+- **The adaptive difficulty** (`auto`, the default) is one level for every bot that stands against people: `measure()` in `src/game/custom.js` moves it with every kill between a person and a bot by `RIVAL`, so it comes to rest at about two kills for each death. It stays in the browser of the host from match to match. Bots on the side of people never get better than `RIVAL.mate`.
+- **What it is like** is a line of `NATURES`: rusher, flanker, soldier, marksman, anchor, bomber. It says how close it goes, how soon it hides, how often it throws, whether it takes the way around the side (`route()`) or waits in a good place (`watch()`), and what it likes to carry (`kitFor()`). No rule asks who it is, only for the number. After some of its lives (`ANEW` in `src/game/host.js`) a bot takes another loadout.
 - **What takes longer than a moment is a plan:** `nade` (a throw), `back` (a grenade sent back), `errand` (a streak). Each presses its keys, watches in `body.hands` whether it happens, and gives up if it does not. One at a time.
 - **Plates and perks:** a bot thinks of its plates a moment after nobody is in view any more (`PLATING`), holds the key while it walks on, and shoots when somebody comes, which breaks it off; without a plate it looks for cover earlier (`COVER`). What a perk tells a player it knows too: somebody it has hit, or that it is aimed at.
 - **Grenades and launchers:** `KEEN` says how often a bot thinks of anything that flies at all, `MISS` how far off it is. Without that limit bots were nothing but explosions.
 - **`Nav`** samples the map in a grid of one metre: walkable cells, links to neighbours, drops, jumps and launch pads (link kinds 0 to 3), and keeps only the largest connected part. `good` are the places away from edges. It also gives the floors of the minimap, the map on the phone of the UAV, random places and the place for the podium. A map with a pit needs `low`.
 - Modes tell a bot where to go with the hook `aim(p, brain)`.
 
-Strength is tuned with `SK`, `PULL`, `PLATING`, `KEEN`, `MISS` and `ALERT`, never with the balance of weapons.
+Strength is tuned with `SKILL`, `RIVAL`, `PULL`, `PLATING`, `KEEN`, `MISS` and `ALERT`, never with the balance of weapons.
 
-Tests: `test/same.mjs`, `test/botaim.mjs`, `test/bots.mjs` (minutes of a match without a picture), `test/nav.mjs`, `test/still.mjs`.
+Tests: `test/same.mjs`, `test/botaim.mjs`, `test/season.mjs`, `test/nav.mjs`, `test/still.mjs`.
 
 ## 11 Maps
 
@@ -528,12 +530,12 @@ Before and after any effect look at the frame rate: `node test/perf.mjs` says wh
 
 **Transitions.** Keep beats in `src/ui/flow.js` in seconds. `Menu` publishes them as CSS variables once. The existing screen, load and replay states own the timing. A click changes state immediately, including during an animation.
 
-| Owner | Movement and timing | Sound |
-| --- | --- | --- |
-| `Menu.show` and `Shards` | Onward pages enter from the right, Back mirrors them. A translucent diagonal edge retreats over 240 ms with a fast ease-out. Old letters scatter for 150 ms. Quick loadout bypasses the wipe. | One page cue per switch |
-| `Veil` | Ease in over 180 ms, lift the map caption, ease out over 350 ms. Keep the existing 40 ms safety margin before building. Guests drop the lobby under the same cover. | One page cue when covering, countdown and start track keep the match clock |
-| `Frame` | Top and bottom close to centre in 240 ms and open in 450 ms (300 ms back to play), with smoothstep. Text fades with the lid. Keep a complete closed frame even on skip or a direct cut to the podium. | Cut whoosh or the 3.4 s hero cue. Stop the cue on skip. |
-| `Replay` and `Finish` | Result for 1.8 s, available films in order. Reveal the two title lines, player card, then medals on the 850 ms aim beat. Move towards the podium for 3 s. After 2 s bring in awards at 70 ms intervals alongside XP and voting. | Ease the score down into the film. Trigger each plate once, 130 ms into its entrance. |
+| Owner                    | Movement and timing                                                                                                                                                                                                             | Sound                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `Menu.show` and `Shards` | Onward pages enter from the right, Back mirrors them. A translucent diagonal edge retreats over 240 ms with a fast ease-out. Old letters scatter for 150 ms. Quick loadout bypasses the wipe.                                   | One page cue per switch                                                               |
+| `Veil`                   | Ease in over 180 ms, lift the map caption, ease out over 350 ms. Keep the existing 40 ms safety margin before building. Guests drop the lobby under the same cover.                                                             | One page cue when covering, countdown and start track keep the match clock            |
+| `Frame`                  | Top and bottom close to centre in 240 ms and open in 450 ms (300 ms back to play), with smoothstep. Text fades with the lid. Keep a complete closed frame even on skip or a direct cut to the podium.                           | Cut whoosh or the 3.4 s hero cue. Stop the cue on skip.                               |
+| `Replay` and `Finish`    | Result for 1.8 s, available films in order. Reveal the two title lines, player card, then medals on the 850 ms aim beat. Move towards the podium for 3 s. After 2 s bring in awards at 70 ms intervals alongside XP and voting. | Ease the score down into the film. Trigger each plate once, 130 ms into its entrance. |
 
 - **Look:** black, white and grey, slanted cuts, the font Anybody whose width moves. Colour belongs to maps and players; red is for danger and the other side. Values are at the top of `src/style.css`, the same ones for the canvas in `src/ui/dom.js`.
 - **Two layers of the HUD:** text and numbers are HTML (`src/ui/hud.js`, `index.html`), what moves every frame is one canvas (`src/ui/overlay.js` with `reticle.js`, `vitals.js`, `medals.js`, `objective.js`, `radar.js`). `Hud.txt()`, `sty()` and `cls()` write to the page only when a value has changed: use them, a write in every frame costs layout.
@@ -619,7 +621,7 @@ Before and after any effect look at the frame rate: `node test/perf.mjs` says wh
 - **A line** in `PERKS` or `WILDS` (`src/weapons/data.js`) with name, one short sentence and `does`, the numbers of `TRAITS` it changes. An icon with the same id in `src/ui/icons.js`. Menu, bots' loadouts, network and storage follow.
 - **Something `TRAITS` cannot say yet:** a further number there with the value that changes nothing, read from `p.traits` in the one place that decides it. Damage belongs in `worn()`, speed in `haste()`, both in `src/game/perks.js`.
 - **Bots:** what a player reads from the screen a bot has to be told in `perceive()` (`src/bots.js`).
-- Then `test/perks.mjs` and `test/balance.mjs`.
+- Then `test/perks.mjs` and `test/season.mjs`.
 
 ### A new streak
 
@@ -735,7 +737,7 @@ A deck in one piece saves the points of the sides nobody sees, `board()` leaves 
 
 - **Early what plays differently,** so that everybody soon finds their own way. Weapon, grenade, streak and perk take turns.
 - **The best comes late:** the last ten levels are for what one looks forward to, and 50 always belongs to the biggest streak in the game.
-- **The three colours of the perks are spaced out,** because the last perk of a colour also opens its bonus. One is complete early, because a mix without a bonus is behind (`test/balance.mjs`).
+- **The three colours of the perks are spaced out,** because the last perk of a colour also opens its bonus. One is complete early, because a mix without a bonus is behind (`test/season.mjs`).
 - **Something for the tactical slot opens before the second wildcard,** because without Grenadier the slot needs a flash or smoke.
 - **A part that is live only ever moves to a lower level,** or somebody would lose what they have earned.
 

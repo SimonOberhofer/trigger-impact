@@ -15,7 +15,7 @@ ok(await C.evaluate(() => NG.game.players.size === 5), 'client sees 2 people + 3
 await chooseMap(H, 'citadel');
 const level = skill => H.evaluate(skill => NG.menu.custom.change({ skill }), skill);
 await level(2);
-await C.waitForFunction(() => NG.game.custom('skill') === 2, null, { timeout: 5000 });
+await C.waitForFunction(() => NG.game.custom('skill') === 'hard', null, { timeout: 5000 });
 ok(1, 'settings replicate');
 await level(0);
 await H.waitForTimeout(200);

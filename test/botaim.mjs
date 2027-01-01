@@ -2,6 +2,7 @@
 // from the numbers of a weapon, so made-up weapons are tested as well: a new one needs no rules of its own. Without a browser
 import { Bot } from '../src/bots.js';
 import { lead } from '../src/botarm.js';
+import { NATURES } from '../src/botminds.js';
 import { BLAST, THROWS, WEAPONS, swapIn } from '../src/weapons/data.js';
 import { Soldier } from '../src/soldier.js';
 import { HandClock } from '../src/weapons/handclock.js';
@@ -10,7 +11,7 @@ import { V, dirFrom } from '../src/util.js';
 let bad = 0;
 const ok = (good, text) => (console.log(good ? 'ok  ' : 'FAIL', text), (bad += !good));
 const bot = skill => {
-  const b = Object.create(Bot.prototype);
+  const b = Object.assign(Object.create(Bot.prototype), { nature: NATURES.soldier });
   return Object.assign(b, {
     G: { skillOf: () => skill, custom: key => ({ botuse: 'all' })[key] },
     tgt: { s: { p: V(0, 0, -15), v: V(5, 0, 0), crouch: 0 } },

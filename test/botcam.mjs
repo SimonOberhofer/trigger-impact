@@ -7,7 +7,7 @@ const FLIES = [...Object.keys(THROWS), ...Object.keys(WEAPONS).filter(id => WEAP
     id => !Object.values(AREAS).some(a => a.cause === id)
   ),
   aimed = id => WEAPONS[id] && !WEAPONS[id].shot && WEAPONS[id].mode !== 'blade';
-const { b, p } = await open({ settings: { bots: 6, map, skill: 1 } });
+const { b, p } = await open({ settings: { bots: 6, map, skill: 'normal' } });
 await solo(p);
 await run(p, 0.2, '', false);
 const all = await p.evaluate(

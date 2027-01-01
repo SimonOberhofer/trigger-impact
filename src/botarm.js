@@ -3,20 +3,21 @@
 import { V, rnd } from './util.js';
 import { AREAS, BLAST, THROWS } from './weapons/data.js';
 import { chestOf } from './game/player.js';
+import { graded } from './botminds.js';
 
 /**
- * How a bot misses with anything that flies, by skill:
+ * How a bot misses with anything that flies, by level (see LEVELS):
  * `guess` is the share by which it is wrong about where somebody runs meanwhile and how far the shot drops, so slow shots and high arcs miss more;
  * `loose` is the share of the blast it is content to be off by, because a big blast invites sloppy aim.
  */
-const MISS = { guess: [1.15, 0.9, 0.55], loose: [1.3, 1.05, 0.7] };
+const MISS = { guess: [1.1, 0.8, 0.5, 0.3], loose: [1.25, 0.95, 0.65, 0.5] };
 /**
  * How keen a bot is on everything that flies, thrown or fired, whatever it carries: `will` is the share of its fights in which it thinks
- * of it at all, by skill. One such thought lasts `mind` seconds, and after one shot or throw it is used up: the rest is up to the gun.
+ * of it at all, by level. One such thought lasts `mind` seconds, and after one shot or throw it is used up: the rest is up to the gun.
  */
-const KEEN = { will: [0.35, 0.5, 0.6], mind: [10, 16] };
-/** how many of them send a grenade back that lies in reach, and how many look away from a flash, by skill */
-const ALERT = { back: [0.16, 0.52, 0.85], shy: [0.15, 0.5, 0.85] };
+const KEEN = { will: [0.35, 0.55, 0.65, 0.7], mind: [9, 15] };
+/** how many of them send a grenade back that lies in reach, and how many look away from a flash, by level */
+const ALERT = { back: [0.16, 0.5, 0.75, 0.9], shy: [0.15, 0.5, 0.8, 0.95] };
 /** seconds between two throws of one kind, on top of the time until there is a new one */
 const AGAIN = [8, 26];
 /** seconds between two looks along a throw, and up to which one it is looked for */
@@ -65,7 +66,7 @@ export const BotArm = {
     const { time } = this.G;
     if (this.G.custom('head') || this.G.custom('botuse') === 'guns') return false;
     if (time > this.mindTill) {
-      this.mind = Math.random() < KEEN.will[this.G.skillOf(this.p)];
+      this.mind = Math.random() < graded(KEEN.will, this.level) * this.nature.throws;
       this.mindTill = time + rnd(...KEEN.mind);
     }
     return this.mind;
@@ -77,8 +78,8 @@ export const BotArm = {
   },
   /** how far off it is after t seconds in the air towards somebody who runs with v; r: how big the blast is */
   miss(t, v, { r, gravity }) {
-    const skill = this.G.skillOf(this.p);
-    return around(MISS.loose[skill] * r + MISS.guess[skill] * (Math.hypot(v.x, v.z) * t + (gravity * t * t) / 2));
+    const { level } = this;
+    return around(graded(MISS.loose, level) * r + graded(MISS.guess, level) * (Math.hypot(v.x, v.z) * t + (gravity * t * t) / 2));
   },
   /** gets one of its two ready if that helps now */
   useHand() {
@@ -171,7 +172,7 @@ export const BotArm = {
     const q = !this.body.tied && !this.back && this.G.catchable(this.p);
     if (!q || this.tried === q) return;
     this.tried = q;
-    if (Math.random() >= ALERT.back[this.G.skillOf(this.p)]) return;
+    if (Math.random() >= graded(ALERT.back, this.level)) return;
     this.nade = null;
     this.back = { q, T: THROWS[BLAST[q.ty].cause], by: this.G.players.get(q.id), t: 0 };
   },
@@ -230,7 +231,7 @@ export const BotArm = {
     if (!q) return null;
     if (this.glint !== q) {
       this.glint = q;
-      this.shy = q.id === p.id || Math.random() < ALERT.shy[G.skillOf(p)];
+      this.shy = q.id === p.id || Math.random() < graded(ALERT.shy, this.level);
     }
     return this.shy ? { yaw: Math.atan2(q.p.x - eye.x, q.p.z - eye.z), pitch: 0 } : null;
   }

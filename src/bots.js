@@ -1,7 +1,7 @@
 // The head of a bot: where it goes, whom it sees and what it wants to do about it. It has the same body as everybody else (soldier.js)
 // and works it through keys alone (botkeys.js); nothing in here may touch the match in any other way.
-import { V, clamp, rnd, pick, angDiff, damp } from './util.js';
-import { WEAPONS, HEAVY, BLAST, PLATES, PRIMARY, THROWS } from './weapons/data.js';
+import { V, clamp, rnd, pick, angDiff, damp, dirFrom } from './util.js';
+import { WEAPONS, HEAVY, BLAST, LIFE, PLATES, PRIMARY, THROWS } from './weapons/data.js';
 import { headOf, chestOf } from './game/player.js';
 import { aimsAt, lacks, tagged } from './game/perks.js';
 import { clipOf, clipTime } from './weapons/clips.js';
@@ -9,6 +9,7 @@ import { HandClock } from './weapons/handclock.js';
 import { Soldier } from './soldier.js';
 import { Keypad } from './botkeys.js';
 import { BotArm, lead } from './botarm.js';
+import { graded, natureFor, skillAt } from './botminds.js';
 const NAMES = [
   'Tom',
   'Jack',
@@ -33,16 +34,17 @@ const NAMES = [
 ];
 /** "Bot Tom": a name nobody in the match has yet */
 export const botName = used => pick(NAMES.map(n => 'Bot ' + n).filter(n => !used.has(n)));
-const SK = [
-  { react: 0.55, turn: 5, err: 5.8, settle: 1.5, head: 0.08, fire: 1.35, str: 0.5 },
-  { react: 0.34, turn: 8, err: 3.7, settle: 2.3, head: 0.24, fire: 1.12, str: 0.8 },
-  { react: 0.2, turn: 12, err: 2.1, settle: 3.6, head: 0.48, fire: 1, str: 1 }
-];
 /** below this much health a bot looks for cover, for so many seconds, `bare`: the same without a plate if it has some to put in. calm: how many
-    of them do, by skill */
-const COVER = { hp: 45, bare: 85, time: 5.5, calm: [0.1, 0.4, 0.65] };
-/** seconds without an enemy in view until a bot thinks of its plates, by skill */
-const PLATING = [2.2, 1.4, 0.75];
+    of them do, by level */
+const COVER = { hp: 45, bare: 85, time: 5.5, calm: [0.15, 0.45, 0.7, 0.8] };
+/** seconds without an enemy in view until a bot thinks of its plates, by level */
+const PLATING = [2, 1.2, 0.7, 0.5];
+/** share of its usual wish to aim at the head with a weapon that kills an unhurt enemy there with one shot: nobody likes to die like that all the time */
+const SUDDEN = 0.35;
+/** a detour around the side: only on ways of so many metres, so far beside the middle of the straight one, and no more than so many times as long */
+const FLANK = { from: 14, side: [9, 18], most: 2.1 };
+/** places a bot compares before it settles in one, how close it has to be to stay, and seconds for which it looks one way from there */
+const POST = { tries: 9, near: 1.3, look: [1.4, 3] };
 /** metres by which a bot is wrong about where somebody is whom it cannot see, by what its radar shows (see radarOf) */
 const VAGUE = { uav: 0, '': 9, jam: 25 };
 const DEG = Math.PI / 180;
@@ -95,9 +97,11 @@ class Body extends Soldier {
 }
 
 export class Bot {
-  constructor(G, p) {
+  /** nature: what it is like, one of NATURES */
+  constructor(G, p, nature = natureFor([])) {
     this.G = G;
     this.p = p;
+    this.nature = nature;
     this.body = new Body(G, p, this);
     this.keys = new Keypad();
     this.safe = V();
@@ -146,6 +150,9 @@ export class Bot {
       mindTill: 0,
       off: V(), // how far beside the target the next shot goes that flies
       hide: null, // where to and until when
+      post: null, // a good place it stays in for a while, see watch()
+      gaze: 0, // which way it looks from there, and until when
+      gazeT: 0,
       ducked: null, // the grenade it has already run from
       tried: null, // and the one it has thought about sending back
       last: pos.clone()
@@ -168,7 +175,9 @@ export class Bot {
     if (this.call) return this.call.p;
     const at = this.supplies() || G.ask('aim', p, this); // what the mode is about
     if (at) return at;
-    if (G.zones.length && !(this.mem && this.mem.p.distanceTo(me) < 12)) return this.zoneGoal();
+    const close = !!this.mem && this.mem.p.distanceTo(me) < 12;
+    if (G.zones.length && !close) return this.zoneGoal();
+    if (this.nature.hold && !close) return this.watch();
     let best = null,
       bs = -1;
     const c = (pos, s) => {
@@ -194,7 +203,7 @@ export class Bot {
   }
   /** weak in front of somebody stronger, or with a grenade at its feet: finds a place out of reach and stays there for a while */
   seekCover() {
-    const { G, p, tgt: T, sk } = this,
+    const { G, p, tgt: T } = this,
       me = this.mv.pos;
     if (
       this.hide &&
@@ -204,10 +213,10 @@ export class Bot {
     if (this.hide && T?.alive && !this.path?.[this.pi]) {
       // found all the same: now it fights to the end
       this.hide = null;
-      this.calm = 1;
+      this.calm = 2;
     }
     if (this.hot(me) && !this.hide?.fire) this.runTo(n => !this.hot(n), { till: G.time + 1.2, fire: true });
-    const calm = this.calm <= COVER.calm[SK.indexOf(sk)];
+    const calm = this.calm <= graded(COVER.calm, this.level) - this.nature.nerve;
     if (!calm && !p.traits.spot) return;
     const near = q => BLAST[q.ty].fuse && q !== this.ducked && q.p.distanceTo(me) < BLAST[q.ty].r,
       nade = G.projs.find(q => near(q) && (q.id === p.id ? q.fuse >= 0 : G.harms(G.players.get(q.id) || p, p)));
@@ -255,7 +264,7 @@ export class Bot {
     if (this.zone === undefined || safe(zones[this.zone]) || time > this.zoneTill) {
       let bs = -1;
       zones.forEach((z, i) => {
-        let s = (safe(z) ? 0.35 : z.o === t ? 1.4 : 1) * rnd(0.7, 1.3);
+        let s = (safe(z) ? (this.nature.hold ? 1.1 : 0.35) : z.o === t ? 1.4 : 1) * rnd(0.7, 1.3); // some like to guard what they have
         for (const q of players.values()) if (q !== this.p && q.team === t && q.alive && q.brain?.zone === i) s *= 0.55;
         s /= 14 + z.p.distanceTo(this.mv.pos);
         if (s > bs) {
@@ -327,8 +336,12 @@ export class Bot {
   apart(aim) {
     return Math.hypot(...this.astray(aim)) / DEG;
   }
+  /** how good it is right now, on the scale of LEVELS */
+  get level() {
+    return this.G.skillOf(this.p);
+  }
   get sk() {
-    return SK[this.G.skillOf(this.p)];
+    return skillAt(this.level);
   }
   /** picks the enemy to deal with, or remembers where one was */
   perceive(eye) {
@@ -356,7 +369,8 @@ export class Bot {
       const e = sk.err * (1 + rnd(0.6));
       this.ex = rnd(-1, 1) * e;
       this.ey = rnd(-0.5, 0.7) * e;
-      this.aimHead = !!G.custom('head') || Math.random() < sk.head;
+      const { crit, mode } = this.body.w;
+      this.aimHead = !!G.custom('head') || Math.random() < sk.head * (crit >= LIFE && mode !== 'launch' ? SUDDEN : 1);
       if (!best.gadget && G.curious(p)) this.news = best;
     } else if (!best && this.tgt) {
       this.remember(this.tgt);
@@ -382,8 +396,45 @@ export class Bot {
     this.mem = { p: q.s.p.clone(), t: this.G.time };
   }
   route(to) {
-    this.path = this.G.nav.path(this.mv.pos, to);
+    const { nav } = this.G,
+      me = this.mv.pos;
     this.pi = 1;
+    this.path = nav.path(me, to);
+    const L = Math.hypot(to.x - me.x, to.z - me.z);
+    if (this.hide || !this.path || L < FLANK.from || Math.random() > this.nature.flank) return;
+    // around the side, if that is no journey
+    const k = (Math.random() < 0.5 ? -1 : 1) * rnd(...FLANK.side),
+      via = V((me.x + to.x) / 2 - ((to.z - me.z) / L) * k, (me.y + to.y) / 2, (me.z + to.z) / 2 + ((to.x - me.x) / L) * k),
+      n = nav.near(via),
+      there = n && nav.path(me, n),
+      on = there && there.length < this.path.length * FLANK.most && nav.path(n, to);
+    if (on && there.length + on.length < this.path.length * FLANK.most + 6) this.path = [...there, ...on.slice(1)];
+  }
+  /** for those who like to wait: a place from where one sees far, and another one after a while or once somebody has found it */
+  watch() {
+    const { G, nature } = this,
+      me = this.mv.pos;
+    if (this.post && G.time < this.post.till && !(this.p.lastHit > this.post.from)) return this.post.p;
+    let best = null;
+    for (let i = 0; i < POST.tries; i++) {
+      const at = this.somewhere(),
+        eye = at.clone().setY(at.y + 1.6),
+        views = Array.from({ length: 12 }, (_, i) => {
+          const yaw = (i * Math.PI) / 6;
+          return { yaw, d: Math.min(nature.see, G.world.col.ray(eye, dirFrom(yaw, 0), nature.see)?.dist ?? nature.see) };
+        }).sort((a, b) => b.d - a.d),
+        // a few long ways to look, walls behind the back, high up, and not on the other side of the map
+        worth = views[0].d + views[1].d + views[2].d - 0.5 * views.slice(6).reduce((s, v) => s + v.d, 0) + 3 * at.y - 0.5 * at.distanceTo(me);
+      if (!best || worth > best.worth) best = { worth, p: at, ways: views.slice(0, 3).map(v => v.yaw) };
+    }
+    const walk = best.p.distanceTo(me) / 5;
+    this.post = { ...best, from: G.time + walk, till: G.time + walk + rnd(...nature.hold) };
+    return best.p;
+  }
+  /** has it got there, and nothing else to do? */
+  get posted() {
+    const { post, G } = this;
+    return !!post && !this.hide && !this.call && !this.mem && G.time < post.till && post.p.distanceTo(this.mv.pos) < POST.near;
   }
   /** a place within r metres of p */
   around(p, r) {
@@ -399,6 +450,7 @@ export class Bot {
   travel(inp, go) {
     const mv = this.mv,
       me = mv.pos;
+    if (this.posted && this.p.lastHit < this.post.from) return null;
     if (!this.hide && (!this.path || this.pi >= this.path.length || this.repath <= 0)) {
       this.route(this.goal());
       this.repath = rnd(2.5, 5);
@@ -425,7 +477,7 @@ export class Bot {
       return;
     }
     this.stuck += dt;
-    if (this.stuck <= 0.7 || T || this.hide) return;
+    if (this.stuck <= 0.7 || T || this.hide || this.posted) return;
     inp.jump = true;
     if (this.stuck <= 1.6) return;
     this.stuck = 0;
@@ -441,10 +493,12 @@ export class Bot {
       d = c.distanceTo(eye),
       fx = (c.x - me.x) / d,
       fz = (c.z - me.z) / d,
-      blade = w.mode === 'blade';
+      blade = w.mode === 'blade',
+      like = w.bot[0] * this.nature.near,
+      far = d > w.r1 * 1.1 && w.mode !== 'launch'; // from here the weapon does next to nothing: closer, and fast
     this.seen += dt;
-    if (!this.hide) this.dance(I, go, fx, fz, blade ? +(d > w.bot[0]) : clamp((d - w.bot[0]) / 5, -1, 1), blade ? null : node);
-    if (blade) I.sprint = d > 3 && mv.grounded;
+    if (!this.hide) this.dance(I, go, fx, fz, blade ? +(d > like) : clamp((d - like) / 5, -1, 1), blade ? null : node);
+    if (blade || far) I.sprint = d > 3 && mv.grounded;
     I.crouch = this.crouchT > 0;
     const aim = this.waver(dt, w.mode === 'launch' ? this.lob(T, d, eye) : { yaw: yawTo(eye, c), pitch: pitchTo(eye, c) }, T, d, fx, fz);
     if (body.tied || this.nade || this.errand) return aim; // one hand is busy
@@ -453,6 +507,7 @@ export class Bot {
       I.ping = true;
       this.news = null;
     }
+    if (far && !body.charge) return aim;
     if (body.charge || (this.seen > sk.react && off < (blade ? 40 : Math.max(2.2, 22 / d)))) this.attack(dt, I, T, d, eye);
     if (this.wait < 0) this.useStreak(T, d);
     return aim;
@@ -544,6 +599,11 @@ export class Bot {
       fresh = this.mem && G.time - this.mem.t < 2.5 && path?.length < 40,
       at = fresh ? this.mem.p : path?.[Math.min(this.pi + 3, path.length - 1)];
     if (this.wait < 0 && !this.body.hands.busy) this.useStreak();
+    if (!fresh && this.posted) {
+      if ((this.gazeT -= dt) <= 0) [this.gazeT, this.gaze] = [rnd(...POST.look), this.gaze + 1];
+      inp.crouch = this.calm < 0.4 && mv.grounded;
+      return { yaw: this.post.ways[this.gaze % this.post.ways.length], pitch: -0.03 };
+    }
     inp.sprint = !fresh && mv.grounded;
     if (inp.sprint && path?.length - this.pi > 7 && Math.random() < dt * 0.22) this.crouchT = 0.7;
     inp.crouch = this.crouchT > 0 && mv.grounded;
@@ -555,7 +615,7 @@ export class Bot {
     const { p, G, body } = this,
       { busy } = body.hands,
       { w, it } = body;
-    if (T) this.lone = PLATING[G.skillOf(p)];
+    if (T) this.lone = graded(PLATING, this.level);
     if (T || this.nade || this.errand || this.back) return;
     I.plate = this.lone <= 0 && lacks(p) && it.mag > 0 && (!busy || /^plate/.test(busy));
     I.reload = !I.plate && !busy && w.mode !== 'blade' && it.res > 0 && it.mag < w.mag * 0.6;

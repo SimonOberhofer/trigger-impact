@@ -1,6 +1,6 @@
 // node test/hud.mjs [out prefix]   a match in stills: start, fight, damage, death, scoreboard, end -> /tmp/h_*.jpg
 import { ok, open, run, solo } from './_page.mjs';
-const { b, p } = await open({ w: 1440, h: 810, settings: { quality: 'medium', bots: 5, map: process.env.MAP || 'depot', skill: 0 } });
+const { b, p } = await open({ w: 1440, h: 810, settings: { quality: 'medium', bots: 5, map: process.env.MAP || 'depot', skill: 'easy' } });
 await solo(p);
 const shot = async n => {
   await p.evaluate(() =>

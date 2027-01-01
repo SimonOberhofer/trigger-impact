@@ -319,6 +319,7 @@ if (part('rules')) {
       const [me, A] = T.play({ back: 0.3, killcam: 0 });
       G.kill(me, A, 'm4', false);
       is(L.dead?.cam === 'over', 'no killcam');
+      G.handle(me.id, { k: 'go' });
       T.run(back * 0.3 + 0.3);
       is(me.alive, 'and back in the match right after the short wait');
       T.play({ score: 0.5 });
@@ -392,10 +393,10 @@ if (part('rules')) {
       A.brain.body.pickup({ y: 'crate' });
       is(lies === !!heavy && !!inv.rpg === !!heavy, heavy ? 'the RPG lies on the map' : 'no RPG, not even out of a crate');
     }
-    for (const skill of [0, 2, 'mixed']) {
+    for (const skill of ['easy', 'hard', 'mixed']) {
       const [, ...bots] = T.play({ skill }),
         L = bots.map(q => G.skillOf(q));
-      is(skill === 'mixed' ? new Set(L).size === 3 : L.every(s => s === skill), `bots ${skill}: ${L}`);
+      is(skill === 'mixed' ? new Set(L).size > 2 : L.every(s => s === { easy: 0, hard: 2 }[skill]), `bots ${skill}: ${L}`);
     }
     for (const botuse of ['few', 'guns']) {
       const [, A] = T.play({ botuse });

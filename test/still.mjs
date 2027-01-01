@@ -1,6 +1,6 @@
 // node test/still.mjs   nobody runs on the spot after the match or during the countdown, and a menu stops a match against bots -> /tmp/still_*.jpg
 import { ok, open, run, solo } from './_page.mjs';
-const { b, p } = await open({ w: 640, h: 360, settings: { bots: 5, map: 'depot', skill: 2 } });
+const { b, p } = await open({ w: 640, h: 360, settings: { bots: 5, map: 'depot', skill: 'hard' } });
 const get = f => p.evaluate(f),
   shot = n => p.screenshot({ path: `/tmp/still_${n}.jpg`, type: 'jpeg', quality: 85, timeout: 120000 });
 /** how fast the bots seem to walk, and how far the one that gets furthest is after half a second */

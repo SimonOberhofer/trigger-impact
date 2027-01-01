@@ -4,7 +4,7 @@ import { THROW } from '../src/weapons/clips.js';
 const { b, p } = await open({
   w: 1440,
   h: 810,
-  settings: { quality: 'medium', bots: process.argv[2] === 'end' ? 5 : 1, map: process.argv[3] || 'depot', skill: 2 }
+  settings: { quality: 'medium', bots: process.argv[2] === 'end' ? 5 : 1, map: process.argv[3] || 'depot', skill: 'hard' }
 });
 const part = process.argv[2];
 // Headless Chromium may deny pointer lock after the first frame and block the injected controls.

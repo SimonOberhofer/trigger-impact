@@ -4,8 +4,13 @@ import { HEAVY, PERKS, PRIMARY, SPECIAL, STREAKS, THROWS, TIERS, WEAPONS, WILDS 
 import { pick } from '../util.js';
 import { cleanLoadout, lifeOf } from './loadout.js';
 import { MODES } from './player.js';
+import { LEVELS, RIVAL } from '../botminds.js';
+import { clamp } from '../util.js';
+import { kept } from '../storage.js';
 
 const TEAMS = { teams: true };
+/** where the browser keeps the level of the adaptive difficulty */
+const RIVAL_KEY = 'impact-rival';
 /**
  * key    name in `cfg.rules`, std: its value in Standard, which is never written down there
  * block  heading on the page, name: of the row
@@ -77,8 +82,8 @@ export const CUSTOM = [
   { key: 'killcam', block: 'Match', name: 'Killcam', std: 1, list: [[1, 'On'], [0, 'Off', 'No killcam']] },
 
   {
-    key: 'skill', block: 'Bots', name: 'Difficulty', std: 1,
-    list: [[0, 'Easy', 'Easy bots'], [1, 'Normal'], [2, 'Hard', 'Hard bots'], ['mixed', 'Mixed', 'Mixed bots']]
+    key: 'skill', block: 'Bots', name: 'Difficulty', std: 'auto',
+    list: [['auto', 'Adaptive'], ...LEVELS.map(l => [l, l[0].toUpperCase() + l.slice(1), `Bots: ${l}`]), ['mixed', 'Mixed', 'Bots: mixed']]
   },
   {
     key: 'botuse', block: 'Bots', name: 'Bots use', std: 'all', not: ['gun'],
@@ -195,9 +200,21 @@ export const Custom = {
   harms(a, b) {
     return this.enemy(a, b) || (a !== b && !a.owner && !b.owner && !!this.custom('friends'));
   },
-  /** how good a bot is, from 0 to 2 */
+  /** how good a bot is, on the scale of LEVELS */
   skillOf(p) {
     const skill = this.custom('skill');
-    return skill === 'mixed' ? p.id % 3 : skill;
+    if (skill === 'mixed') return p.id % LEVELS.length;
+    if (skill !== 'auto') return LEVELS.indexOf(skill);
+    return this.roster.some(q => !q.bot && !this.enemy(p, q)) ? Math.min(this.rival, RIVAL.mate) : this.rival;
+  },
+  /** host: the level of the adaptive difficulty */
+  get rival() {
+    return (this.rivalAt ??= clamp(+(kept.read(RIVAL_KEY) ?? RIVAL.from) || 0, 0, RIVAL.most));
+  },
+  /** host: b has brought v down. One of them is a person and the other a bot, or it says nothing */
+  measure(b, v) {
+    if (b.bot === v.bot || b.role || v.role || this.custom('skill') !== 'auto' || this.practice) return;
+    this.rivalAt = clamp(this.rival + (v.bot ? RIVAL.win : -RIVAL.lose), 0, RIVAL.most);
+    kept.write(RIVAL_KEY, +this.rivalAt.toFixed(2));
   }
 };

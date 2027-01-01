@@ -74,7 +74,7 @@ const PAGES = {
       bots: 11,
       map: NG.world.def.id,
       rot: 1,
-      rules: { perks: 0, health: 150, friends: 1, skill: 2, ban: ['awm', 'uav', 'smoke'] }
+      rules: { perks: 0, health: 150, friends: 1, skill: 'hard', ban: ['awm', 'uav', 'smoke'] }
     };
     NG.net.role = 'host';
     NG.net.code = 'K7PQ2M';
