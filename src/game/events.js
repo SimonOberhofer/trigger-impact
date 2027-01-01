@@ -222,6 +222,7 @@ export const EVENTS = {
     p.readyAt = p.respawnAt = 0;
     this.become(p, e.r);
     p.pend = p.slamT = p.driveT = p.preK = p.glowT = 0;
+    p.away = null;
     p.blindT = p.rushT = p.pulseT = p.stunT = p.astray = p.coreT = 0;
     p.rope = null;
     p.tags.clear();
@@ -290,7 +291,7 @@ export const EVENTS = {
     this.felt(p, b, e);
     if (b !== p && THROWS[e.w]) this.supplied(b, true);
     const dir = V(...e.q);
-    this.moved(p, b, e, dir);
+    this.moved(p, b, e);
     if (p.id === this.myId) this.local.hurt(e, b);
     else this.bodyOf(p)?.flinch(e);
     if (p.av && p.id !== this.myId) {

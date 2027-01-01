@@ -9,7 +9,6 @@ const num = v => String(+v.toFixed(v < 10 ? 1 : 0)),
   percent = v => `${Math.round(v * 100)} %`;
 /** what a hit does to a body, in a few words: see `hit` in WEAPONS */
 const EFFECTS = [
-  ['push', v => (v < 0 ? 'Pulls closer' : v < 3 ? 'Shoves' : v < 8 ? 'Knocks back' : 'Throws'), v => Math.abs(v) / 11],
   ['slow', ([k]) => `Slows by ${percent(1 - k)}`, ([k]) => 1 - k],
   ['melt', v => `${percent(v - 1)} more to plates`, v => v - 1],
   ['jolt', () => 'Ruins the aim', v => v / 2.5],

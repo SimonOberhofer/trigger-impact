@@ -161,7 +161,6 @@ export const Gunplay = {
         this.boltT = 0;
         this.shot();
         this.kick(1);
-        this.pushBack();
         this.feel('bolts');
         this.hands.fire();
       }
@@ -281,7 +280,6 @@ export const Gunplay = {
   fire() {
     const w = this.w;
     this.shot();
-    this.pushBack();
     if (w.mode === 'launch') {
       const d = this.dir(),
         o = this.eye()
@@ -298,11 +296,6 @@ export const Gunplay = {
     this.hands.fire();
     this.kick(1);
     this.bloom = Math.min(w.bloomMax, this.bloom + w.bloom);
-  },
-  /** the recoil of a heavy weapon moves the body: little on two feet, all of it in the air */
-  pushBack() {
-    const { back } = this.w.hit || {};
-    if (back) this.mv.shove(this.dir().multiplyScalar(-back * (this.mv.grounded ? 0.3 : 1)));
   },
   /** times the usual magnet of a weapon */
   bend: 1,

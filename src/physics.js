@@ -195,6 +195,9 @@ const REEL = { from: 0.5, time: 0.04, most: 0.4, hold: 0.14, snap: 6 };
 /** on a rope: metres below the anchor the feet go to and at which it ends, how the keys steer, how soon it has the body at its speed, seconds
     without getting nearer, and what is left of the speed afterwards, upwards between two limits */
 const TOW = { hold: 1.1, end: 1.3, steer: 3.5, grip: 9, stuck: 0.25, keep: 0.72, hop: [3.5, 6.5] };
+/** a hook in the edge of a roof: so far from the wall, and at most so far below its top. The winch then lifts the feet over it at this speed, out around
+ *  eaves that are in the way and in once it is high enough, for so many seconds at most */
+const VAULT = { in: 0.45, top: 1, up: 7.5, out: 2.5, over: 4.5, most: 0.8 };
 /** the jump off a wall: metres a second away from it, and seconds after the touch in which it counts */
 const KICK = { off: 7.5, time: 0.16 };
 const tmp = V(),
@@ -242,7 +245,8 @@ export class Mover {
     this.tempo = 1; // how fast everybody is in this match, and the share of gravity that is left, see custom.js
     this.pull = 1;
     this.glide = 1; // times the length and speed of a slide
-    this.tow = null; // the rope that pulls: { at, pull, best, t }, see tug()
+    this.tow = null; // the rope that pulls: { at, n, pull, best, t }, n: away from the wall it is in, see tug()
+    this.vault = null; // the winch lifts it over an edge: { x, z, y, t }, away from the wall and how high
     this.rush = null; // a dash that still goes on: { way, speed, left }
     this.reel = 0; // seconds for which the feet find no hold after a push
     this.slowT = 0;
@@ -272,7 +276,7 @@ export class Mover {
   /** a push from outside: the feet lose their hold for a moment, or the legs would stop it at once. A hard one tears the rope */
   shove(v) {
     const L = v.length();
-    if (L > REEL.snap) this.tow = null;
+    if (L > REEL.snap) this.tow = this.vault = null;
     this.impulse(v);
     if (L > REEL.from) this.reel = Math.max(this.reel, Math.min(REEL.most, L * REEL.time));
   }
@@ -295,7 +299,10 @@ export class Mover {
     const L = way.length();
     if (L < tow.best - 0.15) [tow.best, tow.t] = [L, 0];
     else tow.t += dt;
-    if (L < TOW.end || tow.t > TOW.stuck) return this.untow();
+    if (L < TOW.end || tow.t > TOW.stuck) {
+      if (L < TOW.end * 1.6) this.vault = this.ledge(tow);
+      return this.untow();
+    }
     way.multiplyScalar(tow.pull / L);
     way.x += wx * TOW.steer;
     way.z += wz * TOW.steer;
@@ -305,6 +312,29 @@ export class Mover {
     this.coyote = 0;
     this.launched = 0;
     this.jumps = 1;
+  }
+  /** the edge above a hook, if there is one with room to stand on it */
+  ledge({ at, n }) {
+    const L = n ? Math.hypot(n.x, n.z) : 0;
+    if (L < 0.7) return null;
+    const x = n.x / L,
+      z = n.z / L,
+      top = this.world.ray(tmp.set(at.x - x * VAULT.in, at.y + VAULT.top, at.z - z * VAULT.in), tmp2.set(0, -1, 0), VAULT.top + 0.2);
+    if (!top || top.back || top.normal.y < 0.7) return null;
+    tmp.y = top.point.y + 0.1;
+    return this.world.ray(tmp, tmp2.set(0, 1, 0), MOVE.crouchH) ? null : { x, z, y: top.point.y + 0.05, t: 0 };
+  }
+  /** up, around the eaves, and in over the edge. The keys away from it let go */
+  lift(dt, ceil) {
+    const { vault: q, vel: v } = this;
+    q.t += dt;
+    if (q.t > VAULT.most || this.grounded || this.wishX * q.x + this.wishZ * q.z > 0.5) return void (this.vault = null);
+    const high = this.pos.y >= q.y,
+      way = high ? -VAULT.over : ceil ? VAULT.out : 0;
+    v.x = q.x * way;
+    v.z = q.z * way;
+    v.y = high ? Math.min(v.y, 2) : VAULT.up;
+    if (high) this.vault = null;
   }
   /** the rope is gone: most of the speed stays, and a little hop takes the body over an edge */
   untow() {
@@ -587,6 +617,7 @@ export class Mover {
       }
     }
     if (r.ceil && v.y > 0) v.y = 0;
+    if (this.vault) this.lift(dt, r.ceil);
     const canGround = r.ground && !this.tow && (was || v.y <= 0.5 || v.x * r.n.x + v.y * r.n.y + v.z * r.n.z < 0.2);
     if (canGround && (was || v.y <= 3)) {
       if (!was) {

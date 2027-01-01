@@ -301,6 +301,7 @@ kbd {
 #points,
 #medals,
 #count,
+#away,
 #cam,
 #toast,
 #notes,
@@ -320,7 +321,7 @@ kbd {
 }
 /* a menu over the running match has the screen to itself */
 body.m:has(#top:not([hidden])) #ov,
-body.m :is(#hud, #top, #goal, #feed, #points, #medals, #toast, #chat, #dead, #big, #count, #cam) {
+body.m :is(#hud, #top, #goal, #feed, #points, #medals, #toast, #chat, #dead, #big, #count, #away, #cam) {
   visibility: hidden;
 }
 body.m #notes {
@@ -1001,6 +1002,25 @@ body:has(#cam:not([hidden])) #points {
     opacity: 0;
     font-stretch: 50%;
   }
+}
+/* outside of the map: seconds to come back */
+#away {
+  left: 0;
+  right: 0;
+  top: 20%;
+  display: none;
+  text-align: center;
+  font-size: calc(22 * var(--u));
+  font-weight: 700;
+}
+#away.on {
+  display: block;
+  animation: land var(--move-come) var(--slam);
+}
+#away b {
+  font-size: calc(96 * var(--u));
+  line-height: 1;
+  font-weight: 900;
 }
 /* what kind of replay in the upper bar, whose in the lower one, see ui/frame.js */
 #cam {

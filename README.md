@@ -133,7 +133,7 @@ To run a script by hand, build with `npm run dev` first. Every test is a script 
 
     node test/rules.mjs              # healing, explosives, what kills are worth
     node test/perks.mjs              # plates by hand and by kills, every perk, bonus and wildcard
-    node test/impact.mjs             # pushes, slows, blasts that throw, stun, rope, dash, pulse, the jump off a wall
+    node test/impact.mjs             # what hits do and that they push nobody, blasts that throw, stun, rope, roofs and the edge of the map, dash, pulse, the jump off a wall
     node test/custom.mjs             # custom rules: every setting for player and bot, every preset in a match, the page; one part alone with `rules`, `presets` or `lobby`
     node test/range.mjs              # the shooting range: targets, times, endless ammo
     node test/ammo.mjs               # the reserve and its boxes, then bot matches: who runs dry, and is there always a box near; `minutes=12 depot` for more on one map

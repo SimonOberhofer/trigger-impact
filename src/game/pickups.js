@@ -1,5 +1,6 @@
 // Ammo boxes and the heavy weapon lying in the map.
 import * as THREE from 'three';
+import { WIDE } from '../nav.js';
 import { V, rnd } from '../util.js';
 import { HEAVY, POWER, STREAKS, THROWS } from '../weapons/data.js';
 import { weaponModel } from '../weapons/models.js';
@@ -19,11 +20,12 @@ const COME = 0.35,
 const SWING = { most: 0.075, high: 6 };
 
 export const Pickups = {
+  /** where something falls to from p: never onto a roof, where hardly anybody gets it */
   dropSpot(p) {
     const low = this.world.map.low,
       h = p.y > low - 0.1 && this.world.col.ray(p.clone().add(V(0, 0.6, 0)), V(0, -1, 0), 14);
-    if (h && h.normal.y > 0.5 && h.point.y > low) return h.point;
-    const n = this.nav.near(p);
+    if (h && h.normal.y > 0.5 && h.point.y > low && this.footing(h.point)) return h.point;
+    const n = this.nav.near(p, WIDE);
     return n ? V(n.x, n.y, n.z) : V(0, 3.6, 0);
   },
   /** more: b, whose Supply Drop it is, and f, the seconds until it has come down */

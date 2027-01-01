@@ -25,7 +25,7 @@ const AGAIN = [8, 26];
  * from the place on its way; then it does not think of it for `again` seconds. A dash takes it to somebody who is `near` metres further away
  * than its weapon likes, or out of a fight
  */
-const SLING = { far: [10, 24], up: [2.2, 4, 0.6], by: 4, again: [3, 7], deg: 2.5, most: 1 },
+const SLING = { far: [10, 24], up: [2.2, 4, 0.6], roof: [0.1, -0.3, 0.6], by: 4, again: [3, 7], deg: 2.5, most: 1, climb: 2.5 },
   DASH = { near: [3, 12], again: [1, 3] };
 /** seconds between two looks along a throw, and up to which one it is looked for */
 const STEP = 0.05,
@@ -227,6 +227,7 @@ export const BotArm = {
   ability(dt, I, go, T) {
     const { body, G } = this,
       id = body.kit.t2;
+    if (this.sling?.over && (body.rope || this.sling.up)) return this.climbs(dt, go);
     if (!ABILITIES[id] || body.bag.t2 < 1 || body.t < body.stunT || G.custom('botuse') === 'guns') return (this.sling = null);
     if (this.sling) return this.slings(dt, I);
     if (body.tied || this.t2 > 0) return null;
@@ -242,8 +243,36 @@ export const BotArm = {
       this.t2 = rnd(...DASH.again);
     } else {
       this.t2 = 0.5;
-      const at = (!T || this.hide) && this.anchor();
-      if (at) this.sling = { at, t: 0 };
+      const up = (!T || this.hide) && this.eaves(),
+        at = up || ((!T || this.hide) && this.anchor());
+      if (at) this.sling = { at, t: 0, over: up && this.mem.p.clone() };
+    }
+    return null;
+  },
+  /** on its rope up to the edge of a roof and over it, see lift() in physics.js */
+  climbs(dt, go) {
+    const { mv, body, sling: s } = this,
+      way = s.over.clone().sub(mv.pos),
+      pitch = Math.atan2(way.y, Math.hypot(way.x, way.z));
+    s.t = s.up ? s.t + dt : 0;
+    s.up = true;
+    way.setY(0).normalize();
+    go.x = way.x;
+    go.z = way.z;
+    if (s.t > SLING.climb || (!body.rope && !mv.vault && mv.grounded)) {
+      this.sling = null;
+      this.t2 = rnd(...SLING.again);
+    }
+    return { yaw: Math.atan2(-way.x, -way.z), pitch };
+  },
+  /** the edge of the roof on which it last saw somebody: up there, too */
+  eaves() {
+    const q = this.mem?.p,
+      eye = this.body.eye();
+    if (!q || q.y < eye.y + 1 || this.G.footing(q)) return null;
+    for (const up of SLING.roof) {
+      const at = this.G.grip(eye, q.clone().setY(q.y + up).sub(eye).normalize())?.at; // prettier-ignore
+      if (at && at.y > q.y - 1.2 && Math.hypot(at.x - q.x, at.z - q.z) < SLING.far[0]) return at;
     }
     return null;
   },
@@ -259,7 +288,7 @@ export const BotArm = {
         const way = V(n.x, n.y + up, n.z)
             .sub(eye)
             .normalize(),
-          at = this.G.grip(eye, way);
+          at = this.G.grip(eye, way)?.at;
         if (at && Math.hypot(at.x - n.x, at.z - n.z) < SLING.by && at.distanceTo(eye) > SLING.far[0]) return at;
       }
     }
