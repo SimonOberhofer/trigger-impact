@@ -49,7 +49,7 @@ export const MODES = {
     name: 'Team Deathmatch',
     short: 'Team',
     from: 4,
-    limits: { 2: 10, 4: 30, 6: 45, 8: 65, 12: 90 },
+    limits: { 2: 8, 4: 30, 6: 45, 8: 65, 12: 90 },
     team: true,
     kills: true,
     point: true,

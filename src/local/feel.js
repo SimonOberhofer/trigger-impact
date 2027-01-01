@@ -56,8 +56,8 @@ export const Felt = {
   },
   // ---------- the abilities of the colours
   hooked(at) {
-    this.sound.play('pad', { vol: 0.5, rate: 1.7 });
-    this.sound.play('clang', { vol: 0.6, pos: at, ref: 8, delay: at.distanceTo(this.cam.position) / ABILITIES.hook.fly });
+    this.G.ropeHeard(this.winch(), at, true);
+    this.G.replay.note({ k: 'hook', id: this.me.id, p: at.toArray() }); // the host does not tell us what we do ourselves
     this.vm.sRot.kick(-50, 30, 40);
   },
   nogrip() {
@@ -70,7 +70,8 @@ export const Felt = {
     this.input.rumble(0.4, 0.3, 120);
   },
   released() {
-    this.sound.play('cloth', { vol: 0.6 });
+    this.G.ropeHeard(this.winch(), null, true);
+    this.G.replay.note({ k: 'hook', id: this.me.id });
   },
   dashed() {
     this.sound.play('leap', { vol: 0.45, rate: 1.4, wet: 0 });

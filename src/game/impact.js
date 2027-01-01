@@ -2,8 +2,8 @@
 // Every machine moves only the bodies it simulates, so a push is felt at once by whoever gets it.
 import { V } from '../util.js';
 import { ABILITIES, BLAST, CORE, WEAPONS } from '../weapons/data.js';
-import { prop } from '../weapons/props.js';
 import { chestOf, headOf, r2, r3 } from './player.js';
+import { Rope } from './rope.js';
 
 const { hook: HOOK, pulse: PULSE } = ABILITIES,
   UP = V(0, 1, 0);
@@ -84,27 +84,44 @@ export const Impact = {
     const back = V(v.x, 0, v.z).normalize().negate();
     this.fx.smoke(p.clone().setY(p.y + 0.3), back, 5, 0.3, 0.5);
   },
-  /** everybody: the ropes in the air */
-  showRopes() {
+  /** everybody: the ropes in the air. Each player keeps one, also for the moment in which it comes back */
+  showRopes(dt) {
+    for (const [id, line] of this.lines) if (!this.players.get(id)?.alive) this.slack(line);
     for (const p of this.players.values()) {
-      const r = p.id === this.myId ? this.local.rope : p.rope;
-      if (!r || !p.alive) {
-        if (p.claw) this.world.scene.remove(p.claw);
-        p.claw = p.rope = null;
-        continue;
-      }
-      const from = p.id === this.myId ? this.local.winch() : chestOf(p.s),
-        way = r.at.clone().sub(from),
-        L = way.length(),
-        out = p.id === this.myId ? r.t : (this.now() - r.since) / 1000 - L / HOOK.fly,
-        tip = out < 0 ? Math.max(0.5, L + out * HOOK.fly) : L;
-      if (!p.claw) this.world.scene.add((p.claw = prop('claw')));
-      way.normalize();
-      p.claw.position.copy(from).addScaledVector(way, tip);
-      p.claw.quaternion.setFromUnitVectors(UP, way);
-      const mid = from.clone().addScaledVector(way, tip / 2);
-      this.fx.spawn({ p: mid, d: way, life: 1e-3, once: true, r: 0.05, g: 0.055, b: 0.06, a: 0.95, s0: 0.011, len: tip / 2, k: 1 });
+      const own = p.id === this.myId,
+        r = own ? this.local.rope : p.rope;
+      let line = this.lines.get(p.id);
+      if (!p.alive || (!r && !line?.at)) continue;
+      if (!line) this.lines.set(p.id, (line = { rope: new Rope(this.world.scene), at: null, t: 0, off: -1 }));
+      if (r) {
+        const from = this.ropeFrom(p);
+        Object.assign(line, { at: r.at, off: -1, t: own ? r.t : (this.now() - r.since) / 1000 - r.at.distanceTo(r.from) / HOOK.fly });
+        if (line.t > 0) this.reel(p.id, own ? null : from);
+      } else line.off = Math.max(0, line.off) + dt;
+      if (!line.rope.show({ ...line, from: this.ropeFrom(p), color: this.colorOf(p) }, this.local.cam.position) && !r) line.at = null;
     }
+  },
+  slack(line) {
+    line.at = null;
+    line.rope.hide();
+  },
+  /** where the rope leaves the body of p */
+  ropeFrom(p) {
+    return p.id === this.myId ? this.local.winch() : chestOf(p.s);
+  },
+  /** the winch runs as long as this is called. pos: where, null for one's own */
+  reel(id, pos) {
+    this.sound.hold(`reel${id}`, 'ropereel', pos ? { pos, ref: 3, vol: 0.55, keep: 0.1 } : { vol: 0.5, wet: 0.05, keep: 0.1 });
+  },
+  /** what is heard when a hook flies from `from` to `at`, or is let go of without `at`; own: in the ears of whoever does it */
+  ropeHeard(from, at, own) {
+    const here = own ? {} : { pos: from, ref: 4 },
+      { sound } = this;
+    if (!at) return void sound.play('ropeoff', { ...here, vol: 0.7 });
+    const delay = at.distanceTo(from) / HOOK.fly;
+    sound.play('ropeshot', { ...here, vol: own ? 0.75 : 0.9 });
+    sound.play('ropehit', { pos: at, ref: own ? 9 : 5, vol: 1, delay });
+    sound.play('ropetight', { ...here, vol: 0.7, delay: delay + 0.03 });
   }
 };
 export const IMPACT_REQUESTS = {
@@ -134,10 +151,10 @@ export const IMPACT_EVENTS = {
   hook(e) {
     const p = this.players.get(e.id);
     if (!p) return;
-    p.rope = e.p ? { at: V(...e.p), since: this.now() } : null;
-    if (!e.p) return;
-    this.sound.play('pad', { pos: p.s.p, vol: 0.5, rate: 1.7, ref: 4 });
-    this.sound.play('clang', { pos: p.rope.at, vol: 0.5, ref: 4, delay: p.rope.at.distanceTo(p.s.p) / HOOK.fly });
+    const held = p.rope,
+      from = chestOf(p.s);
+    p.rope = e.p ? { at: V(...e.p), from, since: this.now() } : null;
+    if (e.p || held) this.ropeHeard(from, p.rope?.at);
   },
   dash(e) {
     const p = this.players.get(e.id);

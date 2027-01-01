@@ -47,6 +47,14 @@ export const FOUND = {
   slash: [3, 0.15, 0.27],
   cut: [3, 0.2, 0.77],
   stab: [2, 0.3, 0.77],
-  clang: [3, 0.24, 0.61]
+  clang: [3, 0.24, 0.61],
+  // the rope of the grapple: a bow throws the hook, it bites with a board, a plate and a chain, the rope creaks tight, the ratchet of the winch ticks
+  // under the line that slides in (a zipper; goes on without a seam), and it cracks back like a whip until its buckle falls shut. Bow, whip, chain and
+  // zipper by authors of opengameart.org as in game-sound-effects, board, plate, creaks and buckles by Kenney, the ratchet from the SFX Kit by Wyzowl
+  ropeshot: [2, 0.5, 0.62],
+  ropehit: [2, 0.42, 0.78],
+  ropetight: [2, 0.42, 0.22],
+  ropereel: [1, 1.2, 0.24],
+  ropeoff: [2, 0.5, 0.24]
 };
 export const FOUNDS = bank(DATA, FOUND);

@@ -3,13 +3,15 @@
 import { CUT, END } from './ui/flow.js';
 import { V, angDiff, clamp, damp, lerp, smooth, dirFrom, Spring } from './util.js';
 import { Avatar } from './avatar.js';
-import { AREAS, BLADE_CLIPS, BLAST, HEAVY, LAUNCHER, PUNCH, QUICK, UNMANNED, WEAPONS, WEAPON_IDS } from './weapons/data.js';
+import { ABILITIES, AREAS, BLADE_CLIPS, BLAST, HEAVY, LAUNCHER, PUNCH, QUICK, UNMANNED, WEAPONS, WEAPON_IDS } from './weapons/data.js';
 import { FEEL } from './weapons/feel.js';
+import { BACK, Rope } from './game/rope.js';
 import { SEATS, chestOf, headOf, raySeg, spotOf } from './game/player.js';
 import { actOf } from './game/acts.js';
 import { clipOf, clipTime } from './weapons/clips.js';
 import { FlightCam, along, flies, flightOf, plan } from './flightcam.js';
 import { eyeHeight } from './physics.js';
+import { winchOf } from './soldier/ability.js';
 import { paint, planOf } from './weapons/screens.js';
 import { CLOSE } from './ui/frame.js';
 import { multi, skill } from './game/medals.js';
@@ -98,6 +100,7 @@ export class Replay {
     this.data = new Float32Array(LEN * ROW);
     this.times = new Float64Array(LEN);
     this.ghosts = new Map();
+    this.ropes = new Map(); // player -> the rope of their grapple in the film
     this.kick = new Spring(5, 0.6);
     this.punch = new Spring(5, 0.7);
     this.twist = new Spring(4.4, 0.42);
@@ -610,6 +613,7 @@ export class Replay {
     this.vm.onScreen = this.vmScreen;
     for (const g of this.ghosts.values()) g.av.g.visible = false;
     for (const m of this.meshes) this.world.scene.remove(m);
+    for (const r of this.ropes.values()) r.hide();
     for (const q of this.game.projs) q.m.visible = true;
     this.R.final.u.scope.value = 0;
     this.game.local.unwatch();
@@ -655,6 +659,7 @@ export class Replay {
     // the live match goes on unseen
     for (const p of this.game.players.values()) if (p.av) p.av.g.visible = false;
     for (const q of this.game.projs) q.m.visible = false;
+    for (const l of this.game.lines.values()) l.rope.hide();
     if (this.hero) return (this.introduce(dt, c), this.ground(c, 0), true);
     this.fx.mute = this.sound.mute = false;
     while (this.ei < c.events.length && c.events[this.ei].at <= this.t) this.happen(c.events[this.ei++].e);
@@ -672,6 +677,7 @@ export class Replay {
     this.fly(c, step);
     this.look(step);
     this.follow(c, step);
+    this.haul(c);
     this.fx.mute = this.sound.mute = true;
     return true;
   }
@@ -687,6 +693,33 @@ export class Replay {
       if (z) z.t = this.t - at;
     }
     G.showAreas(dt, [...lying.values()].filter(z => z && z.t < z.A.dur), [...this.ghosts.values()].filter(g => g.av.g.visible)); // prettier-ignore
+  }
+  /** the ropes that were in the air at that time: the last thing that happened to each of them says where it is */
+  haul(c) {
+    const { game: G } = this;
+    for (const [id, w] of c.who) {
+      let last = null,
+        before = null;
+      for (const { at, e } of c.events) {
+        if (at > this.t) break;
+        if (e.k === 'hook' && e.id === id) [before, last] = [last, { at, p: e.p }];
+        if (e.k === 'kill' && e.v === id) before = last = null;
+      }
+      const hook = last?.p || before?.p,
+        g = this.ghosts.get(id),
+        own = id === c.by && !(this.ride && this.flight.k > 0.4),
+        off = last?.p ? -1 : this.t - (last?.at ?? -9);
+      if (!hook || off > BACK || !(own || g?.av.g.visible)) {
+        this.ropes.get(id)?.hide();
+        continue;
+      }
+      if (!this.ropes.has(id)) this.ropes.set(id, new Rope(this.world.scene));
+      const from = own ? winchOf(this.cam.position, this.eye.s.yaw) : chestOf(g.s),
+        to = V(...hook),
+        t = this.t - (last.p ? last.at + to.distanceTo(from) / ABILITIES.hook.fly : last.at);
+      this.ropes.get(id).show({ from, at: to, t, off, color: G.colorOf({ ...w, id }) }, this.cam.position);
+      if (off < 0 && t > 0) G.reel('film' + id, own ? null : from);
+    }
   }
   /** out of the eyes of the killer and after the grenade */
   follow(c, dt) {
@@ -775,6 +808,9 @@ export class Replay {
         if (e.k === 'fire') G.shotFx(g.av.debris ? chestOf(g.s) : g.av.muzzle(), e);
         else sound.play(LAUNCHER[e.ty], { pos: g.s.p, vol: 1, ref: 9, who: e.id });
       }
+    } else if (e.k === 'hook') {
+      const own = e.id === by && !this.ride;
+      if (own || g) G.ropeHeard(own ? this.cam.position : chestOf(g.s), e.p && V(...e.p), own);
     } else if (e.k === 'slap') {
       if (e.id === by) this.hand(e);
       else g?.av.slash(e.s);

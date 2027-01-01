@@ -150,6 +150,9 @@ const out = await p
       mag = L.it.mag;
     press('tacticalEdge');
     is(!!L.rope && L.bag.t2 < 0.1, 'the key sends the hook');
+    const line = () => G.lines.get(me.id)?.rope.all.visible;
+    run(0.1);
+    is(line() && G.replay.events.some(x => x.e.k === 'hook' && x.e.id === me.id && x.e.p), 'its rope is in the picture and on film');
     Object.assign(keys, { fire: true, fireEdge: true });
     let quick = 0,
       t = 0;
@@ -159,6 +162,9 @@ const out = await p
     }
     Object.assign(keys, { fire: false, fireEdge: false });
     is(me.s.p.distanceTo(spot) < 2.5 && quick > 15 && t < 2, `it pulls there, ${began.toFixed(1)} m in ${t.toFixed(2)} s, ${quick.toFixed(1)} m/s`);
+    const coils = line();
+    run(0.5);
+    is(coils && !line(), 'let go of, the rope comes back and is gone');
     is(mag - L.it.mag <= 1, 'without a shot on the way: ' + (mag - L.it.mag));
     place(me, home);
     run(0.6);
