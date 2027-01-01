@@ -337,10 +337,12 @@ export function emblem(id, px) {
   }
   return kept.get(key);
 }
+/** how many pixels the plate of a picture on a page is high */
+export const PICTURE = 96;
 /** the same for a page: a canvas of its own, as high as the text around it */
 export function picture(id) {
   const c = document.createElement('canvas'),
-    img = emblem(id, 96);
+    img = emblem(id, PICTURE);
   c.width = c.height = img.width;
   c.getContext('2d').drawImage(img, 0, 0);
   c.className = 'medal';
@@ -348,3 +350,41 @@ export function picture(id) {
 }
 /** the colours of a medal, for its name and its light */
 export const tints = id => FAMILY[LOOK[id][0]].col;
+
+let scratch;
+/** a picture with a band of light across it (k: from 0 to 1), as if the metal were turned */
+export function glint(x, img, px, py, w, h, k, a = 0.85) {
+  if (k <= 0 || k >= 1) return;
+  const c = (scratch ||= document.createElement('canvas')),
+    s = c.getContext('2d');
+  if (c.width < img.width || c.height < img.height) {
+    c.width = Math.max(c.width, img.width);
+    c.height = Math.max(c.height, img.height);
+  }
+  s.globalCompositeOperation = 'copy';
+  s.drawImage(img, 0, 0);
+  s.globalCompositeOperation = 'source-in';
+  const W = img.width,
+    H = img.height,
+    band = H * 0.3,
+    at = lerp(-band - H * 0.3, W + band + H * 0.3, k),
+    g = s.createLinearGradient(at - band, 0, at + band, H * 0.3);
+  g.addColorStop(0, 'rgba(255,255,255,0)');
+  g.addColorStop(0.45, `rgba(255,255,255,${a})`);
+  g.addColorStop(0.55, `rgba(255,255,255,${a})`);
+  g.addColorStop(0.7, 'rgba(255,255,255,0)');
+  g.addColorStop(0.78, `rgba(255,255,255,${a * 0.5})`);
+  g.addColorStop(0.86, 'rgba(255,255,255,0)');
+  s.fillStyle = g;
+  s.fillRect(0, 0, W, H);
+  x.drawImage(c, 0, 0, W, H, px, py, w, h);
+}
+/** a picture flashes as it lands; at: what drawImage() takes */
+export function flash(x, at, a) {
+  const alpha = x.globalAlpha;
+  x.globalCompositeOperation = 'lighter';
+  x.globalAlpha = alpha * a;
+  x.drawImage(...at);
+  x.globalCompositeOperation = 'source-over';
+  x.globalAlpha = alpha;
+}

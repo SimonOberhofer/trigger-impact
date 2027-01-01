@@ -1,7 +1,6 @@
 // What the player at this machine has done in a match, for level and statistics (src/progress.js). Every machine counts for its own player,
 // from the events everybody sees, so a change of host changes nothing. Whoever comes back into the same match goes on where they were.
 import { WEAPONS } from '../weapons/data.js';
-import { xpOf } from './levels.js';
 import { medals } from './medals.js';
 import { colourOf } from './perks.js';
 import { tab } from '../storage.js';
@@ -102,13 +101,6 @@ export class Ledger {
     const { p, from, before } = this.open;
     // the scoreboard comes from the network: whole numbers and none below nothing, whatever the host says
     return Object.fromEntries(Object.keys(before).map(k => [k, Math.max(0, Math.round(before[k] + (p[k] || 0) - (from[k] || 0)) || 0)]));
-  }
-  /** Preview only. Round the running total so that two odd awards still add up when playing alone. */
-  eventXP(points) {
-    if (!this.open || this.game.practice) return 0;
-    const humans = this.open.humans || this.game.humans > 1,
-      total = this.score().pts;
-    return xpOf({ pts: total, humans }) - xpOf({ pts: total - points, humans });
   }
   /** the report as it is now, or null if there is too little to tell. won: true, false, or null for a draw */
   report(done, won) {

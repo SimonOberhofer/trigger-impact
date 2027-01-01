@@ -690,148 +690,254 @@ body.e #goal,
 .fi:not(.mine) .al {
   color: #8dbcff;
 }
-/* Each event enters in the same place. Only the previous one moves down. */
+/* what you have just done (src/ui/kills.js): the latest card in its place below the crosshair, the one before it small beneath it */
 #points {
   left: 50%;
-  top: 71%;
-  width: min(94vw, calc(550 * var(--u)));
+  top: 64%;
   transform: translateX(-50%);
   display: grid;
   justify-items: center;
-  font-size: calc(14.4 * var(--u));
   transition: top 0.18s var(--slam);
 }
 #points.low {
-  top: 78%;
+  top: 76%;
 }
-.reward {
+.done {
+  --c: var(--white);
+  --f: var(--white);
+  --b: 46; /* height of the badge */
+  --h: 27; /* and of the headline */
   grid-area: 1 / 1;
-  display: flex;
-  align-items: center;
-  max-width: 100%;
-  min-width: 0;
-  gap: 0.45em;
-  padding: 0 1.15em;
-  height: 2.65em;
   position: relative;
   isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--u));
+  height: calc(58 * var(--u));
+  padding: 0 calc(30 * var(--u));
   white-space: nowrap;
-  font-weight: 800;
+  font-size: calc(15.5 * var(--u));
+  font-weight: 650;
   transition:
-    transform 0.19s var(--slam),
+    transform 0.2s var(--slam),
     opacity 0.2s;
 }
-.reward::before {
+.done.t1 {
+  --b: 58;
+  --h: 30;
+}
+.done:is(.t2, .t3) {
+  gap: calc(26 * var(--u)); /* its strokes have their place */
+  height: calc(66 * var(--u));
+}
+.done.t2 {
+  --b: 68;
+  --h: 36;
+}
+.done.t3 {
+  --b: 80;
+  --h: 43;
+}
+/* the shade behind it, open at both ends, torn apart from the badge by the blow */
+.done > i {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: skewX(-14deg);
+  background: linear-gradient(90deg, transparent, rgba(8, 8, 9, 0.66) 16%, rgba(8, 8, 9, 0.5) 70%, transparent);
+  animation: doneBand 0.2s var(--slam) backwards;
+}
+/* a light runs along it from one end to the other */
+.done > i::after {
   content: '';
   position: absolute;
-  inset: 0.15em 0;
-  z-index: -1;
-  transform: skewX(-14.5deg);
-  background: linear-gradient(90deg, rgba(8, 8, 9, 0.73), rgba(8, 8, 9, 0.52) 65%, rgba(8, 8, 9, 0.75));
-  border-left: 0.22em solid var(--white);
-  transform-origin: left;
-  animation: rewardBand 0.18s var(--slam) backwards;
+  inset: 0;
+  width: 22%;
+  background: linear-gradient(90deg, transparent, var(--c), transparent);
+  opacity: 0;
+  animation: doneLight 0.5s 0.06s ease-out;
 }
-.reward::after {
+/* a rare one stands between two lines of its metal */
+.done:is(.t2, .t3) > i {
+  border-image: linear-gradient(90deg, transparent, var(--c) 25%, var(--c) 60%, transparent) 1;
+  border-style: solid;
+  border-width: calc(2 * var(--u)) 0;
+}
+.done .pic {
+  position: relative;
+  flex: none;
+  width: calc(var(--b) * var(--u));
+  height: calc(var(--b) * var(--u));
+  display: grid;
+  place-items: center;
+  animation: doneSlam 0.3s both;
+}
+/* the strokes of the rare ones reach beyond the plate */
+.done .pic .medal {
+  position: absolute;
+  left: -34%;
+  top: -34%;
+  width: 168%;
+  height: 168%;
+  margin: 0;
+}
+.done .pic .ic {
+  width: 62%;
+  height: 62%;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+}
+/* a ring of light from where it lands, and the glow that stays behind a rare one */
+.done .pic::before,
+.done .pic::after {
   content: '';
   position: absolute;
-  inset: 0.15em 0;
+  inset: -40%;
   z-index: -1;
-  transform: skewX(-14.5deg);
-  background: linear-gradient(105deg, transparent 40%, #fff3, transparent 60%) 0 0 / 250% 100%;
-  animation: rewardGlint 0.38s 0.03s ease-out both;
+  border-radius: 50%;
 }
-.reward + .reward::after {
+.done .pic::before {
+  background: radial-gradient(closest-side, var(--f), transparent);
+  opacity: 0.35;
+  animation: doneGlow 0.5s 0.08s ease-out backwards;
+}
+.done.t0 .pic::before {
   display: none;
 }
-.reward .ic {
-  font-size: 1.32em;
+.done .pic::after {
+  border: calc(3 * var(--u)) solid var(--c);
+  opacity: 0;
+  animation: doneRing 0.38s 0.08s ease-out;
 }
-.reward span,
-.reward small {
-  flex: none;
-  color: #e2e4e8;
-  text-transform: uppercase;
-  letter-spacing: 0.065em;
-  font-size: 0.83em;
+.done.t3 .pic::before {
+  inset: -90%;
+  opacity: 0.6;
 }
-.reward b {
-  font-weight: 850;
-  font-size: 1.14em;
+.done h4 {
+  display: flex;
+  align-items: baseline;
+  gap: calc(12 * var(--u));
+  font-size: calc(var(--h) * var(--u));
+  line-height: 1.02;
+  font-weight: 900;
+  font-stretch: 98%;
+  animation: doneSay 0.22s 0.05s var(--slam) backwards;
+}
+.done h4 span {
+  max-width: calc(340 * var(--u));
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.reward small {
-  padding-left: 0.72em;
-  margin-left: 0.2em;
-  border-left: 1px solid #ffffff55;
-  line-height: 1.1;
+.done h4 b {
+  font-size: 0.82em;
+  font-weight: 900;
+  color: var(--c);
+  font-variant-numeric: tabular-nums;
+  animation: donePop 0.24s 0.12s var(--slam) backwards;
 }
-.reward strong {
+.done p {
   display: flex;
-  flex: none;
   align-items: center;
-  gap: 0.21em;
-  margin-left: 0.14em;
-  font-size: 1.75em;
-  font-weight: 900;
-  font-stretch: 100%;
-  letter-spacing: -0.035em;
-  animation: rewardXP 0.24s 0.055s ease-out backwards;
+  gap: calc(10 * var(--u));
+  margin-top: calc(2 * var(--u));
+  line-height: 1.2;
+  color: #e4e6e9;
+  animation: doneSay 0.22s 0.1s var(--slam) backwards;
 }
-.reward i {
-  background: var(--white);
-  color: var(--black);
-  font-size: 0.48em;
-  font-weight: 900;
-  line-height: 1.35;
-  padding: 0 0.28em;
-  transform: skewX(-10deg);
-  font-style: normal;
-  text-shadow: none;
-  letter-spacing: 0;
+.done p span {
+  max-width: calc(300 * var(--u));
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.reward > :is(.ic, span, b, small) {
-  animation: rewardIn 0.18s 0.025s var(--slam) backwards;
+/* the other medals of the same kill land behind it, one by one */
+.done u {
+  display: flex;
+  align-items: center;
+  gap: calc(5 * var(--u));
+  text-decoration: none;
+  font-weight: 750;
+  color: var(--white);
+  animation: donePop 0.24s calc(0.26s + var(--i) * 0.11s) var(--slam) backwards;
 }
-.reward + .reward {
-  transform: translateY(94%) scale(0.84);
-  opacity: 0.8;
+.done u .medal {
+  height: calc(37 * var(--u));
+  margin: calc(-8 * var(--u)) calc(-5 * var(--u));
 }
-.reward.out {
+/* it counts on: only the number moves */
+.done.same :is(.pic, h4, p),
+.done.same > i {
+  animation: none;
+}
+/* the one before it is only a line any more */
+.done + .done {
+  --b: 42;
+  --h: 27;
+  transform: translateY(calc(52 * var(--u))) scale(0.72);
+  opacity: 0.75;
+}
+.done:is(.t2, .t3) + .done {
+  transform: translateY(calc(60 * var(--u))) scale(0.72);
+}
+.done + .done :is(p, .pic::before) {
+  display: none;
+}
+.done.out {
   opacity: 0;
-  transition:
-    opacity 0.28s ease-in,
-    transform 0.2s var(--slam);
+  transition: opacity 0.24s ease-in;
 }
-@keyframes rewardBand {
+@keyframes doneBand {
   from {
-    transform: skewX(-14.5deg) scaleX(0.68);
+    transform: skewX(-14deg) scaleX(0.3);
     opacity: 0;
   }
 }
-@keyframes rewardGlint {
+@keyframes doneLight {
   from {
-    background-position: 100% 0;
+    opacity: 0.55;
   }
   to {
-    background-position: 0 0;
-  }
-}
-@keyframes rewardIn {
-  from {
-    translate: -0.42em 0;
+    transform: translateX(360%);
     opacity: 0;
   }
 }
-@keyframes rewardXP {
-  from {
-    transform: translateY(0.19em) scale(0.9);
+@keyframes doneSlam {
+  0% {
+    transform: scale(2.6);
     opacity: 0;
   }
-  55% {
-    transform: scale(1.045);
+  30% {
+    transform: scale(0.88);
     opacity: 1;
+  }
+  60% {
+    transform: scale(1.06);
+  }
+}
+@keyframes doneGlow {
+  from {
+    transform: scale(0.5);
+    opacity: 1;
+  }
+}
+@keyframes doneRing {
+  from {
+    transform: scale(0.5);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+@keyframes doneSay {
+  from {
+    transform: translateX(calc(-22 * var(--u)));
+    opacity: 0;
+  }
+}
+@keyframes donePop {
+  from {
+    transform: scale(1.7);
+    opacity: 0;
   }
 }
 /* the slanted plate used for replay titles, dark, or white for the big one; same cut as the kill feed */

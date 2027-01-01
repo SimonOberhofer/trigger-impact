@@ -1,10 +1,9 @@
-// Everything the HUD draws on its canvas: name plates, crosshair, hit markers, damage numbers, medals. The radar has a file of its own.
+// Everything the HUD draws on its canvas: name plates, crosshair, hit markers, damage numbers. The radar has a file of its own.
 import { V, clamp, lerp, smooth } from '../util.js';
 import { headOf } from '../game/player.js';
 import { BLAST, PLATES } from '../weapons/data.js';
 import { AMBER, BLUE, ORANGE, RED, SHIELD, WHITE, font } from './dom.js';
 import { iconPath } from './icons.js';
-import { MedalShow } from './medals.js';
 import { Reticle } from './reticle.js';
 import { BOTTOM, TOP } from './frame.js';
 import { Vitals, angleTo } from './vitals.js';
@@ -21,7 +20,6 @@ export class Overlay {
     this.side = 1; // damage numbers take turns left and right of the target
     this.marks = [];
     this.dirs = [];
-    this.medals = new MedalShow();
     this.reticle = new Reticle();
     this.vitals = new Vitals(sound);
     this.radar = new Radar({ cam, game, local });
@@ -38,7 +36,6 @@ export class Overlay {
     this.nums = [];
     this.marks = [];
     this.dirs = [];
-    this.medals.clear();
     this.vitals.splinters.length = 0;
     this.theirs.reset();
   }
@@ -131,15 +128,6 @@ export class Overlay {
     }
     if (me && !this.frame.bars && G.phase === 'play') this.radar.draw(this.x, this.view, me);
     this.frame.draw(this.x, this.view);
-    // below the score, the zones or the next weapon, and below the black bar once dead
-    const { H, u } = this.view;
-    this.medals.step(dt);
-    this.medals.draw(
-      this.x,
-      this.view,
-      this.d,
-      Math.max((G.zones.length ? (G.ms ? 112 : 96) : G.gunGame || G.mode.sides ? 96 : 62) * u, H * TOP * smooth(this.frame.bars) + 14 * u)
-    );
   }
   plates(me) {
     const x = this.x,

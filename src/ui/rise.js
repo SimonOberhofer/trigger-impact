@@ -9,9 +9,8 @@ import { SOURCES } from '../game/points.js';
 import { kept } from '../storage.js';
 import { PERKS, WILDS } from '../weapons/data.js';
 import { $, WHITE, font } from './dom.js';
-import { LEAN, METAL, rim, shrink, trace } from './emblems.js';
+import { LEAN, METAL, flash, glint, rim, shrink, trace } from './emblems.js';
 import { picture } from './loadout.js';
-import { MedalShow } from './medals.js';
 import { banner, emblem } from './ranks.js';
 import { Shards } from './shards.js';
 
@@ -34,9 +33,6 @@ const partOf = id => PARTS.find(p => p.ids.includes(id)),
   thing = id => partOf(id).info[id],
   /** has it a model to look at? */
   solid = id => ![PERKS, WILDS].includes(partOf(id).info);
-
-/** the medals know how light runs over metal and how it flashes, here it is the same metal */
-const metal = new MedalShow();
 
 /**
  * The badge of a level, px pixels high and wide: a slanted plate of metal with the number on it, gold for the last level. With a prestige
@@ -143,9 +139,9 @@ class Strike {
       at = [img, cx - s / 2, cy - s / 2, s, s];
     x.globalAlpha = clamp(t / 0.06, 0, 1);
     x.drawImage(...at);
-    if (since > 0 && hit > 0.05) metal.white(x, at, hit * 0.8);
-    metal.glint(x, ...at, (since - 0.22) / 0.5);
-    metal.glint(x, ...at, (since - 1.05) / 0.6);
+    if (since > 0 && hit > 0.05) flash(x, at, hit * 0.8);
+    glint(x, ...at, (since - 0.22) / 0.5);
+    glint(x, ...at, (since - 1.05) / 0.6);
     x.globalCompositeOperation = 'lighter';
     x.strokeStyle = light;
     for (const p of since > 0 ? this.sparks : []) {
@@ -399,7 +395,7 @@ export class Gain {
     const at = [this.old.get(key), (size - s) / 2, (size - s) / 2, s, s];
     x.globalAlpha = 1 - 0.35 * away;
     x.drawImage(...at);
-    if (beat > 0.05) metal.white(x, at, beat * 0.6);
+    if (beat > 0.05) flash(x, at, beat * 0.6);
     x.globalAlpha = 1;
   }
   /** each with the picture it belongs to. What was skipped is not made up for, but the level-up itself is always heard */
@@ -647,7 +643,7 @@ export class Rise {
     // light runs over it again and again for as long as somebody looks
     if (land > 3) {
       const s = size;
-      metal.glint(x, this.strike.kept, place.cx - s / 2, place.cy - s / 2, s, s, ((land - 3) % 4) / 0.8);
+      glint(x, this.strike.kept, place.cx - s / 2, place.cy - s / 2, s, s, ((land - 3) % 4) / 0.8);
     }
     // the whole screen flashes as it breaks and as it strikes
     const flash = (t >= BREAK ? 0.35 * Math.exp(-(t - BREAK) * 14) : 0) + (land >= 0 ? 0.6 * Math.exp(-land * 12) : 0);
@@ -678,7 +674,7 @@ export class Rise {
       at = [this.old(size, d), cx - s / 2 + Math.sin(t * 91) * shiver, cy - s / 2 + Math.cos(t * 77) * shiver, s, s];
     x.globalAlpha = smooth((t - 0.3) / 0.15);
     x.drawImage(...at);
-    if (gather > 0.02) metal.white(x, at, 0.7 * gather * gather);
+    if (gather > 0.02) flash(x, at, 0.7 * gather * gather);
     x.globalAlpha = 1;
   }
   old(size, d) {

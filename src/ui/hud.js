@@ -2,13 +2,13 @@
 import { CUT, END } from './flow.js';
 import { clamp, esc } from '../util.js';
 import { BONUS, CAUSE, CORE, QUICK, RUSH, STREAKS, WEAPONS } from '../weapons/data.js';
-import { medals } from '../game/medals.js';
-import { ranking, worth } from '../game/points.js';
+import { ranking } from '../game/points.js';
 import { CASTS, SLOTS } from '../keys.js';
 import { $, replay } from './dom.js';
 import { icon, iconUrl } from './icons.js';
 import { picture } from './emblems.js';
 import { cardHtml } from './ranks.js';
+import { Kills } from './kills.js';
 import { Overlay } from './overlay.js';
 import { Frame } from './frame.js';
 import { Objective } from './objective.js';
@@ -21,6 +21,7 @@ export class Hud {
     this.frame = new Frame();
     this.overlay = new Overlay($('ov'), { ...ctx, frame: this.frame });
     this.overlay.objective = this.objective = new Objective(this);
+    this.kills = new Kills($('points'));
     this.icons = Object.fromEntries(Object.keys(CAUSE).map(k => [k, iconUrl(k)]));
     this.last = {};
     this.t = 0;
@@ -71,32 +72,10 @@ export class Hud {
     this.overlay.hurt(d, p);
   }
   kill(e, v) {
-    this.overlay.medals.add(medals(e), m => m.why?.(e, v.name) || '');
-    const critical = e.c && e.w !== 'knife';
-    this.award(e.c ? (critical ? 'Headshot' : 'Backstab') : 'Killed', v.name, worth(e), critical ? 'headshot' : 'skull');
+    this.kills.kill(e, v.name);
   }
-  /** One line per event. The kill score already includes the medals. */
-  award(what, whom, points, mark = what === 'Assist' ? 'room' : 'check') {
-    const list = $('points'),
-      row = document.createElement('div'),
-      xp = this.game.ledger.eventXP(points),
-      gain = xp ? `<strong>+${xp}<i>XP</i></strong>` : '';
-    row.className = 'reward';
-    row.born = this.t;
-    row.innerHTML = `${icon(mark)}<span>${esc(what)}</span><b dir="auto">${esc(whom)}</b><small>+${points} PTS</small>${gain}`;
-    list.prepend(row);
-    if (list.childElementCount > 2) list.lastChild.remove();
-    this.cls('points', 'low', this.local.scoped > 0.5);
-  }
-  rewards() {
-    const list = $('points');
-    if (!list.firstChild) return;
-    this.cls('points', 'low', this.local.scoped > 0.5);
-    for (const row of list.children) {
-      const age = this.t - row.born;
-      if (age >= 2.1 && !row.classList.contains('out')) row.classList.add('out');
-    }
-    while (list.lastChild && this.t - list.lastChild.born >= 2.4) list.lastChild.remove();
+  award(what, whom, points) {
+    this.kills.award(what, whom, points);
   }
   /** a short line; a headline has the place to itself, so the line comes after it */
   toast(a, b) {
@@ -212,8 +191,7 @@ export class Hud {
   }
   /** no points and medals on top of the final scoreboard */
   hush() {
-    this.overlay.medals.clear();
-    $('points').replaceChildren();
+    this.kills.clear();
   }
   /** wipes everything a match leaves behind */
   clear() {
@@ -247,11 +225,9 @@ export class Hud {
     this.cls('hud', 'off', !on);
     this.score(me);
     this.death(me);
-    const { busy, end } = this.overlay.medals;
-    this.sty('toast', 'top', busy ? `calc(${Math.round(end)} * var(--u))` : ''); // the medals have the better place
     this.objective.dom();
     this.countdown();
-    this.rewards();
+    this.kills.update(dt, this.local.scoped > 0.5);
     if (!on || !this.local.it) return;
     this.ammo();
     const L = this.local;

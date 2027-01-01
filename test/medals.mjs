@@ -1,4 +1,4 @@
-// node test/medals.mjs [out]   strong bullets go through enemies and only those, the medals of every kill, their order on the screen; out: pictures of a full screen -> out/m_*.jpg
+// node test/medals.mjs [out]   strong bullets go through enemies and only those, the medals of every kill, the card on the screen; out: pictures of a full screen -> out/m_*.jpg
 import fs from 'fs';
 import { ok, open, run, solo } from './_page.mjs';
 import { MEDALS, medals } from '../src/game/medals.js';
@@ -62,64 +62,42 @@ ok(shots.weak.kills.length === 2 && shots.weak.kills[1] === 2, `only who really 
 
 // ---------- on the screen
 const show = await p.evaluate(() => {
-  const M = NG.hud.overlay.medals,
+  const H = NG.hud,
+    el = document.getElementById('points'),
     v = [...NG.game.players.values()][1],
-    seen = [],
-    at = [];
-  let t = 0;
-  const step = () => {
-    NG.hud.draw(1 / 60);
-    t += 1 / 60;
-    if (M.now && seen.at(-1) !== M.now.m.id) (seen.push(M.now.m.id), at.push(t));
-  };
-  M.clear();
-  NG.hud.kill({ w: 'awm', c: 1, m: 3, co: 2, ds: 52, rv: 3, run: 1 }, v);
-  const small = M.row.map(r => r.m.id + (r.t < -0.4 ? '' : ' at once')).join();
-  while (t < 12 && M.busy) step();
-  const row = seen.join(' '),
-    all = t,
-    gaps = at.map((x, i) => x - (at[i - 1] ?? 0));
-  // a kill while the last medal is still there: the new one waits its time as well
-  const v2 = { w: 'm4', ai: 1 };
-  NG.hud.kill({ w: 'm4', c: 1 }, v);
-  for (let i = 0; i < 120; i++) step();
-  const kill = t;
-  NG.hud.kill(v2, v);
-  while (t < kill + 3 && seen.at(-1) !== 'airborne') step();
-  const later = t - kill;
-  M.clear();
-  // far more than anybody can read: ordinary ones go straight to the row
-  for (let i = 0; i < 6; i++) NG.hud.kill({ w: 'm4', c: 1, ai: 1, lo: 1, m: i + 1 }, v);
-  const waiting = M.queue.length;
-  NG.hud.hush();
-  return { row, small, all, gaps, later, waiting, left: M.queue.length };
+    step = s => {
+      for (let i = 0; i < s * 60; i++) H.kills.update(1 / 60, false);
+    },
+    title = () => [...el.children].map(c => c.querySelector('h4').textContent).join(' ');
+  H.hush();
+  step(1); // all badges are drawn ahead of their time
+  const t = performance.now();
+  H.kill({ w: 'awm', c: 1, m: 3, co: 2, ds: 52, rv: 3, run: 1 }, v);
+  const cost = performance.now() - t,
+    card = el.firstChild,
+    first = {
+      title: title(),
+      rest: card.querySelectorAll('u').length,
+      named: [...card.querySelectorAll('u')]
+        .map(u => u.textContent)
+        .filter(Boolean)
+        .join()
+    };
+  step(0.5);
+  H.kill({ w: 'm4' }, v);
+  const two = title();
+  for (let i = 0; i < 4; i++) H.kill({ w: 'm4', c: 1 }, v);
+  const most = el.childElementCount;
+  step(3.5);
+  return { first, two, most, cost, gone: !el.childElementCount, name: v.name };
 });
 ok(
-  show.row === 'headshot revenge multi3 collateral' && show.small === 'longshot' && show.all < 7,
-  `the best one comes last, all over after ${show.all.toFixed(1)} s: ${show.row}`
+  show.first.title === 'Collateral+475' && show.first.rest === 4 && show.first.named === 'Triple Kill,Revenge',
+  `one card for a kill, the best medal is its headline: ${JSON.stringify(show.first)}`
 );
-ok(
-  show.gaps[0] > 0.45 && show.gaps[0] < 0.7 && show.gaps.slice(1).every(g => g > 0.9 && g < 1.4),
-  `the kill first, then one medal after the other: ${show.gaps.map(g => g.toFixed(2)).join(', ')} s apart`
-);
-ok(show.later > 0.45 && show.later < 0.7, `the medal of the next kill waits as well: ${show.later.toFixed(2)} s`);
-ok(show.waiting <= 4 && !show.left, 'never more than four wait, and nothing stays for the scoreboard');
-const cost = await p.evaluate(() => {
-  const v = [...NG.game.players.values()][1],
-    o = NG.hud.overlay,
-    T = [];
-  for (let i = 0; i < 240; i++) {
-    if (i % 60 === 0) NG.hud.kill({ w: 'awm', c: 1, m: 5, co: 2, rv: 3, ai: 1 }, v);
-    o.medals.step(1 / 60);
-    const t = performance.now();
-    o.medals.draw(o.x, o.view, o.d, 62 * o.view.u);
-    T.push(performance.now() - t);
-  }
-  NG.hud.hush();
-  T.sort((a, b) => a - b);
-  return [T[120], T[236]];
-});
-ok(cost[0] < 1, `drawing them takes ${cost[0].toFixed(2)} ms, ${cost[1].toFixed(2)} at worst`);
+ok(show.two === `${show.name}+100 Collateral+475`, `the next one takes its place at once: ${show.two}`);
+ok(show.most === 2 && show.gone, 'never more than two, and nothing stays');
+ok(show.cost < 6, `a card takes ${show.cost.toFixed(1)} ms`);
 
 ok(!p.errors.length, 'no errors');
 await b.close();
