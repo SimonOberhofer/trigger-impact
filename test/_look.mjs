@@ -31,7 +31,7 @@ export const look = () => {
   for (const el of document.querySelectorAll('body *')) {
     if (/^(STYLE|SCRIPT|OPTION|path|SPAN)$/.test(el.tagName) && !el.textContent.trim()) continue;
     if (
-      el.closest('#wipe, #loadS, #click, #mapB, #shade, #gl, #ov, .pic canvas') ||
+      el.closest('#wipe, #loadS, #click, #mapB, #shade, #gl, #ov, .done canvas') ||
       !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
     )
       continue;

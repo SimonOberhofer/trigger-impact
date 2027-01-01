@@ -108,6 +108,7 @@ const out = await p.evaluate(() => {
     run(1 / 60);
   };
   place(A, 5);
+  A.traits = NG.rules.TRAITS; // the last plate of a Ranger would take all of it
   cast('slam');
   ok(!me.got.some(Boolean), 'the streak is used up');
   run(1);
@@ -362,7 +363,7 @@ const out = await p.evaluate(() => {
     if (!A.alive) G.spawn(A);
     Object.assign(L, { ads });
     Object.assign(L.mv, { grounded: !air, airT: air });
-    A.safe = 0;
+    Object.assign(A, { safe: 0, traits: NG.rules.TRAITS }); // no Ranger, whose last plate takes the whole shot
     G.handle(me.id, { k: 'hit', t: A.id, d: 400, c: 0, w, q: [0, 0, 1], ...G.style(me) });
     const { e } = G.replay.events.filter(x => x.e.k === 'kill').at(-1);
     return `${e.ns || 0}${e.ai || 0}`;
