@@ -15,7 +15,7 @@ import { badge, crest } from './badges.js';
 
 /** picture of a weapon, a perk on the plate of its colour, or the icon of anything else */
 export const picture = (id, icons) =>
-  WEAPONS[id] ? `<img src="${icons[id] || ''}" alt="">` : PERKS[id] ? badge(PERKS[id].col, pathOf(id)) : icon(id);
+  WEAPONS[id] ? `<img src="${icons[id] || ''}" alt="">` : PERKS[id] ? badge(PERKS[id].col, pathOf(id), 'ic') : icon(id);
 /** the colours in the order of the page, the parts with the perks, and which of PARTS opens their common page */
 const COLOURS = Object.keys(BONUS),
   TRIO = PARTS.filter(p => p.info === PERKS),

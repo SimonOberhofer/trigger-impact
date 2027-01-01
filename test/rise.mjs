@@ -30,7 +30,7 @@ const { outputFiles } = await esbuild.build({
       /** a match of so many points by source that began with so much XP */
       T.match = (xp, from, more, prestige = 0) => {
         const r = { pts: Object.values(from).reduce((a, b) => a + b, 0), done: true, won: true, humans: true, ...more };
-        G.me.from = from; T.finish.open = false; heard.length = 0; T.finish.gained = { before: { xp, prestige }, after: { xp: xp + xpOf({ ...r, win: r.won }), prestige }, r }; T.finish.draw(true, false, { sub: 'You win' });
+        G.me.from = from; T.finish.presented = null; heard.length = 0; T.finish.gained = { before: { xp, prestige }, after: { xp: xp + xpOf({ ...r, win: r.won }), prestige }, r }; T.finish.draw(true, false, { sub: 'You win' });
       };
       T.step = (sec, d = 1 / 60) => { for (let t = 0; t < sec - 1e-6; t += d) { G.time += d; T.finish.draw(true, false, { sub: 'You win' }); } };
       T.wait = (sec, d = 1 / 60) => { for (let t = 0; t < sec - 1e-6; t += d) T.rise.frame(d); };
@@ -131,7 +131,7 @@ const calm = await get(() => {
   return n;
 });
 ok(calm === 0, 'nothing is touched once it stands');
-await get(() => ((T.finish.gained = null), (T.finish.open = false), T.step(0.1)));
+await get(() => ((T.finish.gained = null), (T.finish.presented = null), T.step(0.1)));
 ok(await get(() => document.getElementById('gain').hidden), 'a match that gives nothing shows nothing');
 
 // ---------- level-ups

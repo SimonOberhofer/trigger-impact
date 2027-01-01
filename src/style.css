@@ -4065,7 +4065,7 @@ body:has(#custom:not([hidden])) #shade {
 .bn.out {
   background: rgba(22, 21, 20, 0.8);
 }
-.bn.out :is(img, .ic, .badge) {
+.bn.out :is(img, .ic) {
   visibility: hidden;
 }
 .bn.out b {
@@ -4237,6 +4237,7 @@ body:is(.sum, .rows) #menu #loadout {
   width: 100%;
 }
 #kits .badge {
+  height: auto;
   width: min(20 * var(--m), 2.5vh);
 }
 /* the parts of this loadout: what each is for, what is in it */
@@ -4431,13 +4432,14 @@ body.sum #shade {
   column-gap: min(16 * var(--m), 1.1vw);
   padding-block: 0;
 }
-.slot.say > :is(.ic, .badge) {
+.slot.say > .ic {
   grid-area: 1 / 1 / 6 / 2;
   align-self: center;
   width: min(44 * var(--m), 5.4vh);
   height: auto;
 }
 .slot.say > .badge {
+  max-height: none;
   width: min(62 * var(--m), 7.4vh);
 }
 .slot.say > small {
@@ -4806,7 +4808,7 @@ body.sum #shade {
   padding: calc(6 * var(--m)) calc(16 * var(--m)) calc(6 * var(--m)) calc(18 * var(--m));
   text-align: left;
 }
-.say .look :is(.ic, .badge) {
+.say .look .ic {
   grid-area: 1 / 1 / 5 / 2;
   align-self: center;
   width: min(46 * var(--m), 5.6vh);
@@ -5009,7 +5011,7 @@ body.sum #shade {
   align-content: center;
   gap: 0.35em 0.7em;
 }
-#kit :is(.ic, .badge) {
+#kit .ic {
   width: min(3.5vh, 2vw);
   height: min(3.5vh, 2vw);
   color: var(--c, inherit);
