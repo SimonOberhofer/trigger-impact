@@ -26,7 +26,7 @@ export const LocalStreaks = {
   earned(tier) {
     const S = STREAKS[this.me.got[tier]];
     this.pick = tier;
-    this.hud.toast(`${S.name} ready`, this.input.press(this.input.usingPad ? 'super' : CASTS[tier]));
+    this.hud.tell(`${S.name} ready`, this.input.press(this.input.usingPad ? 'super' : CASTS[tier]), this.me.got[tier]);
   },
   /** the one the other button goes to, -1 unless several are ready */
   otherTier() {

@@ -1,6 +1,7 @@
 // The settings: a tab for each group, and one for the keys, which lives in controls.js.
 import { Controls } from './controls.js';
 import { $, ON_OFF, seg } from './dom.js';
+import { arrive } from './motion.js';
 
 const pct = v => Math.round(v * 100) + ' %',
   two = v => (+v).toFixed(2),
@@ -85,6 +86,8 @@ export class Settings {
     this.open(this.tab);
   }
   open(tab) {
+    const at = id => TABS.findIndex(([t]) => t === id),
+      by = at(tab) - at(this.tab);
     this.tab = tab;
     const keys = tab === 'keys';
     for (const b of $('setT').children) {
@@ -95,6 +98,7 @@ export class Settings {
     $('setl').hidden = keys;
     for (const id of ['keys', 'keyT', 'bKeys']) $(id).hidden = !keys;
     this.controls.show(keys);
+    if (by) arrive([$('setl'), $('keys')], { back: by < 0 });
   }
   enter() {
     draw(this.menu);

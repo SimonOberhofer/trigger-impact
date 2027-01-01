@@ -92,7 +92,7 @@ const cam = async () => {
   await run(p, 0.5);
   await shot('dead');
   ok(await until('G.replay.clip', 1), 'the killcam starts');
-  ok(await get(() => document.getElementById('slash').className !== '' && NG.hud.frame.bars === 1), 'behind a cut');
+  ok(await get(() => document.getElementById('cut').className !== '' && NG.hud.frame.bars === 1), 'behind a cut');
   // the picture closest to the kill, and which way its camera looks
   const watch = `const { replay: r } = NG.game, gap = r.clip ? Math.abs(r.t - r.clip.kill) : 9;
     if (gap < (window.gap ?? 9)) { window.gap = gap; window.rode = !!r.ride; window.view = NG.R.camera.getWorldDirection(NG.game.me.s.p.clone()); }`;

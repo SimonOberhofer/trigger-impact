@@ -1,5 +1,5 @@
 // Headline made of splinters. The word is cut into triangles that fly apart when something hits them and spring back into place. Between two pages it
-// is the strokes of slash.js that hit it: the old word breaks where they pass, and the next one closes up behind them.
+// loosens from one side to the other, and the next one closes up behind it.
 import { PAGE } from './flow.js';
 import { clamp } from '../util.js';
 import { FONT, WHITE } from './dom.js';
@@ -49,9 +49,9 @@ export class Shards {
             ...c,
             life: 1,
             wait: this.passes(c.cx),
-            vx: c.vx + way * (300 + Math.random() * 900) * this.d,
-            vy: c.vy + (Math.random() - 0.6) * 700 * this.d,
-            vr: (Math.random() - 0.5) * 16
+            vx: c.vx + way * (100 + Math.random() * 250) * this.d,
+            vy: c.vy + (Math.random() - 0.6) * 250 * this.d,
+            vr: (Math.random() - 0.5) * 5
           }));
     // The front-page logo has a wider canvas than a page heading.
     this.oldScale = Math.min(1, this.w / this.src.width, this.h / this.src.height);
@@ -78,10 +78,10 @@ export class Shards {
     const cap = x.measureText('H').actualBoundingBoxAscent;
     x.fillText(this.word, 0, cap + (h - cap) * 0.5);
   }
-  /** seconds until the strokes are at a place of the field, which takes up the left half of the page */
+  /** seconds until the change is at a place of the word */
   passes(x) {
     const k = clamp(x / this.w, 0, 1);
-    return PAGE.time * (this.way > 0 ? 0.05 + 0.2 * k : 0.55 - 0.3 * k);
+    return PAGE.time * 0.5 * (this.way > 0 ? k : 1 - k);
   }
   build(fly) {
     const { w, h, src } = this,
@@ -133,11 +133,11 @@ export class Shards {
             grow = 1 + 1.2 / Math.sqrt(step),
             c = { cx, cy, p: t.map(([X, Y]) => [(X - cx) * grow, (Y - cy) * grow]), ox: 0, oy: 0, r: 0, vx: 0, vy: 0, vr: 0, wait: 0 };
           if (fly) {
-            // dragged along by the strokes, they spring back to where they belong
-            c.ox = this.way * (0.06 + Math.random() * 0.16) * w;
-            c.oy = (Math.random() - 0.5) * h * 0.5;
-            c.r = (Math.random() - 0.5) * 2.4;
-            c.wait = this.passes(cx) + 0.05;
+            // a little beside where they belong, they spring back there
+            c.ox = this.way * (0.02 + Math.random() * 0.05) * w;
+            c.oy = (Math.random() - 0.5) * h * 0.2;
+            c.r = (Math.random() - 0.5) * 0.9;
+            c.wait = this.passes(cx);
           }
           this.cells.push(c);
         }

@@ -8,6 +8,7 @@ import { mapOf } from '../maps/index.js';
 import { STREAKS, THROWS, WEAPONS } from '../weapons/data.js';
 import { esc } from '../util.js';
 import { $, fill, seg } from './dom.js';
+import { arrive } from './motion.js';
 import { picture as medal } from './emblems.js';
 import { icon } from './icons.js';
 import { picture } from './loadout.js';
@@ -141,10 +142,13 @@ export class AccountPage {
     name.onkeydown = e => e.key === 'Enter' && this.note && then();
   }
   open(tab) {
+    const at = id => TABS.findIndex(([t]) => t === id),
+      by = at(tab) - at(this.tab);
     this.tab = tab;
     this.draw();
     $('acL').scrollTop = 0;
     if (tab === TABS[0][0]) this.road.center();
+    if (by) arrive([$('acName'), $('acL'), $('way')], { back: by < 0 });
   }
   /** the same keys as on the loadout page */
   key(e) {
@@ -272,7 +276,7 @@ export class AccountPage {
         .filter(([id, [k]]) => ARMS[id] && k)
         .sort(([, a], [, b]) => b[0] - a[0]),
       best = arms.find(([id]) => WEAPONS[id])?.[0],
-      fact = ([name, value, more = '']) => `<div><small>${name}</small><b>${value}</b>${more}</div>`,
+      fact = ([name, value, more = '']) => `<div><small>${name}</small><b class="n">${value}</b>${more}</div>`,
       { icons } = this.menu.hud;
     if (!modes.length) return this.nothing('Your first match begins this page.');
     return (
@@ -331,7 +335,10 @@ export class AccountPage {
     const own = this.got.totals.medals || {},
       ids = Object.keys(MEDALS);
     return `<h2>${ids.filter(id => own[id]).length} of ${ids.length}</h2><div id="acM">${ids
-      .map(id => `<div${own[id] ? '' : ' class="none"'}><i data-medal="${id}"></i><b>${MEDALS[id].name}</b><small>${whole(own[id])}</small></div>`)
+      .map(
+        id =>
+          `<div${own[id] ? '' : ' class="none"'}><i data-medal="${id}"></i><b>${MEDALS[id].name}</b><p>${MEDALS[id].how}</p><small>${whole(own[id])}</small></div>`
+      )
       .join('')}</div>`;
   }
   // the card

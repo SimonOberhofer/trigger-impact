@@ -129,7 +129,7 @@ export const IMPACT_REQUESTS = {
 export const IMPACT_EVENTS = {
   /** p is where nobody should be, and has s seconds to come back */
   stray(e) {
-    if (e.id === this.myId) this.local.hud.toast('Come back down', `${e.s} seconds`);
+    if (e.id === this.myId) this.local.hud.tell('Come back down', `${e.s} seconds`);
   },
   hook(e) {
     const p = this.players.get(e.id);

@@ -37,10 +37,10 @@ ok((await now()) === 'awm', 'Enter equips it there and leads back');
 await js(() => document.querySelector('.look[data-id=aa12]').click());
 await js(() => document.querySelector('.insp[data-id=awm]').click());
 await press('Digit7');
-await p.waitForFunction(() => document.getElementById('toast').textContent, null, { timeout: 8000, polling: 100 }).catch(() => {}); // it waits for a headline to go
+await p.waitForFunction(() => document.getElementById('points').textContent, null, { timeout: 8000, polling: 100 }).catch(() => {});
 ok(
-  (await gun()) === `${pri},${spe}` && /next life/.test(await p.textContent('#toast')),
-  'during a life it waits: ' + (await p.textContent('#toast'))
+  (await gun()) === `${pri},${spe}` && /next life/.test(await p.textContent('#points')),
+  'during a life it waits: ' + (await p.textContent('#points'))
 );
 await js(() => NG.game.kill(NG.game.me, NG.game.roster[1], 'ak', false));
 await run(p, 0.2, '', false);

@@ -1,5 +1,6 @@
 // The HUD: score, health, ammunition, abilities, countdown, kill lines, the replay titles and the kill feed. Canvas parts live in overlay.js.
 import { CUT, END } from './flow.js';
+import { knock, leave, shift } from './motion.js';
 import { clamp, esc } from '../util.js';
 import { ABILITIES, BONUS, CAUSE, CORE, QUICK, RUSH, STREAKS, WEAPONS } from '../weapons/data.js';
 import { colourOf } from '../game/perks.js';
@@ -12,7 +13,7 @@ import { cardHtml } from './ranks.js';
 import { Kills } from './kills.js';
 import { Overlay } from './overlay.js';
 import { Frame } from './frame.js';
-import { slash } from './slash.js';
+import { cut } from './cut.js';
 import { Objective } from './objective.js';
 
 /** so many medals of the best play are shown with whoever did it */
@@ -25,7 +26,7 @@ export class Hud {
     this.frame = new Frame();
     this.overlay = new Overlay($('ov'), { ...ctx, frame: this.frame });
     this.overlay.objective = this.objective = new Objective(this);
-    this.kills = new Kills($('points'));
+    this.kills = new Kills($('points'), $('medals'));
     this.icons = Object.fromEntries(Object.keys(CAUSE).map(k => [k, iconUrl(k)]));
     this.last = {};
     this.t = 0;
@@ -41,10 +42,12 @@ export class Hud {
     this.overlay.resize(innerWidth, innerHeight, u);
   }
   // DOM writes only when a value has changed
+  /** returns whether it was another one */
   txt(id, v, html) {
-    if (this.last[id] === v) return;
+    if (this.last[id] === v) return false;
     this.last[id] = v;
     $(id)[html ? 'innerHTML' : 'textContent'] = v;
+    return true;
   }
   sty(id, p, v) {
     const k = id + p;
@@ -81,7 +84,11 @@ export class Hud {
   award(what, whom, points) {
     this.kills.award(what, whom, points);
   }
-  /** a short line; a headline has the place to itself, so the line comes after it */
+  /** an answer to what one does oneself, at the bottom. mark: an icon */
+  tell(title, sub, mark) {
+    this.kills.tell(title, sub, mark);
+  }
+  /** news of the match, in a line at the top; a headline has the place to itself, so the line comes after it */
   toast(a, b) {
     clearTimeout(this.later);
     if (
@@ -113,8 +120,9 @@ export class Hud {
       .filter(Boolean)
       .join('');
     $('feed').append(d);
-    while ($('feed').children.length > 5) $('feed').firstChild.remove();
-    setTimeout(() => d.remove(), 5000);
+    const all = $('feed').children;
+    if (all.length > 5) shift($('feed'), () => all[0].remove());
+    setTimeout(() => leave(d), 5000);
   }
   died(e, b) {
     const w = WEAPONS[e.w]?.name || CAUSE[e.w] || '',
@@ -146,7 +154,7 @@ export class Hud {
   }
   /** the field of the cut stays shut and announces the best play in the colour of whoever it belongs to */
   sting(color) {
-    slash.say(['Play of', 'the Game'], color);
+    cut.say(['Play of', 'the Game'], color);
     this.sound.play(CUT.cue, { vol: 0.5, rate: 0.8, wet: 0.2 });
     this.sound.play(CUT.slam, { vol: 0.7, rate: 0.7, vary: 0, wet: 0.25, delay: 0.1 });
   }
@@ -244,7 +252,7 @@ export class Hud {
     this.death(me);
     this.objective.dom();
     this.countdown();
-    this.kills.update(dt, this.local.scoped > 0.5);
+    this.kills.update(dt);
     if (!on || !this.local.it) return;
     this.ammo();
     const L = this.local;
@@ -292,7 +300,7 @@ export class Hud {
       ['a', L],
       ['b', R]
     ]) {
-      this.txt('s' + k, String(q.v));
+      if (this.txt('s' + k, String(q.v)) && q.v) knock('s' + k);
       this.txt('n' + k, q.n);
       this.sty('b' + k, 'width', Math.min(100, (q.v / full) * 100) + '%');
       this.sty('b' + k, 'background', q.c);

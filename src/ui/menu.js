@@ -1,6 +1,7 @@
 // Menu screens and the way between them: home, loadout, maps, pause, settings.
 import { CUT, PAGE, styleFlow } from './flow.js';
-import { slash, sweep } from './slash.js';
+import { arrive, Marks } from './motion.js';
+import { cut } from './cut.js';
 import { COLORS, MODES, SEATS } from '../game/player.js';
 import { MAPS, mapOf } from '../maps/index.js';
 import { EVEN } from '../game/vote.js';
@@ -66,6 +67,7 @@ export class Menu {
     this.custom = new CustomPage(this);
     this.page = new AccountPage(this);
     this.rise = new Rise(this);
+    new Marks($('menu'));
     for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => this.back();
     document.body.addEventListener('click', e => {
       this.sound.init();
@@ -114,11 +116,11 @@ export class Menu {
     this.screen = s;
     clearTimeout(this.going);
     // the page stays until the cut has covered it
-    if (!s && covered && !slash.shut) this.going = setTimeout(() => this.dress(s), CUT.close * 1000);
+    if (!s && covered && !cut.shut) this.going = setTimeout(() => this.dress(s), CUT.close * 1000);
     else this.dress(s);
     const back = !s || this.from[was] === s;
     if (s) {
-      if (!this.game.loading) slash.clear(); // a page has the screen to itself
+      if (!this.game.loading) cut.clear(); // a page has the screen to itself
       this.title.set(this.titles[s], back);
       if (s === 'home') this.refresh();
       if (s === 'loadout') this.loadout.enter(quick);
@@ -128,10 +130,9 @@ export class Menu {
       if (s === 'account') this.page.enter();
       if (s === 'home' || s === 'lobby') this.account.sync(); // what was changed during the match
     }
-    if (!covered && was !== s && !quick && !(was === 'loadout' && this.loadout.quick && !s)) {
-      sweep($('menu'), back);
-      this.sound.ui(PAGE.cue);
-    }
+    if (covered || was === s) return;
+    if (!quick && !(was === 'loadout' && this.loadout.quick && !s)) this.sound.ui(PAGE.cue);
+    if (s) arrive($('menu'), { back });
   }
   /** what stands on the page with this screen */
   dress(s) {
