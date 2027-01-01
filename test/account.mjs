@@ -294,6 +294,7 @@ if (part('menu')) {
   R = await road();
   ok(R.now === (await p.evaluate(() => NG.menu.progress.level.level)) && R.got === R.now - 1 && R.seen, 'and later on the road begins there');
   await tab('stats');
+  await p.waitForFunction(() => /Matches121/.test(document.getElementById('acL').textContent), null, { timeout: 8000, polling: 100 }).catch(() => {}); // they count up
   const stats = await text('acL');
   ok(/Matches121Wins4033 %K\/D1.50Accuracy30 %Time played22 h 30 min.*AWM/.test(stats), 'the figures are added up from all modes');
   await tab('card');

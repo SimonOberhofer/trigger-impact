@@ -409,6 +409,7 @@ async function boot() {
     /** a round begins: which side one is on this time. It stays for the whole countdown, and in the first round takes the place of
      *  the map's name */
     begins(title, sub, sign) {
+      hud.hush(); // what the last round brought has made room
       big(title, sub, sign);
       sound.play('captured', { vol: 0.4, wet: 0.2, vary: 0 });
     },
