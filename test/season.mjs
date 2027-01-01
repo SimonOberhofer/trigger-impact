@@ -20,7 +20,7 @@ const play = (p, run) =>
   p.evaluate(
     ([{ mode, n, map }, min, skill, set, natures]) => {
       const { game: G, rules, sound } = NG,
-        st = { len: [], lead: [], end: [], parts: {}, guns: {}, cause: {}, sum: {} },
+        st = { len: [], lead: [], end: [], parts: {}, guns: {}, cause: {}, calls: {}, sum: {} },
         add = (o, key, i, x = 1) => ((o[key] ||= [0, 0, 0])[i] += x),
         sum = (key, x, N = 1) => (((st.sum[key] ||= [0, 0])[0] += x), (st.sum[key][1] += N));
       if (set && !window.__set) {
@@ -91,7 +91,10 @@ const play = (p, run) =>
                 add(st.parts, id, i);
           }
         }
-        if (e.k === 'sup') sum('streaks used a match', 1, 0);
+        if (e.k === 'sup') {
+          sum('streaks used a match', 1, 0);
+          add(st.calls, e.u, 0);
+        }
         if (e.k === 'plate') sum('plates by hand a match', 1, 0);
         if (e.k === 'pk-' && e.b >= 0) sum('boxes a match', 1, 0);
         if (e.k === 'ms' && e.s?.won && st.round !== e.s.n + ':' + st.len.length) {
@@ -109,6 +112,7 @@ const play = (p, run) =>
             'kills a match',
             G.roster.reduce((k, q) => k + q.k, 0)
           );
+          for (const q of G.roster) if (q.bot) sum('points a player a match', q.pts);
           for (const k of ['streaks used a match', 'plates by hand a match', 'boxes a match']) sum(k, 0, 1);
         }
         on(e);
@@ -170,6 +174,13 @@ for (const mode of modes)
         .map(([k, [x, d]]) => (/^round/.test(k) ? `${k} ${x}` : `${k} ${((100 * x) / all).toFixed(1)}%${d ? `@${Math.round(d / x)}m` : ''}`))
         .join(' ')
     );
+    // what one call brings: how many of the kills in the row above are its own
+    const calls = Object.entries(join(runs, 'calls')).sort((a, b) => b[1][0] - a[1][0]);
+    if (calls.length)
+      console.log(
+        'calls: ' +
+          calls.map(([k, [n]]) => `${k} ${n}${join(runs, 'cause')[k] ? ` (${(join(runs, 'cause')[k][0] / n).toFixed(1)} kills each)` : ''}`).join(' ')
+      );
   }
 const table = key =>
   Object.entries(join(done, key))

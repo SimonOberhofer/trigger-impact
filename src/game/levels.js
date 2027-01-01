@@ -8,8 +8,9 @@ export const TOP_LEVEL = 50;
 export const XP = { end: 500, win: 250, alone: 0.5 };
 export const xpOf = ({ pts, done, win, humans }) => Math.round((pts + (done ? XP.end + (win ? XP.win : 0) : 0)) * (humans ? 1 : XP.alone));
 
-/** XP from this level to the next: one match at first, and every step a little longer. With other people a match brings about 2200 XP in the mean
- *  of all modes (measured with bots, eight in a match), so level 10 takes about 8 of them and level 50 about 150 */
+/** XP from this level to the next: one match at first, and every step a little longer. With other people a match brings about 3500 XP in the
+ *  modes with kills in one go and about 2400 in the ones with rounds (measured with bots, eight in a match), so level 10 takes about 6 of them and
+ *  level 50 about 110 */
 const FIRST = 1000,
   MORE = 240;
 const stepOf = level => FIRST + MORE * (level - 1);

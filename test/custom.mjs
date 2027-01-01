@@ -179,8 +179,8 @@ if (part('rules')) {
     'no streaks'
   );
   ok(
-    (await kits({ steps: 'few' })).every(k => k.str === '2 4 6') && (await kits({ steps: 'many' })).every(k => k.str === '5 10 15'),
-    'streaks at 2 4 6 and at 5 10 15'
+    (await kits({ steps: 'few' })).every(k => k.str === '2 3 5') && (await kits({ steps: 'many' })).every(k => k.str === '5 10 15'),
+    'streaks at 2 3 5 and at 5 10 15'
   );
   const own = std[0],
     ban = [own.pri, own.t1, own.p1, own.ids[0]];

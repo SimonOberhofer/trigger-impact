@@ -80,7 +80,7 @@ export const BOMB = {
     }
     if (ms.ph === 'set' && old && old.ph !== 'set')
       this.ui.news('Bomb planted', mine ? `Guard it at ${LETTERS[ms.i]}` : `Defuse it at ${LETTERS[ms.i]}`);
-    if (ms.won && old && !old.won) this.ui.round(ms.won[0], HOW[ms.won[1]]);
+    this.rule.ended.call(this, old, HOW);
     if (old?.who !== ms.who) {
       this.deedAt = this.time;
       this.deedN = 0;

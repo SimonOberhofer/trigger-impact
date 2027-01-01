@@ -3,6 +3,7 @@
 import { V } from '../../util.js';
 import { POWER } from '../../weapons/data.js';
 import { SEATS } from '../player.js';
+import { POINTS } from '../points.js';
 
 /** seconds between two rounds */
 const BREAK = 3.5;
@@ -89,6 +90,13 @@ export const ROUNDS = {
     this.say({ ph: 'over', who: -1, won: [t, how] });
     this.scores();
     this.checkEnd(how === 'out');
+  },
+  /** everybody: tells it once, after any change, when a round has been won. how: what each way to win is called */
+  ended(old, how) {
+    const { won } = this.ms;
+    if (!won || !old || old.won) return;
+    this.ui.round(won[0], how[won[1]]);
+    for (const p of this.players.values()) if (p.team === won[0]) p.earn('capture', POINTS.round);
   },
   /** host: whether there is nothing else to do because the round is over, or one team is down */
   resting(dt) {

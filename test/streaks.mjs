@@ -112,7 +112,7 @@ await p.evaluate(() => {
     me = G.me;
   G.req({ k: 'load', pri: 'm4', spe: 'awm', s1: 'uav', s2: 'strike', s3: 'drone' });
   life();
-  ok(me.need.join() === '3,6,9' && me.str.join() === 'uav,strike,drone', 'three tiers: ' + me.str + ' at ' + me.need);
+  ok(me.need.join() === '3,5,7' && me.str.join() === 'uav,strike,drone', 'three tiers: ' + me.str + ' at ' + me.need);
   kill('m4', 2);
   ok(me.run === 2 && !me.got.some(Boolean), 'two kills are not enough');
   document

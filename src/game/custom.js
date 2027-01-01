@@ -39,7 +39,7 @@ export const CUSTOM = [
   { key: 'streaks', block: 'Loadout', name: 'Streaks', std: 1, not: ['gun', 'fight'], list: [[1, 'On'], [0, 'Off', 'No streaks']] },
   {
     key: 'steps', block: 'Loadout', name: 'Kills for streaks', std: 'usual', not: ['gun', 'fight'],
-    list: [['few', '2 4 6', 'Streaks at 2, 4 and 6 kills'], ['usual', TIERS.join(' ')], ['many', '5 10 15', 'Streaks at 5, 10 and 15 kills']]
+    list: [['few', '2 3 5', 'Streaks at 2, 3 and 5 kills'], ['usual', TIERS.join(' ')], ['many', '5 10 15', 'Streaks at 5, 10 and 15 kills']]
   },
   { key: 'heavy', block: 'Loadout', name: 'Power-ups on the map', std: 1, not: ['gun', 'fight'], list: [[1, 'On'], [0, 'Off', 'No power-ups']] },
 
@@ -108,7 +108,7 @@ export const PRESETS = [
 
 /** which weapons a choice of `guns` lets in; what is not in here lets in all of them */
 const KINDS = { sniper: w => !!w.fullScope, shotgun: w => /shotgun/i.test(w.type), revolver: w => w.type === 'Revolver', knife: () => false },
-  STEPS = { few: [2, 4, 6], usual: TIERS, many: [5, 10, 15] };
+  STEPS = { few: [2, 3, 5], usual: TIERS, many: [5, 10, 15] };
 /** what can be banned one by one: [heading, table, ids]. The knife is always there */
 export const BANNABLE = [
   ['Weapons', WEAPONS, [...PRIMARY, ...SPECIAL]],
