@@ -115,12 +115,5 @@ await p.evaluate(() => {
 });
 await run(p, 0.6);
 await shot('dead');
-await p.evaluate(() => {
-  NG.game.left = 0.01;
-  window.__raf = true;
-  window.__f && requestAnimationFrame(window.__f);
-});
-await p.waitForTimeout(5000);
-await p.screenshot({ path: '/tmp/h_end.jpg', type: 'jpeg', quality: 85 });
 console.log(p.errors.length ? 'FAILED' : 'hud ok');
 await b.close();
