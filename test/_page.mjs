@@ -10,7 +10,10 @@ export async function open({ url = DEV, w = 1280, h = 720, settings = {}, manual
   const p = await b.newPage({ viewport: { width: w, height: h } });
   p.errors = [];
   p.on('pageerror', e => p.errors.push(e.stack.slice(0, 600)) && console.log('ERR', e.stack.slice(0, 600)));
-  p.on('console', m => m.type() === 'error' && p.errors.push(m.text()) && console.log('CONSOLE', m.text().slice(0, 400)));
+  p.on(
+    'console',
+    m => m.type() === 'error' && p.errors.push(m.text()) && console.log('CONSOLE', m.text().slice(0, 400), m.location().url.slice(0, 120))
+  );
   if (init) await p.addInitScript(init, arg);
   await p.addInitScript(
     ([s, manual]) => {

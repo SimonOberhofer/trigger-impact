@@ -21,7 +21,7 @@ const spot = (k, t) => {
 };
 
 /** The floor of every part as metres above c, NaN where it does not belong: part k, t is number k * turns + t */
-export function* groundOf(col, c, pads = []) {
+function* groundOf(col, c, pads = []) {
   const floor = new Float32Array(T * K).fill(NaN),
     tried = new Set(),
     line = [];

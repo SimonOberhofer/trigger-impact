@@ -75,6 +75,10 @@ export const Pickups = {
       m = weaponModel(HEAVY).group;
       m.scale.setScalar(1.25);
       m.rotation.z = 0.3;
+    } else if (e.y === 'core') {
+      m = prop('core');
+      m.scale.setScalar(1.8); // it is seen from the other end of the map
+      m.rotation.z = 0.25;
     } else m = prop(e.y === 'brick' ? 'ammo' : e.y, e.tm !== undefined && e.tm !== this.own);
     if (THROWS[e.y]) m.rotation.set(-1.1, rnd(6.28), 0); // it sticks in the ground
     g.add(m);
