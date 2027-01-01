@@ -2,6 +2,7 @@
 // camera goes round them slowly. What stands beside them on the screen is in ui/finish.js.
 import { STAND } from './ui/flow.js';
 import * as THREE from 'three';
+import { Flora } from './flora.js';
 import { Avatar } from './avatar.js';
 import { HEIGHTS, SIZE } from './plinths.js';
 import { WINNERS } from './spot.js';
@@ -61,10 +62,9 @@ export class Podium {
     world.scene.add(this.g);
     world.stand(stand);
     for (const [slot, g] of stand.parts) put(g, mats[slot]);
-    for (const { mesh, slot, sort, m } of stand.leaves) {
-      mesh.material = surf.plant(slot, sort);
-      mesh.geometry.instanceCount = m;
-      this.g.add(mesh);
+    for (const plot of stand.leaves) {
+      plot.geo.instanceCount = plot.m;
+      this.g.add(Flora.mesh(plot, surf));
     }
     this.cast.forEach((c, i) => {
       const [x, z] = PLACES[i],

@@ -37,15 +37,23 @@ export class Space {
     };
   }
   /** the next map: what measure() and cover() have found out about it */
-  use({ sdf, lo, size, roof, box }) {
-    const { u } = this;
+  use({ near, n, lo, size, roof, w, h, box }) {
+    const { u } = this,
+      ready = tex => {
+        tex.minFilter = tex.magFilter = THREE.LinearFilter;
+        tex.unpackAlignment = 1;
+        tex.needsUpdate = true;
+        return tex;
+      },
+      sdf = new THREE.Data3DTexture(near, ...n);
+    sdf.format = THREE.RedFormat;
     u.sdf.value?.dispose();
-    u.sdf.value = sdf;
+    u.sdf.value = ready(sdf);
     this.under = [];
     u.sLo.value.copy(lo);
     u.sSize.value.copy(size);
     u.roof.value.dispose();
-    u.roof.value = roof;
+    u.roof.value = ready(new THREE.DataTexture(roof, w, h, THREE.RedFormat, THREE.HalfFloatType));
     u.roofBox.value.copy(box);
   }
   /** distance to the next triangle in every cell; only cells within reach of a triangle are touched */
@@ -139,12 +147,7 @@ export class Space {
           data[i] = edge ? 255 : (Math.sqrt(Math.max(0, far[i])) / REACH) * 255;
         }
     }
-    const tex = new THREE.Data3DTexture(data, nx, ny, nz);
-    tex.format = THREE.RedFormat;
-    tex.minFilter = tex.magFilter = THREE.LinearFilter;
-    tex.unpackAlignment = 1;
-    tex.needsUpdate = true;
-    return { sdf: tex, lo, size: V(nx, ny, nz).multiplyScalar(CELL) };
+    return { near: data, n, lo, size: V(nx, ny, nz).multiplyScalar(CELL) };
   }
   /** height of the highest thing at every place: snow and leaves end there instead of falling through a roof */
   static *cover(col, bounds) {
@@ -162,11 +165,7 @@ export class Space {
         data[j * w + i] = THREE.DataUtils.toHalfFloat(hit ? hit.point.y : -40);
       }
     }
-    const tex = new THREE.DataTexture(data, w, h, THREE.RedFormat, THREE.HalfFloatType);
-    tex.minFilter = tex.magFilter = THREE.LinearFilter;
-    tex.unpackAlignment = 1;
-    tex.needsUpdate = true;
-    return { roof: tex, box: new THREE.Vector4(-X, -Z, w * TILE, h * TILE) };
+    return { roof: data, w, h, box: new THREE.Vector4(-X, -Z, w * TILE, h * TILE) };
   }
   /** Something new stands on the map, and corners and the ground around it get their shade. at, home: from its space to the world and back, solids: boxes in there. null: it is gone */
   put(stand) {

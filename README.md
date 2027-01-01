@@ -119,7 +119,7 @@ How fast everybody moves is in `src/physics.js` (`MOVE`, `FEET`, `SLIDE`).
 
 ## Tests
 
-`npm test` builds and runs the quick ones in about a minute and a half, the same as before every update of the website. `npm run test:all` runs everything that can fail by itself. `node test/run.mjs kill scope` runs only these, several at the same time; what they said is in `dist/tests/`.
+`npm test` builds and runs the quick ones in about a minute and a half, most of them also before every update of the website. `npm run test:all` runs everything that can fail by itself. `node test/run.mjs kill scope` runs only these, several at the same time; what they said is in `dist/tests/`.
 
 To run a script by hand, build with `npm run dev` first. Every test is a script in `test/` and explains itself in its first line, for example:
 

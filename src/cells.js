@@ -43,19 +43,20 @@ export class Cells {
     this.camera = null;
     this.all = false; // leaves nothing out, for the test
   }
-  /** Sorts the triangles of these meshes, bit by bit. The corners stay where they are, because the baked light is stored in their order */
-  static *parts(meshes, { x, z }) {
+  /** Sorts the triangles of these pieces (`geo`), bit by bit, and gives each its `first`: the first triangle of each square. The corners stay where they
+   *  are, because the baked light is stored in their order */
+  static *parts(pieces, { x, z }) {
     const cells = new Cells(),
       boxes = new Map(),
       [mx, mz] = [x, z].map(v => Math.max(SIZE, (v * 2) / SIDE)),
       square = (v, m) => Math.min(SIDE - 1, Math.max(0, Math.floor(v / m + SIDE / 2)));
-    for (const mesh of meshes) {
-      const { index, attributes } = mesh.geometry,
+    for (const piece of pieces) {
+      const { index, attributes } = piece.geo,
         I = index.array,
         P = attributes.position.array,
         n = I.length / 3,
         of = new Uint16Array(n),
-        first = new Uint32Array(SIDE * SIDE + 1);
+        first = (piece.first = new Uint32Array(SIDE * SIDE + 1));
       for (let t = 0; t < n; t++) {
         const a = I[t * 3] * 3,
           b = I[t * 3 + 1] * 3,
@@ -77,12 +78,16 @@ export class Cells {
       const at = first.slice(),
         was = I.slice();
       for (let t = 0; t < n; t++) I.set(was.subarray(t * 3, t * 3 + 3), at[of[t]]++ * 3);
-      mesh.onBeforeRender = (gl, scene, camera) => cells.pick(gl, camera, first, I.BYTES_PER_ELEMENT);
-      mesh.onAfterRender = () => (now = null);
       yield;
     }
     cells.boxes = [...boxes].map(([k, q]) => [k, new THREE.Box3(new THREE.Vector3(...q.slice(0, 3)), new THREE.Vector3(...q.slice(3)))]);
     return cells;
+  }
+  /** from now on only those squares of this mesh are drawn that are in view. first: see parts() */
+  watch(mesh, first) {
+    const bytes = mesh.geometry.index.array.BYTES_PER_ELEMENT;
+    mesh.onBeforeRender = (gl, scene, camera) => this.pick(gl, camera, first, bytes);
+    mesh.onAfterRender = () => (now = null);
   }
   /** says what of a mesh is drawn next: first: the first triangle of each square, bytes: the size of an entry in its index */
   pick(renderer, camera, first, bytes) {

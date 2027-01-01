@@ -1,4 +1,5 @@
-// node test/run.mjs              the quick ones, in front of every update of the website: about a minute
+// node test/run.mjs              the quick ones, before a push: about a minute
+// node test/run.mjs gate         the quick ones without a browser, in front of every update of the website (.github/workflows/pages.yml)
 // node test/run.mjs all|online   every test that can fail by itself; only those with real connections between several browsers
 // node test/run.mjs kill scope   only these. --jobs=4: how many at the same time
 // Prints one line per test and what the failed ones said; the rest stands in dist/tests/<name>.log
@@ -9,10 +10,11 @@ import path from 'path';
 const ROOT = path.resolve(import.meta.dirname, '..'),
   LOGS = ROOT + '/dist/tests/',
   words = s => s.trim().split(/\s+/),
-  /** these find what breaks most often, and never depend on how fast the machine is */
-  QUICK = words(`
-    format lint arena rules botaim same streaks effort stability cards timing geometry floating avatar hands motion carry
-    stairs flights spawns grass hanging`),
+  /** these find what breaks most often, never depend on how fast the machine is, and need no browser: the machines of GitHub take minutes to start the
+   *  game without a graphics card. test/release.mjs does that once for all */
+  GATE = words(`
+    format lint arena botaim effort stability cards parcel timing geometry floating avatar hands motion carry stairs flights spawns grass hanging`),
+  QUICK = [...GATE, ...words('rules same streaks')],
   ALL = words(`
     sounds music materials solid spot overlap joints water scope kill loading menu account ammo arrival arsenal artifacts botcam cells
     colours cost custom finish goals gunplay hits hud keys knife layout ledger live loadout lobby looks marks medals modes monkey moving
@@ -37,7 +39,7 @@ const ROOT = path.resolve(import.meta.dirname, '..'),
   asked = process.argv.slice(2).filter(a => !a.startsWith('--')),
   option = (name, or) => +(process.argv.find(a => a.startsWith(`--${name}=`))?.split('=')[1] ?? or),
   jobs = option('jobs', Math.max(1, Math.min(4, os.availableParallelism()))),
-  GROUPS = { quick: QUICK, all: [...QUICK, ...ALL], online: ONLINE },
+  GROUPS = { gate: GATE, quick: QUICK, all: [...QUICK, ...ALL], online: ONLINE },
   list = [...new Set((asked.length ? asked : ['quick']).flatMap(a => GROUPS[a] ?? [a]))],
   failed = [];
 const unknown = list.filter(n => !OTHER[n] && !fs.existsSync(`${ROOT}/test/${n}.mjs`));
@@ -59,7 +61,7 @@ const node = (args, log) =>
   });
 fs.mkdirSync(LOGS, { recursive: true });
 const began = Date.now();
-if (list.some(n => !OTHER[n])) {
+if (list.some(n => !OTHER[n] && !GATE.includes(n))) {
   const { good } = await node(['build.mjs', '--dev'], LOGS + 'build.log');
   if (!good) (console.log(fs.readFileSync(LOGS + 'build.log', 'utf8')), process.exit(1));
 }

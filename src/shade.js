@@ -49,6 +49,10 @@ export class Shade {
   /** gl: the renderer, sun: the only light that throws shadows */
   constructor(gl, sun) {
     Object.assign(this, { gl, sun, still: null, kept: null, marks: [], low: 0 });
+    // there from the start: a shader that compares depths must never look at nothing
+    this.now = picture(sun.shadow.mapSize);
+    gl.initRenderTarget(this.now);
+    sun.shadow.map = this.seenAs();
     this.all = false; // another camera looks at the same shadows in this frame
     const all = gl.shadowMap,
       { render } = all;
@@ -79,7 +83,6 @@ export class Shade {
   draw(render) {
     const { shadow } = this.sun,
       { color } = this.gl.state.buffers;
-    this.now ||= picture(shadow.mapSize);
     shadow.map = this.now;
     color.setMask(false);
     color.setLocked(true);
@@ -88,8 +91,12 @@ export class Shade {
     } finally {
       color.setLocked(false);
       color.setMask(true);
-      shadow.map = { texture: this.now.depthTexture, dispose() {} };
+      shadow.map = this.seenAs();
     }
+  }
+  /** what three.js takes for the shadow map */
+  seenAs() {
+    return { texture: this.now.depthTexture, dispose() {} };
   }
   /** another map: this is all of it that never moves, and how deep it goes */
   set(group, low) {

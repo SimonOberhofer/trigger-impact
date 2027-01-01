@@ -7,7 +7,7 @@ import { makeKit } from './mapkit.js';
 import { WINNERS } from './spot.js';
 import { MATERIALS, MATS } from './theme.js';
 import { V, clamp, rng } from './util.js';
-import { boxUv } from './world.js';
+import { boxUv } from './unwrap.js';
 
 /** how high they are, first to third, and how wide and deep */
 export const HEIGHTS = [0.5, 0.3, 0.16],
@@ -90,7 +90,7 @@ function heap(w, d, high, luck) {
 
 /**
  * Builds them for a place of spot.js and leaves them there as `stand`: { parts: [slot, geometry], lines: geometries, first to third, solids: their
- * boxes in the space of `at`, leaves: what Flora made }. world: what World.parts() returns
+ * boxes in the space of `at`, leaves: what Flora made }. world: the map as survey() sees it
  */
 export function* plinths({ def, theme, sun, map, col }, spot) {
   if (!spot) return;

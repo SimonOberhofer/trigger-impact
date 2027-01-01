@@ -80,7 +80,7 @@ for (const map of maps.split(',')) {
         G.wait = 0;
         NG.show(null);
         document.getElementById('click').hidden = true;
-        for (const _ of hud.plans()); // the game does this behind the cover before a match
+        hud.plans(); // the game does this behind the cover before a match
         R.vmVisible = true;
         R.render(1 / 60); // draws the shadow of the whole map
         for (const c in COUNT) COUNT[c] = 0;

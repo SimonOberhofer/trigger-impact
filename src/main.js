@@ -7,7 +7,7 @@ import { Blaze } from './blaze.js';
 import { Sound } from './audio.js';
 import { Litter } from './litter.js';
 import { ViewModel } from './weapons/viewmodel.js';
-import { voices } from './weapons/cues.js';
+import { Surveyor, makeSounds } from './crew.js';
 import { Input } from './input.js';
 import { Capture } from './capture.js';
 import { Net } from './net.js';
@@ -49,11 +49,15 @@ import { V, esc, pick } from './util.js';
 
 if (!DEV) console.debug = () => {};
 async function boot() {
+  // first of all the other threads get their work, they need longest
+  const surveyor = new Surveyor(),
+    first = pick(MAPS).id; // a different view behind the menu every time
+  surveyor.ask(first);
   await Promise.race([
     Promise.all(['500 20px', '700 20px', '900 20px'].map(f => document.fonts.load(`${f} ${FONT}`))),
     new Promise(r => setTimeout(r, 1500))
   ]);
-  loading('map');
+  loading('models');
   await breath();
   const S = loadSettings(),
     save = () => {
@@ -95,8 +99,9 @@ async function boot() {
   const sound = new Sound();
   sound.vol = S.vol;
   sound.music = S.music;
+  const heard = makeSounds(sound, breath);
   await breath();
-  const world = new World(R.gl, R.scene, pick(MAPS).id), // a different view behind the menu every time
+  const world = new World(R.gl, R.scene),
     fx = new FX(R.scene, world, R.camera),
     vm = new ViewModel(R, sound),
     net = new Net(),
@@ -110,7 +115,7 @@ async function boot() {
     progress = new Progress({ account, quiet, changed: () => made && (menu.page.draw(), menu.loadout.refresh(), tellCard()) }),
     ctx = { R, world, fx, haze, blaze, sound, vm, net, input, cam, pace, effort, tally, set: S, save, progress },
     ui = {},
-    game = new Game({ ...ctx, ui }),
+    game = new Game({ ...ctx, ui, surveyor }),
     local = new Local({ ...ctx, game, hud: null }),
     hud = new Hud({ ...ctx, game, local });
   fx.litter = new Litter(R.scene, world, sound);
@@ -649,15 +654,14 @@ async function boot() {
         R.render(dt);
       }
     };
-  loading('models');
-  await breath();
-  menuView(0.001); // puts the soldier on the stage, so that he is warmed up as well
   let models = 0;
-  for (const _ of stock.build()) if (!(++models % 6)) (loadedTo(Math.min(0.75, 0.65 + models * 0.0013)), await breath());
-  const ready = stock.compile();
-  loading('sounds');
-  await sound.load(breath, voices()); // the graphics driver compiles meanwhile
+  for (const _ of stock.build()) if (!(++models % 6)) (loadedTo(Math.min(0.75, 0.55 + models * 0.002)), await breath());
+  loading('map');
+  game.setMap(first, true);
+  while (game.coming) (game.work(30), await breath());
+  menuView(0.001); // puts the soldier on the stage, so that he is warmed up as well
   loading('graphics');
+  const ready = stock.compile();
   Object.assign(hud.icons, await icons);
   (await ready)();
   await breath();
@@ -669,6 +673,7 @@ async function boot() {
   menu.frame(0); // the headline has to be there before the loading screen lets go of it
   if (!room.invitation()) room.reloaded();
   made = true;
+  if (!surveyor.worker) await heard; // no other thread: then the menu waits for the sounds
   account.start().then(() => account.trouble && menu.screen === 'home' && game.phase === 'menu' && menu.go('account'));
   await breath();
   requestAnimationFrame(t => {

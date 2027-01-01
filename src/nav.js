@@ -10,6 +10,42 @@ export class Nav {
     yield* nav.explore(col, map);
     return nav;
   }
+  /** the same as numbers, for another thread: thousands of places and their ways one by one would take longer to hand over than to find. See parcel.js */
+  pack() {
+    const { N } = this,
+      ways = N.flatMap(n => n.e);
+    return {
+      at: Float64Array.from(N.flatMap(n => [n.x, n.y, n.z, n.c])),
+      many: Uint16Array.from(N, n => n.e.length),
+      to: Uint32Array.from(ways, w => w[0].id),
+      how: Float64Array.from(ways.flatMap(w => [w[1], w[2]])),
+      ok: this.ok,
+      looks: this.looks,
+      spots: this.spots,
+      plans: this.plans
+    };
+  }
+  static unpack({ at, many, to, how, ...rest }) {
+    const nav = Object.assign(Object.create(Nav.prototype), { col: null }, rest),
+      N = (nav.N = Array.from(many, (_, id) => ({ id, x: at[id * 4], y: at[id * 4 + 1], z: at[id * 4 + 2], e: [], c: at[id * 4 + 3] })));
+    nav.cells = new Map();
+    let w = 0;
+    for (const n of N) {
+      for (let k = many[n.id]; k > 0; k--, w++) n.e.push([N[to[w]], how[w * 2], how[w * 2 + 1]]);
+      const key = nav.key(n.x, n.z);
+      if (nav.cells.has(key)) nav.cells.get(key).push(n);
+      else nav.cells.set(key, [n]);
+    }
+    nav.good = nav.quiet();
+    return nav;
+  }
+  key(i, j) {
+    return i * 1000 + j;
+  }
+  /** places one can get to, away from the edges */
+  quiet() {
+    return this.N.filter(n => this.ok[n.id] && n.c < 0.4);
+  }
   *explore(col, map) {
     this.col = col;
     const X = map.bounds.x,
@@ -19,7 +55,7 @@ export class Nav {
     this.N = [];
     this.cells = new Map();
     this.looks = new Map(); // see outlook()
-    const key = (this.key = (i, j) => i * 1000 + j);
+    const { key } = this;
     for (let i = -X; i <= X; i++)
       for (let j = -Z; j <= Z; j++) {
         if (!(j % 8)) yield;
@@ -111,7 +147,7 @@ export class Nav {
           st.push(m);
         }
     this.ok = seen;
-    this.good = this.N.filter(n => seen[n.id] && n.c < 0.4);
+    this.good = this.quiet();
   }
   clear(a, b, h, drop) {
     const y = Math.max(a.y, b.y);

@@ -77,7 +77,9 @@ export const Arrival = {
       yield;
     }
     l.at = 0.88;
-    yield* this.local.hud.plans();
+    while (!this.sound.loaded) yield;
+    this.local.hud.plans();
+    yield;
     l.at = 0.94;
     if (!document.hidden) yield* this.firstPictures();
     l.at = 1;

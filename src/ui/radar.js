@@ -1,5 +1,6 @@
 // The radar in the corner: walls, buildings and cover around the player as seen from above, friends, loud enemies, zones and pickups.
-import { V, clamp } from '../util.js';
+import { clamp } from '../util.js';
+import { BLOCK, EDGE, FLOOR, LOWER, STAIRS } from '../plans.js';
 import { zoneView } from '../game/zones.js';
 import { roleOf } from '../game/roles.js';
 import { BLUE, RED, WHITE, font } from './dom.js';
@@ -8,121 +9,46 @@ const AMMO = '#4de666';
 
 /** radius on the screen at size 1, which the style sheet knows as well, and how many metres it covers: more on a large map */
 const SIZE = 66,
-  SEES = [26, 36],
-  /** cells of the plan per metre, and the milliseconds it may take in every picture until it is done */
-  K = 4,
-  BUDGET = 1.5,
-  AHEAD = 40, // and behind the cover before a match
-  /** what somebody on a floor sees of it, in metres above it: floor up to `step`, then it is in the way up to `head`. Below `drop` it is another floor */
-  STEP = 0.8,
-  HEAD = 1.95,
-  DROP = -1.3,
-  DEEP = 6,
-  /** kinds of cells, and how bright they are: nothing there, floor, stairs, a floor further down, in the way, and the line around that */
-  [NONE, FLOOR, STAIRS, LOWER, BLOCK, EDGE] = [0, 1, 2, 3, 4, 5],
-  LIGHT = [0, 0.17, 0.3, 0.07, 0.03, 0.62],
-  DOWN = V(0, -1, 0);
+  SEES = [26, 36];
 
-/** the heights people walk on: as few as possible, so that every place is close to one of them */
-function floorsOf(nav) {
-  let left = nav.N.filter(n => nav.ok[n.id]).map(n => n.y);
-  const all = left.length,
-    floors = [];
-  while (left.length > all * 0.015 && floors.length < 8) {
-    const tally = new Map();
-    for (const y of left) tally.set(Math.round(y * 2) / 2, (tally.get(Math.round(y * 2) / 2) || 0) + 1);
-    const most = [...tally].reduce((a, b) => (b[1] > a[1] ? b : a))[0],
-      here = left.filter(y => Math.abs(y - most) <= 0.8);
-    floors.push(here.reduce((a, b) => a + b, 0) / here.length);
-    left = left.filter(y => Math.abs(y - most) > 0.8);
-  }
-  return floors;
-}
+/** how bright the kinds of cells of a plan are, see plans.js */
+const LIGHT = { [FLOOR]: 0.17, [STAIRS]: 0.3, [LOWER]: 0.07, [BLOCK]: 0.03, [EDGE]: 0.62 };
 
-/** the plan of one floor of a map. It is worked out bit by bit, from the shape people bump into, and drawn as far as it is */
-class Plan {
-  constructor(col, { x, z }, y) {
-    Object.assign(this, { col, y, X: x + 2, Z: z + 2, at: 0 });
-    this.w = Math.round(this.X * 2 * K);
-    this.h = Math.round(this.Z * 2 * K);
-    this.cells = new Uint8Array(this.w * this.h);
-    this.c = document.createElement('canvas');
-    this.c.width = this.w;
-    this.c.height = this.h;
-    this.x = this.c.getContext('2d');
+/** the picture of one floor */
+function paint({ w, h, cells }) {
+  const c = document.createElement('canvas'),
+    x = c.getContext('2d'),
+    img = x.createImageData((c.width = w), (c.height = h));
+  for (let i = 0; i < cells.length; i++) {
+    img.data.fill(255, i * 4, i * 4 + 3);
+    img.data[i * 4 + 3] = (LIGHT[cells[i]] ?? 0) * 255;
   }
-  kind(x, z) {
-    const h = this.col.ray(V(x, this.y + HEAD, z), DOWN, HEAD + DEEP);
-    if (!h) return NONE;
-    const up = h.point.y - this.y;
-    if (h.back || up > STEP) return BLOCK;
-    if (up < DROP) return LOWER;
-    return h.normal.y < 0.97 ? STAIRS : FLOOR;
-  }
-  get done() {
-    return this.at >= this.h;
-  }
-  work(ms = BUDGET) {
-    const { w, h, cells } = this,
-      till = performance.now() + ms;
-    if (this.at >= h) return;
-    const from = this.at;
-    do {
-      const z = (this.at + 0.5) / K - this.Z;
-      for (let i = 0; i < w; i++) cells[this.at * w + i] = this.kind((i + 0.5) / K - this.X, z);
-    } while (++this.at < h && performance.now() < till);
-    this.paint(Math.max(0, from - 1), this.at);
-  }
-  /** rows a to b. Whatever is in the way gets a bright line where the floor begins */
-  paint(a, b) {
-    const { w, h, cells } = this,
-      img = this.x.createImageData(w, b - a),
-      open = (i, j) => i >= 0 && j >= 0 && i < w && j < h && cells[j * w + i] > NONE && cells[j * w + i] < BLOCK;
-    for (let j = a; j < b; j++)
-      for (let i = 0; i < w; i++) {
-        let k = cells[j * w + i];
-        if (k === BLOCK && (open(i - 1, j) || open(i + 1, j) || open(i, j - 1) || open(i, j + 1))) k = EDGE;
-        const o = ((j - a) * w + i) * 4;
-        img.data[o] = img.data[o + 1] = img.data[o + 2] = 255;
-        img.data[o + 3] = LIGHT[k] * 255;
-      }
-    this.x.putImageData(img, 0, a);
-  }
+  x.putImageData(img, 0, 0);
+  return c;
 }
 
 export class Radar {
   constructor({ cam, game, local }) {
     Object.assign(this, { cam, game, local });
-    this.floors = [];
   }
   /** the plan of the floor the player is on; whoever jumps or walks up stairs does not make it flicker */
   planAt(y) {
-    const { nav } = this.game;
-    this.meet(nav);
-    const off = f => Math.abs(f - y),
-      best = this.floors.reduce((a, b) => (off(b) < off(a) ? b : a));
-    if (this.floor === undefined || (off(best) < off(this.floor) - 0.5 && this.local.mv.grounded)) this.floor = best;
-    const plan = this.plan(this.floor);
-    plan.work();
-    return plan;
+    this.meet(this.game.nav);
+    const off = p => Math.abs(p.y - y),
+      best = this.plans.reduce((a, b) => (off(b) < off(a) ? b : a));
+    if (!this.plan || (off(best) < off(this.plan) - 0.5 && this.local.mv.grounded)) this.plan = best;
+    return this.plan;
   }
   /** another map */
   meet(nav) {
     if (this.nav === nav) return;
     this.nav = nav;
-    this.floors = floorsOf(nav);
-    this.plans = new Map();
-    this.floor = undefined;
+    this.plans = nav.plans.map(p => ({ ...p, c: paint(p) }));
+    this.plan = null;
   }
-  plan(floor) {
-    const { col, map } = this.game.world;
-    if (!this.plans.has(floor)) this.plans.set(floor, new Plan(col, map.bounds, floor));
-    return this.plans.get(floor);
-  }
-  /** all floors before the match, one bit with every step */
-  *prepare() {
+  /** all floors before the match */
+  prepare() {
     this.meet(this.game.nav);
-    for (const f of this.floors) for (const plan = this.plan(f); !plan.done; yield) plan.work(AHEAD);
   }
   /** the beam of a UAV going round */
   sweep(x, cx, cy, r) {

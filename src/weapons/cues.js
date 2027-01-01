@@ -1,8 +1,7 @@
 // When the sounds of a clip begin. In `ev` stands about when something shuts, snaps back or comes out; the exact moment is the one at
 // which that part arrives in the animation, and the recording begins as much earlier as its loudest point lies behind its start.
 // So a clip may become longer or shorter without a sound that comes too soon or too late.
-import { CLIPS, COMMON, clipOf } from './clips.js';
-import { THROWS, WEAPONS } from './data.js';
+import { THROWS } from './data.js';
 
 /** what has to happen in the picture for a sound: a part is `home` again, `out` as far as it goes, `off` its place, or the thumb is `down` */
 const MOMENT = {
@@ -54,10 +53,3 @@ export const cues = (c, dur, lead, thrown) =>
       return [Math.max(0, (momentOf(c, val, t) ?? t) * dur - lead(val)), kind, val, vol];
     })
     .sort((a, b) => a[0] - b[0]);
-/** every sound of a clip that exists: [weapon, name]. main.js looks up their loudest points at the start, which takes too long in the middle of a match */
-export function* voices() {
-  for (const id in WEAPONS)
-    for (const c of [...Object.values(COMMON), ...Object.values(CLIPS[id]), clipOf(id, 'draw')])
-      for (const [, kind, val] of c?.ev || []) if (kind === 's') yield [id, val];
-  for (const t of Object.values(THROWS)) yield ['all', t.ready || 'pin'];
-}

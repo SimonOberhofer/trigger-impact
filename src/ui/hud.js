@@ -1,6 +1,6 @@
 // The HUD: score, health, ammunition, abilities, countdown, kill lines, the replay titles and the kill feed. Canvas parts live in overlay.js.
 import { CUT, END } from './flow.js';
-import { clamp, esc, smooth } from '../util.js';
+import { clamp, esc } from '../util.js';
 import { BONUS, CAUSE, QUICK, RUSH, STREAKS, WEAPONS } from '../weapons/data.js';
 import { colourOf } from '../game/perks.js';
 import { medals } from '../game/medals.js';
@@ -27,9 +27,9 @@ export class Hud {
     this.t = 0;
     this.resize();
   }
-  /** works out what the radar shows of a map, bit by bit */
+  /** draws what the radar shows of a map */
   plans() {
-    return this.overlay.radar.prepare();
+    this.overlay.radar.prepare();
   }
   resize() {
     const u = clamp(Math.min(innerHeight / 900, innerWidth / 1500), 0.55, 1.7); // the kill feed needs its place beside the score

@@ -1,18 +1,9 @@
-// Playback: 3D voices, reverb, the muffled low-health mix, background and music. Most sounds lie there finished, the others are synthesised at start-up.
+// Playback: 3D voices, reverb, the muffled low-health mix, background and music. Most sounds lie there finished, the others are synthesised at start-up (crew.js).
 import { rnd, clamp } from './util.js';
-import { SR, loudest, room, seed } from './audio/synth.js';
-import { GUNS, LAYERS, SHOTS } from './audio/guns.js';
-import { EFFECTS } from './audio/effects.js';
-import { HANDLING } from './audio/handling.js';
-import { MOVEMENT, MOVES } from './audio/movement.js';
-import { DESIGNED } from './audio/designed.js';
-import { FOUNDS } from './audio/found.js';
+import { loudest, room } from './audio/synth.js';
+import { LAYERS } from './audio/guns.js';
 import { Tracks } from './audio/tracks.js';
-const BANK = { ...GUNS, ...EFFECTS, ...HANDLING, ...MOVEMENT, ...DESIGNED, ...FOUNDS };
-/** sounds that come in quick succession exist in several takes and never repeat the one before */
-const TAKES = { boom: 2, frag: 3 },
-  takesOf = n => MOVES[n]?.[0] || SHOTS[n]?.[0] || TAKES[n] || 1,
-  dB = v => Math.pow(10, v / 20);
+const dB = v => Math.pow(10, v / 20);
 /** the interface: [sound, volume]. All of it is about as loud as a click; `equip` is the only one that sounds like a weapon */
 const UI = { move: ['ui', 0.8], press: ['uiok', 0.62], equip: ['all.magin', 0.45], page: ['page', 1.15] };
 const WIND = 0.22,
@@ -35,30 +26,18 @@ export class Sound {
     this.held = new Map();
     this.pos = [0, 0, 0];
   }
-  /** Makes everything while the game loads, so no sound can stall a fight. Pauses every 50 ms to let the page draw. voices: [weapon, name] of all
-   *  sounds that lead() will be asked for */
-  async load(pause, voices = []) {
-    let t = performance.now();
-    for (const n in BANK) {
-      const takes = (this.buf[n] = []);
-      seed(n);
-      while (takes.length < takesOf(n)) {
-        const d = BANK[n](),
-          b = new AudioBuffer({ length: d.length, sampleRate: SR * (d.speed || 1) });
-        b.copyToChannel(d, 0);
-        takes.push(b);
-        if (performance.now() - t < 50) continue;
-        await pause();
-        t = performance.now();
-      }
-    }
+  /** one sound out of src/audio/bank.js. lead: how many seconds into it it is loudest, if that is known already */
+  add({ name, takes, rate, lead }) {
+    this.buf[name] = takes.map(d => {
+      const b = new AudioBuffer({ length: d.length, sampleRate: rate });
+      b.copyToChannel(d, 0);
+      return b;
+    });
+    if (lead !== undefined) this.leads[name] = lead;
+  }
+  /** all of them are there, so none can stall a fight */
+  ready() {
     for (const { echo } of Object.values(LAYERS)) this.wide(echo[0]);
-    for (const v of voices) {
-      this.lead(...v);
-      if (performance.now() - t < 50) continue;
-      await pause();
-      t = performance.now();
-    }
     this.loaded = true;
     this.ambience();
   }

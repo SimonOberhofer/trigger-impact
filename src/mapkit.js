@@ -346,7 +346,7 @@ export function makeKit(detail = 1, twin = {}) {
   const xf = (g, x, y, z, ry = 0, rx = 0, rz = 0) =>
     g.applyMatrix4(M.compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V(1, 1, 1)));
   /**
-   * How boards and slabs lie on a piece, see boxUv() in world.js: its axes, where it begins along each of them and how long it is there.
+   * How boards and slabs lie on a piece, see boxUv() in unwrap.js: its axes, where it begins along each of them and how long it is there.
    * run: the axis boards follow, 'x', 'y' or 'z' of the piece itself; without it the longest side of something much longer than wide.
    * fit: made of whole slabs that begin at its edge, which small things always are. row: which row of the pattern it begins with
    */

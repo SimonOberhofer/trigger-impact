@@ -1,7 +1,7 @@
 // The first picture of a match: the camera comes down from above the map, finds one's own soldier among the others and ends in their eyes. It fits into the
 // countdown in front of 3, 2, 1, when nobody can move yet.
 import { ARRIVE } from '../ui/flow.js';
-import { V, clamp, dirFrom, lerp, smooth } from '../util.js';
+import { clamp, dirFrom, lerp, smooth } from '../util.js';
 import * as THREE from 'three';
 
 /** directions it may come from, the one from behind first: then the map lies in front of it as it will lie in front of the player */

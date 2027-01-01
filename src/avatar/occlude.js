@@ -3,10 +3,28 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshBVH } from 'three-mesh-bvh';
 import { smooth } from '../util.js';
+import { SHADOWS } from './shadows.js';
 
 const REACH = 0.11;
-/** set: all geometries; rays: how many directions are tried from every corner */
-export function occlude(set, rays) {
+/** name -> what was worked out here; the build takes it from here into `SHADOWS` */
+export const made = {};
+/** lays the shadows on the corners. set: all geometries; rays: how many directions are tried from every corner; name: under which the build has kept them */
+export function occlude(set, rays, name) {
+  const corners = set.reduce((n, g) => n + g.attributes.position.count, 0),
+    open = SHADOWS[name]?.length === corners ? SHADOWS[name] : (made[name] = openness(set, rays, corners));
+  let at = 0;
+  for (const g of set) {
+    const C = g.attributes.color,
+      W = g.attributes.skinWeight;
+    for (let i = 0; i < C.count; i++) {
+      // where cloth bends, what lies on it now will not lie there later: only a light shadow
+      const k = Math.max(open[at++] / 255, 0.6 * smooth(4 * W.getX(i) * W.getY(i)));
+      C.setXYZ(i, C.getX(i) * k, C.getY(i) * k, C.getZ(i) * k);
+    }
+  }
+}
+/** how much of the sky every corner sees, 255 for all of it. Seconds of work, and always the same: this is why the build does it */
+function openness(set, rays, corners) {
   const all = mergeGeometries(set.map(g => new THREE.BufferGeometry().setAttribute('position', g.attributes.position.clone()))),
     bvh = new MeshBVH(all),
     ray = new THREE.Ray(),
@@ -18,12 +36,12 @@ export function occlude(set, rays) {
         a = i * 2.39996;
       return [r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - r * r)];
     }),
-    known = new Map();
+    known = new Map(),
+    open = new Uint8Array(corners);
+  let at = 0;
   for (const g of set) {
     const P = g.attributes.position,
-      N = g.attributes.normal,
-      C = g.attributes.color,
-      W = g.attributes.skinWeight;
+      N = g.attributes.normal;
     for (let i = 0; i < P.count; i++) {
       n.fromBufferAttribute(N, i);
       const key = [P.getX(i), P.getY(i), P.getZ(i)].map(x => Math.round(x * 200)) + '|' + n.toArray().map(x => Math.round(x * 4));
@@ -40,12 +58,11 @@ export function occlude(set, rays) {
           const h = bvh.raycastFirst(ray, THREE.DoubleSide, 0, REACH);
           if (h) sum += 1 - (h.distance / REACH) ** 2;
         }
-        k = Math.pow(1 - sum / rays, 1.25) * 0.88 + 0.12;
+        k = Math.round((Math.pow(1 - sum / rays, 1.25) * 0.88 + 0.12) * 255);
         known.set(key, k);
       }
-      // where cloth bends, what lies on it now will not lie there later: only a light shadow
-      k = Math.max(k, 0.6 * smooth(4 * W.getX(i) * W.getY(i)));
-      C.setXYZ(i, C.getX(i) * k, C.getY(i) * k, C.getZ(i) * k);
+      open[at++] = k;
     }
   }
+  return open;
 }

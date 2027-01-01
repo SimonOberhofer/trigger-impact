@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { V, clamp, finish, rnd, times } from './util.js';
 import { loudness, otherStep, reach } from './steps.js';
 import { Avatar } from './avatar.js';
-import { Nav } from './nav.js';
 import { MAPS, mapOf } from './maps/index.js';
+import { themeOf } from './theme.js';
 import { MODES, SIDES, chestOf, forHeads } from './game/player.js';
 import { EVENTS } from './game/events.js';
 import { Host } from './game/host.js';
@@ -32,14 +32,17 @@ import { Range, RANGE_MODE } from './game/range.js';
 import { Replication } from './game/replication.js';
 import { Replay } from './replay.js';
 import { Podium } from './podium.js';
-import { spots } from './spot.js';
-import { plinths } from './plinths.js';
+import { survey } from './survey.js';
 
 /** events a replay needs besides the positions; blasts and the own shots are noted where they happen */
 const FILMED = new Set(['fire', 'proj', 'kill', 'dmg', 'slap']);
 /** metres at which one hears what the hands of others do, and what has its own event in game/events.js or is too soft */
 const HANDS = 15,
   TOLD = new Set(['cloth', 'leap', 'slash']);
+
+/** why travel() stops for a moment: the next step is work for the graphics card, or the other thread is not done yet */
+const TEXTURE = 1,
+  AWAY = 2;
 
 export class Game {
   constructor(ctx) {
@@ -79,9 +82,7 @@ export class Game {
     this.pid = 1; // running numbers for projectiles and pickups
     this.pkid = 1;
     this.voided = new Map(); // grenades that have been caught, by owner and number: their blast does not count
-    this.nav = new Nav(this.world.col, this.world.map);
-    this.nav.spots = finish(spots(this.world, this.nav));
-    finish(plinths(this.world, this.nav.spots.winners));
+    this.nav = null; // comes with the first map, see arrive()
     this.coming = null; // the map that is being worked out, see setMap()
     this.patient = true; // gets everything ready behind a cover before a match, see arrival.js
     this.loading = null;
@@ -153,18 +154,22 @@ export class Game {
   }
   // ---------- maps
   /**
-   * Goes to another map. A large one takes a second or two of work. With `soon` work() does a bit of it in every picture, and until it is done the
-   * map before stays. With `keep` it is worked out ahead for the next match and waits until somebody asks for it.
+   * Goes to another map. A large one takes a second or two of work, which another thread does if there is one (`surveyor`, see crew.js). With `soon`
+   * work() looks after it in every picture, and until it is done the map before stays. With `keep` it is worked out ahead for the next match and waits
+   * until somebody asks for it.
    */
   setMap(id, soon = false, keep = false) {
     const def = mapOf(id) || MAPS[0];
     if (this.coming?.id !== def.id) {
       const c = (this.coming = this.world.id === def.id ? null : { id: def.id, at: 0, next: null });
-      if (c) c.job = this.travel(def, c);
+      if (c) c.job = this.travel(def, c, soon);
     }
     if (!this.coming) return;
     this.coming.keep = keep;
-    if (!soon) this.arrive(this.coming.next || finish(this.coming.job));
+    if (soon) return;
+    // at once: nobody can wait for the other thread here
+    const c = this.coming;
+    this.arrive(c.next || finish(c.away ? this.travel(def, c, false) : c.job));
   }
   /** goes on with the next map for so many milliseconds */
   work(ms) {
@@ -175,29 +180,41 @@ export class Game {
       if (c.next) return this.arrive(c.next);
       const { done, value } = c.job.next();
       if (done) c.next = value;
-      else if (value === true && c.keep) c.rest = true;
-      else if (value === true || performance.now() >= till) return;
+      else if (value === TEXTURE && c.keep) c.rest = true;
+      else if (value || performance.now() >= till) return;
     }
   }
-  /** c.at says how far it is, by what the parts take on an average map */
-  *travel(def, c) {
-    const next = yield* this.world.parts(def, c),
-      nav = yield* Nav.parts(next.col, next.map);
-    c.at = 0.9;
-    nav.spots = yield* spots(next, nav);
-    yield* plinths(next, nav.spots.winners);
-    c.at = 0.97;
-    yield true;
-    yield* this.world.surf.ahead(next.theme);
+  /** c.at says how far it is, c.away that the other thread has it. Gives what survey() has found out */
+  *travel(def, c, soon) {
+    const part = { at: 0 },
+      job = soon && this.surveyor?.ask(def.id);
+    let found = null;
+    if (job) {
+      c.away = true;
+      while (!job.found && !job.failed) {
+        c.at = 0.95 * job.at;
+        yield AWAY;
+      }
+      if (job.found) found = this.surveyor.take(job);
+      c.away = false;
+    }
+    if (!found)
+      for (const work = survey(def, part); !found; c.at = 0.95 * part.at) {
+        const { done, value } = work.next();
+        if (done) found = value;
+        else yield;
+      }
+    yield TEXTURE;
+    for (const _ of this.world.surf.ahead(themeOf(def))) yield TEXTURE;
     c.at = 1;
-    return [next, nav];
+    return found;
   }
-  arrive([next, nav]) {
+  arrive(found) {
     this.coming = null;
-    this.world.enter(next);
+    this.world.enter(found);
     this.fx.clear();
-    this.nav = nav;
-    nav.col = this.world.col;
+    this.nav = found.nav;
+    this.nav.col = this.world.col;
     this.R.vmScene.environment = this.world.env;
     for (const p of this.players.values()) if (p.brain) p.brain.path = null;
   }

@@ -6,12 +6,7 @@ import { $ } from './dom.js';
 export const progress = v => ($('loadB').style.transform = `scaleX(${v})`);
 /** What boot() does, in order: the share of the way at which it begins, and what the screen says. Only what really takes place then;
  *  something further that has to load is a line here and a step() in front of it. The download has its line in index.html and build.mjs */
-const STEPS = {
-  map: [0.55, 'Building the map'],
-  models: [0.65, 'Building soldiers and weapons'],
-  sounds: [0.8, 'Loading sounds'],
-  graphics: [0.9, 'Preparing graphics']
-};
+const STEPS = { models: [0.55, 'Building soldiers and weapons'], map: [0.75, 'Building the map'], graphics: [0.9, 'Preparing graphics'] };
 /** seen once the browser has drawn a frame, so a breath() has to follow before the work */
 export function step(name) {
   const [v, text] = STEPS[name];

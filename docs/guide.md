@@ -578,8 +578,8 @@ To look at any of it picture by picture, use `stage()` in `test/_film.mjs`: game
 - `node build.mjs --dev` → `dist/dev.html`, readable, `DEV` is true and `window.NG` exists. `node build.mjs` → `dist/impact.html`: baked light (as differences, which halves it), recordings, pictures and code in one deflated block that the page unpacks.
 - **The release reads data in another way than the dev build** (bytes instead of base64). After changing anything that is packed, build it and run `test/release.mjs`.
 - `BUILD`, `RELEASE`, `SITE`, `REPO` and `DEV` are filled in by the build. Nothing in the code knows the name of the repository.
-- Every push to `main` is put on the website by GitHub Actions, if the quick tests (`QUICK` in `test/run.mjs`) and `test/release.mjs` pass. A running one is finished, only the newest one waits. What fails keeps the website as it is, for everybody: run `npm test` before a push.
-- **A new test** has to stand in a list of `test/run.mjs`. In `QUICK` only what is short and never depends on how fast the machine is.
+- Every push to `main` is put on the website by GitHub Actions, if the tests in `GATE` (`test/run.mjs`) and `test/release.mjs` pass. A running one is finished, only the newest one waits. What fails keeps the website as it is, for everybody: run `npm test` before a push.
+- **A new test** has to stand in a list of `test/run.mjs`. In `GATE` only what is short, needs no browser and never depends on how fast the machine is.
 - `npx eslint .` finds names that do not exist and values nobody uses, `eslint.config.js`. It is part of the quick tests.
 - **How a test works:** `open()` in `test/_page.mjs` starts Chromium with the dev build and takes the clock away from it. `solo()` starts a match, `run(p, seconds, js)` plays so many steps of 1/60 s with `js` before each one, `ok(good, text)` checks. So a test is exact and faster than real time. Tests reach into the game with `NG`.
 - Test files that start with `_` are helpers. The first line of each test says what it does and which arguments it takes. Write a new one only if none can be extended.

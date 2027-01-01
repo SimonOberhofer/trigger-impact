@@ -26,6 +26,43 @@ const files = await pictures(dev),
       }));
     }
   };
+/** the soft shadows of the soldiers, worked out by the code of the game itself: seconds here instead of at every start. Kept under a fingerprint of that code */
+async function shadows() {
+  const { outputFiles } = await esbuild.build({
+      stdin: {
+        contents: `export { VARIANTS, geos } from './src/avatar/body.js'; export { made } from './src/avatar/occlude.js';`,
+        resolveDir: import.meta.dirname
+      },
+      bundle: true,
+      format: 'esm',
+      write: false
+    }),
+    code = outputFiles[0].text,
+    name = `${import.meta.dirname}/dist/shadows-${createHash('sha256').update(code).digest('hex').slice(0, 10)}`;
+  if (!fs.existsSync(name + '.json')) {
+    fs.mkdirSync('dist', { recursive: true });
+    for (const f of fs.readdirSync('dist')) if (f.startsWith('shadows-')) fs.rmSync('dist/' + f);
+    fs.writeFileSync(name + '.mjs', code);
+    const { VARIANTS, geos, made } = await import(pathToFileURL(name + '.mjs'));
+    for (const v of VARIANTS) geos(...v);
+    const places = {};
+    let at = 0;
+    for (const k in made) places[k] = [at, (at += made[k].length)];
+    fs.writeFileSync(name + '.bin', Buffer.concat(Object.values(made)));
+    fs.writeFileSync(name + '.json', JSON.stringify(places));
+  }
+  return { file: name + '.bin', places: JSON.parse(fs.readFileSync(name + '.json', 'utf8')) };
+}
+const shade = await shadows(),
+  soldierShadows = {
+    name: 'soldier-shadows',
+    setup(b) {
+      b.onLoad({ filter: /[\\/]avatar[\\/]shadows\.js$/ }, () => ({
+        contents: `import data from ${JSON.stringify(shade.file)}; export const SHADOWS = {${Object.entries(shade.places).map(([k, [a, e]]) => `${k}: data.subarray(${a}, ${e})`)}};`,
+        resolveDir: import.meta.dirname
+      }));
+    }
+  };
 /** light of a map, a picture or the recordings -> their place in the packed data; in order of the names, so that the same code always gives the same file */
 const packed = new Map(),
   blobs = [];
@@ -64,8 +101,8 @@ const packData = {
       const path = `${import.meta.dirname}/src/audio/${f}`;
       add(path, Buffer.from((await import(pathToFileURL(path))).default, 'base64'));
     }
-    for (const f of Object.values(files)) add(f, fs.readFileSync(f));
-    b.onLoad({ filter: /\.(bake\.js|webp)$/ }, ({ path }) => {
+    for (const f of [...Object.values(files), shade.file]) add(f, fs.readFileSync(f));
+    b.onLoad({ filter: /\.(bake\.js|webp|bin)$/ }, ({ path }) => {
       if (!packed.has(key(path))) throw new Error(`${path} is not in the packed data`); // or the game would read all of it as this one
       return { contents: `export default globalThis.IMPACT_DATA.subarray(${packed.get(key(path))})` };
     });
@@ -106,7 +143,7 @@ try {
   // no repository on GitHub
 }
 const r = await esbuild.build({
-  entryPoints: ['src/main.js'],
+  entryPoints: ['src/entry.js'],
   bundle: true,
   minify: !dev,
   format: 'iife',
@@ -120,8 +157,8 @@ const r = await esbuild.build({
     REPO: JSON.stringify(REPO)
   },
   legalComments: 'none',
-  loader: { '.webp': 'binary' },
-  plugins: dev ? [mapPictures] : [mapPictures, packData]
+  loader: { '.webp': 'binary', '.bin': 'binary' },
+  plugins: [mapPictures, soldierShadows, ...(dev ? [] : [packData])]
 });
 let js = r.outputFiles[0].text,
   parts = '';
@@ -139,7 +176,7 @@ if (!dev) {
   js = `loadT.textContent="Unpacking game data";(async()=>{
 const a=new Uint8Array(await new Response(new Blob(IMPACT_PACK).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
 IMPACT_PACK=null;globalThis.IMPACT_DATA=a.subarray(0,${size});
-const s=document.createElement("script");s.textContent=new TextDecoder().decode(a.subarray(${size}));document.body.append(s);
+const s=document.createElement("script");s.textContent=globalThis.IMPACT_CODE=new TextDecoder().decode(a.subarray(${size}));document.body.append(s);
 })().catch(()=>{loadS.className="err";loadT.textContent="This browser is too old for the game. Please use a current Chrome, Edge or Firefox."});`;
 }
 const face = fs.readFileSync('node_modules/@fontsource-variable/anybody/files/anybody-latin-standard-normal.woff2').toString('base64');

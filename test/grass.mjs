@@ -35,9 +35,9 @@ for (const def of MAPS.filter(m => !only.length || only.includes(m.id))) {
   while (!step.done) step = sown.next();
   let all = 0;
   const under = {};
-  for (const { mesh, sort } of step.value.plots) {
+  for (const { geo, sort } of step.value.plots) {
     if (sort !== 'blades') continue;
-    const root = mesh.geometry.attributes.root;
+    const root = geo.attributes.root;
     for (let i = 0; i < root.count; i++) {
       all++;
       const p = V().fromBufferAttribute(root, i),

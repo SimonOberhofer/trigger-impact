@@ -103,10 +103,15 @@ export class Flora {
   }
   /** puts all of it into the scene */
   root({ surf, group }) {
-    for (const { mesh, slot, sort } of this.plots) {
-      mesh.material = surf.plant(slot, sort);
-      group.add(mesh);
-    }
+    for (const plot of this.plots) group.add(Flora.mesh(plot, surf));
+  }
+  /** makes the mesh of a plot */
+  static mesh(plot, surf) {
+    const mesh = (plot.mesh = new THREE.Mesh(plot.geo, surf.plant(plot.slot, plot.sort)));
+    mesh.renderOrder = -5; // before the ground and the crowns, much of which they hide
+    mesh.receiveShadow = true;
+    mesh.matrixAutoUpdate = false;
+    return mesh;
   }
   /** plants all over the surface of one material */
   *sow(world, { visual, pads }, slot, grows) {
@@ -169,7 +174,7 @@ export class Flora {
     yield* this.plant(slot, grows, plants);
     yield* this.plant(slot, 'fallen', fallen);
   }
-  /** sorts them into plots, a mesh each */
+  /** sorts them into plots, a geometry each */
   *plant(slot, sort, list) {
     const plots = new Map(),
       [pos, uv, idx] = SHAPES[sort](),
@@ -207,11 +212,7 @@ export class Flora {
       );
       G.setAttribute('gi', pack(Uint8Array, 'light', 3, 255));
       G.boundingSphere = box.setFromBufferAttribute(G.attributes.root).expandByScalar(size).getBoundingSphere(new THREE.Sphere());
-      const mesh = new THREE.Mesh(G);
-      mesh.renderOrder = -5; // before the ground and the crowns, much of which they hide
-      mesh.receiveShadow = true;
-      mesh.matrixAutoUpdate = false;
-      this.plots.push({ mesh, slot, sort, m: some.length, far: fade?.[1] ?? Infinity });
+      this.plots.push({ geo: G, slot, sort, m: some.length, far: fade?.[1] ?? Infinity });
       yield;
     }
   }

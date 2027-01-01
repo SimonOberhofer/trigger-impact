@@ -1,12 +1,11 @@
-// The map as you see and touch it: geometry, light, banners and launch pads.
+// The map as you see and touch it: meshes, light, banners and launch pads. What they are made of comes from survey.js.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { mapParts, MATS, LIGHTS, themeOf } from './mapkit.js';
-import { MAPS, LIGHT, mapOf } from './maps/index.js';
+import { LIGHTS, themeOf } from './mapkit.js';
+import { MAPS, mapOf } from './maps/index.js';
+import { survey } from './survey.js';
 import { Surfaces, NOISE } from './surfaces.js';
 import { Space } from './space.js';
-import { Flora } from './flora.js';
-import { Cells } from './cells.js';
 import { Drift } from './drift.js';
 import { Backdrop } from './backdrop.js';
 import { Shade } from './shade.js';
@@ -14,123 +13,13 @@ import { Collider } from './physics.js';
 import { V, finish } from './util.js';
 import { padMesh } from './weapons/gadgets.js';
 import { glowMat } from './weapons/materials.js';
-import { MATERIALS, isClear, surfaceOf } from './theme.js';
+import { isClear, surfaceOf } from './theme.js';
 const DOWN = V(0, -1, 0),
   /** the light of every map: strength of the sun; what the shade gets of the baked light is in surfaces.js */
   SUN = 0.92;
 
-/** baked light per vertex: base64 while developing, packed differences in the release (see build.mjs) */
-function lightBytes(v = '') {
-  if (typeof v === 'string') return Uint8Array.from(atob(v), c => c.charCodeAt(0));
-  const a = new Uint8Array(v.length),
-    n = v.length / 3;
-  for (let i = 0; i < a.length; i++) {
-    const c = i % 3;
-    a[i] = v[c * n + (i - c) / 3] + (i > 2 ? a[i - 3] : 0) + (c ? a[i - 1] - (i > 3 ? a[i - 4] : 0) : 0);
-  }
-  return a;
-}
-/** the side a surface with this normal faces: 0 is x, 1 is y, 2 is z */
-const sideOf = (x, y, z) => {
-  const [ax, ay, az] = [Math.abs(x), Math.abs(y), Math.abs(z)];
-  return ay > 0.6 * Math.hypot(x, y, z) && ay >= Math.max(ax, az) * 0.9 ? 1 : ax > az ? 0 : 2;
-};
-const h21 = (x, y) => {
-    const f = v => v - Math.floor(v),
-      [a, b] = [f(x * 123.34), f(y * 456.21)],
-      d = a * (a + 45.32) + b * (b + 45.32);
-    return f((a + d) * (b + d));
-  },
-  /** how far a row of the pattern is shifted, in slabs or boards: the same numbers as in surfaces.js */
-  bondOf = r => (r % 2) * 0.5 + Math.floor(h21(r, 7) * 2) * 0.25,
-  boardOf = r => h21(r, 3);
-/** Whole boards or slabs on a side that is `len` long: [scale, beginning]. What is narrower than one lies in the middle of it */
-const whole = (len, block) => {
-  const n = Math.max(1, Math.round(len / block)),
-    k = (n * block) / len;
-  return k < 1.5 ? [k, 0] : [1, (block - len) / 2];
-};
-/**
- * Texture coordinates by the side a surface faces, four metres to a tile. laid: how boards and slabs lie on the pieces of this slot, see layOf()
- * in mapkit.js; without it, or on something large, the pattern lies on the whole map without a break. how: the entry in MATERIALS.
- * On something round the corners of one triangle can face different sides, and the texture would be smeared across it. Such a triangle takes
- * one side for all three, and corners that its neighbours need for another side are doubled.
- */
-export function boxUv(g, laid = [], { grain, block, bond } = {}) {
-  const N = g.attributes.normal,
-    count = N.count,
-    own = new Array(count).fill(null),
-    n = V();
-  for (const q of laid) if ((grain && q.run >= 0) || (block && q.fit)) own.fill(q, q.first, q.first + q.n);
-  const facing = (i, v) => (own[i] ? sideOf(...own[i].ax.map(a => a.dot(v))) : sideOf(v.x, v.y, v.z)),
-    side = Array.from({ length: count }, (_, i) => facing(i, n.fromBufferAttribute(N, i))),
-    index = g.index?.array,
-    twins = new Map(),
-    from = [];
-  for (let t = 0; index && t < index.length; t += 3) {
-    const [a, b, c] = [index[t], index[t + 1], index[t + 2]];
-    if (side[a] === side[b] && side[b] === side[c]) continue;
-    const s = facing(a, n.set(N.getX(a) + N.getX(b) + N.getX(c), N.getY(a) + N.getY(b) + N.getY(c), N.getZ(a) + N.getZ(b) + N.getZ(c)));
-    for (let k = t; k < t + 3; k++) {
-      const i = index[k],
-        key = i * 3 + s;
-      if (side[i] === s) continue;
-      if (!twins.has(key)) (twins.set(key, count + from.length), from.push(i), side.push(s), own.push(own[i]));
-      index[k] = twins.get(key);
-    }
-  }
-  if (from.length)
-    for (const [name, a] of Object.entries(g.attributes)) {
-      const w = a.itemSize,
-        L = new a.array.constructor((count + from.length) * w);
-      L.set(a.array);
-      from.forEach((i, k) => L.set(a.array.subarray(i * w, (i + 1) * w), (count + k) * w));
-      g.setAttribute(name, new THREE.BufferAttribute(L, w, a.normalized));
-    }
-  const P = g.attributes.position,
-    uv = new Float32Array(P.count * 2),
-    ways = new Map(),
-    /** for one side of a piece: the axis of u and v, and [scale, beginning] on each */
-    wayOf = (q, s) => {
-      let w = ways.get(q);
-      if (!w) ways.set(q, (w = []));
-      if (w[s]) return w[s];
-      let [u, v] = [
-        [2, 1],
-        [0, 2],
-        [0, 1]
-      ][s];
-      const along = grain && q.run >= 0 && q.run !== s;
-      if (along) {
-        const other = 3 - s - q.run;
-        [u, v] = grain === 'u' ? [q.run, other] : [other, q.run];
-      }
-      if (!block || (!q.fit && grain !== 'u')) return (w[s] = [q.ax[u], q.ax[v], 1, 0, 1, 0]);
-      const rows = Math.round(4 / block[1]),
-        row = bond || grain ? q.row % rows : 0,
-        [kv, bv] = whole(q.len[v], block[1]);
-      let [ku, bu] = grain ? [1, 0] : whole(q.len[u], block[0]);
-      // something of a single slab or board begins with it, whatever the shift of its row is
-      if (grain) bu = -boardOf(row) * block[0];
-      else if (bond && Math.round(q.len[u] / block[0]) < 2 && q.len[v] <= block[1]) bu -= bondOf(row) * block[0];
-      return (w[s] = [q.ax[u], q.ax[v], ku, bu - q.lo[u] * ku, kv, bv - q.lo[v] * kv + row * block[1]]);
-    };
-  for (let i = 0; i < P.count; i++) {
-    const q = own[i],
-      s = side[i];
-    n.fromBufferAttribute(P, i);
-    if (q) {
-      const [u, v, ku, bu, kv, bv] = wayOf(q, s);
-      uv[i * 2] = (u.dot(n) * ku + bu) / 4;
-      uv[i * 2 + 1] = (v.dot(n) * kv + bv) / 4;
-    } else {
-      uv[i * 2] = (s ? n.x : n.z) / 4;
-      uv[i * 2 + 1] = (s === 1 ? n.z : n.y) / 4;
-    }
-  }
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-}
 export class World {
+  /** without a map there is nothing to see or touch yet, until enter() or load() */
   constructor(renderer, scene, mapId) {
     this.scene = scene;
     this.gl = renderer;
@@ -156,51 +45,29 @@ export class World {
     this.shade = new Shade(renderer, L);
     scene.fog = new THREE.FogExp2(0xffffff, 0.004);
     this.drift = new Drift(scene, this.surf.shared);
+    this.drift.shared.shade.value = L.shadow.map.texture;
     this.mats = this.surf.mats;
     scene.userData.prepare = R => this.prepare(R);
-    this.load(mapId);
+    if (mapId) this.load(mapId);
   }
   /** another map, all of it at once */
   load(id) {
     const def = mapOf(id) || MAPS[0];
     if (this.id === def.id) return false;
-    this.enter(finish(this.parts(def)));
+    this.enter(finish(survey(def)));
     return true;
   }
-  /** Works out everything about a map bit by bit. Nothing changes before enter() gets the result, so the map before it can be looked at meanwhile. */
-  *parts(def, how = {}) {
-    const theme = themeOf(def),
-      sun = V(...theme.sun).normalize(),
-      map = yield* mapParts(def);
-    how.at = 0.15;
-    yield;
-    const col = new Collider(map.collide, map);
-    yield;
-    yield* col.dress(map.visual);
-    yield;
-    const next = { def, theme, sun, map, col, sunAt: p => (col.ray(p, sun, 90) ? 0 : 1) };
-    next.space = { ...(yield* Space.measure(col.geo, map.bounds)), ...(yield* Space.cover(col, map.bounds)) };
-    how.at = 0.35;
-    next.group = new THREE.Group();
-    yield* this.build(next);
-    const outline = this.outline(next);
-    next.group.add(outline);
-    next.solid.push(outline);
-    how.at = 0.45;
-    yield;
-    next.flora = yield* Flora.parts(next);
-    how.at = 0.65;
-    // after everything that goes through the triangles in the order they were built in. What one can see through is drawn in that order too
-    next.cells = yield* Cells.parts(next.solid, map.bounds);
-    return next;
-  }
   /** Swaps geometry, light and sky in place; the collider object stays the same so nobody holds a stale one. */
-  enter({ def, theme: T, sun, map, col, space, group, flora, cells, low }) {
-    const { scene } = this;
+  enter(found) {
+    const { id, map, col, space, flora, cells, low } = found,
+      def = mapOf(id),
+      T = themeOf(def),
+      { scene } = this,
+      group = this.build(T, found);
     Object.assign(this, { id: def.id, def, theme: T, map, flora, cells });
     this.col.take(col);
     this.space.use(space);
-    this.sun.copy(sun);
+    this.sun.set(...T.sun).normalize();
     if (this.group) {
       scene.remove(this.group);
       this.group.traverse(o => o.geometry?.dispose());
@@ -245,59 +112,23 @@ export class World {
     c.bottom = -h;
     c.updateProjectionMatrix();
   }
-  /** one mesh per material, with texture coordinates and the baked light */
-  *build(next) {
-    const { def, theme, group } = next,
-      { visual, laid } = next.map,
-      bytes = lightBytes(LIGHT[def.id]);
-    let off = 0,
-      total = 0;
-    next.low = 0;
-    next.solid = []; // what one cannot see through
-    for (const m of MATS) total += visual[m]?.attributes.position.count || 0;
-    const baked = total * 3 === bytes.length;
-    if (!baked) console.warn('Light bake missing or out of date, run: node bake.mjs ' + def.id);
-    yield;
-    for (const m of MATS) {
-      const g = visual[m];
-      if (!g) continue;
-      const n = g.attributes.position.count;
-      g.setAttribute('gi', new THREE.BufferAttribute(baked ? bytes.subarray(off * 3, (off + n) * 3) : new Uint8Array(n * 3).fill(120), 3, true));
-      off += n;
-      // after the light: it is stored for the corners as they come out of the map
-      boxUv(
-        g,
-        laid.filter(q => q.slot === m),
-        MATERIALS[theme.tex[m]]
-      );
-      g.computeBoundingBox();
-      next.low = Math.min(next.low, g.boundingBox.min.y);
-      const mesh = new THREE.Mesh(g, this.mats[m]);
-      mesh.receiveShadow = !LIGHTS[m];
-      mesh.castShadow = !LIGHTS[m] && m !== 'rock' && !isClear(theme, m);
-      // front faces cast it too: with back faces alone a thin line of sun runs along the ceiling of every room
-      mesh.material.shadowSide = THREE.DoubleSide;
-      mesh.matrixAutoUpdate = false;
-      group.add(mesh);
-      if (!isClear(theme, m)) next.solid.push(mesh);
-      yield;
-    }
-  }
-  /**
-   * Everything solid once more, in a single piece and without colours, drawn first: afterwards each pixel is only worked out for the wall one sees
-   * and not for the ones behind it. It lies a hair further back, so that it never hides the surface it belongs to.
-   */
-  outline({ theme, map: { visual } }) {
-    const g = mergeGeometries(
-      MATS.filter(m => visual[m] && !isClear(theme, m)).map(m =>
-        new THREE.BufferGeometry().setAttribute('position', visual[m].attributes.position).setIndex(visual[m].index)
-      )
-    );
+  /** one mesh per material, and everything solid once more, see survey.js */
+  build(theme, { pieces, outline, cells }) {
+    const group = new THREE.Group();
     this.blank ||= new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2, fog: false });
-    const mesh = new THREE.Mesh(g, this.blank);
-    mesh.renderOrder = -10;
-    mesh.matrixAutoUpdate = false;
-    return mesh;
+    for (const { slot, geo, first } of [...pieces, outline]) {
+      const mesh = new THREE.Mesh(geo, slot ? this.mats[slot] : this.blank);
+      if (slot) {
+        mesh.receiveShadow = !LIGHTS[slot];
+        mesh.castShadow = !LIGHTS[slot] && slot !== 'rock' && !isClear(theme, slot);
+        // front faces cast it too: with back faces alone a thin line of sun runs along the ceiling of every room
+        mesh.material.shadowSide = THREE.DoubleSide;
+      } else mesh.renderOrder = -10;
+      mesh.matrixAutoUpdate = false;
+      if (first) cells.watch(mesh, first);
+      group.add(mesh);
+    }
+    return group;
   }
   banners(spots) {
     if (!spots.length) return;

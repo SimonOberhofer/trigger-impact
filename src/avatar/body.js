@@ -111,8 +111,10 @@ const blend = (x, from, to, a, b) => {
   ];
 };
 
-/** All pieces, built once and shared by every soldier: `body`, and `team` in the colour of the player. far: the simple version */
 const GEO = {};
+/** every set of arguments geos() is called with: the build works out the soft shadows for each of them */
+export const VARIANTS = [[false], [true]];
+/** All pieces, built once and shared by every soldier: `body`, and `team` in the colour of the player. far: the simple version */
 export function geos(far = false) {
   if (GEO[far]) return GEO[far];
   const B = { body: [], team: [] },
@@ -143,7 +145,7 @@ export function geos(far = false) {
   }
   setDetail(1);
   for (const m in B) B[m] = mergeGeometries(B[m]);
-  occlude(Object.values(B), far ? 6 : 8);
+  occlude(Object.values(B), far ? 6 : 8, far ? 'far' : 'near');
   for (const m in B) {
     const whole = weld(B[m]),
       torn = new THREE.BufferGeometry();

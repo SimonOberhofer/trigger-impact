@@ -13,11 +13,11 @@ await p.addInitScript(() =>
   localStorage.setItem('nachglut', JSON.stringify({ quality: 'low', full: false, name: 'Old', pri: 'sonntag', map: 'abendwacht', color: '#e8622c' }))
 );
 await p.goto(`file://${ROOT}/dist/impact.html`);
-await p.waitForSelector('#loadS', { state: 'detached', timeout: 90000 });
+await p.waitForSelector('#loadS', { state: 'detached', timeout: 300000 }); // the machines of GitHub have no graphics card
 console.log('name kept from the old version:', await p.textContent('#bAcc'));
 await p.hover('[data-r=bots]');
 await p.click('#bSolo');
-await p.waitForFunction(() => /^5:5/.test(document.getElementById('time').textContent), null, { timeout: 60000 });
+await p.waitForFunction(() => /^5:5/.test(document.getElementById('time').textContent), null, { timeout: 240000 });
 await p.waitForTimeout(4000);
 await p.screenshot({ path: '/tmp/n_release.jpg', type: 'jpeg', quality: 85, timeout: 90000 });
 console.log(await p.textContent('#time'), await p.evaluate(() => typeof window.NG), log.length ? log : 'clean');
