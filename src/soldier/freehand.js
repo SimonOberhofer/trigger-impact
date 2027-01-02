@@ -31,7 +31,7 @@ export const FreeHand = {
       if (this.kit[k]) this.bag[k] = Math.min(1, this.bag[k] + (charge * me.traits.toss) / (k === 'ab' ? ABILITIES : THROWS)[this.kit[k]].cd);
     // a grenade stays in the hand as long as the key is down, and so it does after the match
     if (this.calling?.u === 'strike') this.point(charge, I);
-    else if (hands.waiting && charge && !I[this.hand?.[1]]) hands.play(hands.main.c.next, hands.main.pace);
+    else if (hands.waiting && hands.main.c.next && charge && !I[this.hand?.[1]]) hands.play(hands.main.c.next, hands.main.pace);
     if (I.useEdge) this.useT = this.t + GRASP;
     // an ability needs no hand: it works in the middle of a reload, too
     if (I.abilityEdge && this.kit.ab && charge && this.bag.ab >= 1 && !this.rope && this.t > this.stunT && this[this.kit.ab]()) this.bag.ab--;

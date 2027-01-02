@@ -3,7 +3,7 @@
 // a person cannot do, a bot cannot do either. Local (local.js) adds what one sees, hears and feels of the own body, Bot (bots.js) a head.
 import { clamp, damp, dirFrom, rnd } from './util.js';
 import { Mover } from './physics.js';
-import { ABILITIES, HEAVY, QUICK, STREAKS, THROWS, WEAPONS, sightStep } from './weapons/data.js';
+import { HEAVY, QUICK, STREAKS, THROWS, WEAPONS, sightStep } from './weapons/data.js';
 import { ABLE } from './weapons/clips.js';
 import { roleOf } from './game/roles.js';
 import { setAct } from './game/acts.js';
@@ -31,6 +31,7 @@ const LOOK = ['pad', 'lx', 'ly', 'px', 'py', 'yaw', 'pitch'];
  * keys, for act():
  * x, z                                        where to walk, seen from the body; yaw, pitch: by how much the view turns
  * sprint, crouch, fire, ads, plate, use       held down; crouchEdge, fireEdge, adsEdge, useEdge: just pressed
+ * ability                                     abilityEdge: just pressed
  * grenade, tactical                           the same: up with it as long as it is held, and away with grenadeEdge, tacticalEdge first
  * jump, reload, ping, inspect                 just pressed
  * slot, cast                                  the weapon and the streak whose key was just pressed, -1 for none; swap: one further or back
@@ -89,7 +90,7 @@ export class Soldier {
   /** are the hands free to keep firing, even between shots? */
   get canFire() {
     const { busy, sprint } = this.hands;
-    return !this.rope && (!busy || (busy === 'draw' && this.t >= this.next) || busy === 'rout') && !sprint;
+    return !this.rope && !this.ward && (!busy || (busy === 'draw' && this.t >= this.next) || busy === 'rout') && !sprint;
   }
   get ready() {
     return this.canFire && this.t >= this.next;
@@ -277,7 +278,7 @@ export class Soldier {
     let act = this.tied;
     const wantAds = I.ads && this.w.mode !== 'blade',
       still = /^plate/.test(hands.busy) && !me.traits.run, // both hands are at the vest
-      sprint = I.sprint && !wantAds && !I.fire && this.t > this.sprintLock && !act && !still && !this.charge && !this.ward,
+      sprint = I.sprint && !wantAds && !I.fire && this.t > this.sprintLock && !act && !still && !this.charge,
       turned = this.turnBy(I);
     if (this.gift && !act) this.unwrap();
     this.onRope(dt, I);
@@ -295,7 +296,10 @@ export class Soldier {
     if (this.it.mag <= 0 && this.it.res > 0 && this.t > this.next + 0.12 && !I.fireEdge && !busy) this.reload();
     if (I.inspect && !busy && this.ads < 0.1) hands.play('inspect');
     if (busy === 'inspect' && (I.fire || wantAds || sprint)) this.cancelReload();
-    this.sights(dt, wantAds && !act && !this.rope && !this.ward && (!busy || busy === 'inspect' || busy === 'draw') && hands.sprint < 0.6 && !mv.sprinting);
+    this.sights(
+      dt,
+      wantAds && !act && !this.rope && !this.ward && (!busy || busy === 'inspect' || busy === 'draw') && hands.sprint < 0.6 && !mv.sprinting
+    );
     this.shootLogic(dt, I, act, busy);
     this.settle(dt);
     this.show(dt, I, turned);
@@ -344,7 +348,7 @@ export class Soldier {
     mv.tempo = G.custom('speed');
     mv.pull = G.custom('pull');
     mv.glide = this.me.traits.glide;
-    mv.speedMul = this.w.move * (this.driveT > this.t ? STREAKS.drive.speed : 1) * (roleOf(this.me).speed || 1) * G.haste(this.me, this.id) * (this.ward ? SHIELD.speed : 1);
+    mv.speedMul = this.w.move * (this.driveT > this.t ? STREAKS.drive.speed : 1) * (roleOf(this.me).speed || 1) * G.haste(this.me, this.id);
     const moved = mv.advance(inp, dt, h => {
       if (this.superT <= 0) return;
       this.superT -= h;

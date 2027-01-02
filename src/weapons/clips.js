@@ -182,6 +182,8 @@ export const COMMON = {
   // the free hand throws the hook and then holds on to its rope until that is let go. Only a picture: the abilities have a clock of their own, and
   // with a rope the weapon hangs anyway. Starts with holdRope() of ViewModel and Avatar
   hook: { dur: .3, stay: 1, fist: 1, cam: [[0, -.2, -.3, -.24, 20, -10, 30], [.3, -.16, -.02, -.3, 10, -10, 30, 'o'], [.62, -.18, -.08, -.58, -26, -10, 20, 'i'], [1, -.205, -.115, -.55, -18, -12, 24, 'o']] },
+  // the forearm comes up across the chest and carries the shield as long as it is up; the weapon hangs beside it
+  ward: { dur: .22, stay: 1, fist: 1, gun: [[0, ...Z], [1, .06, -.1, .05, -12, -18, -16, 'o']], cam: [[0, -.24, -.36, -.22, 20, -20, 20], [1, -.1, -.15, -.36, 8, -72, 6, 'o']], ev: [[.02, 's', 'cloth']] },
   // ---- calling a streak: the clip has the name of the streak, and at `release` the call goes out. Until then a change of weapon
   // breaks it off for nothing. tap: how far the thumb is down, and on which of its spots (`press` in carry.js), the last one makes the
   // call; screen: the picture that runs on it, from `on`. They take their time, or nobody would see what is on the phone
@@ -238,7 +240,7 @@ const OWN = { dagger: 'prime3' };
 /** the clip that gets `id` ready: t1 and t2 are the pockets of the loadout */
 export const primeOf = (pocket, id) => OWN[id] || (pocket === 't2' ? 'prime2' : 'prime');
 /** names of the clips above: the hands or the whole body are busy with something that nothing else may interrupt */
-export const ABLE = new Set(Object.keys(COMMON).filter(n => !/^plate|^hook/.test(n)));
+export const ABLE = new Set(Object.keys(COMMON).filter(n => !/^(plate|hook|ward)/.test(n)));
 /** seconds from the key until the call for streak `u` goes out, and until the hands are free again */
 export const callTime = u => { const c = COMMON[u], m = COMMON[c.next], out = q => q.dur * q.ev.find(e => e[1] === 'release' || e[1] === 'plate')[0]; return m ? [c.dur + out(m), c.dur + m.dur] : [out(c), c.dur]; };
 /** the device streak `u` is called with, as it looks when it comes out; undefined for those that are used without one */

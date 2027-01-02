@@ -4,7 +4,15 @@
 const UP = 0.09;
 /** those that stay down as long as they are wanted, and of those the ones whose first moment counts as well */
 const HELD = ['sprint', 'crouch', 'fire', 'ads', 'plate', 'grenade', 'tactical', 'ability', 'use'],
-  EDGES = { crouch: 'crouchEdge', fire: 'fireEdge', ads: 'adsEdge', grenade: 'grenadeEdge', tactical: 'tacticalEdge', ability: 'abilityEdge', use: 'useEdge' },
+  EDGES = {
+    crouch: 'crouchEdge',
+    fire: 'fireEdge',
+    ads: 'adsEdge',
+    grenade: 'grenadeEdge',
+    tactical: 'tacticalEdge',
+    ability: 'abilityEdge',
+    use: 'useEdge'
+  },
   /** those that are only ever tapped, and those that are one key of several */
   TAPPED = ['jump', 'reload', 'ping', 'inspect'],
   ROWS = ['slot', 'cast'];

@@ -722,7 +722,7 @@ export class Bot {
     const { body, sk } = this,
       { w, it, hands } = body,
       { busy } = hands;
-    if (this.cd > 0) return;
+    if (this.cd > 0 || body.ward || this.feeds(T)) return;
     if (w.mode === 'blade') return this.stab(I, T, d);
     // a shot breaks off what the hands are doing, but only shells one by one and a plate are worth that
     const stops = /^(rin|rshell|plate)/.test(busy);

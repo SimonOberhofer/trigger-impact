@@ -190,13 +190,14 @@ export const THROWS = {
  * something to throw, that is what grenades are for, and none of them may be the one that everybody takes. src/soldier/ability.js does it:
  * hook    a rope pulls its owner to where they aim. range: metres, fly, pull: metres a second of the hook and of the body, most: seconds on the
  *         rope, high: metres above ground that can be walked on. There is no shooting on a rope, and it snaps when somebody is thrown
- * shield  stops bullets from the front, see ward.js. hp: what it takes, arc: degrees to each side that it covers, most: seconds it stays up, raise:
- *         seconds until it stands, speed: of the legs behind it. No shot, no sprint and no sight meanwhile, and plates go in by themselves
+ * shield  for `most` seconds it stops bullets from the front and makes plates of them, see ward.js: one for every `plate` of damage it catches. arc:
+ *         degrees to each side that it covers, lower: seconds until a weapon can fire again. It slows nobody down: whoever only hides behind it gets
+ *         nothing, and the time until the next one is lost
  * dash    speed: metres a second in the direction of the keys, time: seconds. role: only for a role of a mode, nobody can choose it
  */
 export const ABILITIES = {
   hook: { name: 'Grapple', type: 'Ability', cd: 16, range: 24, fly: 80, pull: 19, most: 1.7, high: 9, desc: 'A rope pulls you to where you aim. Jump to let go. You cannot shoot on it.' },
-  shield: { name: 'Arm Shield', type: 'Ability', cd: 16, hp: 400, arc: 65, most: 7, raise: 0.15, speed: 0.7, desc: 'Stops bullets from the front, and your plates go in behind it. Blasts and knives get past it. Shoot to put it away.' },
+  shield: { name: 'Arm Shield', type: 'Ability', cd: 14, most: 1.6, plate: 90, arc: 65, lower: 0.2, desc: 'Catches bullets from the front for a moment and turns them into plates. Blasts and knives get past it. Shoot to put it away.' },
   dash: { name: 'Dash', type: 'Ability', cd: 6, speed: 17, time: 0.17, role: true, desc: 'A burst of speed to where you move, in the air too.' }
 };
 /**
@@ -291,6 +292,8 @@ export const BLAST = {
   trap: { r: 4.4, dmg: 240, push: 11, cause: 'mine', gravity: 0, reach: 0 },
   bomb: { r: 11, dmg: 590, push: 22, cause: 'bomb', gravity: 0, reach: 0 }
 };
+/** everything that goes off or burns, by its name in CAUSE or WEAPONS */
+export const BLASTS = new Set([...Object.values(BLAST).filter(b => b.r > 0), ...Object.values(AREAS)].map(b => b.cause));
 /** what fires a projectile, by its type; the others come out of a hand or the sky */
 export const LAUNCHER = { r: HEAVY, n: 'm79' };
 /** after a headshot kill: for how many seconds reloads are faster, and how much of their time they take then */

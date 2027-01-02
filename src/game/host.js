@@ -12,6 +12,7 @@ import { ranking } from './points.js';
 import { roleOf } from './roles.js';
 import { platesOf, shieldOf } from './perks.js';
 import { IMPACT_REQUESTS } from './impact.js';
+import { WARD_REQUESTS } from './ward.js';
 import { RULE_REQUESTS } from './rules.js';
 import { COLORS, Player, SEATS, cleanName, freeColor, onBody, r2, r3 } from './player.js';
 
@@ -30,6 +31,7 @@ const num = x => Number.isFinite(x),
 const REQUESTS = {
   ...RULE_REQUESTS,
   ...IMPACT_REQUESTS,
+  ...WARD_REQUESTS,
   hit(p, m) {
     if (p.voidT > this.time && CAUSE[m.w]) return; // of a grenade that has been caught
     if (this.phase === 'play' && num(m.d) && (Object.hasOwn(WEAPONS, m.w) || Object.hasOwn(CAUSE, m.w)))
@@ -329,6 +331,7 @@ export const Host = {
     if (!v || !v.alive || this.wait || (by !== v && !this.harms(by, v)) || !(by.alive || LATE.includes(w) || this.time - (by.diedAt || 0) < 0.35))
       return;
     if (this.time < (v.safe || 0) && by !== v) d *= 0.2;
+    if (by !== v && this.wards(v, w, V(...q))) return this.block(v, by, d, q, how?.p && vec(how.p) ? how.p : null);
     const left = this.worn(v, d, w, crit);
     d = left.d;
     if (d <= 0) return;

@@ -2,7 +2,7 @@
 // Every machine moves only the bodies it simulates, so a push is felt at once by whoever gets it.
 import { V } from '../util.js';
 import { ABILITIES, BLAST, CORE, STREAKS, WEAPONS } from '../weapons/data.js';
-import { chestOf, headOf, r2, r3 } from './player.js';
+import { chestOf, headOf, r2 } from './player.js';
 import { Rope } from './rope.js';
 import { WIDE } from '../nav.js';
 

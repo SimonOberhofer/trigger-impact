@@ -1,10 +1,8 @@
 // Perks and wildcards: what a player is able to in this life, the plates they wear, and what is left of them after a hit.
 import { dirFrom, V } from '../util.js';
-import { AREAS, BLAST, BONUS, CORE, PERKS, PLATES, RUSH, STREAKS, TRAITS, WEAPONS, WILDS } from '../weapons/data.js';
+import { BLASTS, BONUS, CORE, PERKS, PLATES, RUSH, STREAKS, TRAITS, WEAPONS, WILDS } from '../weapons/data.js';
 import { chestOf, headOf } from './player.js';
 
-/** everything that goes off or burns */
-const BLASTS = new Set([...Object.values(BLAST).filter(b => b.r > 0), ...Object.values(AREAS)].map(b => b.cause));
 /** how fast somebody has to be before radar and machines are blind to them (metres a second), and for how long a shot gives them away (ms) */
 const UNSEEN = { from: 2.5, shot: 1200 };
 

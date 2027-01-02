@@ -4,6 +4,7 @@ import { V, rnd } from './util.js';
 import { ABILITIES, AREAS, BLAST, THROWS } from './weapons/data.js';
 import { chestOf } from './game/player.js';
 import { graded } from './botminds.js';
+import { shieldOf } from './game/perks.js';
 
 /**
  * How a bot misses with anything that flies, by level (see LEVELS):
@@ -23,11 +24,12 @@ const AGAIN = [8, 26];
 /**
  * When a bot uses its ability. A rope has to save a way of `far` metres, the anchor lies so many metres `up` and no more than `by`
  * from the place on its way; then it does not think of it for `again` seconds. A dash takes it to somebody who is `near` metres further away
- * than its weapon likes, or out of a fight
+ * than its weapon likes, or out of a fight. The shield goes up when somebody has hit it `just` seconds ago and no more than that share of its plates is
+ * `left`; `hold` is how many do not shoot into the shield of somebody else, by level
  */
 const SLING = { far: [10, 24], up: [2.2, 4, 0.6], roof: [0.1, -0.3, 0.6], by: 4, again: [3, 7], deg: 2.5, most: 1, climb: 2.5 },
   DASH = { near: [3, 12], again: [1, 3] },
-  WARD = { again: [2, 6], from: 5, left: 0.6 };
+  WARD = { again: [1, 4], just: 0.35, left: 0.8, hold: [0.1, 0.5, 0.8, 0.95] };
 /** seconds between two looks along a throw, and up to which one it is looked for */
 const STEP = 0.05,
   FAR = 2.6;
@@ -226,15 +228,15 @@ export const BotArm = {
   },
   /** the ability of its loadout: the key, and for the rope where to look */
   ability(dt, I, go, T) {
-    const { body, G } = this,
+    const { body, G, p } = this,
       id = body.kit.ab;
     if (this.sling?.over && (body.rope || this.sling.up)) return this.climbs(dt, go);
     if (!ABILITIES[id] || body.bag.ab < 1 || body.t < body.stunT || G.custom('botuse') === 'guns') return (this.sling = null);
     if (this.sling) return this.slings(dt, I);
     if (body.tied || this.ab > 0) return null;
     if (id === 'shield') {
-      // under fire with little left, or with plates missing and somebody in front of it: up it goes, and down once that is done
-      if (!T || T.gadget || !this.pressed(T)) return null;
+      // somebody in front of it is shooting at it, and there is room for what it catches
+      if (!T || T.gadget || G.time - p.lastHit > WARD.just || p.sh > shieldOf(p) * WARD.left || G.lastHitter(p, WARD.just) !== T) return null;
       I.ability = true;
       this.ab = rnd(...WARD.again);
     } else if (id === 'dash') {
@@ -250,6 +252,12 @@ export const BotArm = {
       if (at) this.sling = { at, t: 0, over: up && this.mem.p.clone() };
     }
     return null;
+  },
+  /** would it only feed the shield of T? Whoever is good enough notices, once for each of them */
+  feeds(T) {
+    if (!T.ward || !this.G.wards(T, this.body.id, this.body.dir())) return false;
+    if (this.seenWard !== T.ward) [this.seenWard, this.holdsFire] = [T.ward, Math.random() < graded(WARD.hold, this.level)];
+    return this.holdsFire;
   },
   /** on its rope up to the edge of a roof and over it, see lift() in physics.js */
   climbs(dt, go) {

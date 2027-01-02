@@ -41,27 +41,30 @@ export const Ability = {
   /** up it goes, whatever the hands were doing */
   shield() {
     this.handsFree();
-    if (this.hands.busy && !/^plate/.test(this.hands.busy)) this.hands.stop();
+    this.hands.stop();
+    this.hands.play('ward');
     this.ads = 0;
-    this.ward = { t: 0 };
+    this.ward = { t: 0, left: 1 };
     this.feel('warded');
     this.req({ k: 'ward', on: 1 });
     return true;
   },
-  /** once a frame behind the shield: a second tap, the trigger, its time or another weapon puts it away, and so does whatever broke it */
+  /** once a frame behind the shield: its time, a second tap, the trigger, a grenade, a streak or another weapon puts it away */
   onWard(dt, I) {
     const w = this.ward;
     if (!w) return;
     w.t += dt;
-    const tap = w.t > SHIELD.raise && (I.abilityEdge || I.fireEdge || I.grenadeEdge || I.tacticalEdge || I.slot >= 0 || I.swap || I.cast >= 0);
-    if (tap || w.t > SHIELD.most || this.t < this.stunT || (w.t > 0.6 && !this.me.ward)) this.unward();
-    I.abilityEdge = I.ads = false;
-    I.plate = !!this.ward;
+    w.left = Math.max(0, 1 - w.t / SHIELD.most);
+    const other = I.fireEdge || I.grenadeEdge || I.tacticalEdge || I.slot >= 0 || I.swap || I.cast >= 0;
+    if (!w.left || this.t < this.stunT || this.deed || I.abilityEdge || other) this.unward();
+    I.abilityEdge = I.ads = I.fire = I.reload = false;
   },
+  /** down with it; the weapon needs a moment until it can fire */
   unward() {
     if (!this.ward) return;
     this.ward = null;
-    if (/^(plate|ward)/.test(this.hands.busy)) this.hands.stop();
+    if (this.hands.busy === 'ward') this.hands.stop();
+    this.next = Math.max(this.next, this.t + SHIELD.lower);
     this.feel('unwarded');
     this.req({ k: 'ward' });
   },
@@ -80,6 +83,7 @@ export const Ability = {
   /** a stun grenade: hardly any legs, no aim, and the ability has to come back from the start */
   stunned({ time, slow }) {
     this.letGo();
+    this.unward();
     this.mv.rush = null;
     this.mv.slow(slow, time);
     this.mv.halt = Math.max(this.mv.halt, time);

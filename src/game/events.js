@@ -10,6 +10,7 @@ import { GADGET_EVENTS } from './gadgets.js';
 import { AREA_EVENTS } from './areas.js';
 import { PING_EVENTS } from './pings.js';
 import { IMPACT_EVENTS } from './impact.js';
+import { WARD_EVENTS } from './ward.js';
 import { RULE_EVENTS } from './rules.js';
 import { ROLE_EVENTS } from './roles.js';
 import { PERK_EVENTS, shieldOf } from './perks.js';
@@ -36,6 +37,7 @@ export const EVENTS = {
   ...ROLE_EVENTS,
   ...PERK_EVENTS,
   ...IMPACT_EVENTS,
+  ...WARD_EVENTS,
   /** everybody gets ready for the next match, see arrival.js */
   load(e) {
     this.expect(cleanCfg(e.cfg));
@@ -224,7 +226,8 @@ export const EVENTS = {
     p.pend = p.slamT = p.driveT = p.preK = p.glowT = 0;
     p.away = null;
     p.blindT = p.rushT = p.stunT = p.astray = p.coreT = 0;
-    p.rope = null;
+    p.rope = p.ward = null;
+    p.wardT = 0;
     p.tags.clear();
     this.equipped(p, e);
     p.hp = p.traits.health;

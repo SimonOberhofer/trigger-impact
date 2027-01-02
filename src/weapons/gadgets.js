@@ -1,10 +1,34 @@
-// Models of what a streak puts into the world: Sentry Gun, Attack Drone and the crate of a Supply Drop; and the launch pads of the maps. In metres, -z is forward.
+// Models of what stands in the world for a while: Sentry Gun, Attack Drone, mine and the crate of a Supply Drop; and the launch pads of the maps. In metres, -z is forward.
 import * as THREE from 'three';
 import { Build, rounded } from './builder.js';
 import { can, corners, latch, mirror, screws } from './fittings.js';
 import { glowMat } from './materials.js';
 
 const TAU = Math.PI * 2;
+/** a flat can with a pressure plate on top and three prongs around it, a folded handle on its side; the lamp in the middle is a part of its own, because it blinks */
+export function mineMesh(glow) {
+  const b = new Build(glow),
+    y = (mat, r, from, to, o = {}) => b.cyl(mat, 0, from, 0, r, to - from, { axis: 'y', b: 0.0025, seg: 44, ...o });
+  y('dark', 0.1, -0.03, -0.022);
+  y('olive', 0.108, -0.024, 0.008, { b: 0.006 });
+  y('dark', 0.1095, -0.012, -0.006, { b: 0.0015 });
+  y('olive', 0.1, 0.006, 0.016, { r2: 0.07, b: 0.002 });
+  y('dark', 0.066, 0.012, 0.02, { b: 0.002 });
+  y('steel', 0.058, 0.018, 0.024, { b: 0.002 });
+  y('dark', 0.021, 0.022, 0.031, { b: 0.002, seg: 28 });
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * TAU,
+      x = Math.sin(a),
+      f = Math.cos(a);
+    b.cyl('dark', x * 0.043, 0.022, f * 0.043, 0.0062, 0.008, { axis: 'y', b: 0.001, seg: 6 })
+      .cyl('steel', x * 0.043, 0.028, f * 0.043, 0.0022, 0.02, { axis: 'y', b: 0.0006, seg: 20 })
+      .cyl('dark', x * 0.083, 0.008, f * 0.083, 0.006, 0.0045, { axis: 'y', b: 0.001, seg: 6 })
+      .box('dark', x * 0.106, -0.006, f * 0.106, 0.026, 0.02, 0.008, 0.002, [0, -a, 0]);
+  }
+  b.tube('steel', [[-0.03, 0.002, 0.104], [-0.028, 0.002, 0.118], [0, 0.002, 0.123], [0.028, 0.002, 0.118], [0.03, 0.002, 0.104]], 0.0028, 20); // prettier-ignore
+  b.part('lamp').cyl('glow', 0, 0.03, 0, 0.0125, 0.005, { axis: 'y', b: 0.0015, seg: 28 });
+  return b.done({}).group;
+}
 export function sentryMesh(glow) {
   const b = new Build(glow);
   // three braced legs under a post

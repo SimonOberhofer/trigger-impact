@@ -84,6 +84,18 @@ export const Felt = {
     this.sound.play('tinnitus', { vol: 0.25, wet: 0, vary: 0.02, front: true });
     this.input.rumble(0.8, 0.8, 400);
   },
+  warded() {
+    this.sound.play('platein', { vol: 0.7, rate: 1.25 });
+    this.dip.kick(-0.4);
+  },
+  /** the shield has made a plate */
+  caughtPlate() {
+    this.plated();
+    this.input.rumble(0.2, 0.4, 60);
+  },
+  unwarded() {
+    this.sound.play('platein', { vol: 0.35, rate: 0.9 });
+  },
   pulsed(n) {
     this.sound.play('ping', { vol: 0.9, rate: 0.55, wet: 0.5 });
     this.hud.tell(STREAKS.pulse.name, n ? `${n} close` : 'Nobody close', 'pulse');

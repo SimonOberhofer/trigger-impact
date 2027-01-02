@@ -13,6 +13,7 @@ const FIRST = 200, // ids stay clear of those of the players and fit into a byte
   TURN = 6.283,
   UNFOLD = 0.75, // seconds a sentry takes to climb out of its case, less than it needs for its first shot
   HEAR = 34, // metres at which the rotors are heard
+  FLAT = 0.03, // the middle of a mine lies so high
   BLINK = { every: 1.1, on: 0.12, heard: 9 }; // seconds of the lamp of a mine, and metres at which its tick is heard
 
 class Gadget {
@@ -77,6 +78,7 @@ export const Gadgets = {
     const m = prop(e.y, !!this.me && this.enemy(this.me, owner)),
       g = new Gadget(e, owner, m);
     m.position.copy(g.s.p);
+    if (e.y === 'mine') ((m.position.y += FLAT), (m.rotation.y = e.yaw));
     if (e.y === 'sentry') g.box = this.openCase(m, e.yaw);
     this.world.scene.add(m);
     this.gadgets.set(e.i, g);
