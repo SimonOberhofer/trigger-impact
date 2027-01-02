@@ -365,18 +365,18 @@ export default {
     }
     for (const s of [-1, 1]) bench('x', 16.4, s * 3.6);
     // ---------- pictures on the long walls
-    picture('x', -17, 1, 0, 1, 4.4, 1.9, ['stone', 'dark', 'leaf']);
-    picture('x', -17, 1, -4.6, UP + 1, 2.4, 2, ['leaf', 'stone', 'paint2']);
-    picture('x', -17, 1, 4.6, UP + 1, 2.4, 2, ['stone', 'paint3', 'dark']);
-    picture('x', -17, 1, -16.5, 2, 6, 3.4, ['paint2', 'stone', 'paint']);
-    picture('z', -24, 1, -11.5, 2, 4.4, 3.4, ['stone', 'paint', 'dark']);
-    picture('z', 24, -1, -11.5, 1, 3.6, 1.8, ['stone', 'rock', 'leaf']);
-    picture('z', 24, -1, -11.5, UP + 1, 3.6, 2.4, ['trim', 'dark', 'stone']);
-    picture('z', 24, -1, 3.4, 2.4, 3.4, 3.4, ['paint2', 'leaf', 'paint']);
+    picture('x', -17.2, 1, 0, 1, 4.4, 1.9, ['stone', 'dark', 'leaf']);
+    picture('x', -17.2, 1, -4.6, UP + 1, 2.4, 2, ['leaf', 'stone', 'paint2']);
+    picture('x', -17.2, 1, 4.6, UP + 1, 2.4, 2, ['stone', 'paint3', 'dark']);
+    picture('x', -17.2, 1, -16.5, 2, 6, 3.4, ['paint2', 'stone', 'paint']);
+    picture('z', -24.2, 1, -11.5, 2, 4.4, 3.4, ['stone', 'paint', 'dark']);
+    picture('z', 24.2, -1, -11.5, 1, 3.6, 1.8, ['stone', 'rock', 'leaf']);
+    picture('z', 24.2, -1, -11.5, UP + 1, 3.6, 2.4, ['trim', 'dark', 'stone']);
+    picture('z', 24.2, -1, 3.4, 2.4, 3.4, 3.4, ['paint2', 'leaf', 'paint']);
     picture('x', 6, -1, 16.5, 2.8, 5, 2.8, ['paint', 'stone', 'dark']);
     // ---------- the mobile over the bridge: arms that balance each other with coloured shapes, too high to jump at
     {
-      const o = { ...C, ...deco },
+      const o = C,
         bar = (a, b) => {
           const v = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
             g = new THREE.CylinderGeometry(0.018, 0.018, v.length(), 5);
@@ -390,6 +390,8 @@ export default {
           g.deleteAttribute('uv');
           add(xf(g, x, y - l - r * 0.96, z, ry), m, o);
         };
+      // it hangs from a bar between those of the skylight
+      box(0, TOP + 0.24, 0, 1, 0.07, 0.12, 'copper', { ...C, b: 0.01, seg: 8 });
       bar([0, TOP + 0.3, 0], [0, 8.75, 0]);
       bar([-3.6, 8.6, -1.4], [4.4, 8.9, 1.7]);
       bar([-5.3, 8.1, -0.6], [-1.6, 8.35, -2.3]);

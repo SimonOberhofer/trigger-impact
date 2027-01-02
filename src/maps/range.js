@@ -98,8 +98,8 @@ export default {
     flat(-W - 0.6, W + 0.6, LINE - 1.4, BACK + 0.6, 4.6, 0.4, 'stone', { ...one, seg: 2 });
     for (const x of [-8.7, -2.9, 2.9, 8.7]) pillar(x, LINE - 0.9, 0, 4.2, 0.45, one);
     for (const x of [-7, 0, 7]) {
-      box(x, 4.02, 38, 3.4, 0.1, 0.3, 'dark', { ...deco, seg: 4 });
-      glow(x, 3.98, 38, 3.2, 0.05, 0.2, { sym: false, mat: 'lamp' });
+      box(x, 4.1, 38, 3.4, 0.1, 0.3, 'dark', { ...deco, seg: 4 });
+      glow(x, 4.06, 38, 3.2, 0.05, 0.2, { sym: false, mat: 'lamp' });
     }
     // the counter one shoots from, open in the middle
     for (const x of [-7.4, 7.4]) cover(x, LINE - 1.5, 9.2, 0.6, 1.05, 0, one);

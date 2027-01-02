@@ -437,7 +437,7 @@ export function makeKit(detail = 1, twin = {}) {
         lay: { ...layOf(V(x, y + h / 2, z), [r0 * 2, h, r0 * 2], [o.rx || 0, o.ry || 0, o.rz || 0], { run: 'y' }), run: h > r0 ? 1 : -1, fit: false }
       },
       () => {
-        let g = new THREE.CylinderGeometry(r1, r0, h, n, Math.max(1, Math.round(h / 0.9)), !!o.open);
+        let g = new THREE.CylinderGeometry(r1, r0, h, n, Math.max(1, Math.round(h / (0.9 * detail))), !!o.open);
         if (n < 12) {
           g = g.toNonIndexed();
           g.computeVertexNormals();

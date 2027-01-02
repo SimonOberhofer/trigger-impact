@@ -158,8 +158,8 @@ export default {
     lounge(-19.5, 0, 0.45, 0.8, 3, 'wood');
     lounge(-19.72, 1.2, 0.06, 1.2, 2.1, 'dark', deco);
     for (const y of [1.08, 2.46]) glow(-19.72, y, -7, 0.05, 0.05, 2.1, { mat: 'lamp' });
-    glow(-15.6, 3.1, -4, 6, 0.08, 0.1);
-    glow(-15.6, 3.1, -10, 6, 0.08, 0.1);
+    glow(-15.6, 3.2, -4, 6, 0.08, 0.1);
+    glow(-15.6, 3.2, -10, 6, 0.08, 0.1);
     glow(-10.72, 2.95, -7.1, 0.06, 0.1, 3);
     glow(-15.7, 2.95, -2.72, 3, 0.1, 0.06);
     ramp(-21.7, -0.6, 0, -21.7, -8.2, 3.7, 2.1);
@@ -265,12 +265,12 @@ export default {
     for (const s of [-1, 1]) {
       const g = new THREE.CylinderGeometry(0.045, 0.045, 15.6, 6);
       g.deleteAttribute('uv');
-      add(xf(g, 1.55, 7.6, 1.55 * s, s > 0 ? Math.PI / 4 : (Math.PI * 3) / 4, -0.285), 'dark', deco);
+      add(xf(g, 1.55, 7.6, 1.55 * s, s > 0 ? Math.PI / 4 : (Math.PI * 3) / 4, -0.285), 'dark');
     }
     // crane that carries the platform
-    box(0, -46, -27, 1.8, 62, 1.8, 'trim', { ...C, ...deco, b: 0.05, seg: 5 });
-    box(0, 15.2, -10, 1.2, 1.3, 48, 'trim', { ...C, ...deco, b: 0.05, seg: 5 });
-    box(0, 14.2, -30.5, 2.6, 2.4, 3, 'dark', { ...C, ...deco, b: 0.06, seg: 3 });
+    box(0, -46, -27, 1.8, 62, 1.8, 'trim', { ...C, b: 0.05, seg: 5 });
+    box(0, 15.2, -10, 1.2, 1.3, 48, 'trim', { ...C, b: 0.05, seg: 5 });
+    box(0, 14.2, -30.5, 2.6, 2.4, 3, 'dark', { ...C, b: 0.06, seg: 3 });
     glow(0, 16.5, 13.6, 0.3, 0.3, 0.3, C);
     // ---------- the city: tall blocks standing in the clouds
     const r = rng(33);
@@ -284,7 +284,7 @@ export default {
         z = Math.sin(a) * R;
       box(x, -80, z, w, 80 + top, d, 'facade', { ...C, ...deco, b: 0.1, seg: 60 });
       if (r() > 0.5) box(x, top, z, w * 0.55, 5 + r() * 9, d * 0.55, 'facade', { ...C, ...deco, b: 0.1, seg: 60 });
-      if (r() > 0.72) glow(x, top + 1, z, 0.4, 14, 0.4, C);
+      if (r() > 0.72) glow(x, top - 0.1, z, 0.4, 15.1, 0.4, C);
       // ledges and a machine house, so that no tower ends like a box
       const o = { ...C, ...deco, b: 0, seg: 60 };
       box(x, top - 0.6, z, w + 0.8, 0.9, d + 0.8, 'stone', o);

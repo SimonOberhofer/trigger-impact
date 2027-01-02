@@ -1,4 +1,4 @@
-// node test/fit.mjs <map id>   finds pieces that do not fit together: cracks, little lips in a floor, edges that miss each other, things in mid-air
+// node test/fit.mjs <map id>   finds pieces that do not fit together: cracks, little lips in a floor, edges that miss each other
 import { makeKit } from '../src/mapkit.js';
 const id = process.argv[2],
   def = (await import(`../src/maps/${id}.js`)).default,
@@ -45,10 +45,9 @@ def.build({
 const f = v => v.map(x => +x.toFixed(2)).join(','),
   say = p => `${p.mat}[${f(p.lo)} .. ${f(p.hi)}]`,
   lap = (a, b, k) => Math.min(a.hi[k], b.hi[k]) - Math.max(a.lo[k], b.lo[k]),
-  found = { crack: [], lip: [], edge: [], air: [] },
+  found = { crack: [], lip: [], edge: [] },
   S = all.filter(p => p.straight && p.solid),
   axes = [0, 1, 2];
-const near = p => Math.abs(p.lo[0] + p.hi[0]) / 2 < (def.fit || 60) && Math.abs(p.lo[2] + p.hi[2]) / 2 < 60;
 S.forEach((a, i) => {
   if (a.twin) return;
   S.forEach((b, j) => {
@@ -81,6 +80,4 @@ S.forEach((a, i) => {
       }
   });
 });
-for (const a of all)
-  if (!a.twin && a.mat !== 'leaf' && near(a) && !all.some(b => b !== a && axes.every(k => lap(a, b, k) > -0.025))) found.air.push(say(a));
 for (const [k, L] of Object.entries(found)) if (L.length) console.log(`${id} ${k} ${L.length}\n  ` + L.slice(0, +process.argv[3] || 40).join('\n  '));

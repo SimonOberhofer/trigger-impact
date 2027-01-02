@@ -137,7 +137,7 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow } = kit,
-      { flat, deck, edging, cover, facade, car, wheel, tree, bush, rope, root } = parts(kit, { seed: 4, slab: { b: 0.03, seg: 1 } }),
+      { flat, deck, edging, cover, facade, car, wheel, tree, bush, rope, root, stem } = parts(kit, { seed: 4, slab: { b: 0.03, seg: 1 } }),
       deco = { solid: false },
       C = { sym: false };
     // ---------- ground: street with pavements, lawns, a path around the houses
@@ -356,9 +356,9 @@ export default {
     cyl(6.3, 0, -9.6, 0.24, 0.2, 0.85, 10, 'paint2');
     cyl(6.3, 0.85, -9.6, 0.26, 0.1, 0.18, 10, 'paint2', deco);
     for (const z of [-12.4, 6.4]) {
-      cyl(5.5, 0, z, 0.09, 0.06, 5.2, 8, 'copper', deco);
-      box(4.8, 5.1, z, 1.6, 0.1, 0.16, 'copper', { ...deco, b: 0.03 });
-      box(4.2, 5.0, z, 0.6, 0.1, 0.26, 'glow', { ...deco, b: 0.02 });
+      cyl(5.5, 0, z, 0.09, 0.06, 5.2, 8, 'copper');
+      box(4.8, 5.1, z, 1.6, 0.1, 0.16, 'copper', { b: 0.03 });
+      box(4.2, 5.0, z, 0.6, 0.1, 0.26, 'glow', { b: 0.02 });
     }
     // ---------- side garden: a lawn between two hedges, vegetable beds in a row at its end, the tool shed in the corner
     for (const s of [-1, 1]) box(14.6 + s * 3.7, 0, -9.4, 1, 1.5, 3.8, 'leaf', { b: 0.16, seg: 0.8 });
@@ -384,8 +384,8 @@ export default {
       f(0, 0.02, 0, w, 0.5, 0.12, 'floor', { ...deco, b: 0.01, seg: 4 });
       for (const s of [-1, 1]) f(s * (w / 2 - 0.12), 0.03, 0.4, 0.24, h - 0.4, 0.1, 'trim', { ...deco, b: 0.01, seg: 6 });
       // pitched roof seen from the front
-      f(0, -0.9, h - 0.1, w + 0.3, 0.25, 2.2, 'trim', { ...deco, b: 0.04, seg: 4 });
-      f(0, -1.75, h - 0.45, w + 0.1, 2.6, 0.3, 'facade', { ...deco, b: 0.03, seg: 3, ...(axis === 'x' ? { rx: -1.08 } : { rz: -1.08 }) });
+      f(0, -0.9, h - 0.1, w + 0.3, 0.25, 2.2, 'trim', { b: 0.04, seg: 4 });
+      f(0, -1.75, h - 0.45, w + 0.1, 2.6, 0.3, 'facade', { b: 0.03, seg: 3, ...(axis === 'x' ? { rx: -1.08 } : { rz: -1.08 }) });
       const n = Math.max(1, Math.round(w / 3.1));
       for (let i = 0; i < n; i++)
         for (const y of [4.2, 8.2]) {
@@ -416,14 +416,14 @@ export default {
     // the tower with the water for the whole block, far behind the roofs and out of reach
     {
       const [x, z, y] = [-15, 27, 17],
-        o = { ...C, ...deco };
+        o = C;
       for (const [u, v] of [
         [-2.6, -2.6],
         [2.6, -2.6],
         [2.6, 2.6],
         [-2.6, 2.6]
       ])
-        cyl(x + u, 0, z + v, 0.3, 0.22, y + 0.5, 8, 'trim', o);
+        (stem(x + u, z + v, 0.3, 0.1, 'trim', o), cyl(x + u, 0, z + v, 0.3, 0.22, y + 0.5, 8, 'trim', o));
       for (const h of [9, 13])
         for (const s of [-2.6, 2.6])
           (box(x, h, z + s, 5.2, 0.16, 0.16, 'trim', { ...o, seg: 6 }), box(x + s, h, z, 0.16, 0.16, 5.2, 'trim', { ...o, seg: 6 }));
@@ -438,7 +438,7 @@ export default {
     // wires from mast to mast along the street, higher than anybody gets from the roofs
     for (const z of [-14.9, -5, 5, 14.9]) {
       cyl(7, 0.05, z, 0.14, 0.1, 10.9, 8, 'accent');
-      box(7, 10.4, z, 1.9, 0.12, 0.12, 'accent', { ...deco, b: 0.02, seg: 3 });
+      box(7, 10.4, z, 1.9, 0.12, 0.12, 'accent', { b: 0.02, seg: 3 });
     }
     for (const [z0, z1] of [
       [-14.9, -5],

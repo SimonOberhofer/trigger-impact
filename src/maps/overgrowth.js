@@ -190,7 +190,7 @@ export default {
     column(4.4, -9.4, 4.2);
     column(8.2, -9.4, 2.1);
     column(12, -9.4, 3.6);
-    cyl(-4.6, 0.5, -9.4, 0.5, 0.5, 3.4, 10, 'stone', { rz: Math.PI / 2, ry: 0 });
+    cyl(-4.6, 0.46 - 1.7, -9.4, 0.5, 0.5, 3.4, 10, 'stone', { rz: Math.PI / 2, ry: 0 });
     // ---------- ruined chapel (north east): three doors, half a roof
     wall('z', 14.4, -9.27, -3.33, 0, 3.7, 0.7, [[-7.6, -5, 2.7]]);
     wall('x', -3, 14.05, 21.35, 0, 3.7, 0.7, [[16.4, 19, 2.7]]);
@@ -267,10 +267,10 @@ export default {
       [6, -31, 14, -9],
       [-16, -30, 15, -8]
     ]) {
-      cyl(x, y - 3, z, 1.6, 0.9, h + 3, 8, 'wood', deco);
+      cyl(x, y - 3, z, 1.6, 0.9, h + 4.5, 8, 'wood');
       rock(x, y - 6, z, 6, 12, 6);
       rock(-x, y - 6, -z, 6, 12, 6);
-      for (let i = 0; i < 3; i++) bush(x + Math.cos(i * 2.1) * 3, y + h - 1 + i * 0.8, z + Math.sin(i * 2.1) * 3, 4.6);
+      for (let i = 0; i < 3; i++) bush(x + Math.cos(i * 2.1) * 2.6, y + h - 1.6 + i * 0.8, z + Math.sin(i * 2.1) * 2.6, 4.6);
     }
     arch(28.6, -5, 5, Math.PI / 2, -6, 9, 0.7);
     const pads = [kit.pad(V(21.6, 0, 3.2), V(6.2, 3.2, 2.4), 2.4), kit.pad(V(-21.6, 0, -3.2), V(-6.2, 3.2, -2.4), 2.4)];

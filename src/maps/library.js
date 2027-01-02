@@ -191,8 +191,8 @@ export default {
     };
     /** flat lamp under a ceiling */
     const light = (x, y, z, r = 0.42, o = {}) => {
-      cyl(x, y - 0.1, z, r + 0.06, r + 0.1, 0.1, 12, 'copper', { ...deco, ...o });
-      cyl(x, y - 0.17, z, r * 0.8, r, 0.08, 12, 'lamp', { ...deco, ...o });
+      cyl(x, y - 0.1, z, r + 0.06, r + 0.1, 0.1, 12, 'copper', o);
+      cyl(x, y - 0.17, z, r * 0.8, r, 0.08, 12, 'lamp', o);
     };
     /** carpet with a border */
     const carpet = (x0, x1, z0, z1, y = 0) => {
@@ -226,7 +226,7 @@ export default {
     box(27.9, 3.7, 0, 0.5, 0.4, 4.2, 'trim', { b: 0.04, seg: 2 });
     mass(-28.9, 28.9, 18.94, 19.02, 0, 0.9, 'dark', { ...deco, seg: 1.5 });
     mass(27.94, 28.02, -19, 19, 0, 0.9, 'dark', { ...deco, seg: 1.5 });
-    box(0, -1.3, 0, 110, 0.8, 90, 'facade', { ...N, ...deco, b: 0, seg: 4 });
+    box(0, -1.3, 0, 110, 0.8, 90, 'facade', { ...N, ...deco, b: 0, seg: 4, meant: 'seen through the windows' });
     for (const [x, z, h] of [
       [-21, 27, 7],
       [3.4, 27.5, 6.6],
@@ -235,7 +235,7 @@ export default {
       [37, 2.6, 7],
       [39, 13, 9]
     ])
-      tree(x, z, h, 0.36, 2.6, { ...deco, fine: 1 });
+      tree(x, z, h, 0.36, 2.6, { ...deco, y: -0.4, fine: 1, meant: 'seen through the windows' });
     for (let i = 0; i < 9; i++) bush(-24 + i * 6, -0.4, 22.2, 1.5, { fine: 1 });
 
     // ---------- roof with a lantern of glass over the hall
@@ -256,7 +256,7 @@ export default {
       g.deleteAttribute('uv');
       g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), q.clone().sub(p).normalize()));
       const c = p.add(q).multiplyScalar(0.5);
-      add(g.translate(c.x, c.y, c.z), m, { ...o, ...deco });
+      add(g.translate(c.x, c.y, c.z), m, o);
     };
     const ridge = [0, 13.4, 0];
     for (const k of [-1, -0.66, -0.33, 0, 0.33, 0.66]) {
@@ -491,9 +491,11 @@ export default {
     ]) {
       const g = new THREE.TorusGeometry(r, 0.055, 6, 44);
       g.deleteAttribute('uv');
-      add(xf(g, 0, GY, 0, 0, rx, rz), 'copper', { ...N, ...deco });
+      add(xf(g, 0, GY, 0, 0, rx, rz), 'copper', N);
     }
-    cyl(0, GY + 1.3, 0, 0.05, 0.05, 13.36 - GY - 1.3, 8, 'copper', { ...N, ...deco });
+    // the axis they turn on
+    for (const s of [-1, 1]) box(s * 1.65, GY - 0.03, 0, 0.7, 0.06, 0.06, 'copper', { ...N, seg: 9 });
+    cyl(0, GY + 1.3, 0, 0.05, 0.05, 13.36 - GY - 1.3, 8, 'copper', N);
     // a table in every corner, a runner behind the pillars
     for (const s of [-1, 1]) table('x', s * 4.4, 5, 3);
     carpet(-6.2, 6.2, 7.8, 9.3);
@@ -516,7 +518,7 @@ export default {
       [10.55, 0],
       [16.95, 0]
     ]) {
-      for (const s of [-1, 1]) box(x - 0.1, 0, z + s * 0.24, 0.05, 2.75, 0.06, 'wood', { ...deco, rz: -0.11 });
+      for (const s of [-1, 1]) box(x - 0.1, 0, z + s * 0.24, 0.05, 2.75, 0.06, 'wood', { rz: -0.11 });
       for (let i = 1; i < 8; i++) box(x - 0.24 + i * 0.036, i * 0.33, z, 0.05, 0.05, 0.46, 'wood', deco);
     }
 
@@ -593,7 +595,7 @@ export default {
       [-2.8, 15.6],
       [-15.6, 15.8]
     ]) {
-      cyl(x, TOP - 1.9, z, 0.025, 0.025, 1.9, 5, 'copper', deco);
+      cyl(x, TOP - 1.9, z, 0.025, 0.025, 1.9, 5, 'copper');
       light(x, TOP - 1.8, z, 0.5);
     }
     for (const [x, len] of [
@@ -665,7 +667,8 @@ export default {
       cyl(25, 5.4, z, 0.03, 0.03, TOP - 5.4, 5, 'copper', deco);
       const g = new THREE.TorusGeometry(0.75, 0.05, 6, 20);
       g.deleteAttribute('uv');
-      add(xf(g, 25, 5.4, z, 0, Math.PI / 2), 'copper', deco);
+      add(xf(g, 25, 5.4, z, 0, Math.PI / 2), 'copper');
+      for (const ry of [0, Math.PI / 2]) box(25, 5.38, z, 1.5, 0.05, 0.05, 'copper', { ry, seg: 9 });
       for (let i = 0; i < 6; i++) cyl(25 + Math.cos(i * 1.047) * 0.75, 5.42, z + Math.sin(i * 1.047) * 0.75, 0.07, 0.1, 0.2, 8, 'lamp', deco);
     }
 

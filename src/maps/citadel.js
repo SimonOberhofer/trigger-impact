@@ -184,7 +184,7 @@ export default {
         if (a === 9) continue;
         const t = (a / 12) * Math.PI * 2,
           r = 6.1;
-        box(0, 11.6 + Math.sin(t) * r - 0.3, Math.cos(t) * r, 0.5, 0.6, 0.35, 'trim', { ...C, solid: false, rx: -t, b: 0.04 });
+        box(0, 11.6 + Math.sin(t) * r - 0.3, Math.cos(t) * r, 0.5, 0.6, 0.35, 'trim', { ...C, rx: -t, b: 0.04 });
       }
     }
     for (const s of [1]) {

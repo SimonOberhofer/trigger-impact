@@ -1,4 +1,4 @@
-// node test/run.mjs              the quick ones, before a push: about a minute
+// node test/run.mjs              the quick ones, before a push: about two minutes
 // node test/run.mjs gate         the quick ones without a browser, in front of every update of the website (.github/workflows/pages.yml)
 // node test/run.mjs all|online   every test that can fail by itself; only those with real connections between several browsers
 // node test/run.mjs kill scope   only these. --jobs=4: how many at the same time
@@ -13,7 +13,7 @@ const ROOT = path.resolve(import.meta.dirname, '..'),
   /** these find what breaks most often, never depend on how fast the machine is, and need no browser: the machines of GitHub take minutes to start the
    *  game without a graphics card. test/release.mjs does that once for all */
   GATE = words(`
-    format lint arena botaim effort stability cards parcel smooth timing geometry floating avatar hands motion carry stairs flights spawns ground grass hanging nav`),
+    format lint arena botaim effort stability cards parcel smooth timing geometry floating avatar hands motion carry stairs flights spawns ground grass hanging touch nav`),
   QUICK = [...GATE, ...words('rules same streaks')],
   ALL = words(`
     sounds music materials solid spot overlap joints water scope kill loading menu account ammo arrival arsenal artifacts botcam cells
