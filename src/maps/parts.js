@@ -956,8 +956,20 @@ export const parts = (kit, { seed = 11, facets = false, slab, foot } = {}) => {
     for (const l of [l0 + 0.12, l1 - 0.12]) add(ax ? xf(g.clone(), l, y, mid, Math.PI / 2) : xf(g.clone(), mid, y, l), end, o);
   };
   /**
+   * What carries a map: four plain walls that go down into the clouds around its ground, so that it does not hang in the sky as a thin slab. Seen only
+   * from outside, by somebody who fell off the map. w, d: the outline of the ground, top: its underside
+   */
+  const root = (w, d, top, mat = 'stone') => {
+    const o = { ...deco, sym: false, b: 0, seg: 6 },
+      H = 26;
+    for (const s of [-1, 1]) {
+      box(0, top - H, s * (d / 2 - 0.5), w - 0.2, H, 0.6, mat, o);
+      box(s * (w / 2 - 0.5), top - H, 0, 0.6, H, d - 1.6, mat, o);
+    }
+  };
+  /**
    * Steep rock all around a map, whose foot follows a rectangle with round corners: nobody gets up there. profile: [metres outwards, height] from
-   * the foot to the top, no part of it may be flatter than 55 degrees as far as somebody can jump
+   * the foot to the top, no part of it may be flatter than 55 degrees as far as somebody can jump. Behind the top it falls into the clouds
    */
   const bluff = (X, Z, r, profile, { step = 1.7, rough = 0.45, mat = 'rock', gaps } = {}) => {
     const path = [],
@@ -980,15 +992,17 @@ export const parts = (kit, { seed = 11, facets = false, slab, foot } = {}) => {
     corner(-X + r, -Z + r, Math.PI);
     side(-X + r, -Z, X - r, -Z, 0, -1);
     corner(X - r, -Z + r, Math.PI * 1.5);
-    const pos = [],
+    const [[far, high]] = profile.slice(-1),
+      P = [...profile, [far + 2, high - 1.5], [far + 7, high * 0.4], [far + 9, -26]],
+      pos = [],
       idx = [],
       n = path.length,
-      m = profile.length;
+      m = P.length;
     path.forEach(([x, z, nx, nz], i) => {
       const wave = (k, f) => Math.sin(i * f + k * 2.1 + seed) * 0.6 + Math.sin(i * f * 2.7 + k * 4.3) * 0.4;
-      profile.forEach(([out, y], k) => {
+      P.forEach(([out, y], k) => {
         const d = out + (k ? (0.5 + 0.5 * wave(k, 0.9)) * rough + (0.5 + 0.5 * wave(0, 0.31)) * rough * 1.6 : 0),
-          h = y * (gaps?.(x, z) ?? 1) + (k > 1 ? wave(k + 3, 0.55) * Math.min(0.5, y * 0.05) * (k === m - 1 ? 3 : 1) : 0);
+          h = y * (gaps?.(x, z) ?? 1) + (k > 1 ? wave(k + 3, 0.55) * Math.min(0.5, y * 0.05) * (k === profile.length - 1 ? 3 : 1) : 0);
         pos.push(x + nx * d, h, z + nz * d);
       });
     });
@@ -1096,6 +1110,7 @@ export const parts = (kit, { seed = 11, facets = false, slab, foot } = {}) => {
     spruce,
     gable,
     bluff,
+    root,
     rope,
     bunting
   };

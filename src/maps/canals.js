@@ -141,7 +141,7 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, water, add, xf } = kit,
-      { mass, deck, edging, sill, cover, crate, wall, railing, bush, creeper, rope } = parts(kit, {
+      { mass, deck, edging, sill, cover, crate, wall, railing, bush, creeper, rope, root } = parts(kit, {
         slab: { b: 0.05, seg: 1.1 },
         foot: { mat: 'rock', h: 0.34, t: 0.05 }
       }),
@@ -421,6 +421,7 @@ export default {
     ])
       creeper(x, y, z, nx, nz, d, { mat: 'accent' });
     const pads = [kit.pad(V(23.6, Q, -5.2), V(21, R, -11.4), 2.2), kit.pad(V(-23.6, Q, 5.2), V(-21, R, 11.4), 2.2)];
+    root(52, 34, -1.5, 'rock');
     return {
       spawns: spawns(
         [
