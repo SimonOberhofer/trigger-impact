@@ -45,7 +45,7 @@ const sites = (G, atk) => {
 /** what those who attack and those who defend read, and their sign */
 const TASKS = [
   ['Attack', 'Plant the bomb at A or B', 'bomb'],
-  ['Defend', 'Keep them away from A and B', 'shield']
+  ['Defend', 'Keep them away from A and B', 'defend']
 ];
 
 export const BOMB = {

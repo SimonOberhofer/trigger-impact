@@ -272,11 +272,14 @@ export class Hud {
       ['aa', 'ab', 'ability']
     ]) {
       const own = L.kit[key],
-        v = L.bag[key],
-        { cd } = ABILITIES[own] || {};
+        able = ABILITIES[own],
+        // a shield that is up fills the slot with what is left of it
+        up = key === 'ab' && L.ward,
+        v = up ? clamp(L.ward.hp / able.hp, 0, 0.99) : L.bag[key];
       this.cls(id, 'none', !own);
+      this.cls(id, 'up', !!up);
       // grenades are counted, an ability says when it is back
-      if (own) this.ability(id, v, own, action, cd ? (v < 1 ? Math.ceil((1 - v) * cd) : '') : Math.floor(v));
+      if (own) this.ability(id, v, own, action, !able ? Math.floor(v) : v < 1 && !up ? Math.ceil((1 - v) * able.cd) : '');
     }
     // a knife out of a kill lies on top of the grenade and is thrown first
     const { spare } = L.bag;

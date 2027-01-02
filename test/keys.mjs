@@ -146,8 +146,8 @@ for (const [own, want, version = 4] of later) {
   ok(got === want, `keys of version ${version}: ${got}`);
 }
 
-const plates = async own => (await moved(own, 7)).plate.slice(0, 2).join();
-ok((await plates({ plate: ['KeyX', 'M3', ''] })) === 'KeyV,M3' && (await plates({ plate: ['KeyN', '', ''] })) === 'KeyN,', 'the plates make room for the ability, unless they have a key of their own'); // prettier-ignore
+const ping = async own => (await moved(own, 7)).ping.slice(0, 2).join();
+ok((await ping({ ping: ['M1', 'KeyB', 'P5'] })) === 'KeyB,' && (await ping({ ping: ['KeyN', 'KeyB', ''] })) === 'KeyN,KeyB', 'the ping makes room for the ability, unless it has keys of its own'); // prettier-ignore
 
 // ---------- the match
 await solo(p);

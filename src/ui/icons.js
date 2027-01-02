@@ -37,8 +37,9 @@ const D = {
     'M12 0l1.900 6L19 2.200 16.800 8H23l-5.300 4L23 16h-6.200l2.200 5.800L13.900 18 12 24l-1.900-6L5 21.800 7.200 16H1l5.300-4L1 8h6.200L5 2.200 10.100 6zM12 8.300L8.800 12l3.200 3.700 3.200-3.700z',
   // a canister with waves to both sides
   stun: 'M9.500 1h5v2.500h-1.200V6H16v13.500L14 23h-4l-2-3.500V6h2.700V3.500H9.500zM10 9v2h4V9zM10 13v2h4v-2zM5.500 6.500L3.700 9v6.500l1.800 2.500-1.800 1.300L1.500 16V8.500l2.200-3.300zM18.500 6.500l1.800 2.500v6.500l-1.800 2.500 1.800 1.300 2.200-3.300V8.500l-2.200-3.300z',
-  // abilities and the like: a claw on its rope, a plate on the ground that waits for a step, a body in a hurry, rings around a point
+  // a claw on its rope, a shield on an arm, a plate on the ground that waits for a step, a body in a hurry, rings around a point
   hook: 'M16 1h7v7l-2.500 2.500-1.800-1.800 1.300-1.300V6l-4.700 4.700-2.200-2.200L17.800 3.800h-1.500l-1.300 1.300-1.700-1.700zM11.500 7l5.500 5.500-2.300 2.300-1.600-1.600-3.300 3.300c-2 2-5 2-6.300 3.800L2.800 22 1 20.700l1-2C3.500 16 6 16.500 8 14.700l3.300-3.300-1.600-1.600z',
+  shield: 'M5 2h14l2 3v9.500L16.500 22h-9L3 14.500V5zM7.500 5.500v3.300h9V5.500zM7 11.500h10v2H7zM8.200 15.500h7.600v2H8.200z',
   mine: 'M1 17h22v4.500H1zM4 15.500a8 6.500 0 0 1 16 0zM10.800 3.500h2.400v4h-2.400zM3.800 6.700l1.700-1.700 2.800 2.800-1.700 1.700zM20.200 6.700L18.500 5l-2.800 2.800 1.700 1.700z',
   dash: 'M12 3h5l6 9-6 9h-5l6-9zM6.500 5.500h3.800l4.200 6.500-4.200 6.500H6.500l4.200-6.500zM3.500 7.500H6l1.200 1.900H4.700zM2 11.100h6.200v1.900H2zM4.700 14.700h2.500L6 16.600H3.500z',
   pulse:
@@ -106,7 +107,7 @@ const D = {
   bomb: 'M1 8h22v13H1zM3.500 10.500v3.200h17v-3.200zM5 16h3v2.500H5zM10.500 16h3v2.500h-3zM16 16h3v2.500h-3zM6 3h2.500v4H6zM10.800 3h2.500v4h-2.500zM15.500 3H18v4h-2.500zM8.500 4h2.300v1.500H8.500zM13.300 4h2.200v1.500h-2.200z',
   // cut corners at the top and two bands across, as the one that is put in
   plate: 'M7 1.500h10L21 6v16.500H3V6zM5.800 9.500V12h12.400V9.500zM5.800 15.500V18h12.400v-2.500z',
-  shield: 'M12 1L21 4V12L18 18L12 23L6 18L3 12V4ZM12 4.500L6 6.500V11.500L8.300 16.200L12 19.300Z',
+  defend: 'M12 1L21 4V12L18 18L12 23L6 18L3 12V4ZM12 4.500L6 6.500V11.500L8.300 16.200L12 19.300Z',
   chat: 'M2 3h20v13H11l-6 5v-5H2zM6 7v2h12V7zM6 11v2h8v-2z'
 };
 export const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${D[n]}"/></svg>`;

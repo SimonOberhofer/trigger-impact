@@ -16,12 +16,12 @@ export const ACTIONS = {
   fire: ['Shoot', 'M0', '', 'P7'],
   ads: ['Aim', 'M2', '', 'P6'],
   reload: ['Reload', 'KeyR', '', 'P2'],
-  plate: ['Put in plates (hold)', 'KeyV', '', 'P12'],
+  plate: ['Put in plates (hold)', 'KeyX', '', 'P12'],
   grenade: ['Lethal grenade', 'KeyE', '', 'P4'],
   tactical: ['Tactical grenade', 'KeyQ', '', ''],
-  ability: ['Ability', 'KeyX', '', ''],
+  ability: ['Ability', 'M1', '', ''],
   use: ['Throw back, use', 'KeyG', '', ''],
-  ping: ['Ping', 'M1', 'KeyB', ''],
+  ping: ['Ping', 'KeyB', '', ''],
   primary: ['Primary weapon', 'Digit1', '', ''],
   special: ['Special weapon', 'Digit2', '', ''],
   heavy: ['Heavy weapon', 'Digit6', '', 'P15'],
@@ -60,7 +60,7 @@ const BEFORE = {
   2: { primary: 'KeyE', special: 'KeyF', knife: 'KeyZ', heavy: 'Digit4', inspect: 'KeyX', streak1: 'Digit1', streak2: 'Digit2', streak3: 'Digit3' },
   4: { grenade: 'KeyQ', tactical: 'KeyG', use: 'KeyE', knife: 'KeyF', heavy: 'Digit3', streak1: 'Digit4', streak2: 'Digit5', streak3: 'Digit6' },
   5: { use: 'KeyF', knife: 'KeyG' },
-  7: { plate: 'KeyX' }
+  7: { ping: 'M1' }
 };
 const before = (a, version) => {
   for (const v in BEFORE) if (v >= version && BEFORE[v][a]) return BEFORE[v][a];
@@ -78,6 +78,7 @@ function layout(own) {
 /** keys saved with the defaults of an earlier version: whatever the player has not changed moves to where it is now */
 export function moveKeys(own, version = 1) {
   if (version < 4 && own.grenade?.[1] === 'KeyG') own.grenade[1] = ''; // was its second key by default
+  if (version < 8 && own.ping?.[0] === 'M1' && own.ping[1] === 'KeyB') own.ping[1] = ''; // it becomes the first one
   for (const a of PAD_ONLY) if (own[a]) own[a] = ['', '', own[a][2]];
   const empty = Object.keys(own).filter(a => !own[a][0] && !own[a][1]), // on purpose, so it stays that way
     moving = Object.keys(own).filter(a => own[a][0] && own[a][0] === before(a, version));

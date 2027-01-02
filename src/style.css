@@ -398,7 +398,14 @@ body.m:has(#invite:not([hidden])) #notes {
 }
 .ab.rdy {
   color: var(--white);
-  background: linear-gradient(transparent calc(100% - 3 * var(--u)), var(--c, var(--white)) 0) rgba(9, 9, 8, 0.6);
+  background: linear-gradient(transparent calc(100% - 3 * var(--u)), var(--white) 0) rgba(9, 9, 8, 0.6);
+}
+/* it is in use, and the level falls with what is left */
+.ab.up {
+  color: var(--white);
+}
+.ab.up::before {
+  background: rgba(255, 255, 255, 0.42);
 }
 .ab.rdy .ic,
 .st.rdy .ic {
