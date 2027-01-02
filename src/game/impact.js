@@ -56,12 +56,13 @@ export const Impact = {
       this.emit({ k: 'stun', t: v.id, b: by.id, s: r2(time * (1 - 0.5 * (d / r)) * (v.sh > 0 ? v.traits.dazzle : 1)) });
     }
   },
-  /** where a hook from o along d gets hold, see edges.js, or null: not outside of the map, and not higher above the ground than it may */
-  grip(o, d) {
-    return edgeAt(this.world.col, o, d, HOOK.range, e => {
+  /** where a hook from o along d gets hold, see edges.js, or null: not outside of the map, and not higher above the ground than it may. was: where it would have a moment ago */
+  grip(o, d, was) {
+    const fine = e => {
       const n = !this.outside(e.stand) && this.nav.near(e.stand, WIDE);
       return n && e.stand.y - n.y < (this.mode.low ? FOOT.high : HOOK.high);
-    });
+    };
+    return edgeAt(this.world.col, o, d, HOOK.range, fine, was);
   },
   /** a map that is the inside of one building has a `y` in its bounds: on top of it one is out, too */
   outside(p) {

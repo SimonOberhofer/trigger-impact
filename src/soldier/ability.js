@@ -18,7 +18,7 @@ export function winchOf(eye, yaw) {
 export const Ability = {
   /** the rope flies to the edge the body looks at, if there is one that holds. See onRope() for the rest of it */
   hook() {
-    const hold = this.G.grip(this.eye(), this.dir());
+    const hold = this.G.grip(this.eye(), this.dir(), this.ledge);
     if (!hold) return void this.feel('nogrip');
     const { at } = hold;
     this.rope = { ...hold, t: -at.distanceTo(this.eye()) / HOOK.fly };
