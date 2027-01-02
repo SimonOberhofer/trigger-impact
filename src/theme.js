@@ -233,6 +233,8 @@ const THEME = {
   land: 'islands',
   /** the colour of what lies in the shade, as a factor on its brightness: that of the sky opposite the sun */
   shade: [0.9, 0.9, 1.2],
+  /** how deep it gets in joints, in corners and under feet: 1 is soft, 2 lets everything stand firmly on the ground */
+  deep: 1,
   /** how much of the open ground is under puddles, 0 to 1 */
   wet: 0,
   /** how many windows out there have a light on: 0 by day, 1 in the evening */

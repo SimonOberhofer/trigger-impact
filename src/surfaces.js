@@ -161,7 +161,7 @@ const WATER = f =>
  * Puddles where rain would stay: on level ground without a roof, in the hollows, with a damp edge around them. The joints fill first.
  * pool: how much of a pixel is under water
  */
-const POOLS = `if(pools.x*rich>0.&&up.y>.97){
+const POOLS = `if(pools.x*rich*(1.-soaks)>0.&&up.y>.97){
    vec2 at=(vWp.xz+(texture2D(grit,vWp.zx*.11).xy-.5)*1.6-roofBox.xy)/roofBox.zw; float dry=max(step(vWp.y+1.2,texture2D(roof,at).r),max(step(.5,abs(at.x-.5)),step(.5,abs(at.y-.5))));
    float deep=texture2D(grit,vWp.xz*.043+.37).a*.72+texture2D(grit,vWp.zx*.19).a*.28-dry;
    pool=smoothstep(pools.y,pools.y+.035,deep); float damp=max(smoothstep(pools.y-.13,pools.y+.01,deep)*.75,pool);
@@ -248,6 +248,7 @@ export class Surfaces {
   /** Switches every slot to a map's colours and textures and frees the ones no longer used. */
   apply(T) {
     this.shared.hue.value.setRGB(...T.shade);
+    this.shared.deep.value = T.deep;
     const used = new Set();
     for (const m in LIGHTS) this.mats[m].color.setRGB(...T[LIGHTS[m]]);
     // only a front with windows has lit windows, not a slot that wears shingles or bark
@@ -273,6 +274,7 @@ export class Surfaces {
       u.cA.value.setRGB(...T.pal[m][0]);
       u.cB.value.setRGB(...T.pal[m][1]);
       u.shine.value = MATERIALS[t].shine ?? 0;
+      u.soaks.value = MATERIALS[t].grows === 'blades' ? 1 : 0; // a meadow has no puddles
     }
     for (const [k, pair] of this.cache)
       if (!used.has(k)) {
@@ -282,7 +284,7 @@ export class Surfaces {
   }
   /** The material of a slot; with `grows` for the blades or leaves on it, which take their colour and their light from where they are rooted. u: colours of its own */
   material(name, grows, u) {
-    u ||= this.u[name] ||= { cA: { value: new THREE.Color() }, cB: { value: new THREE.Color() }, shine: { value: 0 } };
+    u ||= this.u[name] ||= { cA: { value: new THREE.Color() }, cB: { value: new THREE.Color() }, shine: { value: 0 }, soaks: { value: 0 } };
     const white = (this.white ||= new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1)),
       round = ROUND.has(name),
       wet = name === 'water',
@@ -305,7 +307,7 @@ export class Surfaces {
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
-          `#include <common>\nvarying vec3 vGi,vWp,vWn; uniform vec3 cA,cB,lamp; uniform vec3 hue; uniform float time,rich,shine; uniform vec2 pools; uniform sampler2D grit,roof; uniform vec4 roofBox; float pool=0.; vec3 tx; ${NOISE} ${SPACE} ${BRUSH}\n#define DABTILE ${round ? '2.2' : '3.2'}\nvec4 dabA=vec4(.5); vec3 flatU,flatV;`
+          `#include <common>\nvarying vec3 vGi,vWp,vWn; uniform vec3 cA,cB,lamp; uniform vec3 hue; uniform float time,rich,shine,soaks; uniform vec2 pools; uniform sampler2D grit,roof; uniform vec4 roofBox; float pool=0.; vec3 tx; ${NOISE} ${SPACE} ${BRUSH}\n#define DABTILE ${round ? '2.2' : '3.2'}\nvec4 dabA=vec4(.5); vec3 flatU,flatV;`
         )
         .replace('void main() {', `${AIR}\nvoid main() {`)
         .replace(
@@ -317,7 +319,7 @@ export class Surfaces {
           dabA.r=dabA.r*.6+wide.r*.4; tx.g=clamp(tx.g+(dabA.g-.5)*.16,.06,1.);
           float two=.8*clamp(tx.b*1.15+(macro-.5)*.9-.05,0.,1.);
           float open=${wet || grows === 'leaves' ? '1.' : '1.-shut(vWp,up)'};
-          diffuseColor.rgb=mix(cA,cB,two)*tx.r*(.90+.2*macro); float dirt=smoothstep(.55,.12,dot(vGi,vec3(.333))*open); diffuseColor.rgb*=mix(1.,.72,dirt);
+          diffuseColor.rgb=mix(cA,cB,two)*pow(tx.r,deep*1.6-.6)*(.90+.2*macro)*mix(1.,open,min(.6*(deep-1.),.5)); float dirt=smoothstep(.55,.12,dot(vGi,vec3(.333))*open); diffuseColor.rgb*=mix(1.,.72,dirt);
           diffuseColor.rgb*=mix(vec3(1.),stroke(dabA.r)*(.96+.08*dabA.g),${soft ? '.35' : '.68'});
           ${
             soft || round
@@ -392,7 +394,7 @@ export class Surfaces {
   paint(color) {
     const { map, normalMap } = this.mats.accent,
       dim = color.clone().multiplyScalar(0.8),
-      m = this.material('accent', null, { cA: { value: color }, cB: { value: dim }, shine: { value: 0 } });
+      m = this.material('accent', null, { cA: { value: color }, cB: { value: dim }, shine: { value: 0 }, soaks: { value: 0 } });
     return Object.assign(m, { map, normalMap });
   }
   /** one plant of every kind, on a flat and on a rounded slot */
