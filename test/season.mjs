@@ -96,6 +96,10 @@ const play = (p, run) =>
           add(st.calls, e.u, 0);
         }
         if (e.k === 'plate') sum('plates by hand a match', 1, 0);
+        if (e.k === 'hook' && e.p) sum('ropes a match', 1, 0);
+        if (e.k === 'hook' && e.c) sum('climbs a match', 1, 0);
+        if (e.k === 'kill' && v?.rope) sum('deaths on a rope or an edge a match', 1, 0);
+        if (e.k === 'back') sum('put back on the map a match', 1, 0);
         if (e.k === 'pk-' && e.b >= 0) sum('boxes a match', 1, 0);
         if (e.k === 'ms' && e.s?.won && st.round !== e.s.n + ':' + st.len.length) {
           st.round = e.s.n + ':' + st.len.length;
@@ -113,7 +117,7 @@ const play = (p, run) =>
             G.roster.reduce((k, q) => k + q.k, 0)
           );
           for (const q of G.roster) if (q.bot) sum('points a player a match', q.pts);
-          for (const k of ['streaks used a match', 'plates by hand a match', 'boxes a match']) sum(k, 0, 1);
+          for (const k of Object.keys(st.sum).filter(k => / a match$/.test(k) && !/^(kills|points)/.test(k))) sum(k, 0, 1);
         }
         on(e);
         if (e.k === 'kill' && v?.bot) deal(v); // another loadout for every life, or a few good players would decide about the weapons
