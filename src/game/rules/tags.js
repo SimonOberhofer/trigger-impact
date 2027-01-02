@@ -20,10 +20,5 @@ export const TAGS = {
     }
     this.scores();
     this.checkEnd();
-  },
-  marks() {
-    return [...this.picks.values()]
-      .filter(k => k.y === 'tag')
-      .map(k => ({ p: k.p, icon: 'tag', col: this.side(k.team).color, up: 0.9, small: true }));
   }
 };
