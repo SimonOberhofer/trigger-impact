@@ -4056,12 +4056,12 @@ body.sum #shade {
 #sum:not([hidden]) {
   display: grid;
   grid-template:
-    'pri pri pri pri p1' minmax(0, 1fr)
-    'pri pri pri pri p2' minmax(0, 1fr)
-    'pri pri pri pri p3' minmax(0, 1fr)
-    'spe t1 t2 ab made' minmax(0, 1.2fr)
-    'wild s1 s2 s3 made' minmax(0, 1.2fr)
-    / 2.6fr 1.4fr 1.4fr 1.4fr 5.2fr;
+    'pri pri pri pri pri p1' minmax(0, 1fr)
+    'pri pri pri pri pri p2' minmax(0, 1fr)
+    'pri pri pri pri pri p3' minmax(0, 1fr)
+    'spe t1 t1 t2 t2 made' minmax(0, 1.35fr)
+    'wild s1 s2 s2 s3 made' minmax(0, 1.05fr)
+    / 2.6fr 1.4fr 0.7fr 0.7fr 1.4fr 5.2fr;
   gap: calc(6 * var(--m));
 }
 #sum .slot:is([style*=':p1'], [style*=':p2'], [style*=':p3']),
@@ -4211,11 +4211,11 @@ body.sum #shade {
 .slot.perk > small {
   display: none;
 }
-/* long names in small tiles */
-.slot:is([style*=':t'], [style*=':ab'], [style*=':s1'], [style*=':s2'], [style*=':s3']) {
+/* the names of streaks are long and their tiles are not */
+.slot:is([style*=':s1'], [style*=':s2'], [style*=':s3']) {
   padding-inline: calc(15 * var(--m)) calc(8 * var(--m));
 }
-.slot:is([style*=':t'], [style*=':ab'], [style*=':s1'], [style*=':s2'], [style*=':s3']) b {
+.slot:is([style*=':s1'], [style*=':s2'], [style*=':s3']) b {
   font-size: clamp(11 * var(--m), min(0.94vw, 1.8vh), 15 * var(--m));
 }
 /* what the three perks make of somebody */
@@ -5531,10 +5531,9 @@ input[type='range']::-moz-range-thumb {
   #sum:not([hidden]) {
     grid-template:
       'pri pri pri pri spe spe' minmax(0, 1.5fr)
-      't1 t1 t2 t2 ab ab' minmax(0, 1fr)
+      't1 t1 t2 t2 wild wild' minmax(0, 1fr)
       'p1 p1 p2 p2 p3 p3' minmax(0, 1fr)
-      'made made made wild wild wild' minmax(0, 1fr)
-      's1 s1 s2 s2 s3 s3' minmax(0, 1fr)
+      'made made made s1 s2 s3' minmax(0, 1.2fr)
       / repeat(6, minmax(0, 1fr));
   }
   /* up close: headline, picture, figures, buttons, one below the other */

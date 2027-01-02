@@ -8,7 +8,7 @@ import { EXTRAS, NAME_LENGTH, PARTS, barOf, groupsOf, kitOf, played, sameLoadout
 import { TOP_LEVEL, isOpen, opensAt } from '../game/levels.js';
 import { figures } from '../game/figures.js';
 import { colourOf } from '../game/perks.js';
-import { ABILITIES, BONUS, PERKS, WEAPONS, WILDS } from '../weapons/data.js';
+import { BONUS, PERKS, WEAPONS, WILDS } from '../weapons/data.js';
 import { $, replay } from './dom.js';
 import { arrive } from './motion.js';
 import { icon, pathOf } from './icons.js';
@@ -29,9 +29,8 @@ const COLOURS = Object.keys(BONUS),
 export const HEADING = 'LOADOUT';
 /** cards side by side; four of them stay in one line, or the last would be alone in the next */
 const cols = n => (n === 4 ? 4 : Math.min(3, n));
-/** does it have a model to look at? Everything else has a sentence instead, an ability also says how long it takes to come back */
-const solid = info => ![PERKS, WILDS, ABILITIES].includes(info),
-  told = ({ desc, cd }, info) => esc(info === ABILITIES ? `${desc} Comes back in ${cd} seconds.` : desc);
+/** does it have a model to look at? Everything else has a sentence instead */
+const solid = info => info !== PERKS && info !== WILDS;
 
 export class Loadout {
   constructor(menu) {
@@ -315,11 +314,11 @@ export class Loadout {
           { info, name, more: extra, moreName } = PARTS[i],
           id = now[key],
           thing = info[id],
-          flat = !solid(info) && info !== ABILITIES, // its tile is as narrow as the ones of the grenades beside it
+          flat = !solid(info),
           perk = info === PERKS,
           ban = this.banned(id),
           shut = this.shut(kit[key], PARTS[i]),
-          line = ban || (flat || key === 'pri' ? told(thing, info) : ''),
+          line = ban || (flat || key === 'pri' ? esc(thing.desc) : ''),
           // what it stands in for, and until when
           wait = shut ? `<span class="lk">${icon('lock')}<em>Level ${shut}, ${esc(info[kit[key]].name)}</em></span>` : '';
         return `<button class="slot${flat ? ' say' : ''}${perk ? ' perk' : ''}${ban ? ' out' : ''}" style="grid-area:${key}" data-slot="${i}"${
@@ -424,7 +423,7 @@ export class Loadout {
                 : bar
                   ? 'Not with ' + bar
                   : '');
-    return `<div data-k="${key}" class="card${on ? (until ? ' on until' : ' on') : ban ? ' off' : shut ? ' off shut' : other ? ' too' : bar ? ' off' : ''}${solid(info) ? '' : ' say'}"><button class="look" data-id="${id}"${key ? ` aria-pressed="${on}"` : ''}${no ? ' aria-disabled="true"' : ''}>${picture(id, this.hud.icons)}<span>${name}</span>${solid(info) ? '' : `<small>${told(info[id], info)}</small>`}</button>${say ? `<i class="eq${shut ? ' lk' : ''}">${say}</i>` : ''}${solid(info) ? `<button class="insp" data-id="${id}" aria-label="Inspect ${name}">Inspect</button>` : ''}</div>`;
+    return `<div data-k="${key}" class="card${on ? (until ? ' on until' : ' on') : ban ? ' off' : shut ? ' off shut' : other ? ' too' : bar ? ' off' : ''}${solid(info) ? '' : ' say'}"><button class="look" data-id="${id}"${key ? ` aria-pressed="${on}"` : ''}${no ? ' aria-disabled="true"' : ''}>${picture(id, this.hud.icons)}<span>${name}</span>${solid(info) ? '' : `<small>${esc(info[id].desc)}</small>`}</button>${say ? `<i class="eq${shut ? ' lk' : ''}">${say}</i>` : ''}${solid(info) ? `<button class="insp" data-id="${id}" aria-label="Inspect ${name}">Inspect</button>` : ''}</div>`;
   }
   kits() {
     const guns = PARTS.filter(p => p.info === WEAPONS);
@@ -468,7 +467,7 @@ export class Loadout {
     $('shT').textContent =
       thing.type || (thing.col ? `Perk, ${BONUS[thing.col].name}` : part.streak ? `Streak, ${part.name.toLowerCase()}` : part.name);
     $('shN').textContent = thing.name;
-    $('shD').innerHTML = told(thing, part.info);
+    $('shD').textContent = thing.desc;
     $('shL').hidden = !shut;
     $('shL').className = 'lk';
     $('shL').innerHTML = shut

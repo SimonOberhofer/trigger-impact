@@ -20,6 +20,7 @@ export class Overlay {
     this.side = 1; // damage numbers take turns left and right of the target
     this.marks = [];
     this.dirs = [];
+    this.held = 0; // how far the mark of the hook has come in
     this.reticle = new Reticle();
     this.vitals = new Vitals(sound);
     this.radar = new Radar({ cam, game, local });
@@ -116,7 +117,10 @@ export class Overlay {
       this.gadgets(me);
       this.objective.draw(this.x, this.view, this);
       this.pings();
-      if (me.alive && G.phase === 'play' && !G.wait) this.reticle.draw(this.x, this.view, this.local, this.cam, dt, show);
+      if (me.alive && G.phase === 'play' && !G.wait) {
+        this.hold(dt);
+        this.reticle.draw(this.x, this.view, this.local, this.cam, dt, show);
+      }
     }
     this.vitals.drawSplinters(this.x, this.view, dt);
     this.hitMarks(dt);
@@ -233,6 +237,35 @@ export class Overlay {
       x.fillStyle = WHITE;
       x.fillText(k.text || Math.round(k.p.distanceTo(this.cam.position)) + ' m', q[0], q[1] + 28 * u);
     }
+  }
+  /** where the hook of the grappler would hold, on the spot itself: a thin open ring around a dot */
+  hold(dt) {
+    const { grip } = this.local,
+      q = grip && this.project(grip.p);
+    this.held = q ? Math.min(1, this.held + dt / 0.1) : 0;
+    if (!q) return;
+    const { x } = this,
+      { u } = this.view,
+      r = (6 + 3 * (1 - this.held)) * u;
+    x.save();
+    x.globalAlpha = this.held;
+    x.translate(q[0], q[1]);
+    for (const [w, c] of [
+      [3.4, 'rgba(0,0,0,.55)'],
+      [1.5, WHITE]
+    ]) {
+      x.lineWidth = w * u;
+      x.strokeStyle = x.fillStyle = c;
+      for (const a of [-0.25, 0.75]) {
+        x.beginPath();
+        x.arc(0, 0, r, a * Math.PI, (a + 0.72) * Math.PI);
+        x.stroke();
+      }
+      x.beginPath();
+      x.arc(0, 0, (w / 2 + 0.5) * u, 0, 7);
+      x.fill();
+    }
+    x.restore();
   }
   /** what the own side has marked: enemies in red, where they were seen, everything else in white */
   pings() {

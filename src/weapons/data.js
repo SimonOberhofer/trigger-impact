@@ -167,7 +167,7 @@ const inSlot = n => WEAPON_IDS.filter(id => WEAPONS[id].slot === n);
 export const PRIMARY = inSlot(0),
   SPECIAL = inSlot(1),
   HEAVY = 'rpg';
-export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', t1: 'grenade', t2: 'sticky', ab: 'hook', s1: 'uav', s2: 'strike', s3: 'drone', p1: 'sense', p2: 'move', p3: 'snap', wild: 'more' };
+export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', t1: 'grenade', t2: 'sticky', s1: 'uav', s2: 'strike', s3: 'drone', p1: 'sense', p2: 'move', p3: 'snap', wild: 'more' };
 
 /**
  * What a hand throws. slot: 0 kills, 1 helps; everybody carries one of each, or two different ones that kill, see WILDS. ty: its type in BLAST, which says what it does.

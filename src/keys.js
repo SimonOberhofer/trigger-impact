@@ -19,7 +19,7 @@ export const ACTIONS = {
   plate: ['Put in plates (hold)', 'KeyX', '', 'P12'],
   grenade: ['Lethal grenade', 'KeyE', '', 'P4'],
   tactical: ['Tactical grenade', 'KeyQ', '', ''],
-  ability: ['Ability', 'M1', '', ''],
+  ability: ['Grappler', 'M1', '', ''],
   use: ['Throw back, use', 'KeyG', '', ''],
   ping: ['Ping', 'KeyB', '', ''],
   primary: ['Primary weapon', 'Digit1', '', ''],

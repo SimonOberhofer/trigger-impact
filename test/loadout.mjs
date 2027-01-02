@@ -22,7 +22,7 @@ await js(() => (NG.game.wait = 0));
 await run(p, 0.2, '', false);
 await press('Digit7');
 ok(
-  await js(() => document.querySelectorAll('#sum [data-slot]').length === 12 && document.getElementById('load').hidden),
+  await js(() => document.querySelectorAll('#sum [data-slot]').length === 11 && document.getElementById('load').hidden),
   'the page begins with everything that is carried'
 );
 await js(() => document.querySelector('#sum [data-slot="0"]').click());
@@ -64,22 +64,22 @@ const ways = await js(() => {
   L.inspect('mp5');
   see();
   for (let i = 0; i < 2; i++) (NG.menu.back(), see());
-  L.open(5);
-  L.open(6); // all three perks share one page
-  out.push(L.slot === 5 && document.querySelectorAll('#load .cell').length === 9);
+  L.open(4);
+  L.open(5); // all three perks share one page
+  out.push(L.slot === 4 && document.querySelectorAll('#load .cell').length === 9);
   take('butcher');
   take('butcher'); // once more: that is it
   see();
   Object.assign(L.kit, { p1: 'sense', p2: 'hush', p3: 'blank' });
   L.open(-1);
   out.push(document.querySelector('#made.full h3').textContent);
-  L.open(8);
+  L.open(7);
   take('both');
   L.open(1);
   out.push(document.querySelectorAll('#load .look').length);
   take('m4');
   out.push(L.kit.spe, L.kit.pri !== 'm4');
-  L.open(8);
+  L.open(7);
   take('ghost');
   out.push(L.kit.spe !== 'm4'); // without its wildcard a second primary weapon is gone
   NG.menu.back();
