@@ -23,6 +23,7 @@ await p.evaluate(() => {
       q.brain.update = () => {};
       if (!q.alive) G.spawn(q);
       q.safe = 0;
+      q.traits = { ...q.traits, soak: false }; // chance may have given it plates that take the rest of a hit
       q.hp = 100;
       q.sh = NG.rules.shieldOf(q);
       q.brain.mv.pos.set(-29, 2.5, 0);
