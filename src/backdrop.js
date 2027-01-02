@@ -5,21 +5,19 @@ import { BRUSH, PAINT } from './paint.js';
 import { NOISE } from './surfaces.js';
 import { V, lerp, rng, smooth } from './util.js';
 
-const SKYFRAG = `precision highp float; varying vec3 vD; uniform float time; uniform vec3 sun; uniform float env,planet,stars,puffs; uniform vec3 kH,kM,kZ,kG,kS,kA,kL,kU; ${NOISE} ${BRUSH}
+const SKYFRAG = `precision highp float; varying vec3 vD; uniform float time; uniform vec3 sun; uniform float env,planet,stars,puffs; uniform vec3 kH,kM,kZ,kG,kS,kA,kL,kU; ${NOISE}
 float cl(vec2 p){return fbm(p,256.);}
 float cu(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p,256.);p=p*2.03+7.;a*=.5;}return s;}
 void main(){ vec3 d=normalize(vD);
- // everything along one stroke has the colour of its middle, only what has an outline keeps its own (d0)
- vec3 d0=d; if(env<.5){vec2 u=vec2(atan(d.x,d.z)*1.9,d.y*2.2);vec4 a=brush(u,5.969),b=brush(u.yx+.4,3.98);d=normalize(d+(vec3(a.r,b.r,b.r)-.5)*vec3(.08,.045,-.06)*smoothstep(0.,.25,d.y));}
  float y=d.y,t=max(y,0.); float s=max(dot(d,sun),0.);
  vec3 c=mix(mix(kH,kM,smoothstep(0.,.3,t)),kZ,smoothstep(.15,.95,t));
  c=mix(c,kS,.55*exp(-t*9.)*(0.4+.6*pow(s,2.)));
  if(y<0.) c=mix(c,kG,smoothstep(0.,.45,-y));
  // stars
- if(env<.5&&y>.15){vec3 a=abs(d0);vec2 q=(a.x>a.z?d0.zy/a.x:d0.xy/a.z)*90.;vec2 i=floor(q),f=fract(q)-.5;float r=h21(i+17.);if(r>.93){vec2 o=vec2(h21(i+3.),h21(i+5.))-.5;float b=smoothstep(.09,.0,length(f-o*.7));c+=b*(r-.93)*9.*smoothstep(.25,.9,y)*vec3(.9,.95,1.)*stars;}}
+ if(env<.5&&y>.15){vec3 a=abs(d);vec2 q=(a.x>a.z?d.zy/a.x:d.xy/a.z)*90.;vec2 i=floor(q),f=fract(q)-.5;float r=h21(i+17.);if(r>.93){vec2 o=vec2(h21(i+3.),h21(i+5.))-.5;float b=smoothstep(.09,.0,length(f-o*.7));c+=b*(r-.93)*9.*smoothstep(.25,.9,y)*vec3(.9,.95,1.)*stars;}}
  // ringed giant
- vec3 P=normalize(vec3(-.74,.36,-.57));vec3 R=normalize(cross(vec3(0,1,0),P)),U=cross(P,R);float dz=dot(d0,P);
- if(dz>0.&&planet>0.){vec3 c0=c;vec2 q=vec2(dot(d0,R),dot(d0,U))/dz/.33;float r=length(q);float ca=cos(.42),sa=sin(.42);vec2 k=vec2(q.x*ca+q.y*sa,-q.x*sa+q.y*ca);
+ vec3 P=normalize(vec3(-.74,.36,-.57));vec3 R=normalize(cross(vec3(0,1,0),P)),U=cross(P,R);float dz=dot(d,P);
+ if(dz>0.&&planet>0.){vec3 c0=c;vec2 q=vec2(dot(d,R),dot(d,U))/dz/.33;float r=length(q);float ca=cos(.42),sa=sin(.42);vec2 k=vec2(q.x*ca+q.y*sa,-q.x*sa+q.y*ca);
   float body=smoothstep(1.,.985,r);vec3 pc=vec3(0.);
   if(r<1.){vec3 n=vec3(q,sqrt(max(0.,1.-r*r)));vec3 L=normalize(vec3(dot(sun,R),dot(sun,U),-dot(sun,P)+.55));float nl=smoothstep(-.12,.9,dot(n,L));
    float b=vn(vec2(k.y*9.+.35*fbm(k*3.,64.),1.),64.)*.6+vn(vec2(k.y*27.+fbm(k*5.,64.),4.),64.)*.4;pc=mix(vec3(.80,.47,.33),vec3(.96,.80,.62),b)*nl*1.1;pc+=vec3(.9,.45,.28)*pow(1.-n.z,3.)*.35*(nl+.15);}
@@ -33,7 +31,7 @@ void main(){ vec3 d=normalize(vD);
   float m=smoothstep(.72-.30*puffs,.92-.26*puffs,n+.12*smoothstep(.0,.35,y))*smoothstep(.015,.10,y);float l=clamp((n-k)*3.4+.62,0.,1.);
   vec3 cc=mix(kL,kU*(1.+.5*pow(s,4.)),l);cc=mix(cc,kH,.55*exp(-y*9.));c=mix(c,cc,m*.94);}
  // sun
- c+=kA*1.12*pow(s,40.)*.55+kA*pow(s,7.)*.32; if(env<.5)c+=kA*6.5*smoothstep(.99935,.9997,max(dot(d0,sun),0.)); else c+=kA*7.*smoothstep(.985,.995,s);
+ c+=kA*1.12*pow(s,40.)*.55+kA*pow(s,7.)*.32; if(env<.5)c+=kA*6.5*smoothstep(.99935,.9997,max(dot(d,sun),0.)); else c+=kA*7.*smoothstep(.985,.995,s);
  gl_FragColor=vec4(c,1.); }`;
 const SKYVERT = 'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}';
 
@@ -470,7 +468,7 @@ export class Backdrop {
         new THREE.Mesh(
           geo,
           new THREE.ShaderMaterial({
-            uniforms: { ...this.skyU, ...PAINT, env: { value: env } },
+            uniforms: { ...this.skyU, env: { value: env } },
             vertexShader,
             fragmentShader: SKYFRAG,
             side: THREE.BackSide,
