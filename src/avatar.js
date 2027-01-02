@@ -15,7 +15,7 @@ import { clipTime, kindle } from './weapons/clips.js';
 import { JOINTS, SLACK, elbowOf, hingeOf, jointOf, outside, relax, settle, shortest, swing, within } from './rig.js';
 import { V, angDiff, clamp, damp, ease, lerp, rnd, times, smooth, Spring } from './util.js';
 import { Blend, Follow, sway } from './motion.js';
-import { awayAt, climbAt, firmAt, footAt, gazeAt, handOf, handOn, leanAt, shareOf } from './climb.js';
+import { awayAt, firmAt, footAt, gazeAt, handOf, handOn, leanAt, shareOf } from './climb.js';
 
 const /** ankle above the ground with the sole flat */
   ANKLE = 0.076,

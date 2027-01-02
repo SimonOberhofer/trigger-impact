@@ -202,8 +202,8 @@ export const Gadgets = {
     g.lamp.visible = on;
     if (!on || Math.floor(was / every) === Math.floor(g.lain / every)) return;
     const foe = !!this.me && this.enemy(this.me, g),
-      [r, gr, b] = foe ? [8, 0.7, 0.5] : [0.6, 2.4, 8];
-    this.fx.spawn({ p: g.s.p.clone().setY(g.s.p.y + 0.1), life: 0.12, r, g: gr, b, s0: 0.16, s1: 0.05 });
+      [r, gr, b] = foe ? [4, 0.35, 0.25] : [0.3, 1.2, 4];
+    this.fx.spawn({ p: g.s.p.clone().setY(g.s.p.y + 0.07), life: 0.12, r, g: gr, b, s0: 0.05, s1: 0.02 });
     if (foe && !g.tgt) this.sound.play('tick', { pos: g.s.p, vol: 0.35, rate: 0.8, vary: 0, ref: 2, quiet: BLINK.heard });
   },
 
