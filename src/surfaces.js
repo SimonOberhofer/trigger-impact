@@ -345,7 +345,8 @@ export class Surfaces {
           // the light of the sky comes from above and from the side of the sun, so grooves and bumps are seen in the shade as well
           float relief=clamp(1.+.95*dot(normal-nonPerturbedNormal,normalize((viewMatrix*vec4(sunV+vec3(0.,.7,0.),0.)).xyz)),.4,1.5);
           // shade is never grey: it has the colour of the sky of this map (shade of the theme), deeper in every corner. Only coloured lamps keep their own
-          float lum=dot(vGi,vec3(.3,.59,.11)),own=max(max(vGi.r,vGi.g),vGi.b); own=smoothstep(.5,.9,(own-min(min(vGi.r,vGi.g),vGi.b))/max(own,1e-3));
+          float lum=dot(vGi,vec3(.3,.59,.11)); lum+=.07*exp(-lum*9.); // nobody disappears in the darkest corner
+          float own=max(max(vGi.r,vGi.g),vGi.b); own=smoothstep(.5,.9,(own-min(min(vGi.r,vGi.g),vGi.b))/max(own,1e-3));
           vec3 fill=mix(vGi,lum*hue*mix(vec3(.89,.65,.81),vec3(1.),open),.78*(1.-own));
           irradiance+=fill*nook*PI*relief;`
         )
