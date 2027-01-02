@@ -118,7 +118,7 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, add, xf } = kit,
-      { flat, deck, edging, sill, board, cover, panel, rail, railing } = parts(kit, { slab: { b: 0.03, seg: 1.1 } }),
+      { flat, deck, edging, sill, board, cover, panel, rail, railing, root } = parts(kit, { slab: { b: 0.03, seg: 1.1 } }),
       // the same dark skirting board on every wall and partition
       SKIRT = { mat: 'copper', h: 0.12, t: 0.025 },
       C = { sym: false },
@@ -404,6 +404,7 @@ export default {
       drop(-1.7, 8.67, -0.65, 0.5, 0.26, 'rock', 0.06, -0.8);
     }
     const pads = [kit.pad(V(-12.2, 0, -10.6), V(-6, UP, -11), 1.5), kit.pad(V(12.2, 0, 10.6), V(6, UP, 11), 1.5)];
+    root(48.2, 34.2, -1);
     return {
       spawns: spawns(
         [

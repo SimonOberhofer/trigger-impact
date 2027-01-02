@@ -5,7 +5,7 @@ Simon decides, his friends test. Everything in the project is English: answers, 
 
 - What is where, how to build, every test: [README.md](README.md). There is no list of open work: what is worth doing is done, the rest is said in the answer.
 - How everything is built and why, and recipes for adding to it: [docs/guide.md](docs/guide.md). Read the chapter of a part before changing it.
-- What makes a movement look good: [docs/animation.md](docs/animation.md).
+- What makes a movement look good: [docs/animation.md](docs/animation.md). Every one has to look good twice: in first person, and on somebody else who does it, bots and films included.
 - How a map gets its look: [docs/map-overhaul.md](docs/map-overhaul.md).
 
 ## What the game is

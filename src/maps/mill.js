@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { V } from '../util.js';
-import { parts, spawns, face } from './parts.js';
+import { parts, spawns, face, shell } from './parts.js';
 /** ground floor of the mill, the same height as the terraces, then its loft and eaves */
 const T = 1.8,
   L = 5.3,
@@ -187,7 +187,14 @@ export default {
       cyl(x, y + r - len / 2, z, r, r * 0.88, len, 10, 'dark', { ry, rz: Math.PI / 2, ...o });
       for (const s of [-1, 1])
         add(
-          xf(new THREE.CircleGeometry(r * 0.8, 10).rotateY((s * Math.PI) / 2).translate(s * (len / 2 + 0.012), 0, 0), x, y + r, z, ry),
+          // its rim reaches back to the log
+          xf(
+            shell(new THREE.CircleGeometry(r * 0.8, 10).rotateY((s * Math.PI) / 2).translate(s * (len / 2 + 0.012), 0, 0), 0.014, false),
+            x,
+            y + r,
+            z,
+            ry
+          ),
           'wood',
           deco
         );

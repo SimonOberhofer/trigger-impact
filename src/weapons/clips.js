@@ -181,7 +181,7 @@ export const COMMON = {
   boost: { dur: 1.1, back: .9, fist: 1, hold: ['drive', 0, .9], gun: [[0, ...Z], [.2, .035, -.03, .02, -4, -8, -8, 'o'], [.44, .03, -.05, .03, -8, -6, -6], [1, ...Z]], cam: [[0, -.24, -.44, -.2, 10, -30, 0], [.26, -.13, -.08, -.35, 22, -34, 2, 's'], [.38, -.13, -.06, -.35, 26, -34, 2], [.5, -.12, -.215, -.32, 6, -30, 0, 'i'], [.54, -.122, -.223, -.317, 3, -28, 3], [.58, -.118, -.218, -.322, 7, -32, -2], [.64, -.12, -.215, -.32, 6, -30, 0], [.74, -.15, -.17, -.31, 22, -34, 8, 'o'], [.9, -.24, -.5, -.2, 10, -30, 0]], view: [[0, 0], [.38, .5], [.5, -1.1, 0, 0, 0, 0, 0, 'i'], [1, 0]], ev: [[.04, 's', 'cloth'], [.5, 's', 'pin'], [.5, 'k', .7]] },
   // the free hand throws the hook and then holds on to its rope until that is let go. Only a picture: the abilities have a clock of their own, and
   // with a rope the weapon hangs anyway. Starts with holdRope() of ViewModel and Avatar
-  hook: { dur: .3, stay: 1, fist: 1, cam: [[0, -.2, -.3, -.24, 20, -10, 30], [.3, -.16, -.02, -.3, 10, -10, 30, 'o'], [.62, -.18, -.08, -.58, -26, -10, 20, 'i'], [1, -.205, -.115, -.55, -18, -12, 24, 'o']] },
+  hook: { dur: .3, stay: 1, fist: 1, cam: [[0, -.2, -.3, -.24, 20, -10, 30], [.3, -.16, -.02, -.3, 10, -10, 30, 'o'], [.62, -.18, -.05, -.6, -38, -12, 16, 'i'], [1, -.212, -.095, -.55, -34, -14, 20, 'o']] },
   // ---- calling a streak: the clip has the name of the streak, and at `release` the call goes out. Until then a change of weapon
   // breaks it off for nothing. tap: how far the thumb is down, and on which of its spots (`press` in carry.js), the last one makes the
   // call; screen: the picture that runs on it, from `on`. They take their time, or nobody would see what is on the phone

@@ -6,7 +6,6 @@ import { chestOf, headOf, r2, r3 } from './player.js';
 import { Rope } from './rope.js';
 import { edgeAt } from './edges.js';
 import { WIDE } from '../nav.js';
-import { CLIMB } from '../physics.js';
 
 const { hook: HOOK } = ABILITIES,
   UP = V(0, 1, 0);
@@ -63,11 +62,6 @@ export const Impact = {
       const n = !this.outside(e.stand) && this.nav.near(e.stand, WIDE);
       return n && e.stand.y - n.y < (this.mode.low ? FOOT.high : HOOK.high);
     });
-  },
-  /** how far somebody is with the climb over an edge: 0 to 1, or -1 */
-  climbOf(p) {
-    const c = this.bodyOf(p)?.mv?.climb || p.rope?.climb;
-    return c ? Math.min(1, (c.t ?? (this.now() - c.since) / 1000) / CLIMB.time) : -1;
   },
   outside(p) {
     const { x, z } = this.world.map.bounds;
@@ -159,7 +153,7 @@ export const Impact = {
   ropeFrom(p) {
     const own = p.id === this.myId;
     if (own) return this.local.vm.ropeWorld(this.local.cam) || this.local.winch();
-    return p.av?.holdRope(!!p.rope) || chestOf(p.s);
+    return p.av?.holdRope(!!p.rope, p.rope?.at) || chestOf(p.s);
   },
   /** the winch runs as long as this is called. pos: where, null for one's own */
   reel(id, pos) {
@@ -219,7 +213,7 @@ export const IMPACT_EVENTS = {
     const p = this.players.get(e.id);
     if (!p) return;
     if (e.c) {
-      if (p.rope) p.rope.climb = { at: V(...e.c), n: V(e.n[0], 0, e.n[1]).normalize(), since: this.now() };
+      if (p.rope) p.rope.climb = { at: V(...e.c), n: V(e.n[0], 0, e.n[1]).normalize() };
       this.sound.play('cloth', { pos: p.s.p, vol: 0.9, ref: 3 });
       return;
     }

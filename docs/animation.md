@@ -37,6 +37,7 @@ Contacts are safe: a hand on the weapon is worked out from where the weapon is a
 
 ## Rules for a movement
 
+- **It is seen from two sides:** by whoever does it and by everybody else. Look at both before it is done: `test/hands.mjs` and `test/avatar.mjs` draw the same clip.
 - **It fits, or it goes.** A movement that draws attention to itself is too much, however right it is. Look at it next to the version before, as a strip, and keep the calmer one.
 - **Three parts:** getting ready (a little against the direction, slow), the thing itself (fast, `i`), following through (past the end, `o`). A throw without the first and the last part is a twitch.
 - **Not everything at once.** The big moves first: hips, chest, arm, hand, fingers. Between the key of the weapon and that of the hand at least 3 % of the clip.

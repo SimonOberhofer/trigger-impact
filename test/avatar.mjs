@@ -1,4 +1,4 @@
-// node test/avatar.mjs     checks poses and clips of the soldiers: hands on the weapon, soles on the floor, no joint further than it goes
+// node test/avatar.mjs     checks poses and clips of the soldiers: hands on the weapon, soles on the floor, the climb over an edge, no joint further than it goes
 // node test/avatar.mjs out.jpg [hold|aim|rest|run|calls] [weapon ...]     sheets of soldiers from outside; calls: streaks and throws
 import esbuild from 'esbuild';
 import { chromium } from 'playwright';
@@ -88,6 +88,7 @@ if (process.argv.length < 3) {
     ]).concat(FREE.flatMap(n => [-1, 1].map(pitch => ['m4', n + (pitch > 0 ? ' up' : ' down'), { pitch }, n]))),
     pages = await Promise.all([p, open(), open(), open()]);
   bad.push(...(await p.evaluate(() => checkFeet())));
+  bad.push(...(await p.evaluate(ids => checkClimb(ids), ['m4', 'awm', 'python', 'knife'])));
   bad.push(...(await p.evaluate(ids => checkStocks(ids), WEAPON_IDS)));
   bad.push(
     ...(

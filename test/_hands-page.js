@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { clipTime } from '../src/weapons/clips.js';
 import { ViewModel } from '../src/weapons/viewmodel.js';
+import { climbAt, gaze } from '../src/climb.js';
 import { V } from '../src/util.js';
 import { strain, wristOf } from '../src/rig.js';
 
@@ -33,6 +34,33 @@ const SIDES = [
   [-0.1, -0.4, 0.12], // below
   [0.12, 0.1, -0.42] // front
 ];
+/** the corner of a roof, for the climb: [t seconds, seconds of the whole, degrees up]. The eye is where the body takes it */
+const roof = new THREE.Mesh(new THREE.BoxGeometry(6, 3, 3), new THREE.MeshStandardMaterial({ color: 0xb9a98c, roughness: 0.9 }));
+roof.visible = false;
+R_.vmScene.add(roof);
+window.climb = (t, whole, pitch, s) => {
+  const u = t / whole,
+    { down, out, crouch } = climbAt(Math.min(1, Math.max(0, u))),
+    eye = V(0, 1.64 - 0.66 * crouch - down, out),
+    cam = R_.camera;
+  s.climb = u >= 0 && u < 1 ? { at: V(), n: V(0, 0, 1), u } : null;
+  s.rope = s.sprint = u < 1;
+  s.grounded = u >= 1;
+  cam.fov = 67.7;
+  cam.position.copy(eye);
+  const own = (pitch * Math.PI) / 180;
+  cam.rotation.set(own + (s.climb ? gaze(s.climb, 0, own)[1] : 0), 0, 0);
+  roof.visible = true;
+  // as the camera of the game shows it, which sees more than the one of the hands
+  const k = Math.tan(R_.vmCamera.fov * 0.00873) / Math.tan(cam.fov * 0.00873),
+    turn = new THREE.Matrix4().makeRotationFromQuaternion(cam.quaternion);
+  roof.matrixAutoUpdate = false;
+  roof.matrix
+    .copy(turn)
+    .multiply(new THREE.Matrix4().makeScale(k, k, 1))
+    .multiply(turn.clone().invert())
+    .multiply(new THREE.Matrix4().setPosition(V(0, -1.5, -1.5).sub(eye)));
+};
 window.film = (rows, w, h) => {
   const cols = Math.max(...rows.map(r => r.at.length));
   gl.setSize(w * cols, h * rows.length, false);
