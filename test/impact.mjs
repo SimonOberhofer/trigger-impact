@@ -271,6 +271,7 @@ const out = await p
     keys.cast = 0;
     run(1 / 60);
     keys.cast = -1;
+    run(1);
     const early = tagged(G, me, A);
     run(1);
     is(

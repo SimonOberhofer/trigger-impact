@@ -258,7 +258,7 @@ const PAINT = {
       x.stroke();
     }
     // the wave runs out to the rim, and whoever it passes lights up
-    const wave = t < 0 ? 0 : t / 0.4;
+    const wave = t < 0 ? 0 : t / 0.8;
     if (wave > 0 && wave < 1) {
       x.globalAlpha = 1 - wave * 0.5;
       x.lineWidth = 6;
