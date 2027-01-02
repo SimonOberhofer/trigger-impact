@@ -15,7 +15,7 @@ import { clipTime, kindle } from './weapons/clips.js';
 import { JOINTS, SLACK, elbowOf, hingeOf, jointOf, outside, relax, settle, shortest, swing, within } from './rig.js';
 import { V, angDiff, clamp, damp, ease, lerp, rnd, times, smooth, Spring } from './util.js';
 import { Blend, Follow, sway } from './motion.js';
-import { awayAt, climbAt, firmAt, footAt, gazeAt, handOf, handOn, leanAt } from './climb.js';
+import { awayAt, climbAt, firmAt, footAt, gazeAt, handOf, handOn, leanAt, shareOf } from './climb.js';
 
 const /** ankle above the ground with the sole flat */
   ANKLE = 0.076,
@@ -217,7 +217,7 @@ export class Avatar {
       ['L', 'R'].map(n => [n, { p: V(), q: new THREE.Quaternion(), fingers: Array(21).fill(0), shown: Array(21).fill(99) }])
     );
     this.hookAt = V(); // see holdRope()
-    this.climb = null; // { at, n, u } while it gets over an edge, see climbing()
+    this.climb = null; // { at, n } while it gets over an edge, see climbing()
     this.over = { k: 0, away: 0, u: 0, at: V(), n: V(), look: 0, lean: [], foot: [], hands: { [-1]: handOf(), 1: handOf() } };
     this.setGun('m4');
     this.setColor(color);
@@ -435,17 +435,19 @@ export class Avatar {
     return V(0.03, 0.03, 0).applyMatrix4(this.b.hdL.matrixWorld);
   }
   /**
-   * On the way over an edge, `c` as in climb.js with its share of the way `u`, or null. Everything the body does then goes by `this.over`: k, how much of it
+   * On the way over an edge, `c` as in climb.js, or null. Everything the body does then goes by `this.over`: k, how much of it
    * is climbing, which fades when somebody lets go halfway
    */
   climbing(c, dt, s) {
     const O = this.over;
-    if (c) Object.assign(O, { at: c.at, n: c.n, u: c.u });
-    O.k = c ? Math.max(firmAt(c.u), O.k - dt * 7) : Math.max(0, O.k - dt * 7);
-    O.away = c ? awayAt(c.u) : Math.max(0, O.away - dt * 5);
+    if (c) Object.assign(O, { at: c.at, n: c.n, u: shareOf(c, s.p) });
+    O.k = c ? Math.max(firmAt(O.u), O.k - dt * 7) : Math.max(0, O.k - dt * 7);
+    O.away = c ? awayAt(O.u) : Math.max(0, O.away - dt * 5);
     for (const side of [-1, 1]) {
-      const h = O.hands[side];
-      if (c) handOn(c, side, c.u, HAND, h);
+      const h = O.hands[side],
+        was = h.k;
+      if (c)
+        h.k = Math.min(handOn(c, side, O.u, HAND, h).k, was + dt * 7.5); // an arm takes its time to get there
       else h.k = Math.max(0, h.k - dt * 7);
     }
     if (O.k < 0.001) return s;

@@ -198,6 +198,8 @@ const TOW = { hold: 1.1, end: 1.3, steer: 3.5, grip: 9, stuck: 0.25, keep: 0.72,
 /** a hook in the edge of a roof: so far from the wall, and at most so far below its top. The winch then lifts the feet over it at this speed, out around
  *  eaves that are in the way and in once it is high enough, for so many seconds at most */
 const VAULT = { in: 0.45, top: 1, up: 7.5, out: 2.5, over: 4.5, most: 0.8 };
+/** over an edge at the end of a rope: seconds, slow on purpose. The course is in climb.js */
+export const CLIMB = { time: 1.15 };
 /** the jump off a wall: metres a second away from it, and seconds after the touch in which it counts */
 const KICK = { off: 7.5, time: 0.16 };
 const tmp = V(),

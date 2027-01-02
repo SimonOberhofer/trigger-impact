@@ -86,10 +86,10 @@ const FEET = {
       [0, 0.11, -1.74, 0.48, -35],
       [0.17, 0.12, -1.5, 0.36, 0],
       [0.25, 0.13, -0.97, 0.17, 40],
-      [0.42, 0.13, -0.97, 0.17, 20],
-      [0.5, 0.17, -0.42, 0.34, 10],
-      [0.57, 0.18, 0.17, 0.12, 15],
-      [0.63, 0.16, 0.09, -0.22, 0],
+      [0.39, 0.13, -0.97, 0.17, 20],
+      [0.48, 0.17, -0.45, 0.3, 10],
+      [0.58, 0.18, 0.16, 0.12, 15],
+      [0.65, 0.16, 0.09, -0.22, 0],
       [1, 0.14, 0.09, -0.26, 0]
     ]
   },
@@ -106,3 +106,19 @@ export const footAt = (side, u, out = []) => track(FEET[side], u, out);
 export const leanAt = (u, out = []) => track(LEAN, u, out);
 /** how much of a soldier does what the climb wants, and how much still what it did before or does next */
 export const firmAt = u => span(u, -0.04, 0.1) * (1 - span(u, 0.86, 1));
+/**
+ * How far somebody is whose body is at p. Others arrive late and a film runs slower or faster, so the picture of a body goes by where that body is and
+ * not by a clock: hands and feet then fit it whatever happens in between
+ */
+export function shareOf({ at, n }, p) {
+  const left = at.y - p.y + (p.x - at.x) * n.x + (p.z - at.z) * n.z;
+  let a = 0,
+    b = 1;
+  for (let i = 0; i < 12; i++) {
+    const u = (a + b) / 2,
+      c = climbAt(u);
+    if (c.down + c.out > left) a = u;
+    else b = u;
+  }
+  return b;
+}

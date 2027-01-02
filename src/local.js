@@ -1,6 +1,7 @@
 // The one at this machine: what they press, the camera, and what they notice of their own body. What that body can do is in soldier.js.
 import { V, clamp, lerp, damp, smooth, rnd, dirFrom, Spring } from './util.js';
-import { STEP } from './physics.js';
+import { CLIMB, STEP } from './physics.js';
+import { gaze } from './climb.js';
 import { DEFAULT_LOADOUT, PUNCH, UNMANNED } from './weapons/data.js';
 import { chestOf, headOf } from './game/player.js';
 import { CAM_DELAY } from './replay.js';
@@ -41,6 +42,7 @@ export class Local extends Soldier {
     this.seenT = -9; // the last picture from the drone
     this.killV = 0;
     this.camR = 0;
+    this.gaze = [0, 0]; // how far the view has turned by itself: yaw and pitch
     this.sw = [new Spring(2.2, 0.5), new Spring(2.2, 0.5)];
     this.range = 0;
     this.hurtV = 0;
@@ -147,6 +149,7 @@ export class Local extends Soldier {
       grounded: mv.grounded,
       sprint: mv.sprinting || !!this.rope,
       rope: !!this.rope,
+      climb: this.onEdge(),
       raise: me.traits.raise,
       sliding: mv.sliding,
       dx: clamp(turned.yaw * perSec, -8, 8),
@@ -159,6 +162,11 @@ export class Local extends Soldier {
       charge: this.charge / (this.w.charge || 1),
       hidden: this.scoped > 0.3
     });
+  }
+  /** the edge it is getting over and how far it is, see climb.js, or null */
+  onEdge() {
+    const c = this.mv.climb;
+    return c ? { at: c.at, n: c.n, u: Math.min(1, c.t / CLIMB.time) } : null;
   }
   /** colour at the edges, muffled sound and heartbeat when hurt; the short flash after a kill */
   pain(dt, me) {
@@ -249,11 +257,14 @@ export class Local extends Soldier {
       sway = (f, o) => Math.sin(t * f + o) * 0.65 + Math.sin(t * f * 1.63 + o * 2) * 0.35,
       bob = vm.bobA * (1 - this.ads) * 0.0035;
     cam.position.y += sway(23, 1) * 0.035 * deep;
+    const over = this.onEdge(),
+      to = over ? gaze(over, this.yaw, this.pitch) : [0, 0];
+    this.gaze.forEach((v, i) => (this.gaze[i] = damp(v, to[i], 22, dt)));
     cam.rotation.set(
-      clamp(this.pitch + this.rec[0], -1.55, 1.55) +
+      clamp(this.pitch + this.rec[0] + this.gaze[1], -1.55, 1.55) +
         (n(71) * 0.02 * sh + sway(19, 0) * 0.011 * deep + this.dip.v * 0.0016) * calm +
         Math.cos(vm.phase * 2) * bob * 0.5,
-      this.yaw + this.rec[1] + (n(63) * 0.02 * sh + sway(16, 2) * 0.008 * deep) * calm,
+      this.yaw + this.rec[1] + this.gaze[0] + (n(63) * 0.02 * sh + sway(16, 2) * 0.008 * deep) * calm,
       this.roll + this.camR + this.rollK.x * calm + n(55) * 0.03 * sh + sway(13, 4) * 0.028 * deep + Math.sin(vm.phase) * bob,
       'YXZ'
     );

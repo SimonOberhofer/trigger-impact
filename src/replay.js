@@ -17,6 +17,7 @@ import { CLOSE } from './ui/frame.js';
 import { multi, skill } from './game/medals.js';
 import { projMesh, tumble } from './game/projectiles.js';
 import { show } from './game/points.js';
+import { gaze, shareOf } from './climb.js';
 
 const DOWN = V(0, -1, 0),
   EVERY = 1 / 40, // seconds between two pictures
@@ -99,6 +100,8 @@ export class Replay {
     this.data = new Float32Array(LEN * ROW);
     this.times = new Float64Array(LEN);
     this.ghosts = new Map();
+    this.edge = null; // the one the killer gets over at the moment, see climb.js
+    this.gaze = [0, 0];
     this.ropes = new Map(); // player -> the rope of their grapple in the film
     this.kick = new Spring(5, 0.6);
     this.punch = new Spring(5, 0.7);
@@ -469,6 +472,8 @@ export class Replay {
       this.ghosts.get(id).av.setColor(G.colorOf(p));
       this.ghosts.get(id).av.revive();
     }
+    this.edge = null;
+    this.gaze.fill(0);
     this.warm(clip);
     if (this.hero) this.pose(clip);
   }
@@ -697,17 +702,19 @@ export class Replay {
     const { game: G } = this;
     for (const [id, w] of c.who) {
       let last = null,
-        before = null;
+        before = null,
+        edge = null;
       for (const { at, e } of c.events) {
         if (at > this.t) break;
-        if (e.k === 'hook' && e.id === id) [before, last] = [last, { at, p: e.p }];
-        if (e.k === 'kill' && e.v === id) before = last = null;
+        if (e.k === 'hook' && e.id === id) [before, last, edge] = [last, { at, p: e.p }, e.c ? { at: V(...e.c), n: V(e.n[0], 0, e.n[1]) } : null];
+        if (e.k === 'kill' && e.v === id) before = last = edge = null;
       }
       const hook = last?.p || before?.p,
         g = this.ghosts.get(id),
         own = id === c.by && !(this.ride && this.flight.k > 0.4),
         off = last?.p ? -1 : this.t - (last?.at ?? -9);
-      if (own) this.roped = !!hook && off < 0;
+      if (own) Object.assign(this, { roped: !!edge || (!!hook && off < 0), edge });
+      if (g) g.av.climb = edge;
       if (!hook || off > BACK || !(own || g?.av.g.visible)) {
         g?.av.holdRope(false);
         this.ropes.get(id)?.hide();
@@ -945,9 +952,12 @@ export class Replay {
     E.roll = damp(E.roll, clamp(-side * 0.0022, -0.02, 0.02) + (s.sliding ? 0.045 : 0), 9, dt);
     E.wide = damp(E.wide, s.sprint ? 1 : s.sliding ? 1.4 : 0, 8, dt);
     E.zoomLag = damp(E.zoomLag, 1, 20, dt);
+    const over = this.edge ? { ...this.edge, u: shareOf(this.edge, s.p) } : null,
+      to = over ? gaze(over, s.yaw, s.pitch) : [0, 0];
+    this.gaze.forEach((v, i) => (this.gaze[i] = damp(v, to[i], 22, dt)));
     cam.rotation.set(
-      clamp(s.pitch + this.kick.x * 0.02 + n(71) * 0.02 + Math.cos(vm.phase * 2) * bob * 0.5, -1.55, 1.55),
-      s.yaw + n(63) * 0.02,
+      clamp(s.pitch + this.gaze[1] + this.kick.x * 0.02 + n(71) * 0.02 + Math.cos(vm.phase * 2) * bob * 0.5, -1.55, 1.55),
+      s.yaw + this.gaze[0] + n(63) * 0.02,
       E.roll + this.twist.x / Math.max(1, this.R.zoom) + n(55) * 0.03 + Math.sin(vm.phase) * bob,
       'YXZ'
     );
@@ -968,6 +978,7 @@ export class Replay {
       grounded: s.grounded,
       sprint: s.sprint,
       rope: this.roped,
+      climb: over,
       raise: E.traits.raise,
       sliding: s.sliding,
       dx: clamp(E.dy * rate, -8, 8),
