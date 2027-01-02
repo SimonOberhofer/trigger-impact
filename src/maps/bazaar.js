@@ -13,17 +13,18 @@ export default {
   detail: 1.3,
   steps: { body: 'stone', top: 'wood' },
   theme: {
-    sun: [-0.46, 0.8, 0.4],
-    sunCol: [3.0, 2.3, 1.45],
+    sun: [-0.56, 0.52, 0.44],
+    shade: [0.92, 0.84, 1.3],
+    sunCol: [4.5, 2.6, 1.2],
     sky: {
-      horizon: [0.68, 0.7, 0.66],
-      mid: [0.2, 0.46, 0.72],
-      zenith: [0.035, 0.16, 0.44],
+      horizon: [1.12, 0.78, 0.48],
+      mid: [0.3, 0.56, 0.74],
+      zenith: [0.04, 0.24, 0.52],
       ground: [0.48, 0.44, 0.36],
-      glow: [0.95, 0.85, 0.66],
+      glow: [1.05, 0.8, 0.5],
       halo: [0.9, 0.7, 0.4],
-      cloudLo: [0.62, 0.7, 0.76],
-      cloudHi: [1.5, 1.42, 1.28],
+      cloudLo: [0.68, 0.56, 0.68],
+      cloudHi: [1.7, 1.32, 0.95],
       planet: 0.35,
       stars: 0,
       puffs: 0.35
@@ -33,7 +34,7 @@ export default {
       ['sand', [1.0, 0.78, 0.5], 1.2],
       ['dust', [1.3, 1.1, 0.8], 1]
     ],
-    fog: { col: [0.66, 0.6, 0.5], density: 0.0026, haze: 0.0035 },
+    fog: { col: [0.78, 0.62, 0.48], density: 0.0026, haze: 0.0036 },
     grade: { lo: [0.95, 0.99, 1.07], hi: [1.035, 1.0, 0.95] },
     tex: { stone: 'plaster', floor: 'pavers', dark: 'planks', paint: 'plaster', paint2: 'plaster', accent: 'shingle' },
     metal: { dark: 0, paint: 0, paint2: 0, accent: 0.1 },
@@ -60,8 +61,8 @@ export default {
         [0.64, 0.5, 0.36]
       ],
       accent: [
-        [0.03, 0.4, 0.44],
-        [0.02, 0.27, 0.34]
+        [0.02, 0.46, 0.48],
+        [0.02, 0.3, 0.4]
       ],
       leaf: [
         [0.16, 0.3, 0.08],
@@ -84,8 +85,8 @@ export default {
         [0.8, 0.36, 0.18]
       ],
       cloth: [
-        [0.78, 0.2, 0.1],
-        [0.6, 0.14, 0.1]
+        [0.86, 0.17, 0.07],
+        [0.66, 0.11, 0.09]
       ]
     },
     // slightly raised on purpose: keeps interiors readable

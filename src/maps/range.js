@@ -30,7 +30,8 @@ export default {
   sounds: 'gallery', // the quiet air of a large room
   theme: {
     sun: [0.5, 0.72, 0.42],
-    sunCol: [2.3, 2.12, 1.86],
+    shade: [0.86, 0.92, 1.24],
+    sunCol: [3.0, 2.5, 1.9],
     land: 'mountains',
     fog: { col: [0.64, 0.67, 0.7], density: 0.0022 },
     glowCol: [3.4, 1.5, 0.4],

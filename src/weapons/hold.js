@@ -4,20 +4,19 @@
 import * as THREE from 'three';
 import { clamp } from '../util.js';
 
-/** the weapon everything is compared with: a carbine of this weight and this inertia */
-const KG = 3.4,
-  TURN = 0.17;
+/** the weapon everything is compared with: a carbine of this weight */
+const KG = 3.4;
 /**
  * In front of the eyes, in metres and degrees.
- * at     where the grip is: [right, down, ahead]; down is counted from the line of sight for half of its height, so high sights do not fill the picture
+ * at     where the grip is: [right, down, ahead]. So close that the stock is out of the picture and the front hand in the middle of what is seen
  * run    what sprinting adds: [x, y, z, pitch, yaw, roll]
  * one    it runs with one hand; swing: metres that arm goes up and down
  */
 const WAYS = {
-  stock: { at: [0.13, -0.107, -0.385], run: [-0.03, -0.062, 0.05, 13, 40, 12] },
-  tube: { at: [0.15, -0.135, -0.34], run: [-0.01, -0.075, 0.06, 22, 24, -6] },
-  pistol: { at: [0.14, -0.087, -0.43], run: [0.01, -0.06, 0.06, 28, 14, 10], one: true, swing: 0.018 },
-  blade: { run: [0.02, -0.04, 0.025, 4, 6, 8], one: true, swing: 0.032 }
+  stock: { at: [0.152, -0.187, -0.32], run: [-0.012, -0.05, 0.03, 13, 40, 12] },
+  tube: { at: [0.16, -0.22, -0.3], run: [0, -0.075, 0.05, 22, 24, -6] },
+  pistol: { at: [0.145, -0.138, -0.42], run: [0, -0.05, 0.05, 28, 14, 10], one: true },
+  blade: { run: [0.02, -0.04, 0.025, 4, 6, 8], one: true, swing: 0.02 }
 };
 const box = new THREE.Box3(),
   known = {};
@@ -25,8 +24,8 @@ const box = new THREE.Box3(),
 /**
  * m: a weapon from models.js. Returns
  * rear, front   metres from the grip to both ends
- * heavy         its weight, and `slow` its inertia around the grip, both 1 for a carbine
- * move, turn    swings a second of a hand that carries it there or turns it, for the springs in motion.js
+ * heavy         its weight, 1 for a carbine
+ * move          swings a second of a hand that carries it somewhere, for the springs in motion.js
  * hip, run, one, swing   see WAYS
  */
 export function wayOf(id, m) {
@@ -37,24 +36,17 @@ export function wayOf(id, m) {
     w = WAYS[held],
     rear = box.max.z,
     front = -box.min.z,
-    long = rear + front,
-    mid = (front - rear) / 4, // what is heavy lies near the grip
     heavy = m.kg / KG,
-    slow = (m.kg * ((long * long) / 12 + mid * mid)) / TURN,
     wide = Math.max(0, box.max.x - box.min.x - 0.06),
-    // a long weapon is turned less across the body, a heavy one hangs lower
-    across = clamp((0.75 / long) ** 0.4, 0.75, 1.1),
     [x, y, z, rx, ry, rz] = w.run;
   return (known[id] = {
     held,
     rear,
     front,
     heavy,
-    slow,
     move: clamp(5.4 * heavy ** -0.32, 3.4, 7.2),
-    turn: clamp(5.2 * slow ** -0.22, 3.2, 7.2),
-    hip: m.hip || [w.at[0] - m.sight.x + wide * 0.2, w.at[1] - m.sight.y / 2, w.at[2]],
-    run: [x, y - 0.012 * clamp(heavy - 1, 0, 2), z, rx, held === 'stock' ? ry * across : ry, rz],
+    hip: m.hip || [w.at[0] + wide * 0.2, w.at[1], w.at[2]],
+    run: [x, y - 0.012 * clamp(heavy - 1, 0, 2), z, rx, ry, rz], // a heavy one hangs lower
     one: !!w.one,
     swing: w.swing || 0
   });
