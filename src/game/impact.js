@@ -112,7 +112,7 @@ export const Impact = {
   ropeFrom(p) {
     const own = p.id === this.myId;
     if (own) return this.local.vm.ropeWorld(this.local.cam) || this.local.winch();
-    return p.av?.holdRope(!!p.rope) || chestOf(p.s);
+    return p.av?.holdRope(!!p.rope, p.rope?.at) || chestOf(p.s);
   },
   /** the winch runs as long as this is called. pos: where, null for one's own */
   reel(id, pos) {

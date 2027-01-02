@@ -714,7 +714,9 @@ export class Replay {
         continue;
       }
       if (!this.ropes.has(id)) this.ropes.set(id, new Rope(this.world.scene));
-      const from = own ? (this.vm?.ropeWorld(this.cam) ?? winchOf(this.cam.position, this.eye.s.yaw)) : g.av.holdRope(off < 0) || chestOf(g.s),
+      const from = own
+          ? (this.vm?.ropeWorld(this.cam) ?? winchOf(this.cam.position, this.eye.s.yaw))
+          : g.av.holdRope(off < 0, V(...hook)) || chestOf(g.s),
         to = V(...hook),
         t = this.t - (last.p ? last.at + to.distanceTo(from) / ABILITIES.hook.fly : last.at);
       this.ropes.get(id).show({ from, at: to, t, off, color: G.colorOf({ ...w, id }) }, this.cam.position);

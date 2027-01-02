@@ -589,7 +589,7 @@ export class ViewModel extends HandClock {
     // smooth() rounds both ends below: at 0 the weapon is up and can fire
     this.lower(dt, s.sprint, s.raise);
     this.slide = damp(this.slide, s.sliding ? 1 : 0, 11, dt);
-    this.pump = damp(this.pump, s.sprint && !this.main && this.m.way.one ? 1 : 0, 12, dt);
+    this.pump = damp(this.pump, s.sprint && !this.main && !s.rope && !s.climb && this.m.way.one ? 1 : 0, 12, dt);
     const S = smooth(this.sprint),
       sl = this.slide * A,
       moving = s.grounded && !s.sliding ? sp : 0;

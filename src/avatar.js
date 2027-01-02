@@ -116,6 +116,8 @@ const AIR = {
 };
 /** the most a shoulder comes out towards a hand that is too far away */
 const SHRUG = 0.03;
+/** the ankles behind somebody who hangs on a rope that pulls, as in AIR */
+const TOW = { L: [-0.11, 0.17, 0.36, -0.85], R: [0.12, 0.36, 0.3, -1.1] };
 /** where a weapon hangs while both hands are needed, as `low` in avatar/holds.js: muzzle down at the right side */
 const SLUNG = [0.27, -0.02, 0.13, -1.35, -0.15, 0.1];
 /**
@@ -214,6 +216,7 @@ export class Avatar {
     this.hands = Object.fromEntries(
       ['L', 'R'].map(n => [n, { p: V(), q: new THREE.Quaternion(), fingers: Array(21).fill(0), shown: Array(21).fill(99) }])
     );
+    this.hookAt = V(); // see holdRope()
     this.climb = null; // { at, n, u } while it gets over an edge, see climbing()
     this.over = { k: 0, away: 0, u: 0, at: V(), n: V(), look: 0, lean: [], foot: [], hands: { [-1]: handOf(), 1: handOf() } };
     this.setGun('m4');
@@ -228,6 +231,7 @@ export class Avatar {
       crouch: 0,
       air: 0,
       slide: 0,
+      tow: 0, // pulled through the air by a rope
       sprint: 0,
       up: 0, // how far it is on the way to the sight, and with the weapon hanging: at an even pace, what is drawn comes from it
       low: 0,
@@ -418,13 +422,14 @@ export class Avatar {
     this.action.play(this.gid, 'fire');
     if (this.gid === HEAVY) this.spent = 1.8;
   }
-  /** the free hand throws the hook of the grapple and holds on to the rope, until `on` is false. Returns where the rope begins then, in the world */
-  holdRope(on) {
+  /** the free hand throws the hook of the grapple and holds on to the rope, until `on` is false. at: where its hook is, the arm points there. Returns where the rope begins then, in the world */
+  holdRope(on, at) {
     if (on !== !!this.roped) {
       if (on) this.action.play(this.gid, 'hook');
       else this.action.letGo();
     }
     this.roped = on;
+    if (at) this.hookAt.copy(at);
     if (!on || this.action.arm.k < 0.5 || !this.g.visible) return null;
     this.b.hdL.updateWorldMatrix(true, false);
     return V(0.03, 0.03, 0).applyMatrix4(this.b.hdL.matrixWorld);
@@ -600,6 +605,7 @@ export class Avatar {
     D('crouch', s.crouch, 16);
     D('air', !s.grounded, 14);
     D('slide', !!s.sliding, 12);
+    D('tow', !!this.roped && !s.grounded, 9);
     D('sprint', s.sprint && !s.sliding && !this.hot && !this.action.busy, s.sprint ? 9 : 16);
     this.takeAim(dt, s);
     D('ax', s.grounded ? lx - S.lx : 0, 16); // getting going and stopping
@@ -687,7 +693,7 @@ export class Avatar {
     const O = this.over,
       [lean, behind] = O.k ? leanAt(O.u, O.lean) : [0, 0];
     this.lean = 0.06 + 0.035 * brace + 0.16 * S.sprint + 0.1 * S.crouch - 0.5 * S.slide - (S.lz * 0.008 + ahead) * (1 - S.slide);
-    this.lean = lerp(this.lean, lean, O.k);
+    this.lean = lerp(this.lean + 0.36 * S.tow, lean, O.k);
     // running throws the weight from one leg to the other, a bend is taken leaning in
     const roll = -S.lx * 0.016 - aside + S.turn * S.spd * 0.0016 * k - Math.sin(ph) * 0.03 * S.sprint * k,
       // the arms and the shoulders go against the legs: 1 when the left foot is in front, and the right arm with it
@@ -812,6 +818,14 @@ export class Avatar {
           at = i => AIR[n][0][i] * up + AIR[n][1][i] * (1 - up - down) + AIR[n][2][i] * down;
         t.lerp(put(at(0), at(1), at(2)), S.air);
         pitch = lerp(pitch, at(3), S.air);
+        if (S.tow > 0.01) {
+          // the legs trail behind whoever is pulled, and swing a little
+          const k = S.tow * S.air,
+            a = TOW[n],
+            swing = Math.sin(this.t * 4 + (right ? 1.9 : 0)) * 0.035;
+          t.lerp(put(a[0], a[1] + swing * 0.4, a[2] + swing), k);
+          pitch = lerp(pitch, a[3], k);
+        }
       }
       if (S.slide > 0.01) {
         t.lerp(right ? V(0.13, 0.11, -0.8) : V(-0.14, 0.09, -0.3), S.slide);
@@ -1099,6 +1113,13 @@ export class Avatar {
         go(free, fistAt, V(0.35, 1, 0), fistTo);
         const to = A.arm.p.clone().applyQuaternion(this.trunk).add(C.position),
           [ahead, post] = (A.arm.way || []).map(v => v && V(...v).applyQuaternion(this.trunk));
+        if (S.tow > 0.01) {
+          // it is pulled at this arm, so the arm is on the line of the rope, as far as a shoulder goes
+          const line = V().copy(this.hookAt).sub(s.p).applyAxisAngle(Y, -s.yaw).sub(sh).normalize();
+          line.z = Math.min(line.z, -0.25);
+          line.x = clamp(line.x, -0.8, 0.35);
+          to.lerp(line.setLength(0.63).add(sh), smooth(S.tow));
+        }
         if (A.arm.k >= 0.01) hang(to);
         if (A.arm.on && A.arm.own) {
           p.copy(to);
