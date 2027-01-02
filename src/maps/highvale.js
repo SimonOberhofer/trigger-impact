@@ -10,6 +10,7 @@ const T = 1.8,
 export default {
   id: 'highvale',
   name: 'Highvale',
+  beta: true,
   desc: 'Large mountain village. Long ways, two brooks and a clock tower in the middle.',
   players: [6, 12],
   view: [

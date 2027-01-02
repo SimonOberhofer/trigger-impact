@@ -2,7 +2,7 @@
 // a match show it. It stays as long as it suits whoever is there. Maps can also be put to the vote: three to choose from, one vote per
 // person, chance decides a tie.
 import { clamp, pick } from '../util.js';
-import { MAPS, fitting, mapOf } from '../maps/index.js';
+import { DRAWN, fitting, mapOf } from '../maps/index.js';
 import { MODES, SEATS } from './player.js';
 
 /** cfg.bots: a number, or a bot only where the teams would be uneven without one */
@@ -89,7 +89,7 @@ export const Vote = {
   /** three maps, the ones that suit first; `not`: already on the list */
   ballot(mode, not = []) {
     const fit = this.fitting(mode).filter(id => !not.includes(id)),
-      rest = MAPS.map(m => m.id).filter(id => id !== this.played[0] && !fit.includes(id) && !not.includes(id)),
+      rest = DRAWN.map(m => m.id).filter(id => id !== this.played[0] && !fit.includes(id) && !not.includes(id)),
       take = L => L.splice(Math.floor(Math.random() * L.length), 1)[0];
     return [0, 1, 2].map(() => take(fit.length ? fit : rest));
   },

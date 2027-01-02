@@ -14,7 +14,7 @@ import { Net } from './net.js';
 import { Room } from './room.js';
 import { Game } from './game.js';
 import { Local } from './local.js';
-import { MAPS, RANGE } from './maps/index.js';
+import { DRAWN, RANGE } from './maps/index.js';
 import { LETTERS } from './game/zones.js';
 import * as minds from './botminds.js';
 import * as loadouts from './game/loadout.js';
@@ -53,7 +53,7 @@ if (address.searchParams.has('again')) (address.searchParams.delete('again'), hi
 async function boot() {
   // first of all the other threads get their work, they need longest
   const surveyor = new Surveyor(),
-    first = pick(MAPS).id; // a different view behind the menu every time
+    first = pick(DRAWN).id; // a different view behind the menu every time
   surveyor.ask(first);
   await Promise.race([
     Promise.all(['500 20px', '700 20px', '900 20px'].map(f => document.fonts.load(`${f} ${FONT}`))),
@@ -205,7 +205,7 @@ async function boot() {
     mode: S.mode || 'ffa',
     anyMode: !S.mode,
     bots: S.roomBots,
-    map: S.map || pick(MAPS).id,
+    map: S.map || pick(DRAWN).id,
     rot: S.mapVote ? 2 : S.map ? 0 : 1,
     rules: {}
   });
