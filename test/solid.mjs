@@ -1,5 +1,5 @@
 // node test/solid.mjs [map id ...|soldier]   nothing looks solid from one side and is missing from the other: no face of a map, a weapon, a thing or
-// a soldier shows its back, which is not drawn, to where somebody can stand. Without a browser
+// a soldier shows its back, which is not drawn, to where somebody can stand, on a roof and beside the map as well. Without a browser
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -117,13 +117,25 @@ for (const id of ask.length ? ask.filter(a => a !== 'soldier') : await mapIds())
       const top = col.ray(V(n.x, n.y + 0.5, n.z), V(0, 1, 0), 2.8)?.dist ?? 3;
       return [1.65, Math.max(1.65, Math.min(3.1, 0.2 + top))].map(h => V(n.x, n.y + h, n.z));
     }),
+    // a rope takes everybody onto every roof and over the edge of the map
+    B = map.bounds,
+    X = B.x + 10,
+    Z = B.z + 10,
+    above = [...Array(260).keys()]
+      .flatMap(i => {
+        const x = (((i * 0.7548777) % 1) * 2 - 1) * X,
+          z = (((i * 0.5698403) % 1) * 2 - 1) * Z,
+          top = col.ray(V(x, 60, z), V(0, -1, 0), 80)?.point.y;
+        return top > -5 ? [V(x, top + 1.65, z)] : [V(x, 1.6, z), V(x, 9, z)];
+      })
+      .filter(v => tree.closestPointToPoint(v).distance > 0.35), // a head needs room
     { pieces } = piecesOf(id, await loadMap(id)),
     said = new Set();
   let count = 0;
   for (const [k, g] of drawn) {
     // leaves and grass are drawn from both sides
     if (LIGHTS[k] || MATERIALS[T.tex[k]].grows === 'leaves') continue;
-    for (const [mid, size, eye] of backs(corners(g), tree, eyes, 60, 0.004, 0.035)) {
+    for (const [mid, size, eye] of backs(corners(g), tree, [...eyes, ...above], 60, 0.004, 0.055)) {
       const p = pieces.filter(p => p.mat === k).sort((a, b) => a.c.distanceTo(mid) - b.c.distanceTo(mid))[0],
         where = `${p?.part || 'piece'} of line ${p?.call}`;
       count++;
@@ -132,7 +144,7 @@ for (const id of ask.length ? ask.filter(a => a !== 'soldier') : await mapIds())
       fail(`${id}: ${k} at ${show(mid)}, ${show(size)} m, seen from ${show(eye)}: ${where}`);
     }
   }
-  console.log(count ? '    ' : 'ok  ', `${id}: ${eyes.length} places to look from, ${count} pieces with a back to see`);
+  console.log(count ? '    ' : 'ok  ', `${id}: ${eyes.length + above.length} places to look from, ${count} pieces with a back to see`);
 }
 
 // ---------- weapons, things and soldiers, from all around

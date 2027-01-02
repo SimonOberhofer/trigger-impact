@@ -139,7 +139,7 @@ export default {
     // what is thin does without the chamfer, nobody sees it and it takes a quarter of the light data
     const box = (x, y, z, w, h, d, m, o = {}) => kit.box(x, y, z, w, h, d, m, { ...(Math.min(w, h, d) < 0.26 ? { b: 0 } : {}), ...o }),
       { cyl, ramp, add, xf } = kit,
-      { flat, deck, edging, sill, rail, mass, cover, facade, bars, railing, paint, sconce, rope } = parts(
+      { flat, deck, edging, sill, rail, mass, cover, facade, bars, railing, paint, sconce, rope, root } = parts(
         { ...kit, box },
         { slab: { b: 0.05, seg: 1.25, th: 0.3 }, foot: { mat: 'floor', h: 0.3, t: 0.05 } }
       ),
@@ -600,6 +600,7 @@ export default {
       for (const y of [h - 8.4, h - 12]) cyl(x, y, z, 1.42 + (h - 6 - y) * 0.021, 1.36 + (h - 7.4 - y) * 0.021, 1.4, 16, 'trim', only);
     }
 
+    root(62, 44, -0.9);
     return {
       spawns: spawns(
         [

@@ -142,7 +142,7 @@ export default {
     // what is thin does without the chamfer, nobody sees it and it takes a quarter of the light data
     const box = (x, y, z, w, h, d, m, o = {}) => kit.box(x, y, z, w, h, d, m, { ...(Math.min(w, h, d) < 0.24 ? { b: 0 } : {}), ...o }),
       { cyl, ramp, add, xf } = kit,
-      { flat, deck, edging, rail, mass, cover, crate, facade, bunting, rope, bush, blob } = parts(
+      { flat, deck, edging, rail, mass, cover, crate, facade, bunting, rope, bush, blob, root } = parts(
         { ...kit, box },
         { slab: { b: 0.05, seg: 1.2, th: 0.3 }, foot: { mat: 'wood', h: 0.22 } }
       ),
@@ -810,14 +810,15 @@ export default {
       for (const s of [-0.8, 0.8]) box(x + s, y - 1.1, wz, 0.07, 0.7, 0.07, 'trim', only);
     }
     const [tx, tz] = [5, 38];
-    striped(tx, tz, -4, 13, 6.5, 13, 28, ['trim', 'cloth'], only);
-    striped(tx, tz, 6.5, 13.8, 13.6, 4.2, 28, ['cloth', 'trim'], only);
-    striped(tx, tz, 13.6, 4.2, 19, 0.3, 28, ['cloth', 'trim'], only);
-    striped(tx, tz, 5.7, 13.8, 6.5, 13.8, 28, ['accent', 'cloth'], only);
+    striped(tx, tz, -4, 13, 6.5, 13, 28, ['trim', 'cloth'], { ...only, both: true });
+    striped(tx, tz, 6.5, 13.8, 13.6, 4.2, 28, ['cloth', 'trim'], { ...only, both: true });
+    striped(tx, tz, 13.6, 4.2, 19, 0.3, 28, ['cloth', 'trim'], { ...only, both: true });
+    striped(tx, tz, 5.7, 13.8, 6.5, 13.8, 28, ['accent', 'cloth'], { ...only, both: true });
     cyl(tx, 18.6, tz, 0.08, 0.06, 4, 6, 'accent', only);
     box(tx + 1.1, 21.4, tz, 2.1, 1.0, 0.05, 'accent', only);
 
     const pads = [kit.pad(V(30.8, 0, -1.8), V(17, U, 10.4), 4.4), kit.pad(V(-30.8, 0, 1.8), V(-17, U, -10.4), 4.4)];
+    root(66, 48, -2);
     return {
       spawns: spawns(
         [

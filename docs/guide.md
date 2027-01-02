@@ -722,6 +722,7 @@ To look at any of it picture by picture, use `stage()` in `test/_film.mjs`: game
 - **Template:** quickest is to start from a similar one: outdoors Mill or Highvale, in town Funfair, indoors Foundry or Library. Building blocks and look: [map-overhaul.md](map-overhaul.md).
 - **Two halves:** everything is built once and repeated turned by 180 degrees. `twin: { paint: 'paint2' }` gives the second half other colours, `only: 0` or `only: 1` puts a part on one side only.
 - **Size:** 130000 points at most, checked by `test/nav.mjs`. `detail` above 1 saves points, thin parts need no bevel (see `box` at the start of `build` in Mill).
+- **Seen from outside:** a rope takes people onto roofs and off the map. What is out there is not designed, but nothing may be see-through, open or end in the air: `root()` gives the ground of a map walls that go down into the clouds, `rock()` an island, `bluff()` falls away behind its top. `test/solid.mjs` looks from every roof and from beside the map as well.
 - **Roofs:** a double jump reaches 3 m, so from a railing on the first floor almost every roof. The edge of the map has to be higher, `test/climb.mjs` must say "falls 0".
 - **Below the ground:** a pit needs `low` in the map, else bots do not find into it (Foundry).
 - **Sound:** `sounds: 'suburb'` borrows the background of another map. Its own is a line in `mix.py` (see 14) and lies in `sound/<map>.mp3`, then that line is not needed.
