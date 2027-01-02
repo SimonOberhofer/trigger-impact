@@ -3,11 +3,13 @@
 import * as THREE from 'three';
 import { CARRY } from './carry.js';
 import { clamp, smooth } from '../util.js';
+import { STREAKS } from './data.js';
 
 /** size of the glass in metres, and of its picture in pixels */
 export const SCREENS = {
   uav: { on: 'phone', size: [0.072, 0.146], px: [180, 365] },
   jam: { on: 'jammer', size: [0.074, 0.136], px: [185, 340] },
+  pulse: { on: 'pulse', size: [0.088, 0.056], px: [264, 168] },
   drone: { on: 'remote', size: [0.136, 0.08], px: [272, 160] }
 };
 /** where the thumb comes down for the i-th time, in pixels: what it taps on is drawn there */
@@ -241,6 +243,61 @@ const PAINT = {
     x.font = font(W * 0.12);
     x.fillText(t < 0 ? 'HOLD' : 'ACTIVE', X, H * 0.95);
   },
+  pulse(x, W, H, t, { me, foes = [] }) {
+    x.fillStyle = t < 0 ? '#07101a' : '#0a1826';
+    x.fillRect(0, 0, W, H);
+    const X = W * 0.68,
+      Y = H / 2,
+      R = H * 0.46;
+    x.strokeStyle = ICE;
+    x.lineWidth = 2;
+    for (const k of [1 / 3, 2 / 3, 1]) {
+      x.globalAlpha = k === 1 ? 0.8 : 0.35;
+      x.beginPath();
+      x.arc(X, Y, R * k, 0, 7);
+      x.stroke();
+    }
+    // the wave runs out to the rim, and whoever it passes lights up
+    const wave = t < 0 ? 0 : t / 0.4;
+    if (wave > 0 && wave < 1) {
+      x.globalAlpha = 1 - wave * 0.5;
+      x.lineWidth = 6;
+      x.strokeStyle = '#e8f6ff';
+      x.beginPath();
+      x.arc(X, Y, R * wave, 0, 7);
+      x.stroke();
+    }
+    let n = 0;
+    x.fillStyle = RED;
+    for (const p of foes) {
+      const a = p.x - me.p.x,
+        b = p.z - me.p.z,
+        far = Math.hypot(a, b) / STREAKS.pulse.r;
+      if (far > wave || far > 1) continue;
+      n++;
+      const c = Math.cos(me.yaw) / STREAKS.pulse.r,
+        s = Math.sin(me.yaw) / STREAKS.pulse.r;
+      x.globalAlpha = 1;
+      x.beginPath();
+      x.arc(X + (a * c - b * s) * R, Y + (a * s + b * c) * R, 6.5, 0, 7);
+      x.fill();
+    }
+    x.globalAlpha = 1;
+    x.fillStyle = '#fff';
+    x.beginPath();
+    x.moveTo(X, Y - 9);
+    x.lineTo(X + 6, Y + 6);
+    x.lineTo(X - 6, Y + 6);
+    x.fill();
+    x.textAlign = 'center';
+    x.fillStyle = ICE;
+    x.font = font(H * 0.13);
+    x.fillText('PULSE', W * 0.19, H * 0.2);
+    x.fillText(t < 0 ? 'READY' : 'CLOSE', W * 0.19, H * 0.9);
+    x.fillStyle = n ? RED : '#fff';
+    x.font = font(H * 0.38);
+    x.fillText(t < 0 ? STREAKS.pulse.r : n, W * 0.19, H * 0.64);
+  },
   drone(x, W, H, t, d) {
     const [n, since] = d.touch || [t < 0 ? 0 : 3, 0];
     x.clearRect(0, 0, W, H);
@@ -278,7 +335,7 @@ const PAINT = {
   }
 };
 /** how bright the glass is: it lights up when the call goes out */
-const BRIGHT = { uav: [0.75, 1.7], jam: [0.8, 1.7], drone: [1.2, 1.3] };
+const BRIGHT = { uav: [0.75, 1.7], jam: [0.8, 1.7], pulse: [0.8, 1.7], drone: [1.2, 1.3] };
 /**
  * draws a screen; t: seconds since the button was pressed, below 0 before that. d: { plan, me: { p, yaw }, foes: [places],
  * touch: [how often the thumb came down, seconds since then] } */

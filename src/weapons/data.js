@@ -169,9 +169,12 @@ export const PRIMARY = inSlot(0),
   HEAVY = 'rpg';
 export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', t1: 'grenade', t2: 'sticky', s1: 'uav', s2: 'strike', s3: 'drone', p1: 'sense', p2: 'move', p3: 'snap', wild: 'more' };
 
+/** where a throw leaves the hand: metres ahead of the eye and below it */
+export const THROWN = [0.35, 0.06];
 /**
  * What a hand throws. slot: 0 kills, 1 helps; everybody carries one of each, or two different ones that kill, see WILDS. ty: its type in BLAST, which says what it does.
  * cd        seconds until there is a new one, speed: metres a second out of the hand, lift: what it gets upwards on top
+ * from      metres ahead of the eye and below it at which it leaves the hand, for what is not thrown from the shoulder, see THROWN
  * ready     the sound of getting it ready
  * bot       distances at which a bot throws it: from, to
  */
@@ -180,7 +183,7 @@ export const THROWS = {
   sticky: { ty: 'sticky', slot: 0, name: 'Sticky Bomb', type: 'Explosive', cd: 17, speed: 19, lift: 2.6, ready: 'pin', bot: [6, 18], desc: 'A frag grenade smeared with glue. It stays on whatever it hits, and on somebody it is over.' },
   fire: { ty: 'fire', slot: 0, name: 'Molotov', type: 'Fire', cd: 18, speed: 17, lift: 3, ready: 'lighter', bot: [8, 20], desc: 'Bursts where it lands and keeps the ground burning.' },
   dagger: { ty: 'dagger', slot: 0, name: 'Throwing Knife', type: 'Blade', cd: 16, speed: 38, lift: 0.9, ready: 'unsheath', bot: [4, 18], desc: 'One hit, one kill. Pick it up again and throw it once more.' },
-  mine: { ty: 'mine', slot: 0, name: 'Mine', type: 'Explosive', cd: 18, speed: 8, lift: 2, ready: 'pin', bot: [4, 9], desc: 'Lies where it lands and goes off when an enemy comes close. It blinks, ticks and can be shot. Two at a time.' },
+  mine: { ty: 'mine', slot: 0, name: 'Mine', type: 'Explosive', cd: 18, speed: 8, lift: 2.2, from: [0.55, 0.3], ready: 'tick', bot: [4, 9], desc: 'Lies where it lands and goes off when an enemy comes close. It blinks, ticks and can be shot. Two at a time.' },
   flash: { ty: 'flash', slot: 1, name: 'Flashbang', type: 'Tactical', cd: 16, speed: 21, lift: 3, ready: 'pin', bot: [7, 22], desc: 'Blinds and deafens whoever looks at it, you too.' },
   stun: { ty: 'stun', slot: 1, name: 'Stun Grenade', type: 'Tactical', cd: 15, speed: 21, lift: 3, ready: 'pin', bot: [6, 22], desc: 'Whoever it catches can hardly move or aim for three seconds, and no ability helps them. Walls protect.' },
   smoke: { ty: 'smoke', slot: 1, name: 'Smoke Grenade', type: 'Tactical', cd: 20, speed: 18, lift: 3, ready: 'pin', bot: [4, 30], desc: 'A thick cloud. Nobody sees through it, bots and sentries neither.' }

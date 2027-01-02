@@ -1,6 +1,6 @@
 // The free hand of a soldier: grenades, those that are sent back, and plates.
 import { V, clamp, rnd } from '../util.js';
-import { ABILITIES, BLAST, CAUSE, PLATES, THROWS } from '../weapons/data.js';
+import { ABILITIES, BLAST, CAUSE, PLATES, THROWN, THROWS } from '../weapons/data.js';
 import { primeOf } from '../weapons/clips.js';
 import { chestOf } from '../game/player.js';
 import { shieldOf } from '../game/perks.js';
@@ -64,9 +64,15 @@ export const FreeHand = {
         .multiplyScalar(T.speed)
         .add(V(0, T.lift, 0))
         .addScaledVector(this.mv.vel, 0.5),
-      o = this.eye()
-        .addScaledVector(d, 0.35)
-        .add(V(0, -0.06, 0));
+      [ahead, below] = (!back && T.from) || THROWN,
+      eye = this.eye(),
+      way = d
+        .clone()
+        .multiplyScalar(ahead)
+        .setY(d.y * ahead - below),
+      far = way.length(),
+      wall = this.G.world.col.ray(eye, way.normalize(), far + 0.1), // never out of the other side of a wall, or below the ground
+      o = eye.addScaledVector(way, wall ? Math.max(0, wall.dist - 0.1) : far);
     this.G.launch(this.me, T.ty, o, v, !!back);
     if (back) this.putBack();
     else this.bag[key]--;

@@ -73,6 +73,27 @@ const ARM = {
     look: 0.3,
     turn: CALM
   },
+  // held out ahead, and the shoulders feel the kick as the wave goes off
+  pulse: {
+    bend: [
+      [0, 0],
+      [0.42, -0.05],
+      [0.46, -0.09],
+      [0.51, 0.05],
+      [0.66, -0.03],
+      [1, 0]
+    ],
+    look: 0.15,
+    far: 1.2,
+    turn: [
+      [0, 0],
+      [0.3, -0.16],
+      [0.46, -0.22],
+      [0.51, -0.06],
+      [0.66, -0.16],
+      [1, 0]
+    ]
+  },
   // close to the chest and with the eyes on it: the whole back goes along with the push. Times as in the clip
   plate: {
     bend: [
@@ -353,6 +374,49 @@ ARM.throw3 = {
     [1, 0]
   ],
   held: ['dagger', 0, 0.165]
+};
+
+// a mine lies level on the hand: the back bends, and the arm swings low past the hip to the front
+ARM.prime4 = {
+  bend: [
+    [0, 0],
+    [1, -0.08]
+  ],
+  look: 0.3,
+  turn: [
+    [0, 0],
+    [0.5, -0.05],
+    [1, 0.16]
+  ]
+};
+ARM.throw4 = {
+  bend: [
+    [0, -0.08],
+    [0.17, -0.14],
+    [0.38, -0.48],
+    [0.56, -0.44],
+    [1, 0]
+  ],
+  look: 0.3,
+  path: [
+    [0, -0.24, 0.1, -0.34],
+    [0.17, -0.37, 0.02, -0.06, 'o'],
+    [0.36, -0.16, 0.06, -0.58, 'i'],
+    [0.48, -0.12, 0.16, -0.6, 'o'],
+    [0.64, -0.14, 0.04, -0.46],
+    [1, -0.1, 0.2, -0.35]
+  ],
+  turn: [
+    [0, 0.16],
+    [0.17, 0.34],
+    [0.38, -0.3],
+    [0.56, -0.28],
+    [1, 0]
+  ],
+  way: [
+    [0.1, -0.15, -1],
+    [-1, 0.1, 0]
+  ]
 };
 
 /**

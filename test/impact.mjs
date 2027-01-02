@@ -271,7 +271,12 @@ const out = await p
     keys.cast = 0;
     run(1 / 60);
     keys.cast = -1;
-    is(tagged(G, me, A) && !tagged(G, me, B) && !me.got[0], 'a pulse shows who is near through walls, once');
+    const early = tagged(G, me, A);
+    run(1);
+    is(
+      !early && tagged(G, me, A) && !tagged(G, me, B) && !me.got[0],
+      'a pulse shows who is near through walls, once, as the thumb comes down on its button'
+    );
 
     // ---------- a mine
     life(me, { t1: 'mine' });
@@ -279,6 +284,16 @@ const out = await p
     place(me, home);
     place(A, ahead(12));
     run(0.5);
+    look(ahead(4));
+    keys.grenadeEdge = true;
+    press('grenade');
+    delete keys.grenadeEdge;
+    let start = null;
+    run(3, () => (start ??= G.projs.find(q => q.ty === 'mine')?.p.y));
+    const laid = [...G.gadgets.values()].at(-1),
+      reach = laid?.s.p.distanceTo(home);
+    is(start < home.y + 1.5 && reach > 2 && reach < 5, `a mine leaves the low hand and lies ${reach?.toFixed(1)} m ahead`);
+    G.clearGadgets();
     const lay = () => {
         G.boomFx(ahead(3), 'mine', me.id);
         return [...G.gadgets.values()].at(-1);

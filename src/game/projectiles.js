@@ -43,6 +43,7 @@ export const projMesh = ty => {
 export function tumble(m, ty, v, t) {
   const B = BLAST[ty];
   if (B.bounce || B.stick || B.leaves) return m.rotation.set(t * 9, t * 5, 0);
+  if (B.sets) return m.rotation.set(0, t * 4, 0); // level, as it left the palm and as it will lie
   if (v.lengthSq()) m.lookAt(m.position.clone().sub(v)); // the nose is -z
   if (B.lies) m.rotateX(-t * 21);
   else m.rotateZ(t * 9);

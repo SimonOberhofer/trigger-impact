@@ -24,10 +24,6 @@ const CAST = {
     mv.jumps = 2;
     this.feel('slam');
     this.use('slam');
-  },
-  /** the host says whom it shows */
-  pulse() {
-    this.use('pulse');
   }
 };
 /** where it goes, for those that need a place; null if there is none */

@@ -189,6 +189,8 @@ export const COMMON = {
   uav: { dur: 2.3, back: .94, hold: ['phone', 0, .94], screen: 'uav', on: .61, gun: [[0, ...Z], [.11, .07, -.085, .05, -12, -16, -18, 'o'], [.3, .066, -.08, .05, -11, -15, -16], [.52, .07, -.086, .05, -12, -17, -18], [.8, .067, -.082, .05, -12, -16, -17], [1, ...Z]], cam: [[0, -0.24, -0.44, -0.2, 20, 20, 24], [.18, -.1, -.03, -.3, -10, 15, 2, 's'], [.25, -.101, -.033, -.301, -9, 14, 2], [.3, -.101, -.0365, -.3045, -11.2, 14, 3, 'i'], [.345, -.098, -.029, -.298, -8.5, 16, 1], [.4, -.102, -.033, -.301, -9, 14, 3], [.45, -.101, -.0365, -.3045, -11.2, 14, 3, 'i'], [.495, -.098, -.029, -.298, -8.5, 16, 1], [.56, -.101, -.033, -.301, -9, 14, 2], [.61, -.101, -.039, -.307, -12.4, 14, 3, 'i'], [.655, -.098, -.028, -.296, -8.5, 16, 1, 'o'], [.84, -.1, -.034, -.3, -9, 15, 2], [.94, -0.27, -0.5, -0.2, 20, 20, 24]], tap: taps(2.3, [[.3, .05], [.45, .1, .3], [.61, .16]]), view: [[0, 0], [.18, .5], [.45, .3], [.61, .2], [.84, .5], [1, 0]], ev: [[.02, 's', 'cloth'], [.3, 's', 'ui', .7], [.45, 's', 'ui', .7], [.605, 's', 'ui', 1], [.61, 'release']] },
   // the jammer: two bands, then a long press, and it shakes while it works
   jam: { dur: 2.2, back: .93, hold: ['jammer', 0, .93], screen: 'jam', on: .58, gun: [[0, ...Z], [.11, .07, -.085, .05, -12, -16, -18, 'o'], [.3, .066, -.08, .05, -11, -15, -16], [.52, .07, -.086, .05, -12, -17, -18], [.8, .067, -.082, .05, -12, -16, -17], [1, ...Z]], cam: [[0, -0.24, -0.44, -0.2, 20, 20, 24], [.18, -.1, -.05, -.3, -10, 14, 5, 's'], [.24, -.101, -.053, -.301, -9, 13, 5], [.29, -.101, -.0565, -.3045, -11.2, 13, 6, 'i'], [.335, -.098, -.049, -.298, -8.5, 15, 4], [.38, -.102, -.053, -.301, -9, 13, 6], [.43, -.101, -.0565, -.3045, -11.2, 13, 6, 'i'], [.475, -.098, -.049, -.298, -8.5, 15, 4], [.53, -.101, -.053, -.301, -9, 13, 5], [.58, -.101, -.059, -.307, -12.4, 13, 6, 'i'], [.625, -.098, -.048, -.296, -8.5, 15, 4, 'o'], [.66, -.101, -.054, -.302, -10, 14, 7], [.69, -.098, -.05, -.3, -8, 16, 4], [.72, -.1, -.053, -.301, -9, 14, 6], [.82, -.1, -.054, -.3, -9, 14, 5], [.93, -0.27, -0.5, -0.2, 20, 20, 24]], tap: taps(2.2, [[.29, .05], [.43, .05], [.58, .36]]), view: [[0, 0], [.18, .5], [.43, .3], [.58, .2], [.82, .5], [1, 0]], ev: [[.02, 's', 'cloth'], [.29, 's', 'ui', .7], [.43, 's', 'ui', .7], [.565, 's', 'jammer', 1], [.58, 'release'], [.585, 'k', .15]] },
+  // the Pulse: held out ahead by its grip, the thumb on its button, and it kicks as the wave goes off. Short, whoever uses it is close to somebody
+  pulse: { dur: 1.5, back: .9, hold: ['pulse', 0, .9], screen: 'pulse', on: .46, gun: [[0, ...Z], [.16, .08, -.1, .05, -12, -16, -18, 'o'], [.4, .077, -.095, .05, -11, -15, -16], [.5, .086, -.108, .062, -9, -17, -20, 'o'], [.66, .078, -.097, .05, -12, -16, -17], [1, ...Z]], cam: [[0, -0.24, -0.44, -0.2, 20, 20, 24], [.22, -.09, -.055, -.35, -9, 12, 4, 's'], [.33, -.091, -.058, -.351, -8, 11, 4], [.42, -.088, -.054, -.34, -11, 13, 3], [.46, -.091, -.06, -.366, -5, 10, 5, 'i'], [.505, -.084, -.04, -.318, -17, 14, 0, 'o'], [.58, -.092, -.06, -.353, -7, 11, 5], [.66, -.09, -.055, -.349, -9, 12, 4], [.8, -.091, -.058, -.35, -8, 12, 4], [.9, -0.27, -0.5, -0.2, 20, 20, 24]], tap: taps(1.5, [[.46, .1]]), view: [[0, 0], [.22, .6], [.42, .4], [.46, .6], [.505, -1.4, 0, 0, 0, 0, 0, 'o'], [.66, .4], [1, 0]], ev: [[.03, 's', 'cloth'], [.2, 's', 'scopein', .7], [.45, 's', 'ui', 1], [.46, 'release'], [.47, 'k', .5]] },
   // the remote of the drone: its picture comes on, rotors and target, then the stick, and off it goes
   drone: { dur: 2.5, back: .95, hold: ['remote', 0, .95], screen: 'drone', on: .6, gun: [[0, ...Z], [.11, .08, -.1, .05, -12, -16, -18, 'o'], [.3, .076, -.095, .05, -11, -15, -16], [.52, .079, -.1, .05, -12, -17, -18], [.8, .077, -.097, .05, -12, -16, -17], [1, ...Z]], cam: [[0, -0.24, -0.44, -0.2, 20, 20, 24], [.17, -.085, -.045, -.31, -14, 12, 3, 's'], [.27, -.086, -.048, -.311, -13, 11, 3], [.32, -.086, -.0515, -.3145, -15.2, 11, 4, 'i'], [.365, -.083, -.044, -.308, -12.5, 13, 2], [.4, -.087, -.048, -.311, -13, 11, 4], [.45, -.086, -.0515, -.3145, -15.2, 11, 4, 'i'], [.495, -.083, -.044, -.308, -12.5, 13, 2], [.55, -.086, -.048, -.311, -13, 11, 3], [.6, -.086, -.054, -.317, -16.4, 11, 4, 'i'], [.645, -.083, -.043, -.306, -12.5, 13, 2, 'o'], [.86, -.085, -.049, -.31, -13, 12, 3], [.95, -0.27, -0.5, -0.2, 20, 20, 24]], tap: taps(2.5, [[.32, .05], [.45, .06], [.6, .3]]), view: [[0, 0], [.17, .6], [.45, .4], [.6, .3], [.86, .6], [1, 0]], ev: [[.02, 's', 'cloth'], [.19, 's', 'scopein', .7], [.32, 's', 'ui', .7], [.45, 's', 'ui', .7], [.595, 's', 'ui', 1], [.6, 'release']] },
   // a laser pointer: it stays up and its red dot goes where you look, until the trigger says there. Then the thumb presses once more, and the dot stays on that place
@@ -233,8 +235,19 @@ COMMON.throw3 = { ...COMMON.throw, dur: .3, hold: ['dagger', 0, .3],
   gun: [[0, .055, -.05, .05, -8, -13, -14], [.13, .06, -.058, .057, -10, -15, -16], [.5, .036, -.03, .028, -2, -6, -8], [1, ...Z]],
   cam: [[0, -.207, -.008, -.285, 47, -21, 14], [.13, -.222, .014, -.25, 63, -18, 18, 'o'], [.23, -.16, .05, -.43, 14, -4, 4, 'i'], [.3, -.075, .012, -.56, -58, 0, -6, 'l'], [.42, -.01, -.085, -.55, -92, 8, -24, 'o'], [.6, .015, -.25, -.45, -104, 12, -38]],
   view: [[0, 1], [.13, 1.7], [.31, -2.6, 0, 0, 0, 0, 0, 'i'], [.6, .6], [1, 0]] };
+// a mine is laid and not thrown: it comes up level on the open hand, its lamp goes on, it is drawn back beside the hip and slides off the
+// fingers low over the ground
+COMMON.prime4 = { ...COMMON.prime, dur: .5, next: 'throw4', hold: ['mine', 0, 2],
+  cam: [[0, -.25, -.5, -.2, 14, 10, 24], [.42, -.142, -.125, -.4, 24, -10, 3, 's'], [.55, -.14, -.121, -.398, 26, -12, 1], [.62, -.142, -.13, -.395, 23, -11, 2, 'i'], [.76, -.145, -.124, -.39, 25, -9, 0, 'o'], [1, -.16, -.14, -.365, 20, -6, -2]],
+  view: [[0, 0], [.42, .4], [.62, .2], [1, .7]],
+  ev: [[.02, 's', 'cloth'], [.6, 'ready'], [.61, 'k', .12]] };
+COMMON.throw4 = { ...COMMON.throw, dur: .56, back: .6, hold: ['mine', 0, .36],
+  gun: [[0, .055, -.05, .05, -8, -13, -14], [.16, .062, -.06, .06, -10, -15, -17], [.38, .04, -.05, .03, -5, -7, -9, 'i'], [.62, .02, -.03, .012, -3, -4, -5], [1, ...Z]],
+  cam: [[0, -.16, -.14, -.365, 20, -6, -2], [.17, -.2, -.19, -.26, 16, -2, -6, 'o'], [.36, -.085, -.15, -.6, 8, -4, 0, 'i'], [.46, -.05, -.12, -.64, 24, -2, 4, 'o'], [.62, -.1, -.24, -.5, 16, 0, 6]],
+  view: [[0, .7], [.17, 1.1], [.37, -1.3, 0, 0, 0, 0, 0, 'i'], [.64, .3], [1, 0]],
+  ev: [[.3, 's', 'throw', .55], [.36, 'release'], [.37, 'k', .15]] };
 /** what is thrown in a way of its own, whichever pocket it comes from */
-const OWN = { dagger: 'prime3' };
+const OWN = { dagger: 'prime3', mine: 'prime4' };
 /** the clip that gets `id` ready: t1 and t2 are the pockets of the loadout */
 export const primeOf = (pocket, id) => OWN[id] || (pocket === 't2' ? 'prime2' : 'prime');
 /** names of the clips above: the hands or the whole body are busy with something that nothing else may interrupt */
@@ -270,12 +283,16 @@ export const reached = (t, dur) => { const u = (t * dur) / REACH; return u < 1 ?
 /** the model for what a clip calls t1 or t2; kit: whoever carries them */
 export const inHand = (name, kit) => (name === 't1' || name === 't2' ? kit?.[name] || '' : name);
 /** how much of its flames a thing in the hand has: none until the moment in which it is made ready, then they grow, 0 to 1. The pin is in until then */
-export const litAt = (c, t) => (c === COMMON.prime || c === COMMON.prime2 ? Math.min(1, Math.max(0, ((t - LIGHTS) * c.dur) / 0.2)) : 1);
-const LIGHTS = COMMON.prime.ev.find(e => e[1] === 'ready')[0];
-/** shows that much of the flames of a model that has some, and its pin only as long as it is not ready */
+export const litAt = (c, t) => {
+  const ready = c?.stay && c.ev?.find(e => e[1] === 'ready');
+  return ready ? Math.min(1, Math.max(0, ((t - ready[0]) * c.dur) / 0.2)) : 1;
+};
+/** shows that much of the flames of a model that has some, its lamp once it is ready and its pin only until then */
 export function kindle(model, lit = 1) {
   const pin = model.getObjectByName('pin');
   if (pin) pin.visible = lit === 0;
+  const lamp = model.getObjectByName('lamp');
+  if (lamp) lamp.visible = lit > 0;
   for (const f of model.getObjectByName('flames')?.children || []) {
     f.visible = lit > 0;
     f.scale.setScalar(f.userData.h * (0.3 + 0.7 * lit));

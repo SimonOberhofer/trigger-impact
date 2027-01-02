@@ -3,6 +3,7 @@
 import { V, clamp, dirFrom, smooth } from '../util.js';
 import { CASTS } from '../keys.js';
 import { STREAKS } from '../weapons/data.js';
+import { tagged } from '../game/perks.js';
 import { COMMON } from '../weapons/clips.js';
 import { VIEW, paint, planOf } from '../weapons/screens.js';
 
@@ -45,7 +46,8 @@ export const LocalStreaks = {
   /** what the screen in the hand shows, t: seconds since the call, touch: what the thumb did, see touches() */
   watch(name, t, touch) {
     const { G, mv, yaw } = this,
-      foes = name === 'uav' && t > 0 ? [...G.players.values()].filter(p => p.alive && G.enemy(this.me, p) && !G.unseen(p)).map(p => p.s.p) : [];
+      shown = { uav: p => !G.unseen(p), pulse: p => tagged(G, this.me, p) }[name],
+      foes = shown && t > 0 ? [...G.players.values()].filter(p => p.alive && G.enemy(this.me, p) && shown(p)).map(p => p.s.p) : [];
     paint(name, t, { plan: planOf(G.nav, this.world.map.bounds), me: { p: mv.pos, yaw }, foes, touch });
     if (name === 'drone') this.flyAlong(t);
   },

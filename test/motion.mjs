@@ -11,8 +11,8 @@ const LIMIT = {
     // nobody is in such a hurry on the way to the sight: it gets going and settles
     aim: { first: 40, soldier: 9 }
   },
-  CLIPS = ['prime', 'prime3', 'super', 'boost', 'uav', 'jam', 'ammo', 'strike', 'crate', 'sentry', 'drone', 'inspect', 'reloadE'],
-  NEXT = { prime: [1, 'throw'], prime3: [0.7, 'throw3'], strike: [1.2, 'mark'] },
+  CLIPS = ['prime', 'prime3', 'prime4', 'super', 'boost', 'uav', 'jam', 'pulse', 'ammo', 'strike', 'crate', 'sentry', 'drone', 'inspect', 'reloadE'],
+  NEXT = { prime: [1, 'throw'], prime3: [0.7, 'throw3'], prime4: [0.7, 'throw4'], strike: [1.2, 'mark'] },
   GUNS = ['m4', 'vector', 'awm', 'python', 'knife', 'rpg'],
   play = (n, g) => (g ? `a.action.play('${g}','${n}')` : `vm.play('${n}')`),
   jobs = who => {
