@@ -90,7 +90,7 @@ export class Soldier {
   /** are the hands free to keep firing, even between shots? */
   get canFire() {
     const { busy, sprint } = this.hands;
-    return !this.rope && !this.ward && (!busy || (busy === 'draw' && this.t >= this.next) || busy === 'rout') && !sprint;
+    return !this.rope && (!busy || (busy === 'draw' && this.t >= this.next) || busy === 'rout') && !sprint;
   }
   get ready() {
     return this.canFire && this.t >= this.next;
@@ -117,7 +117,7 @@ export class Soldier {
     this.fell = false;
     this.leapT = this.superT = this.driveT = 0;
     this.useT = this.putT = 0;
-    this.rope = this.ward = null; // see ability.js
+    this.rope = null; // see ability.js
     this.stunT = 0;
     this.bareT = this.t;
     this.stock();
@@ -250,7 +250,6 @@ export class Soldier {
   die() {
     this.dropCaught();
     this.letGo();
-    this.ward = null;
     this.hands.stop();
     this.calling = null;
     this.charge = this.burst = this.bolts = this.superT = 0;
@@ -274,7 +273,6 @@ export class Soldier {
     const deed = !!(I.use && !this.catch && G.ask('deed', me) && !G.catchable(me));
     if (deed !== this.deed) this.req({ k: 'use', on: +(this.deed = deed) });
     if (deed) I = { ...idle(I, ...LOOK), crouch: true }; // on one knee, both hands on it
-    this.onWard(dt, I);
     let act = this.tied;
     const wantAds = I.ads && this.w.mode !== 'blade',
       still = /^plate/.test(hands.busy) && !me.traits.run, // both hands are at the vest
@@ -296,10 +294,7 @@ export class Soldier {
     if (this.it.mag <= 0 && this.it.res > 0 && this.t > this.next + 0.12 && !I.fireEdge && !busy) this.reload();
     if (I.inspect && !busy && this.ads < 0.1) hands.play('inspect');
     if (busy === 'inspect' && (I.fire || wantAds || sprint)) this.cancelReload();
-    this.sights(
-      dt,
-      wantAds && !act && !this.rope && !this.ward && (!busy || busy === 'inspect' || busy === 'draw') && hands.sprint < 0.6 && !mv.sprinting
-    );
+    this.sights(dt, wantAds && !act && !this.rope && (!busy || busy === 'inspect' || busy === 'draw') && hands.sprint < 0.6 && !mv.sprinting);
     this.shootLogic(dt, I, act, busy);
     this.settle(dt);
     this.show(dt, I, turned);

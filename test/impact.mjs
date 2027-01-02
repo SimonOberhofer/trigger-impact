@@ -1,4 +1,4 @@
-// node test/impact.mjs   what hits do to a body, and the abilities of the three colours: rope, dash, pulse; the stun grenade, the jump off a wall
+// node test/impact.mjs   what hits do to a body, the rope, the pulse, mines, the stun grenade, the jump off a wall
 import { open, ok, solo } from './_page.mjs';
 const { b, p } = await open({ w: 480, h: 270, settings: { bots: 3, map: 'depot' } });
 await solo(p);
@@ -226,44 +226,6 @@ const out = await p
     run(1 / 60);
     keys.cast = -1;
     is(tagged(G, me, A) && !tagged(G, me, B) && !me.got[0], 'a pulse shows who is near through walls, once');
-
-    // ---------- the shield
-    life(me, { ab: 'shield' });
-    place(me, home);
-    run(0.6);
-    L.yaw = Math.atan2(-f.x, -f.z);
-    run(0.1);
-    me.sh = 50;
-    const front = [-f.x, 0, -f.z],
-      shots = n => [0, 0, 0, 0].slice(0, n).forEach(() => G.damage(me, A, 50, false, 'm4', front));
-    press('abilityEdge');
-    is(!!L.ward && !!me.ward && L.bag.ab < 0.1, 'the key raises the shield');
-    shots(4);
-    is(me.hp === 100 && me.sh === 50 + 2 * PLATES.hp, 'bullets from the front become plates: ' + me.sh);
-    G.damage(me, A, 30, false, 'm4', [f.x, 0, f.z]);
-    G.damage(me, A, 30, false, 'knife', front);
-    G.damage(me, A, 30, false, 'grenade', front);
-    is(me.sh === 60, 'from behind, by a knife or a blast it does not help: ' + me.sh);
-    me.sh = 200;
-    shots(4);
-    is(me.sh === 200, 'and never more plates than there is room for');
-    const full = L.it.mag;
-    Object.assign(keys, { fire: true, fireEdge: true });
-    run(1 / 60);
-    keys.fireEdge = false;
-    const shut = !L.ward && !me.ward && L.it.mag === full;
-    run(0.4);
-    keys.fire = false;
-    is(shut && L.it.mag < full, 'the trigger puts it away, and a moment later the weapon fires');
-    L.bag.ab = 1;
-    press('abilityEdge');
-    me.wardT = 0;
-    run(0.1);
-    L.bag.ab = 1;
-    press('abilityEdge');
-    press('abilityEdge');
-    run(2);
-    is(!L.ward && !me.ward && !G.panes.size, 'after its time it is gone by itself');
 
     // ---------- a mine
     life(me, { t1: 'mine' });

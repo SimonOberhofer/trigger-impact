@@ -16,7 +16,7 @@ Measure every idea against these principles.
 
 - **From one piece.** A part belongs to the rest in look, sound, words and controls, and uses what is there instead of standing beside it. A feature that is unnecessary or out of place is left out, however good it is by itself.
 - **Quick stays quick.** Depth is a choice: nobody has to sign in, read or click anything more to get into the next match, and nothing of it gets in the way during one.
-- **Everything has impact.** Every weapon does something of its own to whoever it hits, like slowing them or ruining their aim, but no weapon pushes anybody, neither its target nor its owner. Only blasts throw people. How hard a hit is, one sees and hears. Moving well wins fights, and a roof one can get onto is a part of the map. Whoever plays differently is strong in another way: three perks of a colour make a class with an ability, and none of the three may be the better one. Walls never break.
+- **Everything has impact.** Every weapon does something of its own to whoever it hits, like slowing them or ruining their aim, but no weapon pushes anybody, neither its target nor its owner. Only blasts throw people. How hard a hit is, one sees and hears. Moving well wins fights, and a roof one can get onto is a part of the map. Whoever plays differently is strong in another way: three perks of a colour make a class with a bonus that always counts, and none of the three may be the better one. Abilities do not depend on perks. Walls never break.
 - **Fair from the first match.** Whoever is new has what it takes to win. What is earned later is a choice more or a look, never stronger, and nothing is ever taken away again, except by a prestige, which everybody chooses by themselves. Never for real money.
 
 ## Working

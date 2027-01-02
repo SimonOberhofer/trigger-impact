@@ -27,10 +27,6 @@ export const Hits = {
     if (G.time < p.safe) d *= 0.2;
     if (!this.awaits(p)) p.pend = 0;
     const due = p.pend || 0;
-    if (!p.gadget && G.wards(p, w, dir || this.dir())) {
-      this.blockT = n;
-      return G.struckWard(p, pt || chestOf(p.s), dir || this.dir(), false);
-    }
     // what is on its way to the host has come off already
     d = p.gadget ? Math.round(d) : G.worn(p, d, w, crit, { hp: p.hp - Math.max(0, due - p.sh), sh: Math.max(0, p.sh - due) }).d;
     if (d <= 0) return;
@@ -62,10 +58,6 @@ export const Hits = {
       vary: hp > 0 ? 0.015 : 0
     });
     this.input.rumble(0, crit ? 0.5 : 0.25, 40);
-  },
-  /** has the last shot into a shield been seen already, before the host said so? */
-  sawBlock() {
-    return this.G.now() - (this.blockT ?? -9e9) < 900;
   },
   /** damage dealt to p that the host has not confirmed yet */
   awaits(p) {

@@ -264,8 +264,6 @@ export class Player {
     this.s = zero();
     this.kit = lifeOf(DEFAULT_LOADOUT); // the loadout of this life
     this.traits = TRAITS; // and what it makes of its owner, see perks.js
-    this.ward = null; // { t: seconds, took: damage } while the arm shield is up, see ward.js
-    this.wardT = 0;
     this.tags = new Map(); // whom this player has hit, and until when they show through walls because of it
     this.rushT = 0; // faster until then, after a kill
     this.stunT = 0; // hardly moves until then, because of `stunBy`

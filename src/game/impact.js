@@ -1,4 +1,4 @@
-// What hits and blasts do to a body besides the damage, and the abilities as everybody sees them: ropes and dashes. The shield is in ward.js.
+// What hits and blasts do to a body besides the damage, and the abilities as everybody sees them: ropes and dashes.
 // Every machine moves only the bodies it simulates, so a push is felt at once by whoever gets it.
 import { V } from '../util.js';
 import { ABILITIES, BLAST, CORE, STREAKS, WEAPONS } from '../weapons/data.js';

@@ -190,14 +190,10 @@ export const THROWS = {
  * something to throw, that is what grenades are for, and none of them may be the one that everybody takes. src/soldier/ability.js does it:
  * hook    a rope pulls its owner to where they aim. range: metres, fly, pull: metres a second of the hook and of the body, most: seconds on the
  *         rope, high: metres above ground that can be walked on. There is no shooting on a rope, and it snaps when somebody is thrown
- * shield  for `most` seconds it stops bullets from the front and makes plates of them, see ward.js: one for every `plate` of damage it catches. arc:
- *         degrees to each side that it covers, lower: seconds until a weapon can fire again. It slows nobody down: whoever only hides behind it gets
- *         nothing, and the time until the next one is lost
  * dash    speed: metres a second in the direction of the keys, time: seconds. role: only for a role of a mode, nobody can choose it
  */
 export const ABILITIES = {
   hook: { name: 'Grapple', type: 'Ability', cd: 16, range: 24, fly: 80, pull: 19, most: 1.7, high: 9, desc: 'A rope pulls you to where you aim. Jump to let go. You cannot shoot on it.' },
-  shield: { name: 'Arm Shield', type: 'Ability', cd: 14, most: 1.6, plate: 90, arc: 65, lower: 0.2, desc: 'Catches bullets from the front for a moment and turns them into plates. Blasts and knives get past it. Shoot to put it away.' },
   dash: { name: 'Dash', type: 'Ability', cd: 6, speed: 17, time: 0.17, role: true, desc: 'A burst of speed to where you move, in the air too.' }
 };
 /**
