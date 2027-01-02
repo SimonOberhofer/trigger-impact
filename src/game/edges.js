@@ -10,6 +10,9 @@ import { climbAt } from '../climb.js';
  * much higher. tall: an edge lower than this above the ground in front is for the legs. down: metres below the eye
  */
 const EDGES = { near: 2.5, aid: 4.8, step: 0.8, above: 1.2, deep: 0.07, rail: 1.3, sill: 0.3, tall: 2, down: 2.1 };
+/** an edge that has been found is kept in degrees beside the line of sight, and another one has to be so much nearer to it to take over from `near` on:
+ *  between two looks for a new one lie gaps, and without this the point would jump and flicker while one turns. slide: metres along it in one frame */
+const KEEP = { aid: 6, near: 1.5, better: 1.5, slide: 3 };
 /** how far a body may be pushed out of walls on its way over the edge, and how much thinner than usual it is for that */
 const ROOM = { most: 0.06, r: MOVE.radius - 0.06 };
 /** the shares of the climb at which there has to be room */
@@ -58,8 +61,32 @@ function edgeOver(col, eye, h) {
   if (at.y - floor < EDGES.tall || !col.los(eye, V(at.x + n.x * 0.05, at.y + 0.03, at.z + n.z * 0.05)) || !room(col, at, n, floor)) return null;
   return { at, n, floor, stand: V(at.x - n.x * 0.4, far, at.z - n.z * 0.4) };
 }
-/** the edge somebody means who looks from `eye` along d, no further away than range; fine() may refuse one */
-export function edgeAt(col, eye, d, range, fine = () => true) {
+const off = (eye, d, e) => (e.at.clone().sub(eye).angleTo(d) * 180) / Math.PI;
+/** the edge `was` again, where the line of sight crosses it now. Where it ends, the point comes to rest */
+function along(col, eye, d, range, was) {
+  const { at, n } = was,
+    turn = -n.z * d.z - n.x * d.x, // how much the line of sight goes across the edge and not along it
+    k = Math.abs(turn) < 0.05 ? 0 : clamp(-((at.x - eye.x) * d.z - (at.z - eye.z) * d.x) / turn, -KEEP.slide, KEEP.slide);
+  for (const part of [1, 0.5, 0]) {
+    const way = V(at.x - n.z * k * part, at.y - 0.06, at.z + n.x * k * part).sub(eye),
+      far = way.length();
+    if (far < EDGES.near || far > range) continue;
+    const h = col.ray(eye, way.normalize(), range + 1),
+      e = h && edgeOver(col, eye, h);
+    if (e && Math.abs(e.at.y - at.y) < 0.25 && e.n.dot(n) > 0.9 && e.at.distanceTo(eye) < range) return e;
+  }
+  return null;
+}
+/** the edge somebody means who looks from `eye` along d, no further away than range; fine() may refuse one. was: the one they meant a moment ago, which
+ *  stays as long as it is about as near: then it is `kept` */
+export function edgeAt(col, eye, d, range, fine = () => true, was = null) {
+  const old = was && along(col, eye, d, range, was),
+    a = old && fine(old) ? off(eye, d, old) : Infinity;
+  if (a < KEEP.near) return { ...old, kept: true };
+  const e = look(col, eye, d, range, fine);
+  return a < KEEP.aid && !(e && off(eye, d, e) + KEEP.better < a) ? { ...old, kept: true } : e;
+}
+function look(col, eye, d, range, fine) {
   const yaw = Math.atan2(d.x, d.z),
     pitch = Math.asin(clamp(d.y, -1, 1)),
     way = V();

@@ -161,11 +161,25 @@ const out = await p
         return t;
       };
     ready(roof.from);
-    is(L.grip?.p.distanceTo(spot) < 0.3, 'whoever looks at an edge sees where the hook will hold');
+    is(L.ledge?.at.distanceTo(spot) < 0.3, 'whoever looks at an edge sees where the hook will hold');
+    const was = L.yaw,
+      slid = [];
+    for (let i = 0; i < 24; i++) {
+      L.yaw = was + 0.004 * i;
+      run(1 / 60);
+      NG.hud.draw(1 / 60);
+      const { k, at, off } = NG.hud.overlay.held;
+      slid.push(k && L.ledge && off.length() < 0.01 && at.clone());
+    }
+    const steps = slid.slice(1).map((q, i) => (q && slid[i] ? q.distanceTo(slid[i]) : 9));
+    is(
+      steps.every(d => d > 0.001 && d < 0.5),
+      'the point slides along the edge in every frame while one turns: ' + Math.max(...steps).toFixed(2)
+    );
     L.pitch = 1.4;
     run(0.1);
     press('abilityEdge');
-    is(!L.grip && !L.rope && L.bag.ab === 1, 'there is no hold in the sky, and trying costs nothing');
+    is(!L.ledge && !L.rope && L.bag.ab === 1, 'there is no hold in the sky, and trying costs nothing');
     look(spot);
     const began = me.s.p.distanceTo(spot),
       mag = L.it.mag;
@@ -173,7 +187,7 @@ const out = await p
     is(!!L.rope && L.bag.ab < 0.1 && L.rope.at.distanceTo(spot) < 0.3, 'the key sends the hook there');
     run(0.1);
     const filmed = what => G.replay.events.some(x => x.e.k === 'hook' && x.e.id === me.id && x.e[what]);
-    is(line() && !L.grip && filmed('p'), 'its rope is in the picture and on film');
+    is(line() && !L.ledge && filmed('p'), 'its rope is in the picture and on film');
     Object.assign(keys, { fire: true, fireEdge: true });
     let quick = 0,
       hung = 0,
@@ -227,6 +241,7 @@ const out = await p
     life(A);
     me.sh = 0;
     L.it.mag = 2;
+    A.sh = 0; // bots change their perks after a death, and with three blue ones the last plate would take it all
     G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
     is(
       me.kit.ab === 'hook' && me.sh === 4 * PLATES.hp && L.it.mag === 30,
@@ -241,7 +256,7 @@ const out = await p
     place(A, ahead(6));
     place(B, ahead(6));
     G.damage(A, me, 10, false, 'm4', [0, 0, 1]);
-    me.sh = 0;
+    me.sh = A.sh = 0;
     G.damage(A, B, 400, false, 'm4', [0, 0, 1]);
     is(me.sh === me.traits.owed * PLATES.hp, 'and whoever of them dies brings plates: ' + me.sh);
 

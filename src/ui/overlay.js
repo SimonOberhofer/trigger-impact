@@ -20,7 +20,7 @@ export class Overlay {
     this.side = 1; // damage numbers take turns left and right of the target
     this.marks = [];
     this.dirs = [];
-    this.held = 0; // how far the mark of the hook has come in
+    this.held = { k: 0, at: V(), off: V() }; // the mark of the hook: how far it has come in, where it is, and how far from there it still is
     this.reticle = new Reticle();
     this.vitals = new Vitals(sound);
     this.radar = new Radar({ cam, game, local });
@@ -37,6 +37,7 @@ export class Overlay {
     this.nums = [];
     this.marks = [];
     this.dirs = [];
+    this.held.k = 0;
     this.vitals.splinters.length = 0;
     this.theirs.reset();
   }
@@ -240,15 +241,23 @@ export class Overlay {
   }
   /** where the hook of the grappler would hold, on the spot itself: a thin open ring around a dot */
   hold(dt) {
-    const { grip } = this.local,
-      q = grip && this.project(grip.p);
-    this.held = q ? Math.min(1, this.held + dt / 0.1) : 0;
+    const { ledge } = this.local,
+      M = this.held;
+    if (ledge) {
+      // it sticks to its edge, and glides over to another one
+      if (!M.k) M.off.set(0, 0, 0);
+      else if (!ledge.kept) M.off.add(M.at).sub(ledge.at);
+      M.at.copy(ledge.at);
+      M.off.multiplyScalar(Math.exp(-dt / 0.035));
+    }
+    M.k = clamp(M.k + (ledge ? dt : -dt) / 0.09, 0, 1);
+    const q = M.k && this.project(M.at.clone().add(M.off));
     if (!q) return;
     const { x } = this,
       { u } = this.view,
-      r = (6 + 3 * (1 - this.held)) * u;
+      r = (6 + 3 * (1 - M.k)) * u;
     x.save();
-    x.globalAlpha = this.held;
+    x.globalAlpha = M.k;
     x.translate(q[0], q[1]);
     for (const [w, c] of [
       [3.4, 'rgba(0,0,0,.55)'],
