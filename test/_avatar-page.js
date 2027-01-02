@@ -204,9 +204,11 @@ window.jointsOf = a => {
   r.hips = turn(a.b.pelvis, a.b.chest);
   return r;
 };
-/** how far joints may go here, degrees, and `strain` the share of what a wrist can do. A little more than in rig.js, for the way there */
+/**
+ * how far joints may go here, degrees, and `strain` the share of what a wrist can do. A little more than in rig.js, for the way there, and
+ * for the stance, which is another one for every soldier: the MP5 on its way to the eye needs 1.09 to 1.11 */
 const LIMIT = {
-  strain: 1.1,
+  strain: 1.13,
   in: 102,
   out: 102,
   elbow: 149,
