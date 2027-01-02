@@ -28,7 +28,8 @@ export const FreeHand = {
     if (G.practice) charge *= PRACTICE.charge;
     if (me.coreT > 0) charge *= CORE.charge;
     for (const k of CHARGED)
-      if (this.kit[k]) this.bag[k] = Math.min(1, this.bag[k] + (charge * me.traits.toss) / (k === 'ab' ? ABILITIES : THROWS)[this.kit[k]].cd);
+      if (this.kit[k])
+        this.bag[k] = Math.min(1, this.bag[k] + charge * (k === 'ab' ? 1 / ABILITIES[this.kit[k]].cd : me.traits.toss / THROWS[this.kit[k]].cd));
     // a grenade stays in the hand as long as the key is down, and so it does after the match
     if (this.calling?.u === 'strike') this.point(charge, I);
     else if (hands.waiting && hands.main.c.next && charge && !I[this.hand?.[1]]) hands.play(hands.main.c.next, hands.main.pace);
@@ -103,7 +104,7 @@ export const FreeHand = {
   },
   /** recharges the grenades by that share of one; a throwing knife out of a kill is no grenade */
   recharge(n) {
-    for (const key of CHARGED) if (this.kit[key]) this.bag[key] = Math.min(1, this.bag[key] + n * this.me.traits.toss);
+    for (const key of ['t1', 't2']) if (this.kit[key]) this.bag[key] = Math.min(1, this.bag[key] + n * this.me.traits.toss);
   },
   // ---------- plates
   /** a plate that is in, but which the host does not know of yet */

@@ -21,11 +21,12 @@ const ALERT = { back: [0.16, 0.5, 0.75, 0.9], shy: [0.15, 0.5, 0.8, 0.95] };
 /** seconds between two throws of one kind, on top of the time until there is a new one */
 const AGAIN = [8, 26];
 /**
- * When a bot uses its ability. A rope has to save a way of `far` metres, the anchor lies so many metres `up` and no more than `by`
- * from the place on its way; then it does not think of it for `again` seconds. A dash takes it to somebody who is `near` metres further away
+ * When a bot uses its ability. A rope has to lead to an edge `far` metres away, where its way goes `rise` metres
+ * higher, `calm` seconds after the last hit, because the climb is slow; seen so many metres `up` from there and no more than `by` beside it, or onto a `roof` with somebody on it; then it does not think of it for
+ * `again` seconds. A dash takes it to somebody who is `near` metres further away
  * than its weapon likes, or out of a fight.
  */
-const SLING = { far: [10, 24], up: [2.2, 4, 0.6], roof: [0.1, -0.3, 0.6], by: 4, again: [3, 7], deg: 2.5, most: 1, climb: 2.5 },
+const SLING = { far: [5, 24], rise: 2, up: [0, 1, -0.5], roof: [0, -0.5, 0.5], by: 4, again: [3, 7], deg: 2.5, most: 1, climb: 3.5, calm: 3 },
   DASH = { near: [3, 12], again: [1, 3] };
 /** seconds between two looks along a throw, and up to which one it is looked for */
 const STEP = 0.05,
@@ -223,7 +224,7 @@ export const BotArm = {
     else I.fire = hands.waiting && there && this.keys.up('fire');
     return aim;
   },
-  /** the ability of its loadout: the key, and for the rope where to look */
+  /** what is on its ability key: the key, and for the rope where to look */
   ability(dt, I, go, T) {
     const { body, G } = this,
       id = body.kit.ab;
@@ -239,13 +240,14 @@ export const BotArm = {
       this.ab = rnd(...DASH.again);
     } else {
       this.ab = 0.5;
-      const up = (!T || this.hide) && this.eaves(),
-        at = up || ((!T || this.hide) && this.anchor());
+      if (T || G.time - this.p.lastHit < SLING.calm) return null;
+      const up = this.eaves(),
+        at = up || this.anchor();
       if (at) this.sling = { at, t: 0, over: up && this.mem.p.clone() };
     }
     return null;
   },
-  /** on its rope up to the edge of a roof and over it, see lift() in physics.js */
+  /** on its rope up to the edge of a roof, over it, and on to whoever was there */
   climbs(dt, go) {
     const { mv, body, sling: s } = this,
       way = s.over.clone().sub(mv.pos),
@@ -255,7 +257,7 @@ export const BotArm = {
     way.setY(0).normalize();
     go.x = way.x;
     go.z = way.z;
-    if (s.t > SLING.climb || (!body.rope && !mv.vault && mv.grounded)) {
+    if (s.t > SLING.climb || (!body.rope && !mv.climb && mv.grounded)) {
       this.sling = null;
       this.ab = rnd(...SLING.again);
     }
@@ -268,24 +270,24 @@ export const BotArm = {
     if (!q || q.y < eye.y + 1 || this.G.footing(q)) return null;
     for (const up of SLING.roof) {
       const at = this.G.grip(eye, q.clone().setY(q.y + up).sub(eye).normalize())?.at; // prettier-ignore
-      if (at && at.y > q.y - 1.2 && Math.hypot(at.x - q.x, at.z - q.z) < SLING.far[0]) return at;
+      if (at && at.y > q.y - 1.2 && Math.hypot(at.x - q.x, at.z - q.z) < 2 * SLING.far[0]) return at;
     }
     return null;
   },
-  /** a place to hook that is further along its way, seen from here */
+  /** an edge further along its way that is higher up, seen from here: no stairs */
   anchor() {
     const eye = this.body.eye(),
       me = this.mv.pos;
     for (let i = Math.min(this.path?.length - 1, this.pi + 24); i > this.pi + 5; i -= 3) {
       const n = this.path[i],
         d = Math.hypot(n.x - me.x, n.z - me.z);
-      if (d < SLING.far[0] || d > SLING.far[1]) continue;
+      if (d < SLING.far[0] || d > SLING.far[1] || n.y < me.y + SLING.rise) continue;
       for (const up of SLING.up) {
         const way = V(n.x, n.y + up, n.z)
             .sub(eye)
             .normalize(),
           at = this.G.grip(eye, way)?.at;
-        if (at && Math.hypot(at.x - n.x, at.z - n.z) < SLING.by && at.distanceTo(eye) > SLING.far[0]) return at;
+        if (at && Math.hypot(at.x - n.x, at.z - n.z) < SLING.by && Math.abs(at.y - n.y) < 1.5) return at;
       }
     }
     return null;
@@ -300,7 +302,7 @@ export const BotArm = {
       this.sling = null;
       this.ab = rnd(...SLING.again);
       this.repath = 1.2;
-    } else if (this.apart(aim) < SLING.deg) I.tactical = true;
+    } else if (this.apart(aim) < SLING.deg) I.ability = true;
     return aim;
   },
   /** where to look so that a flash about to go off does not blind it; the own one it knows about */

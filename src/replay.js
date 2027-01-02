@@ -700,10 +700,11 @@ export class Replay {
         before = null;
       for (const { at, e } of c.events) {
         if (at > this.t) break;
-        if (e.k === 'hook' && e.id === id) [before, last] = [last, { at, p: e.p }];
+        if (e.k === 'hook' && e.id === id) [before, last] = [last, { at, p: e.p, c: e.c }];
         if (e.k === 'kill' && e.v === id) before = last = null;
       }
-      const hook = last?.p || before?.p,
+      // from the climb on there is none any more, see showRopes()
+      const hook = last?.p || (!last?.c && !before?.c && before?.p),
         g = this.ghosts.get(id),
         own = id === c.by && !(this.ride && this.flight.k > 0.4),
         off = last?.p ? -1 : this.t - (last?.at ?? -9);
@@ -810,6 +811,7 @@ export class Replay {
       }
     } else if (e.k === 'hook') {
       const own = e.id === by && !this.ride;
+      if (e.c) return;
       if (own || g) G.ropeHeard(own ? this.cam.position : chestOf(g.s), e.p && V(...e.p), own);
     } else if (e.k === 'slap') {
       if (e.id === by) this.hand(e);

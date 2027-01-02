@@ -13,7 +13,9 @@ import { Hits } from './local/hits.js';
 import { LocalStreaks } from './local/streaks.js';
 const UP = V(0, 1, 0),
   /** the flight into the match is over that many seconds before it starts, just after the 3 has appeared */
-  COUNT = 2.75;
+  COUNT = 2.75,
+  /** seconds between two looks for the edge under the crosshair: the point follows the eye, and costs next to nothing */
+  SIGHT_EDGE = 0.04;
 /** hands and weapon while you are dead */
 const UNSEEN = { ads: 0, speed: 0, vx: 0, vy: 0, vz: 0, grounded: true, dx: 0, dy: 0, sun: 1, mag: 1, hidden: true };
 /** how far the edges of the picture swell, t seconds after a heartbeat: the two strokes of the sound `heart` */
@@ -33,6 +35,8 @@ export class Local extends Soldier {
     this.rollK = new Spring(4.4, 0.42);
     this.watched = new Map(); // who aims at us from out of view: seconds since then, and until when it is shown
     this.glare = this.glareN = 0;
+    this.grip = null; // see sightEdge()
+    this.gripT = 0;
     this.pick = 0; // tier of the streak the controller uses, as long as that one is ready
     this.dead = null;
     this.approach = new Approach(this);
@@ -108,10 +112,21 @@ export class Local extends Soldier {
       return;
     }
     this.act(dt, I);
+    this.sightEdge(dt);
     this.feelAim(dt);
     if (this.approach.on) this.approach.step(dt);
     if (G.shines(me)) G.point(me, this.cam.position, this.dir(), this.vm.thingWorld(this.cam, 'pointer', 0, 0.056, -0.085));
     this.lockOn();
+  }
+  /** the edge the grapple would hold on to right now, for overlay.js: what hook() does with the same numbers. Only while there is a hook to throw */
+  sightEdge(dt) {
+    const can = this.kit.ab === 'hook' && this.bag.ab >= 1 && !this.rope && this.t > this.stunT && !this.G.wait;
+    if (!can) return void (this.grip = null);
+    if ((this.gripT -= dt) > 0) return;
+    this.gripT = SIGHT_EDGE;
+    const eye = this.eye(),
+      e = this.G.grip(eye, this.dir());
+    this.grip = e && { p: e.at, far: e.at.distanceTo(eye) };
   }
   /** the settings decide what a key does: held or tapped, always sprinting, which streak the controller uses */
   plain(I, dt) {

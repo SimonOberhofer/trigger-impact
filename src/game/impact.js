@@ -2,18 +2,24 @@
 // Every machine moves only the bodies it simulates, so a push is felt at once by whoever gets it.
 import { V } from '../util.js';
 import { ABILITIES, BLAST, CORE, STREAKS, WEAPONS } from '../weapons/data.js';
-import { chestOf, headOf, r2 } from './player.js';
+import { chestOf, headOf, r2, r3 } from './player.js';
 import { Rope } from './rope.js';
+import { edgeAt } from './edges.js';
 import { WIDE } from '../nav.js';
+import { CLIMB } from '../physics.js';
 
 const { hook: HOOK } = ABILITIES,
   UP = V(0, 1, 0);
-/** the host believes a hook that is so many metres further away than it can be: it may have been on its way */
-const TRUST = { far: 4 };
+/** the host believes a hook that is so many metres further away than it can be: it may have been on its way. And a hand on an edge so far from its body */
+const TRUST = { far: 4, hand: 5 };
 /** metres beyond the edges of the map that still belong to it, seconds somebody out there has to come back; and how far from where one can walk somebody
  *  is still on foot, to the side and up */
 const STRAY = { by: 1.5, back: 6 },
   FOOT = { by: 3, high: 2.6 };
+/** seconds between two looks at where somebody stands, how often in a row they have to be inside of something, metres to what is around them then, the
+ *  nearest places that are tried, and seconds until the same one may come back again: for a moment the others still send where they were */
+const RESCUE = { look: 0.5, sure: 3, far: 60, among: 60, again: 2 },
+  SIDES = [V(0, 1, 0), V(0, -1, 0), V(1, 0, 0), V(-1, 0, 0), V(0, 0, 1), V(0, 0, -1)];
 const num = x => Number.isFinite(x);
 
 export const Impact = {
@@ -51,13 +57,17 @@ export const Impact = {
       this.emit({ k: 'stun', t: v.id, b: by.id, s: r2(time * (1 - 0.5 * (d / r)) * (v.sh > 0 ? v.traits.dazzle : 1)) });
     }
   },
-  /** where a hook from o along d gets hold, and n away from what it holds on to, or null: not outside of the map, and not higher above the ground than it may */
+  /** where a hook from o along d gets hold, see edges.js, or null: not outside of the map, and not higher above the ground than it may */
   grip(o, d) {
-    const h = this.world.col.ray(o, d, HOOK.range);
-    if (!h || h.dist < 2.5 || this.outside(h.point)) return null;
-    const n = this.nav.near(h.point, WIDE);
-    if (!n || h.point.y - n.y > (this.mode.low ? FOOT.high : HOOK.high) || n.y - h.point.y > 1.5) return null;
-    return { at: h.point.addScaledVector(h.normal, 0.06), n: h.normal.clone() };
+    return edgeAt(this.world.col, o, d, HOOK.range, e => {
+      const n = !this.outside(e.stand) && this.nav.near(e.stand, WIDE);
+      return n && e.stand.y - n.y < (this.mode.low ? FOOT.high : HOOK.high);
+    });
+  },
+  /** how far somebody is with the climb over an edge: 0 to 1, or -1 */
+  climbOf(p) {
+    const c = this.bodyOf(p)?.mv?.climb || p.rope?.climb;
+    return c ? Math.min(1, (c.t ?? (this.now() - c.since) / 1000) / CLIMB.time) : -1;
   },
   outside(p) {
     const { x, z } = this.world.map.bounds;
@@ -80,7 +90,38 @@ export const Impact = {
     }
     if (!p.astray) this.emit({ k: 'stray', id: p.id, s: STRAY.back, up });
     p.astray += dt;
-    if (p.astray > STRAY.back) this.kill(p, null, 'fall', false);
+    if (p.astray > STRAY.back) this.rescue(p);
+  },
+  /** host: remembers where p last stood on the map, and brings back whoever has fallen out of it or got into something solid */
+  tread(p, dt) {
+    if (p.s.p.y < this.world.map.killY) return this.rescue(p);
+    if ((p.treadT -= dt) > 0) return;
+    p.treadT = RESCUE.look;
+    const n = p.s.grounded && this.footing(p.s.p);
+    if (n) p.trod = n;
+    p.walled = !n && this.walled(chestOf(p.s)) ? p.walled + 1 : 0;
+    if (p.walled >= RESCUE.sure) this.rescue(p);
+  },
+  /** is that point inside of something: whatever way one looks, there is only the back of a wall */
+  walled(c) {
+    return SIDES.every(d => this.world.col.ray(c, d, RESCUE.far)?.back);
+  },
+  /** host: the map can be left, and a mistake in it must not cost anybody the match. Whoever is out goes on near the last place they stood on, out of
+   *  sight of their enemies. Only if somebody has just hit them it is a death, and that one's kill */
+  rescue(p) {
+    if (this.time < p.rescued) return;
+    p.rescued = this.time + RESCUE.again;
+    if (this.lastHitter(p, 9)) return this.kill(p, null, 'fall', false);
+    const from = p.trod || p.s.p,
+      far = n => Math.hypot(n.x - from.x, n.z - from.z),
+      foes = this.roster.filter(q => q.alive && this.enemy(p, q)).map(({ s }) => ({ at: s.p, head: headOf(s, V()) })),
+      L = this.nav.good
+        .filter(n => !this.world.col.depth(V(n.x, n.y + 0.05, n.z)))
+        .sort((a, b) => far(a) - far(b))
+        .slice(0, RESCUE.among)
+        .map(n => V(n.x, n.y + 0.05, n.z)),
+      at = L.find(q => this.hidden(q, foes)) || L[0] || this.spawnPoint(p).p;
+    this.emit({ k: 'back', id: p.id, p: r3(at), y: r2(this.nav.outlook({ p: at })) });
   },
   /** the dust a dash leaves behind */
   gust(p, v) {
@@ -95,6 +136,12 @@ export const Impact = {
         r = own ? this.local.rope : p.rope;
       let line = this.lines.get(p.id);
       if (!p.alive || (!r && !line?.at)) continue;
+      // both hands are on the edge: no rope to see or to hear
+      if (r?.up || r?.climb) {
+        if (!own) p.av?.holdRope(false);
+        if (line) this.slack(line);
+        continue;
+      }
       if (!line) this.lines.set(p.id, (line = { rope: new Rope(this.world.scene), at: null, t: 0, off: -1 }));
       if (r) {
         const from = this.ropeFrom(p);
@@ -130,8 +177,13 @@ export const Impact = {
   }
 };
 export const IMPACT_REQUESTS = {
-  /** with p the hook flies there, without it the rope is gone */
+  /** with p the hook flies there, with c and n somebody begins to climb over that edge, without both the rope is gone */
   hook(p, m) {
+    if (m.c) {
+      const ok = [m.c, m.n].every((L, i) => Array.isArray(L) && L.length === 3 - i && L.every(num)) && p.alive && p.rope;
+      if (ok && V(...m.c).distanceTo(p.s.p) < TRUST.hand) this.emit({ k: 'hook', id: p.id, c: m.c, n: m.n }, p.id);
+      return;
+    }
     if (!m.p) return this.emit({ k: 'hook', id: p.id }, p.id);
     const ok = Array.isArray(m.p) && m.p.length === 3 && m.p.every(num) && p.alive && p.kit.ab === 'hook';
     if (!ok || V(...m.p).distanceTo(p.s.p) > HOOK.range + TRUST.far) return;
@@ -148,10 +200,30 @@ export const IMPACT_EVENTS = {
     const p = this.players.get(e.id);
     if (p) p.away = e.s ? { till: this.time + e.s, up: e.up } : null;
   },
+  /** id goes on at p: was out of the map, see rescue() */
+  back(e) {
+    const p = this.players.get(e.id);
+    if (!p?.alive) return;
+    p.s.p.set(...e.p);
+    p.s.v.set(0, 0, 0);
+    p.s.yaw = e.y;
+    p.buf = [];
+    p.raw = p.guessed = p.rope = p.away = null;
+    p.slip.set(0, 0, 0);
+    p.astray = p.walled = 0;
+    this.bodyOf(p)?.put?.(p.s.p, e.y);
+    if (p.brain) p.brain.path = p.brain.sling = null;
+    this.fx.spawnIn(p.s.p, this.rgb(p));
+  },
   hook(e) {
     const p = this.players.get(e.id);
     if (!p) return;
-    const held = p.rope,
+    if (e.c) {
+      if (p.rope) p.rope.climb = { at: V(...e.c), n: V(e.n[0], 0, e.n[1]).normalize(), since: this.now() };
+      this.sound.play('cloth', { pos: p.s.p, vol: 0.9, ref: 3 });
+      return;
+    }
+    const held = p.rope && !p.rope.climb,
       from = chestOf(p.s);
     p.rope = e.p ? { at: V(...e.p), from, since: this.now() } : null;
     if (e.p || held) this.ropeHeard(from, p.rope?.at);

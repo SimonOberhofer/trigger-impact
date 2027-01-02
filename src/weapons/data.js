@@ -186,15 +186,16 @@ export const THROWS = {
   smoke: { ty: 'smoke', slot: 1, name: 'Smoke Grenade', type: 'Tactical', cd: 20, speed: 18, lift: 3, ready: 'pin', bot: [4, 30], desc: 'A thick cloud. Nobody sees through it, bots and sentries neither.' }
 };
 /**
- * The ability everybody has beside both grenades, one of them in every loadout, on a key of its own; it comes back in `cd` seconds. It is never
- * something to throw, that is what grenades are for, and none of them may be the one that everybody takes. src/soldier/ability.js does it:
- * hook    a rope pulls its owner to where they aim. range: metres, fly, pull: metres a second of the hook and of the body, most: seconds on the
- *         rope, high: metres above ground that can be walked on. There is no shooting on a rope, and it snaps when somebody is thrown
- * dash    speed: metres a second in the direction of the keys, time: seconds. role: only for a role of a mode, nobody can choose it
+ * What is on the ability key: the grapple for everybody, something else only for a role of a mode (ROLES). Nobody chooses it and no perk changes it; it
+ * comes back in `cd` seconds, long enough that it is a decision and not a way to walk. src/soldier/ability.js does it:
+ * hook    a rope pulls its owner to an edge, and then they climb over it, see src/game/edges.js. range: metres, fly, pull: metres a second of the hook
+ *         and of the body, most: seconds on the rope, high: metres above ground that can be walked on. No shooting until one stands, and it snaps
+ *         when somebody is thrown
+ * dash    speed: metres a second in the direction of the keys, time: seconds
  */
 export const ABILITIES = {
-  hook: { name: 'Grapple', type: 'Ability', cd: 16, range: 24, fly: 80, pull: 19, most: 1.7, high: 9, desc: 'A rope pulls you to where you aim. Jump to let go. You cannot shoot on it.' },
-  dash: { name: 'Dash', type: 'Ability', cd: 6, speed: 17, time: 0.17, role: true, desc: 'A burst of speed to where you move, in the air too.' }
+  hook: { name: 'Grapple', type: 'Ability', cd: 20, range: 24, fly: 80, pull: 19, most: 1.7, high: 9, desc: 'A rope pulls you to an edge, and you climb over it. Jump to let go.' },
+  dash: { name: 'Dash', type: 'Ability', cd: 6, speed: 17, time: 0.17, desc: 'A burst of speed to where you move, in the air too.' }
 };
 /**
  * What comes to the middle of the map, one after the other, announced `soon` seconds before: the heavy weapon or the Impact Core. first, every: seconds
@@ -337,7 +338,7 @@ export const PERKS = {
   drill: { col: 'red', slot: 3, name: 'Drill', desc: 'You reload a fifth faster.', does: { reload: 0.8 } },
   sense: { col: 'blue', slot: 1, name: 'Sixth Sense', desc: 'Warns you when somebody you cannot see aims at you.', does: { sense: true } },
   hush: { col: 'blue', slot: 2, name: 'Hush', desc: 'Nobody hears your steps unless they stand beside you.', does: { hush: 0.25 } },
-  supplier: { col: 'blue', slot: 2, name: 'Supplier', desc: 'Assists and grenade hits recharge your grenades and your ability.', does: { supply: 0.3 } },
+  supplier: { col: 'blue', slot: 2, name: 'Supplier', desc: 'Assists and grenade hits recharge your grenades.', does: { supply: 0.3 } },
   spotter: { col: 'blue', slot: 3, name: 'Spotter', desc: 'Shows enemy grenades, sentry guns and drones through walls.', does: { spot: true } },
   blank: { col: 'blue', slot: 3, name: 'Blank', desc: 'Nobody sees you through walls, and nothing warns of your aim.', does: { blank: true } },
   suit: { col: 'green', slot: 1, name: 'Blast Suit', desc: 'Explosions and fire do less damage to you.', does: { blast: 0.65 } },

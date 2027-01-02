@@ -269,6 +269,9 @@ export class Player {
     this.stunT = 0; // hardly moves until then, because of `stunBy`
     this.coreT = 0; // seconds left of the Impact Core
     this.astray = 0; // host: seconds outside of the map
+    this.trod = null; // host: where it last stood on the map, and the rest for rescue() in impact.js
+    this.treadT = this.walled = 0;
+    this.rescued = -9;
     this.away = null; // and what everybody knows of it: until when to come back, see stray() in impact.js
     this.plateT = 0; // the last plate put in by hand
     this.supplyT = 0; // a hit with a grenade recharges it again from then on

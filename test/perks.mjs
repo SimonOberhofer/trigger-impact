@@ -216,7 +216,7 @@ const out = await p.evaluate(() => {
   A.traits = { ...A.traits, blank: false };
   L.bag.t1 = L.bag.ab = 0;
   G.supplied(me);
-  is(L.bag.t1 === me.traits.supply && L.bag.ab === me.traits.supply, 'Supplier: an assist recharges the grenade and the ability');
+  is(L.bag.t1 === me.traits.supply && !L.bag.ab, 'Supplier: an assist recharges the grenade, but not the grapple');
   const aimed = d => {
     L.mv.pos.copy(home);
     run(0.05);

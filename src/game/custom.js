@@ -1,6 +1,6 @@
 // The rules of a match that the host can change in the lobby: one table, and what the match, the page (src/ui/custom.js) and the storage read from
 // it. Standard is no rule at all. A new setting is one more line here and the place that reads it with custom(), or `does` if TRAITS has a number for it.
-import { ABILITIES, HEAVY, PERKS, PRIMARY, SPECIAL, STREAKS, THROWS, TIERS, WEAPONS, WILDS } from '../weapons/data.js';
+import { HEAVY, PERKS, PRIMARY, SPECIAL, STREAKS, THROWS, TIERS, WEAPONS, WILDS } from '../weapons/data.js';
 import { pick } from '../util.js';
 import { cleanLoadout, lifeOf } from './loadout.js';
 import { MODES } from './player.js';
@@ -112,7 +112,6 @@ const KINDS = { sniper: w => !!w.fullScope, shotgun: w => /shotgun/i.test(w.type
 export const BANNABLE = [
   ['Weapons', WEAPONS, [...PRIMARY, ...SPECIAL]],
   ['Grenades', THROWS, Object.keys(THROWS)],
-  ['Abilities', ABILITIES, Object.keys(ABILITIES).filter(id => !ABILITIES[id].role)],
   ['Wildcards', WILDS, Object.keys(WILDS)], // stands beside the grenades
   ['Perks', PERKS, Object.keys(PERKS)],
   ['Streaks', STREAKS, Object.keys(STREAKS)]
@@ -164,7 +163,6 @@ export const Custom = {
     if (id === HEAVY || id === 'core') return !!c('heavy');
     if (WEAPONS[id]) return KINDS[c('guns')]?.(WEAPONS[id]) ?? true;
     if (THROWS[id]) return c('nades') === 'all' || c('nades') === ['lethal', 'tactical'][THROWS[id].slot];
-    if (ABILITIES[id]) return true;
     if (PERKS[id]) return !!c('perks');
     if (WILDS[id]) return !!c('wilds');
     if (STREAKS[id]?.air && c('radar') === 'never') return false; // nothing for them to show or to hide

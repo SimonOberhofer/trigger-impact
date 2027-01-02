@@ -1,7 +1,7 @@
 // Whoever fights in a match: a body, two hands, what they carry, and everything that can be done with it. A person and a bot are both
 // one of these. Nobody gets anything done but through act(), and all that goes into it are keys and how far the view turns: so whatever
 // a person cannot do, a bot cannot do either. Local (local.js) adds what one sees, hears and feels of the own body, Bot (bots.js) a head.
-import { clamp, damp, dirFrom, rnd } from './util.js';
+import { V, clamp, damp, dirFrom, rnd } from './util.js';
 import { Mover } from './physics.js';
 import { HEAVY, QUICK, STREAKS, THROWS, WEAPONS, sightStep } from './weapons/data.js';
 import { ABLE } from './weapons/clips.js';
@@ -21,6 +21,8 @@ const D = Math.PI / 180,
   /** as far up and down as anybody can look, and as recoil can take it */
   UPRIGHT = 1.53,
   MOST = 1.55;
+/** hangs somewhere: in the air for so many seconds and not moved by so many metres */
+const HUNG = { time: 2.5, by: 0.15 };
 /** what turns the view: a mouse, a stick, or both numbers as they are */
 const LOOK = ['pad', 'lx', 'ly', 'px', 'py', 'yaw', 'pitch'];
 
@@ -39,6 +41,7 @@ const LOOK = ['pad', 'lx', 'ly', 'px', 'py', 'yaw', 'pitch'];
 export class Soldier {
   constructor(world, hands) {
     this.mv = new Mover(world);
+    this.hungAt = V();
     this.hands = hands;
     hands.onEvent = e => this.happened(e);
     this.t = 0;
@@ -107,7 +110,17 @@ export class Soldier {
   stock(spare = 0) {
     this.bag = { t1: 1, t2: 1, ab: 1, spare };
   }
-  /** e: what the hands get, `pri`, `spe`, `t1`, `t2` and `ab`; only the first one in Gun Game */
+  /** somewhere else in the middle of a life, see rescue() */
+  put(p, yaw) {
+    this.mv.reset(p, yaw);
+    this.yaw = yaw;
+    this.pitch = 0;
+    this.rope = null;
+    this.fell = false;
+    this.hungT = 0;
+    this.feel('put');
+  }
+  /** e: what the hands get, `pri`, `spe`, `t1` and `t2`; only the first one in Gun Game */
   spawn(p, yaw, e) {
     this.mv.reset(p, yaw);
     this.yaw = yaw;
@@ -115,6 +128,7 @@ export class Soldier {
     this.rec = [0, 0];
     this.recT = [0, 0];
     this.fell = false;
+    this.hungT = 0;
     this.leapT = this.superT = this.driveT = 0;
     this.useT = this.putT = 0;
     this.rope = null; // see ability.js
@@ -125,8 +139,8 @@ export class Soldier {
     this.arm(e);
   }
   /** fresh weapons in both hands, and nothing left of what the old ones were doing */
-  arm({ pri, spe, t1, t2, ab = '' }) {
-    this.hands.kit = this.kit = { t1, t2, ab, ...(this.me.traits.spare && { spare: 'dagger' }) };
+  arm({ pri, spe, t1, t2 }) {
+    this.hands.kit = this.kit = { t1, t2, ab: this.me.kit.ab, ...(this.me.traits.spare && { spare: 'dagger' }) };
     this.calling = null;
     this.catch = '';
     this.ads = 0;
@@ -360,6 +374,13 @@ export class Soldier {
     for (const e of mv.ev) this.feel(e, mv);
     mv.ev.length = 0;
     this.feel('walk', dt);
+    // in the air and yet not going anywhere: it hangs between two things
+    this.hungT = mv.grounded || this.rope || G.wait || mv.pos.distanceTo(this.hungAt) > HUNG.by ? 0 : this.hungT + dt;
+    if (!this.hungT) this.hungAt.copy(mv.pos);
+    if (this.hungT > HUNG.time) {
+      this.hungT = 0;
+      this.req({ k: 'fall' });
+    }
     if (mv.pos.y >= map.killY) return;
     if (!this.fell) this.req({ k: 'fall' });
     this.fell = true;

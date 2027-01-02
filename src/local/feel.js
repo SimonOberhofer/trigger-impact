@@ -54,7 +54,7 @@ export const Felt = {
     this.sound.step(this.world.ground(mv.pos), { vol: 1, wet: 0.12 });
     this.rollK.kick(mv.wallX * Math.cos(this.yaw) - mv.wallZ * Math.sin(this.yaw) > 0 ? -0.5 : 0.5);
   },
-  // ---------- the abilities of the colours
+  // ---------- what is on the ability key
   hooked(at) {
     this.G.ropeHeard(this.winch(), at, true);
     this.G.replay.note({ k: 'hook', id: this.me.id, p: at.toArray() }); // the host does not tell us what we do ourselves
@@ -62,15 +62,24 @@ export const Felt = {
   },
   nogrip() {
     this.sound.play('all.dry', { vol: 0.6 });
-    this.hud.tell(ABILITIES.hook.name, 'Nothing to hold on to', 'hook');
+    this.hud.tell(ABILITIES.hook.name, 'No edge in reach', 'hook');
   },
   pulled() {
     this.fovK.kick(12);
     this.dip.kick(-0.6);
     this.input.rumble(0.4, 0.3, 120);
   },
-  released() {
-    this.G.ropeHeard(this.winch(), null, true);
+  /** both hands are on the edge c, and up it goes */
+  climbs({ at, n }) {
+    this.sound.play('cloth', { vol: 0.9 });
+    this.dip.kick(-0.5);
+    this.input.rumble(0.3, 0.3, 90);
+    this.G.replay.note({ k: 'hook', id: this.me.id, c: at.toArray(), n: [n.x, n.z] });
+  },
+  /** up: after the climb, the rope has long been gone then */
+  released(up) {
+    if (up) this.sound.step(this.world.ground(this.mv.pos), { vol: 0.8 });
+    else this.G.ropeHeard(this.winch(), null, true);
     this.G.replay.note({ k: 'hook', id: this.me.id });
   },
   dashed() {
@@ -87,6 +96,11 @@ export const Felt = {
   pulsed(n) {
     this.sound.play('ping', { vol: 0.9, rate: 0.55, wet: 0.5 });
     this.hud.tell(STREAKS.pulse.name, n ? `${n} close` : 'Nobody close', 'pulse');
+  },
+  /** back on the map after a fall out of it */
+  put() {
+    this.flash = 0.5;
+    this.sound.play('cloth', { vol: 0.8 });
   },
   splash(mv) {
     this.G.plunge(mv.pos);

@@ -1,4 +1,4 @@
-// node test/impact.mjs   what hits do to a body, the rope, the pulse, mines, the stun grenade, the jump off a wall
+// node test/impact.mjs   what hits do to a body, the grapple and the climb, the pulse, mines, the stun grenade, the jump off a wall, back on the map
 import { open, ok, solo } from './_page.mjs';
 const { b, p } = await open({ w: 480, h: 270, settings: { bots: 3, map: 'depot' } });
 await solo(p);
@@ -135,51 +135,83 @@ const out = await p
       me.kit.ab === 'hook' && me.kit.t2 === 'flash',
       'the ability has its place beside both grenades, whatever the perks: ' + [me.kit.ab, me.kit.t2]
     );
-    place(me, home);
-    run(0.5);
-    const spot = (() => {
-      for (const up of [0.25, 0.15, 0.05, 0])
-        for (const [, d] of free(home)) {
-          const way = new V(d.x, up, d.z).normalize(),
-            at = G.grip(L.eye(), way)?.at;
-          if (at && at.distanceTo(L.eye()) > 9) return at;
-        }
+    // from where a roof is in reach, and how to look at it: some metres away, higher than one can jump
+    const roof = (() => {
+      for (const n of G.nav.good)
+        for (const [, d] of free(new V(n.x, n.y, n.z), 16))
+          for (const up of [0.3, 0.5]) {
+            const eye = new V(n.x, n.y + 1.66, n.z),
+              way = new V(d.x, up, d.z).normalize(),
+              e = G.grip(eye, way);
+            if (e && e.at.distanceTo(eye) > 7 && e.at.y - n.y > 3.5 && !G.footing(e.stand)) return { ...e, from: new V(n.x, n.y + 0.02, n.z) };
+          }
     })();
+    const spot = roof.at,
+      line = () => !!G.lines.get(me.id)?.rope.all.visible,
+      ready = at => {
+        place(me, at);
+        run(0.6);
+        L.bag.ab = 1;
+        look(spot);
+        run(0.1);
+      },
+      up1 = (each, most = 4) => {
+        let t = 0;
+        for (; L.rope && t < most; t += 1 / 60) run(1 / 60, each);
+        return t;
+      };
+    ready(roof.from);
+    is(L.grip?.p.distanceTo(spot) < 0.3, 'whoever looks at an edge sees where the hook will hold');
+    L.pitch = 1.4;
+    run(0.1);
+    press('abilityEdge');
+    is(!L.grip && !L.rope && L.bag.ab === 1, 'there is no hold in the sky, and trying costs nothing');
     look(spot);
     const began = me.s.p.distanceTo(spot),
       mag = L.it.mag;
     press('abilityEdge');
-    is(!!L.rope && L.bag.ab < 0.1, 'the key sends the hook');
-    const line = () => G.lines.get(me.id)?.rope.all.visible;
+    is(!!L.rope && L.bag.ab < 0.1 && L.rope.at.distanceTo(spot) < 0.3, 'the key sends the hook there');
     run(0.1);
-    is(line() && G.replay.events.some(x => x.e.k === 'hook' && x.e.id === me.id && x.e.p), 'its rope is in the picture and on film');
+    const filmed = what => G.replay.events.some(x => x.e.k === 'hook' && x.e.id === me.id && x.e[what]);
+    is(line() && !L.grip && filmed('p'), 'its rope is in the picture and on film');
     Object.assign(keys, { fire: true, fireEdge: true });
     let quick = 0,
-      t = 0;
-    while (L.rope && t < 3) {
-      run(1 / 60, () => (quick = Math.max(quick, L.mv.vel.length())));
-      t += 1 / 60;
-    }
+      hung = 0,
+      seen = false,
+      t = up1(() => {
+        quick = Math.max(quick, L.mv.vel.length());
+        hung += L.mv.climb ? 1 / 60 : 0;
+        seen ||= !!L.rope?.up && line();
+      });
     Object.assign(keys, { fire: false, fireEdge: false });
-    is(me.s.p.distanceTo(spot) < 2.5 && quick > 15 && t < 2, `it pulls there, ${began.toFixed(1)} m in ${t.toFixed(2)} s, ${quick.toFixed(1)} m/s`);
-    const coils = line();
-    run(0.5);
-    is(coils && !line(), 'let go of, the rope comes back and is gone');
+    is(quick > 15 && t < 3.2, `it pulls there, ${began.toFixed(1)} m in ${(t - hung).toFixed(2)} s, ${quick.toFixed(1)} m/s`);
+    is(hung > 1 && hung < 1.3 && !seen && filmed('c'), `and over the edge it goes slowly, without a rope: ${hung.toFixed(2)} s`);
+    run(0.3);
     is(mag - L.it.mag <= 1, 'without a shot on the way: ' + (mag - L.it.mag));
-    place(me, home);
-    run(0.6);
-    L.bag.ab = 1;
-    look(spot);
-    press('abilityEdge');
-    run(0.45);
-    const on = !!L.mv.tow;
+    run(0.5);
+    is(
+      Math.abs(me.s.p.y - roof.stand.y) < 0.3 && me.s.grounded,
+      `then one stands on the roof: ${me.s.p.y.toFixed(1)} of ${roof.stand.y.toFixed(1)} m`
+    );
+    const drop = G.dropSpot(me.s.p.clone());
+    run(9);
+    is(me.alive && !me.away && G.footing(drop), 'one can stay there, and what is dropped there lies where everybody can get it');
+    const atEdge = () => {
+      ready(roof.from);
+      press('abilityEdge');
+      for (let i = 0; i < 120 && !L.mv.climb; i++) run(1 / 60);
+      run(0.4);
+      return !!L.mv.climb;
+    };
+    const first = atEdge();
+    press('jump');
+    run(1);
+    is(first && !L.rope && !L.mv.climb && me.s.p.y < roof.stand.y - 1, 'a jump lets go of the edge');
+    const second = atEdge();
     G.stunAll(me.s.p.clone(), A, rules.BLAST.stun.stun);
     L.bag.ab = 1;
     press('abilityEdge');
-    is(
-      on && !L.rope && !L.mv.tow && L.mv.slowT > 1,
-      'a stun grenade cuts the rope, slows, and there is no other for a while: ' + [on, !!L.rope, !!L.mv.tow, L.mv.slowT]
-    );
+    is(second && !L.rope && !L.mv.climb && L.mv.slowT > 1, 'a stun grenade takes the hands off it, slows, and there is no other for a while');
     me.sh = 10;
     me.hp = 100;
     G.damage(me, B, 300, true, 'awm', [0, 0, 1]);
@@ -219,8 +251,7 @@ const out = await p
     life(B);
     place(me, home);
     place(A, ahead(6));
-    place(B, ahead(6));
-    B.s.p.y -= 60;
+    place(B, home.clone().setX(home.x + 60));
     me.got = ['pulse', null, null];
     keys.cast = 0;
     run(1 / 60);
@@ -299,61 +330,56 @@ const out = await p
     is(G.forceOf(me) > 2 * G.forceOf(B) && G.haste(me, 'm4') > 1, 'whoever has it hits harder and runs faster');
     me.coreT = 0;
 
-    // ---------- up onto a roof, and out of the map
-    life(me, three('suit', 'move', 'unshaken'));
-    const roof = (() => {
-      for (const n of G.nav.good)
-        for (const d of [new V(1, 0, 0), new V(-1, 0, 0), new V(0, 0, 1), new V(0, 0, -1)]) {
-          const eye = new V(n.x, n.y + 1.6, n.z),
-            wall = G.world.col.ray(eye, d, 12);
-          if (!wall || wall.dist < 4 || Math.abs(wall.normal.y) > 0.3) continue;
-          const top = G.world.col.ray(
-            wall.point
-              .clone()
-              .addScaledVector(d, 1.2)
-              .setY(n.y + 9),
-            up.clone().negate(),
-            9
-          );
-          if (!top || top.normal.y < 0.8 || top.point.y - n.y < 3.5 || G.footing(top.point) || G.outside(top.point)) continue;
-          const edge = wall.point
-              .clone()
-              .addScaledVector(d, 0.05)
-              .setY(top.point.y - 0.2),
-            hold = G.grip(eye, edge.clone().sub(eye).normalize());
-          if (hold && Math.abs(hold.n.y) < 0.3 && hold.at.distanceTo(edge) < 0.3) return { from: new V(n.x, n.y + 0.02, n.z), edge, y: top.point.y };
-        }
-    })();
-    place(me, roof.from);
-    run(0.6);
-    L.bag.ab = 1;
-    look(roof.edge);
-    press('abilityEdge');
-    keys.z = -1;
-    run(1.2);
-    delete keys.z;
-    run(0.5);
-    is(me.s.p.y > roof.y - 0.1 && me.s.grounded, `a hook in the edge of a roof takes one up there: ${me.s.p.y.toFixed(1)} of ${roof.y.toFixed(1)} m`);
-    const drop = G.dropSpot(me.s.p.clone());
-    run(9);
-    is(me.alive && !me.away && G.footing(drop), 'one can stay there, and what is dropped there lies where everybody can get it');
+    // ---------- off the map, and back
+    life(me);
+    place(me, roof.stand);
     G.mode.low = true;
     run(1);
     const sent = me.away?.up && me.alive;
     run(6);
     delete G.mode.low;
-    is(sent && !me.alive, 'not in a mode without roofs: there one is told first');
-    life(me);
+    is(sent && me.alive && G.footing(me.s.p), 'not in a mode without roofs: there one is told first, and then taken down');
     const beyond = new V(G.world.map.bounds.x + 4, 6, 0),
-      stay = s => run(s, () => place(me, beyond));
-    stay(4);
+      deaths = me.d,
+      onMap = () => me.alive && me.d === deaths && !G.outside(me.s.p) && !!G.footing(me.s.p);
+    run(3);
+    // not quite still, or it would count as stuck
+    for (let i = 0; i < 240; i++) run(1 / 60, () => place(me, beyond.clone().setZ((i % 60) / 60)));
     NG.hud.draw(1 / 60);
     const out = !!me.away && me.alive && document.getElementById('away').textContent;
-    place(me, home);
-    run(0.2);
-    const back = !me.away && me.alive;
-    stay(7);
-    is(/^[1-3]Outside/.test(out) && back && !me.alive, 'outside of the map one sees how long there is to come back: ' + out);
+    for (let i = 0; i < 180 && me.s.p.x > beyond.x - 1; i++) run(1 / 60, () => me.s.p.x > beyond.x - 1 && place(me, beyond));
+    run(0.5);
+    is(/^[1-3]Outside/.test(out) && onMap(), 'outside of the map one sees how long there is to come back, and then is back: ' + out);
+    const sunk = q => {
+      run(3);
+      q.dmgBy.clear();
+      place(q, new V(0, G.world.map.killY - 1, 0));
+      run(1);
+    };
+    sunk(me);
+    is(onMap(), 'whoever falls out of the world goes on where they last stood');
+    const lives = A.d;
+    sunk(A);
+    is(A.alive && A.d === lives && G.footing(A.s.p), 'a bot, too');
+    const inside = G.nav.good
+      .flatMap(n => [new V(1, 0, 0), new V(0, 0, 1)].map(d => [d, G.world.col.ray(new V(n.x, n.y + 1, n.z), d, 20)]))
+      .filter(([, h]) => h)
+      .map(([d, h]) => h.point.addScaledVector(d, 1))
+      .find(c => G.walled(c) && G.walled(c.clone().setY(c.y + 0.3)));
+    if (inside) {
+      run(3);
+      for (let i = 0; i < 180 && !G.footing(me.s.p); i++) run(1 / 60);
+      const at = inside.clone().setY(inside.y - 1);
+      for (let i = 0; i < 240 && me.rescued < G.time - 1; i++) run(1 / 60, () => me.rescued < G.time - 1 && place(me, at));
+      run(0.5);
+      is(onMap(), 'and so does whoever is inside of something');
+    }
+    run(3);
+    const kills = B.k;
+    G.damage(me, B, 10, false, 'm4', [0, 0, 1]);
+    place(me, new V(0, G.world.map.killY - 1, 0));
+    run(0.5);
+    is(!me.alive && B.k === kills + 1, 'after a hit it is the kill of whoever made them fall');
     return res;
   })
   .catch(e => [[false, e.stack || e.message]]);

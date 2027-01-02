@@ -90,7 +90,7 @@ const REQUESTS = {
     if (this.phase === 'play' && !this.wait) this.putIn(p);
   },
   fall(p) {
-    if (p.alive && this.phase === 'play') this.kill(p, null, 'fall', false);
+    if (p.alive && this.phase === 'play') this.rescue(p);
   },
   /** has the map m and everything else (see arrival.js), so it may be put on it. Not if that was the map before */
   ready(p, m) {
@@ -544,8 +544,7 @@ export const Host = {
       this.recover(p, dt);
       this.watch(p, dt);
       this.stray(p, dt);
-      if (!p.alive) continue;
-      if (p.s.p.y < this.world.map.killY && p.id !== this.myId) this.kill(p, null, 'fall', false);
+      if (p.alive) this.tread(p, dt);
     }
     this.tickZones(dt);
     this.power();
