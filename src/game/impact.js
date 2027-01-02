@@ -1,15 +1,15 @@
-// What hits and blasts do to a body besides the damage, and the abilities of the three colours as everybody sees them: ropes, dashes, pulses.
+// What hits and blasts do to a body besides the damage, and the abilities as everybody sees them: ropes and dashes.
 // Every machine moves only the bodies it simulates, so a push is felt at once by whoever gets it.
 import { V } from '../util.js';
-import { ABILITIES, BLAST, CORE, WEAPONS } from '../weapons/data.js';
-import { chestOf, headOf, r2, r3 } from './player.js';
+import { ABILITIES, BLAST, CORE, STREAKS, WEAPONS } from '../weapons/data.js';
+import { chestOf, headOf, r2 } from './player.js';
 import { Rope } from './rope.js';
 import { WIDE } from '../nav.js';
 
-const { hook: HOOK, pulse: PULSE } = ABILITIES,
+const { hook: HOOK } = ABILITIES,
   UP = V(0, 1, 0);
-/** the host believes a hook that is so many metres further away than it can be, and a pulse after this share of its time: both may have been on their way */
-const TRUST = { far: 4, soon: 0.25 };
+/** the host believes a hook that is so many metres further away than it can be: it may have been on its way */
+const TRUST = { far: 4 };
 /** metres beyond the edges of the map that still belong to it, seconds somebody out there has to come back; and how far from where one can walk somebody
  *  is still on foot, to the side and up */
 const STRAY = { by: 1.5, back: 6 },
@@ -133,19 +133,13 @@ export const IMPACT_REQUESTS = {
   /** with p the hook flies there, without it the rope is gone */
   hook(p, m) {
     if (!m.p) return this.emit({ k: 'hook', id: p.id }, p.id);
-    const ok = Array.isArray(m.p) && m.p.length === 3 && m.p.every(num) && p.alive && p.kit.t2 === 'hook';
+    const ok = Array.isArray(m.p) && m.p.length === 3 && m.p.every(num) && p.alive && p.kit.ab === 'hook';
     if (!ok || V(...m.p).distanceTo(p.s.p) > HOOK.range + TRUST.far) return;
     p.safe = 0;
     this.emit({ k: 'hook', id: p.id, p: m.p }, p.id);
   },
   dash(p) {
-    if (p.alive && p.kit.t2 === 'dash') this.emit({ k: 'dash', id: p.id }, p.id);
-  },
-  pulse(p) {
-    if (!p.alive || p.kit.t2 !== 'pulse' || this.time < p.pulseT) return;
-    p.pulseT = this.time + PULSE.cd * TRUST.soon;
-    const near = this.roster.filter(q => q.alive && this.enemy(p, q) && !q.traits.blank && q.s.p.distanceTo(p.s.p) < PULSE.r).map(q => q.id);
-    this.emit({ k: 'pulse', id: p.id, p: r3(p.s.p), t: near });
+    if (p.alive && p.kit.ab === 'dash') this.emit({ k: 'dash', id: p.id }, p.id);
   }
 };
 export const IMPACT_EVENTS = {
@@ -183,8 +177,8 @@ export const IMPACT_EVENTS = {
   pulse(e) {
     const p = this.players.get(e.id);
     if (!p) return;
-    for (const id of e.t) p.tags.set(id, this.time + p.traits.mark);
-    this.fx.ball(V(...e.p).setY(e.p[1] + 1), PULSE.r, [0.25, 0.7, 1.6], 0.55);
+    for (const id of e.t) p.tags.set(id, this.time + STREAKS.pulse.mark);
+    this.fx.ball(V(...e.p).setY(e.p[1] + 1), STREAKS.pulse.r, [0.25, 0.7, 1.6], 0.9);
     if (p.id === this.myId) this.local.feel('pulsed', e.t.length);
     else this.sound.play('ping', { pos: p.s.p, vol: 0.8, rate: 0.55, ref: 8, wet: 0.6 });
     if (e.t.includes(this.myId)) this.ui.note(`${p.name} sees you through the walls`);

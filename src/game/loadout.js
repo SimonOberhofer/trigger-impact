@@ -1,5 +1,5 @@
 // Loadouts: what they are made of, and the five a player has at hand.
-import { BONUS, DEFAULT_LOADOUT, HEAVY, PERKS, PRIMARY, SPECIAL, STREAKS, THROWS, TIERS, WEAPONS, WILDS } from '../weapons/data.js';
+import { ABILITIES, BONUS, DEFAULT_LOADOUT, HEAVY, PERKS, PRIMARY, SPECIAL, STREAKS, THROWS, TIERS, WEAPONS, WILDS } from '../weapons/data.js';
 import { pick } from '../util.js';
 import { isOpen } from './levels.js';
 
@@ -12,6 +12,7 @@ export const PARTS = [
   { key: 'spe', name: 'Special', ids: SPECIAL, more: PRIMARY, moreName: 'Primary', info: WEAPONS, life: true, alike: 'gun' },
   { key: 't1', name: 'Lethal', ids: thrown(0), info: THROWS, life: true, alike: 'throw' },
   { key: 't2', name: 'Tactical', ids: thrown(1), more: thrown(0), moreName: 'Lethal', info: THROWS, life: true, alike: 'throw' },
+  { key: 'ab', name: 'Ability', ids: Object.keys(ABILITIES).filter(id => !ABILITIES[id].role), info: ABILITIES, life: true },
   ...[1, 2, 3].map(n => ({ key: 'p' + n, name: 'Perk ' + n, ids: Object.keys(PERKS).filter(id => PERKS[id].slot === n), info: PERKS, life: true })),
   { key: 'wild', name: 'Wildcard', ids: Object.keys(WILDS), info: WILDS, life: true },
   ...TIERS.map((kills, i) => ({
@@ -42,6 +43,7 @@ const KITS = [
     spe: 'r870',
     t1: 'fire',
     t2: 'flash',
+    ab: 'hook',
     p1: 'sledge',
     p2: 'quickdraw',
     p3: 'snap',
@@ -56,6 +58,7 @@ const KITS = [
     spe: 'awm',
     t1: 'sticky',
     t2: 'smoke',
+    ab: 'hook',
     p1: 'sense',
     p2: 'hush',
     p3: 'blank',
@@ -70,6 +73,7 @@ const KITS = [
     spe: 'aa12',
     t1: 'grenade',
     t2: 'stun',
+    ab: 'hook',
     p1: 'glide',
     p2: 'move',
     p3: 'unshaken',
@@ -84,6 +88,7 @@ const KITS = [
     spe: 'lever',
     t1: 'grenade',
     t2: 'stun',
+    ab: 'hook',
     p1: 'butcher',
     p2: 'mend',
     p3: 'snap',

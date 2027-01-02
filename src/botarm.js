@@ -21,9 +21,9 @@ const ALERT = { back: [0.16, 0.5, 0.75, 0.9], shy: [0.15, 0.5, 0.8, 0.95] };
 /** seconds between two throws of one kind, on top of the time until there is a new one */
 const AGAIN = [8, 26];
 /**
- * When a bot uses the ability of its colour. A rope has to save a way of `far` metres, the anchor lies so many metres `up` and no more than `by`
+ * When a bot uses its ability. A rope has to save a way of `far` metres, the anchor lies so many metres `up` and no more than `by`
  * from the place on its way; then it does not think of it for `again` seconds. A dash takes it to somebody who is `near` metres further away
- * than its weapon likes, or out of a fight
+ * than its weapon likes, or out of a fight.
  */
 const SLING = { far: [10, 24], up: [2.2, 4, 0.6], roof: [0.1, -0.3, 0.6], by: 4, again: [3, 7], deg: 2.5, most: 1, climb: 2.5 },
   DASH = { near: [3, 12], again: [1, 3] };
@@ -223,26 +223,22 @@ export const BotArm = {
     else I.fire = hands.waiting && there && this.keys.up('fire');
     return aim;
   },
-  /** the ability of its colour, if it has one: the key, and for the rope where to look */
+  /** the ability of its loadout: the key, and for the rope where to look */
   ability(dt, I, go, T) {
     const { body, G } = this,
-      id = body.kit.t2;
+      id = body.kit.ab;
     if (this.sling?.over && (body.rope || this.sling.up)) return this.climbs(dt, go);
-    if (!ABILITIES[id] || body.bag.t2 < 1 || body.t < body.stunT || G.custom('botuse') === 'guns') return (this.sling = null);
+    if (!ABILITIES[id] || body.bag.ab < 1 || body.t < body.stunT || G.custom('botuse') === 'guns') return (this.sling = null);
     if (this.sling) return this.slings(dt, I);
-    if (body.tied || this.t2 > 0) return null;
-    if (id === 'pulse') {
-      if (T) return null; // whoever is in front of it needs no pulse
-      I.tactical = true;
-      this.t2 = rnd(1, 9);
-    } else if (id === 'dash') {
+    if (body.tied || this.ab > 0) return null;
+    if (id === 'dash') {
       const d = T ? T.s.p.distanceTo(this.mv.pos) - body.w.bot[0] * this.nature.near : 0,
         wants = this.hide ? !!T : T && d > DASH.near[0] && d < DASH.near[1];
       if (!wants || (!go.x && !go.z) || !this.floor(go.x * 3.5, go.z * 3.5, 3)) return null;
-      I.tactical = true;
-      this.t2 = rnd(...DASH.again);
+      I.ability = true;
+      this.ab = rnd(...DASH.again);
     } else {
-      this.t2 = 0.5;
+      this.ab = 0.5;
       const up = (!T || this.hide) && this.eaves(),
         at = up || ((!T || this.hide) && this.anchor());
       if (at) this.sling = { at, t: 0, over: up && this.mem.p.clone() };
@@ -261,7 +257,7 @@ export const BotArm = {
     go.z = way.z;
     if (s.t > SLING.climb || (!body.rope && !mv.vault && mv.grounded)) {
       this.sling = null;
-      this.t2 = rnd(...SLING.again);
+      this.ab = rnd(...SLING.again);
     }
     return { yaw: Math.atan2(-way.x, -way.z), pitch };
   },
@@ -302,7 +298,7 @@ export const BotArm = {
     s.t += dt;
     if (this.body.rope || s.t > SLING.most) {
       this.sling = null;
-      this.t2 = rnd(...SLING.again);
+      this.ab = rnd(...SLING.again);
       this.repath = 1.2;
     } else if (this.apart(aim) < SLING.deg) I.tactical = true;
     return aim;

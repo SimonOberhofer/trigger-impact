@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { V, clamp, lerp, smooth } from '../util.js';
 
+/** how much bigger the hands of a soldier are than those on the screen, or nobody would see what they do */
+export const HAND = 1.1;
 /** where the forearm meets the glove */
 export const WRIST = V(0.02, -0.004, 0.078);
 const D = Math.PI / 180;

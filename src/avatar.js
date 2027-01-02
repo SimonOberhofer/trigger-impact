@@ -3,16 +3,16 @@ import * as THREE from 'three';
 import { bare, weaponModel } from './weapons/models.js';
 import { POSES, anchors, wristAt } from './weapons/hands.js';
 import { carry, putIn, tapping } from './weapons/carry.js';
-import { BONES as SKELETON, bend, few, mirror } from './weapons/handshape.js';
+import { HAND, BONES as SKELETON, bend, few, mirror } from './weapons/handshape.js';
 import { BLADE_CLIPS, HEAVY, WEAPONS } from './weapons/data.js';
 import { prop } from './weapons/props.js';
 import { actOf } from './game/acts.js';
-import { HAND, geos, rimMat } from './avatar/body.js';
+import { geos, rimMat } from './avatar/body.js';
 import { BONES, FINGERS, FORE, INVERSE, SHIN, SIDES, THIGH, UPPER, ik } from './avatar/skeleton.js';
 import { holdOf } from './avatar/holds.js';
 import { Action, STOW } from './avatar/action.js';
 import { clipTime, kindle } from './weapons/clips.js';
-import { JOINTS, SLACK, elbowOf, hingeOf, jointOf, outside, relax, settle, shortest, strain, swing, within, wristOf } from './rig.js';
+import { JOINTS, SLACK, elbowOf, hingeOf, jointOf, outside, relax, settle, shortest, swing, within } from './rig.js';
 import { V, angDiff, clamp, damp, ease, lerp, rnd, times, smooth, Spring } from './util.js';
 import { Blend, Follow, sway } from './motion.js';
 
@@ -113,16 +113,6 @@ const AIR = {
     [0.13, 0.17, -0.2, 0.12]
   ]
 };
-const bentBy = {};
-/** the steps in which a hand looks for its place around a barrel, see around() */
-const AROUND = [
-  [-0.1, 0],
-  [0.1, 0],
-  [0, -0.06],
-  [0, 0.06]
-];
-/** how much of its length an arm uses for holding a barrel */
-const COMFORT = 0.955;
 /** the most a shoulder comes out towards a hand that is too far away */
 const SHRUG = 0.03;
 /**
@@ -333,10 +323,7 @@ export class Avatar {
     if (!this.guns[id]) {
       const m = (this.guns[id] = weaponModel(id)),
         h = (m.hold = holdOf(id, m));
-      m.bar = m.L[3] === 'G';
-      m.a = anchors(m, id);
-      // an arm cannot reach under a long weapon like the gloves of the first person do
-      m.a.L.p.y += 0.008;
+      m.a = anchors(m, id, h.back);
       if (h.stock) {
         fitStock(m.parts.body, h.butt);
         if (m.parts.vent) fitStock(m.parts.vent, h.butt);
@@ -676,12 +663,8 @@ export class Avatar {
     this.swing = swing;
     this.stroke = stroke;
     // the hips turn towards the way the legs go and sink a little on the run; the back makes up for it
-    P.position.set(
-      shift * 0.016 * stand,
-      y - 0.035 * k * (1 - 2 * S.crouch) + dip * 0.5 - 0.012 * stand - 0.075 * S.slide,
-      z - 0.05 * S.slide + Math.max(0, this.lean) * 0.26
-    );
-    turned(-this.lean * (0.45 + 0.35 * (1 - S.slide)), S.legs * 0.6 - swing, roll + Math.sin(ph) * 0.05 * k + shift * 0.045 * stand, P.quaternion);
+    P.position.set(shift * 0.016 * stand, y - 0.035 * k * (1 - 2 * S.crouch) + dip * 0.5 - 0.012 * stand - 0.075 * S.slide, z - 0.05 * S.slide);
+    turned(-this.lean * 0.45, S.legs * 0.6 - swing, roll + Math.sin(ph) * 0.05 * k + shift * 0.045 * stand, P.quaternion);
     C.position.set(P.position.x * 0.5, y + 0.09 + breath * 0.005 * stand, z);
     this.nod = -Math.cos(ph * 2 - 0.6) * 0.03 * S.sprint * k;
     this.roll = roll;
@@ -996,58 +979,6 @@ export class Avatar {
     G.quaternion.premultiply(bent);
     G.updateMatrix();
   }
-  /**
-   * A hand around a barrel is not fixed to one spot of it: it moves around it to where the arm is twisted the least while its elbow hangs. So it lies
-   * below behind the sight, beside it when the weapon hangs, and nobody has to write that down. And it takes a long one as far ahead as the arm gets
-   * without being stretched. A hand around a post stays as it is
-   */
-  around(dt, p, q, hand, sh, pole) {
-    if (!this.gun.bar || this.single) return;
-    const on = !(this.action.moved & 1) && this.action.arm.k < 0.5,
-      axis = V(0, 0, 1).applyQuaternion(this.gunH.quaternion),
-      way = wristAt(-1, p, q, HAND).sub(sh),
-      far = way.dot(axis),
-      room = (UPPER + FORE) ** 2 * COMFORT ** 2 - way.lengthSq();
-    if (room < 0) p.addScaledVector(axis, clamp(-far - Math.sqrt(Math.max(0, far * far + room)), 0, 0.085));
-    const mid = V(0.03, 0, 0).applyQuaternion(q).add(p), // the middle of what it holds
-      across = V(1, 0, 0).applyQuaternion(q),
-      off = p.clone().sub(mid),
-      at = V(),
-      o = new THREE.Quaternion(),
-      // around the barrel, and aslant across it
-      lay = (roll, slant) => {
-        q2.setFromAxisAngle(axis, roll).multiply(q4.setFromAxisAngle(across, slant));
-        at.copy(off).applyQuaternion(q2).add(mid);
-        o.copy(q2).multiply(q);
-      },
-      cost = (roll, slant) => {
-        lay(roll, slant);
-        const goal = wristAt(-1, at, o, HAND),
-          fore = goal
-            .clone()
-            .sub(jointOf(sh, goal, pole, UPPER, FORE))
-            .normalize(),
-          arm = wristOf(-1, fore, hingeOf(pole, sh, goal), o, bentBy);
-        return strain(arm) ** 2 + (arm.turn / 64) ** 2 + roll * roll * 0.25 + slant * slant;
-      },
-      lie = (hand.lie ||= [0, 0]);
-    let [roll, slant] = on ? lie : [0, 0];
-    if (on) {
-      // a small step to where it is easier, in every frame
-      let least = cost(roll, slant) - 1e-4;
-      for (const [r, a] of AROUND) {
-        const x = clamp(lie[0] + r, -1.2, 1.2),
-          y = clamp(lie[1] + a, -0.45, 0.45),
-          k = cost(x, y);
-        if (k < least) ((least = k), (roll = x), (slant = y));
-      }
-    }
-    lie[0] = damp(lie[0], roll, 16, dt);
-    lie[1] = damp(lie[1], slant, 16, dt);
-    lay(...lie);
-    p.copy(at);
-    q.copy(o);
-  }
   poseArms(dt, s) {
     const S = this.st,
       A = this.action,
@@ -1087,7 +1018,19 @@ export class Avatar {
         q = G.quaternion.clone().multiply(hand.q),
         elbow = V(w * (right ? 0.62 : 0.5), -1, right ? 0.12 : 0.05);
       if (guard) elbow.lerp(V(w * 0.4, -0.3, 1), S.calm); // an arm that hangs bends to the back, not out to the side
-      if (!right) this.around(dt, p, q, hand, sh, elbow);
+      // standing around, the supporting hand lies around the weapon in another way than behind the sight
+      const { lay, steep } = this.gun.hold,
+        hold = (1 - A.work) * (1 - Math.min(1, A.arm.k)) * (1 - S.sprint),
+        idle = S.calm * hold,
+        low = (1 - S.calm) * hold * clamp(-s.pitch / 1.2, 0, 1);
+      if (!right && idle + low > 0.004) {
+        const mid = V(0.03, 0, 0).applyQuaternion(q).add(p), // the middle of what it holds
+          about = q1
+            .setFromAxisAngle(V(0, 0, 1).applyQuaternion(G.quaternion), lay[0] * idle + steep[0] * low)
+            .multiply(q2.setFromAxisAngle(V(1, 0, 0).applyQuaternion(q), lay[1] * idle + steep[1] * low));
+        p.sub(mid).applyQuaternion(about).add(mid);
+        q.premultiply(about);
+      }
       // where the elbow hangs: below the hand, and out to the side when that is above the shoulder
       const hang = to => elbow.lerp(V(w * 0.55, -1, 0.12).lerp(V(w, -0.35, 0.35), smooth((to.y - sh.y) / 0.2)), A.arm.k),
         // away from the weapon, as for throwing. Without `dir` the hand continues the forearm

@@ -16,7 +16,7 @@ A picture shown exactly as it was drawn is stiff. Each of these is taken care of
 | What is held moves along while one looks around             | the free hand hangs on the same body as the weapon                                                                                                           |
 | Nobody who stands still is a statue                         | `sway()`, breath, weight that goes from one leg to the other; in the menu everybody rests on one leg and holds the weapon a little in their own way (`seed`) |
 | Soldiers push off, brake and turn with their weight         | the trunk tips over and comes back, the weapon comes later                                                                                                   |
-| Arms are never twisted across the belly                     | the supporting hand finds its place around the barrel, elbows stay on their side                                                                             |
+| Arms are never twisted across the belly                     | the supporting hand lies around a hanging barrel in another way than behind the sight (`lay`), elbows stay on their side                                     |
 | Taking aim takes the whole body                             | `AIM`: knees, stock, muzzle and head one after the other, each with its weight                                                                               |
 | Wrists are nearly straight                                  | the grip is turned to the forearm, not the wrist to the grip                                                                                                 |
 | The neck stays calm behind the sight                        | the weapon comes up to the eye, the head only leans over a little                                                                                            |
@@ -27,9 +27,9 @@ A picture shown exactly as it was drawn is stiff. Each of these is taken care of
 From the drawing to the picture, the same for the first person and for soldiers (also bots and the killcam, they are the same code):
 
 1. **Clip** (`src/weapons/clips.js`): where things should be, and when. Data, no code. It is the clock of the game.
-2. **Weight** (`Follow` in `src/motion.js`): a spring that is pulled along by its target at the speed of the target. It is only late where the target speeds up or slows down, so timing stays, and a hard stop becomes a small swing. When its target jumps (`cut()`), it holds loosely for a moment (`LOOSE`, `CALM`), so a blow that is broken off swings out instead of stopping in the air. Weapon: how heavy it is comes from its real weight and length (`wayOf()` in `src/weapons/hold.js`). The thing in the hand has its own, and its turn hangs a little behind the wrist.
+2. **Weight** (`Follow` in `src/motion.js`): a spring that is pulled along by its target at the speed of the target. It is only late where the target speeds up or slows down, so timing stays, and a hard stop becomes a small swing. When its target jumps (`cut()`), it holds loosely for a moment (`LOOSE`, `CALM`), so a blow that is broken off swings out instead of stopping in the air. Weapon: how heavy it is comes from its real weight (`wayOf()` in `src/weapons/hold.js`). The thing in the hand has its own, and its turn hangs a little behind the wrist.
 3. **Answer:** the weapon gives way when the other hand swings, the chest goes on after the arm has stopped.
-4. **Body:** walking (`gait()` in `src/motion.js`: a body is lowest right after the foot lands, and goes up slower than it comes down), looking around, landing, breath. Everything that is held gets it.
+4. **Body:** walking (one round movement in step with the feet, small enough that nobody looks at it), looking around, landing, breath. Everything that is held gets it.
 5. **Transition** (`Blend`): whenever a hand goes by something else (`cut()`), the difference to where it was is carried over with its speed and dies away. A long way takes longer, because an arm only pulls so hard (`PULL`).
 6. **Joints** (`src/rig.js`): last word. A hand that asks too much gives way, gradually.
 
@@ -37,6 +37,7 @@ Contacts are safe: a hand on the weapon is worked out from where the weapon is a
 
 ## Rules for a movement
 
+- **It fits, or it goes.** A movement that draws attention to itself is too much, however right it is. Look at it next to the version before, as a strip, and keep the calmer one.
 - **Three parts:** getting ready (a little against the direction, slow), the thing itself (fast, `i`), following through (past the end, `o`). A throw without the first and the last part is a twitch.
 - **Not everything at once.** The big moves first: hips, chest, arm, hand, fingers. Between the key of the weapon and that of the hand at least 3 % of the clip.
 - **No key twice in a row with the same place** unless something presses against something. Even who reads a phone moves it; the test calls 0.3 s without any movement frozen.

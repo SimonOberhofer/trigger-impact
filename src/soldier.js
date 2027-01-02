@@ -3,7 +3,7 @@
 // a person cannot do, a bot cannot do either. Local (local.js) adds what one sees, hears and feels of the own body, Bot (bots.js) a head.
 import { clamp, damp, dirFrom, rnd } from './util.js';
 import { Mover } from './physics.js';
-import { ABILITIES, HEAVY, QUICK, STREAKS, THROWS, WEAPONS, sightStep } from './weapons/data.js';
+import { HEAVY, QUICK, STREAKS, THROWS, WEAPONS, sightStep } from './weapons/data.js';
 import { ABLE } from './weapons/clips.js';
 import { roleOf } from './game/roles.js';
 import { setAct } from './game/acts.js';
@@ -31,6 +31,7 @@ const LOOK = ['pad', 'lx', 'ly', 'px', 'py', 'yaw', 'pitch'];
  * keys, for act():
  * x, z                                        where to walk, seen from the body; yaw, pitch: by how much the view turns
  * sprint, crouch, fire, ads, plate, use       held down; crouchEdge, fireEdge, adsEdge, useEdge: just pressed
+ * ability                                     abilityEdge: just pressed
  * grenade, tactical                           the same: up with it as long as it is held, and away with grenadeEdge, tacticalEdge first
  * jump, reload, ping, inspect                 just pressed
  * slot, cast                                  the weapon and the streak whose key was just pressed, -1 for none; swap: one further or back
@@ -104,9 +105,9 @@ export class Soldier {
   }
   /** all the grenades there is room for; what is not whole is how far the next one is. A knife out of a kill stays with whoever says so */
   stock(spare = 0) {
-    this.bag = { t1: 1, t2: 1, spare };
+    this.bag = { t1: 1, t2: 1, ab: 1, spare };
   }
-  /** e: what the hands get, `pri`, `spe`, `t1` and `t2`; only the first one in Gun Game */
+  /** e: what the hands get, `pri`, `spe`, `t1`, `t2` and `ab`; only the first one in Gun Game */
   spawn(p, yaw, e) {
     this.mv.reset(p, yaw);
     this.yaw = yaw;
@@ -124,8 +125,8 @@ export class Soldier {
     this.arm(e);
   }
   /** fresh weapons in both hands, and nothing left of what the old ones were doing */
-  arm({ pri, spe, t1, t2 }) {
-    this.hands.kit = this.kit = { t1, t2, ...(this.me.traits.spare && { spare: 'dagger' }) };
+  arm({ pri, spe, t1, t2, ab = '' }) {
+    this.hands.kit = this.kit = { t1, t2, ab, ...(this.me.traits.spare && { spare: 'dagger' }) };
     this.calling = null;
     this.catch = '';
     this.ads = 0;
@@ -236,7 +237,6 @@ export class Soldier {
       // a reload that has begun goes on as long as there is room
       if (this.it.mag >= this.w.mag && !/^plate/.test(this.hands.busy)) this.cancelReload();
     }
-    if (ABILITIES[this.kit.t2]?.fills) this.bag.t2 = 1;
     if (e.c && WEAPONS[e.w] && e.w !== 'knife') this.quickT = this.t + QUICK.dur;
   }
   /** a hit shakes the aim; e: the event. Returns how much */

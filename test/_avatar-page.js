@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Avatar } from '../src/avatar.js';
-import { HAND } from '../src/avatar/body.js';
+import { HAND } from '../src/weapons/handshape.js';
 import { strain, wristOf } from '../src/rig.js';
 import { clipTime } from '../src/weapons/clips.js';
 import { WEAPONS } from '../src/weapons/data.js';
@@ -30,7 +30,7 @@ const cam = new THREE.PerspectiveCamera(24, 1, 0.1, 50);
 const VIEW = { front: [-0.75, 0.1, -1], side: [-1, 0.05, 0], right: [1, 0.05, 0], back: [0.7, 0.25, 1], face: [0, 0, -1], top: [-0.01, 1, 0] };
 window.Avatar = Avatar;
 window.V = V;
-/** cells: [{s: state, view, at, zoom, run: seconds before the picture, act(a), then: seconds after act}] */
+/** cells: [{s: state, view, at: height, place or bone, zoom, run: seconds before the picture, act(a), then: seconds after act}] */
 window.sheet = (cells, cols, w, h) => {
   const rows = Math.ceil(cells.length / cols);
   gl.setSize(w * cols, h * rows, false);
@@ -48,7 +48,8 @@ window.sheet = (cells, cols, w, h) => {
     if (q.act) q.act(a, s);
     step(q.then || 0);
     if (a.gapL > 0.012 || a.gapR > 0.012) console.log('hand off the weapon', i, s.weapon, 'L', a.gapL.toFixed(3), 'R', a.gapR.toFixed(3));
-    const eye = Array.isArray(q.at) ? V(...q.at) : V(0, q.at ?? 0.95, 0),
+    // `at` can name a hand, for a look at its fingers
+    const eye = a.b[q.at] ? a.b[q.at].getWorldPosition(V()) : Array.isArray(q.at) ? V(...q.at) : V(0, q.at ?? 0.95, 0),
       z = q.zoom || 1;
     cam.aspect = w / h;
     cam.position
@@ -83,13 +84,10 @@ window.check = (ids, states) => {
         worst.L = Math.max(worst.L, a.gapL);
         worst.R = Math.max(worst.R, a.gapR);
         worst.head = Math.max(worst.head, a.b.head.position.distanceTo(headOf(s)));
-        // no hand hangs in the air: both are where they hold the weapon, unless one is enough for it. Along a barrel it may lie further back
+        // no hand hangs in the air: both are where they hold the weapon, unless one is enough for it
         if (!a.gun.hold.free && !(a.single && o.sprint) && !o.shoot)
-          for (const n of ['L', 'R']) {
-            const off = a.b['hd' + n].position.clone().applyMatrix4(a.gunH.matrix.clone().invert()).sub(a.gun.a[n].p);
-            if (n === 'L' && a.gun.bar) off.z -= Math.min(0.09, Math.max(0, off.z));
-            worst.empty = Math.max(worst.empty, off.length());
-          }
+          for (const n of ['L', 'R'])
+            worst.empty = Math.max(worst.empty, a.gun.a[n].p.clone().applyMatrix4(a.gunH.matrix).distanceTo(a.b['hd' + n].position)); // prettier-ignore
         // the head sits on the neck, and the eye looks through the sight
         const { head, neck } = a.b,
           at = p => p.applyQuaternion(head.quaternion).add(head.position);

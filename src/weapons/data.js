@@ -167,7 +167,7 @@ const inSlot = n => WEAPON_IDS.filter(id => WEAPONS[id].slot === n);
 export const PRIMARY = inSlot(0),
   SPECIAL = inSlot(1),
   HEAVY = 'rpg';
-export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', t1: 'grenade', t2: 'sticky', s1: 'uav', s2: 'strike', s3: 'drone', p1: 'sense', p2: 'move', p3: 'snap', wild: 'more' };
+export const DEFAULT_LOADOUT = { pri: 'm4', spe: 'r870', t1: 'grenade', t2: 'sticky', ab: 'hook', s1: 'uav', s2: 'strike', s3: 'drone', p1: 'sense', p2: 'move', p3: 'snap', wild: 'more' };
 
 /**
  * What a hand throws. slot: 0 kills, 1 helps; everybody carries one of each, or two different ones that kill, see WILDS. ty: its type in BLAST, which says what it does.
@@ -180,22 +180,21 @@ export const THROWS = {
   sticky: { ty: 'sticky', slot: 0, name: 'Sticky Bomb', type: 'Explosive', cd: 17, speed: 19, lift: 2.6, ready: 'pin', bot: [6, 18], desc: 'A frag grenade smeared with glue. It stays on whatever it hits, and on somebody it is over.' },
   fire: { ty: 'fire', slot: 0, name: 'Molotov', type: 'Fire', cd: 18, speed: 17, lift: 3, ready: 'lighter', bot: [8, 20], desc: 'Bursts where it lands and keeps the ground burning.' },
   dagger: { ty: 'dagger', slot: 0, name: 'Throwing Knife', type: 'Blade', cd: 16, speed: 38, lift: 0.9, ready: 'unsheath', bot: [4, 18], desc: 'One hit, one kill. Pick it up again and throw it once more.' },
+  mine: { ty: 'mine', slot: 0, name: 'Mine', type: 'Explosive', cd: 18, speed: 8, lift: 2, ready: 'pin', bot: [4, 9], desc: 'Lies where it lands and goes off when an enemy comes close. It blinks, ticks and can be shot. Two at a time.' },
   flash: { ty: 'flash', slot: 1, name: 'Flashbang', type: 'Tactical', cd: 16, speed: 21, lift: 3, ready: 'pin', bot: [7, 22], desc: 'Blinds and deafens whoever looks at it, you too.' },
-  stun: { ty: 'stun', slot: 1, name: 'Stun Grenade', type: 'Tactical', cd: 15, speed: 21, lift: 3, ready: 'pin', bot: [6, 22], desc: 'Whoever it catches can hardly move or aim for three seconds, and no rope or dash helps them. Walls protect.' },
+  stun: { ty: 'stun', slot: 1, name: 'Stun Grenade', type: 'Tactical', cd: 15, speed: 21, lift: 3, ready: 'pin', bot: [6, 22], desc: 'Whoever it catches can hardly move or aim for three seconds, and no ability helps them. Walls protect.' },
   smoke: { ty: 'smoke', slot: 1, name: 'Smoke Grenade', type: 'Tactical', cd: 20, speed: 18, lift: 3, ready: 'pin', bot: [4, 30], desc: 'A thick cloud. Nobody sees through it, bots and sentries neither.' }
 };
 /**
- * What three perks of one colour put in the place of the tactical grenade, see `gives` in BONUS: on the same key, and it comes back like a grenade
- * in `cd` seconds. src/soldier/ability.js does it, by these numbers:
+ * The ability everybody has beside both grenades, one of them in every loadout, on a key of its own; it comes back in `cd` seconds. It is never
+ * something to throw, that is what grenades are for, and none of them may be the one that everybody takes. src/soldier/ability.js does it:
  * hook    a rope pulls its owner to where they aim. range: metres, fly, pull: metres a second of the hook and of the body, most: seconds on the
  *         rope, high: metres above ground that can be walked on. There is no shooting on a rope, and it snaps when somebody is thrown
- * dash    speed: metres a second in the direction of the keys, time: seconds. fills: a kill brings it back at once
- * pulse   shows every enemy within r metres through walls, for `mark` in TRAITS seconds
+ * dash    speed: metres a second in the direction of the keys, time: seconds. role: only for a role of a mode, nobody can choose it
  */
 export const ABILITIES = {
-  hook: { name: 'Grapple', type: 'Ability', cd: 11, range: 26, fly: 80, pull: 19, most: 1.7, high: 9, desc: 'A rope pulls you to where you aim. Jump to let go. You cannot shoot on it.' },
-  dash: { name: 'Dash', type: 'Ability', cd: 6, speed: 17, time: 0.17, fills: true, desc: 'A burst of speed to where you move, in the air too. A kill brings it back at once.' },
-  pulse: { name: 'Pulse', type: 'Ability', cd: 20, r: 26, desc: 'Shows every enemy around you through walls for three seconds.' }
+  hook: { name: 'Grapple', type: 'Ability', cd: 16, range: 24, fly: 80, pull: 19, most: 1.7, high: 9, desc: 'A rope pulls you to where you aim. Jump to let go. You cannot shoot on it.' },
+  dash: { name: 'Dash', type: 'Ability', cd: 6, speed: 17, time: 0.17, role: true, desc: 'A burst of speed to where you move, in the air too.' }
 };
 /**
  * What comes to the middle of the map, one after the other, announced `soon` seconds before: the heavy weapon or the Impact Core. first, every: seconds
@@ -216,6 +215,7 @@ export const STREAKS = {
   uav: { tier: 0, name: 'UAV', dur: 20, air: 'uavT', call: 'UAV overhead', desc: 'Shows every enemy on the radar of your team for twenty seconds.' },
   jam: { tier: 0, name: 'Counter-UAV', dur: 20, air: 'jamT', call: 'Counter-UAV overhead', desc: 'Scrambles the radar of every enemy for twenty seconds.' },
   ammo: { tier: 0, name: 'Resupply', dur: 0, desc: 'Fills up all your weapons and grenades.' },
+  pulse: { tier: 0, name: 'Pulse', dur: 0, r: 45, mark: 6, desc: 'Shows you every enemy within 45 metres through walls for six seconds. No Counter-UAV stops it.' },
   strike: {
     tier: 1, name: 'Airstrike', dur: 0, call: 'airstrike incoming', range: 70, delay: 1.1, shells: 12, spread: 5.5, seek: 10, near: 1.5,
     desc: 'Twelve shells hit the spot you aim at and whoever runs around there. Roofs protect.'
@@ -230,12 +230,15 @@ export const STREAKS = {
   drone: { tier: 2, name: 'Attack Drone', dur: 40, call: 'attack drone in the air', desc: 'Hunts down enemies on its own. It can be shot out of the sky.' }
 };
 /**
- * The two that fight by themselves. hp; core [bottom, top, radius] of what bullets hit, above its feet; eye: height of the muzzle;
+ * What fights by itself. hp; core [bottom, top, radius] of what bullets hit, above its feet; eye: height of the muzzle;
  * react: seconds between seeing somebody and the first shot; turn: radians a second; gun: the weapon it sounds and looks like
+ * The mine: dur: seconds it lies there, most: of one player at once, for one more the oldest goes; arm: seconds until it is awake, near: metres at
+ * which an enemy wakes it up, fuse: seconds from that click to the blast, size: of its body, next to that of a soldier; seen: metres at which bots notice it
  */
 export const GADGETS = {
   sentry: { hp: 620, core: [0.2, 0.9, 0.36], eye: 0.92, range: 34, rpm: 500, dmg: 12, spread: 2, react: 0.55, turn: 5, gun: 'm249' },
-  drone: { hp: 380, core: [0.72, 0.78, 0.42], eye: 0.66, range: 20, rpm: 420, dmg: 13, spread: 2.2, react: 0.45, turn: 7, gun: 'mp5', speed: 6.5, keep: 8 }
+  drone: { hp: 380, core: [0.72, 0.78, 0.42], eye: 0.66, range: 20, rpm: 420, dmg: 13, spread: 2.2, react: 0.45, turn: 7, gun: 'mp5', speed: 6.5, keep: 8 },
+  mine: { hp: 40, core: [0.02, 0.08, 0.16], eye: 0.12, dur: 45, most: 2, arm: 1, near: 2.2, fuse: 0.45, size: 0.08, seen: 9 }
 };
 /** the health comes back by itself: seconds without a hit until it starts, and points a second. A kill starts it at once */
 export const REGEN = { after: 4, rate: 40 };
@@ -256,7 +259,7 @@ export const AREAS = {
 };
 const MACHINES = ['crate', 'sentry', 'drone'];
 /** nobody pulls the trigger here: no killcam, no hit is foretold on the side of the owner */
-export const UNMANNED = [...MACHINES, ...Object.values(AREAS).flatMap(a => a.cause || [])];
+export const UNMANNED = [...MACHINES, 'mine', ...Object.values(AREAS).flatMap(a => a.cause || [])];
 /** kills that do not count for the next streak */
 export const BY_STREAK = ['slam', 'strike', ...MACHINES];
 /**
@@ -266,6 +269,7 @@ export const BY_STREAK = ['slam', 'strike', ...MACHINES];
  * stick     stays where it touches, on somebody as well, and goes off `fuse` seconds later
  * leaves    one of AREAS; dazzle: how far it blinds, and the seconds right in front of it,
  *           stun: how far it slows, for how many seconds and to what share of the speed
+ * sets      what stands there from then on, one of GADGETS
  * lies      seconds for which it can be picked up again, back: can be thrown back
  */
 export const BLAST = {
@@ -280,8 +284,12 @@ export const BLAST = {
   r: { r: 7, dmg: 330, push: 18, cause: 'rpg', gravity: 0, reach: 0.75 },
   s: { r: STREAKS.slam.r, dmg: STREAKS.slam.dmg, push: 16, cause: 'slam', gravity: 0, reach: 0 },
   a: { r: 5, dmg: 195, push: 13, cause: 'strike', gravity: 0, reach: 0.6 },
+  mine: { r: 0, dmg: 0, cause: 'mine', gravity: 17, reach: 0.3, sets: 'mine' },
+  trap: { r: 4.4, dmg: 240, push: 11, cause: 'mine', gravity: 0, reach: 0 },
   bomb: { r: 11, dmg: 590, push: 22, cause: 'bomb', gravity: 0, reach: 0 }
 };
+/** everything that goes off or burns, by its name in CAUSE or WEAPONS */
+export const BLASTS = new Set([...Object.values(BLAST).filter(b => b.r > 0), ...Object.values(AREAS)].map(b => b.cause));
 /** what fires a projectile, by its type; the others come out of a hand or the sky */
 export const LAUNCHER = { r: HEAVY, n: 'm79' };
 /** after a headshot kill: for how many seconds reloads are faster, and how much of their time they take then */
@@ -338,11 +346,11 @@ export const PERKS = {
   mend: { col: 'green', slot: 2, name: 'Second Wind', desc: 'Your health comes back after half the time.', does: { mend: 0.5 } },
   unshaken: { col: 'green', slot: 3, name: 'Unshaken', desc: 'No blast throws you far. With a plate on, hits do not shake your aim, and flashes and stuns are shorter.', does: { jolt: 0.15, dazzle: 0.5, heft: 0.4 } }
 };
-/** what three perks of one colour make of somebody: an ability instead of the tactical grenade (`gives`), and something that always counts */
+/** what three perks of one colour make of somebody: something that always counts, and never an ability */
 export const BONUS = {
-  red: { name: 'Striker', gives: 'dash', desc: 'A kill gives you all plates, a full magazine and a burst of speed. You cannot put plates in by hand.', does: { feast: Infinity, help: 0, hand: false, load: 1, rush: 1.2 } },
-  blue: { name: 'Watcher', gives: 'pulse', desc: 'An enemy you hit shows through walls for three seconds. If they die meanwhile, you get two plates.', does: { mark: 3, owed: 2 } },
-  green: { name: 'Ranger', gives: 'hook', desc: 'Your last plate takes the rest of the hit that breaks it, whatever hit you.', does: { soak: true } }
+  red: { name: 'Striker', desc: 'A kill gives you all plates, a full magazine and a burst of speed. You cannot put plates in by hand.', does: { feast: Infinity, help: 0, hand: false, load: 1, rush: 1.2 } },
+  blue: { name: 'Watcher', desc: 'An enemy you hit shows through walls for three seconds. If they die meanwhile, you get two plates.', does: { mark: 3, owed: 2 } },
+  green: { name: 'Ranger', desc: 'Your last plate takes the rest of the hit that breaks it, whatever hit you.', does: { soak: true } }
 };
 export const RUSH = 4;
 /** one of them in every loadout, it bends a rule. opens: the part of the loadout that may hold its `more` as well, see PARTS */

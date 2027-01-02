@@ -223,7 +223,7 @@ export const EVENTS = {
     this.become(p, e.r);
     p.pend = p.slamT = p.driveT = p.preK = p.glowT = 0;
     p.away = null;
-    p.blindT = p.rushT = p.pulseT = p.stunT = p.astray = p.coreT = 0;
+    p.blindT = p.rushT = p.stunT = p.astray = p.coreT = 0;
     p.rope = null;
     p.tags.clear();
     this.equipped(p, e);

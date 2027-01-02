@@ -11,17 +11,18 @@ import { prop } from './src/weapons/props.js';
 import { anchor } from './src/weapons/hands.js';
 import { CARRY, reach } from './src/weapons/carry.js';
 import { GRIPS } from './src/weapons/grips.js';
-import { PALM, POSE, joints, palm } from './src/weapons/handshape.js';
+import { HAND, PALM, POSE, joints, palm } from './src/weapons/handshape.js';
 import { WEAPON_IDS } from './src/weapons/data.js';
+import { holdOf } from './src/avatar/holds.js';
 
 const V = (...a) => new THREE.Vector3(...a),
   SOFT = 0.0008, // so far a glove gives way
   hit = {},
   v = V();
-/** distance to the surface of a model for places in the space of a right hand. at: { p, q } of the hand */
-function surface(group, at, left, wanted) {
+/** distance to the surface of a model for places in the space of a right hand. at: { p, q } of the hand, size: how big the hand is */
+function surface(group, at, left, wanted, size = 1) {
   const P = [],
-    m = new THREE.Matrix4().compose(at.p, at.q, V(1, 1, 1)).invert();
+    m = new THREE.Matrix4().compose(at.p, at.q, V(size, size, size)).invert();
   group.updateMatrixWorld(true);
   group.traverse(o => {
     if (!o.isMesh || o.userData.label) return;
@@ -185,7 +186,7 @@ function thumb(P, dist, how) {
       for (const c of [-55, -30, -5])
         for (const r of [0.8]) {
           P.splice(16, 5, a, b, c, 0, 0);
-          const g = close(P, 4, [19, 20], [-6, 0], [r, 1], [58, 66], touch);
+          const g = close(P, 4, [19, 20], how.bent || [-6, 0], [r, 1], [58, 66], touch);
           if (!g) continue;
           const J = joints(P, 4),
             score =
@@ -350,6 +351,7 @@ const mm = (...a) => a.map(q => q / 1000),
   HOW = {
     R: { y: mm(-14, -12, -10, -8, -6), z: mm(-6, -3, 0, 3, 6, 9, 12), thumb: [34, 4, -20] },
     L: { y: [0], z: Z, thumb: [30, 40, -40] },
+    S: { y: [0], z: Z, thumb: [14, 34, -40], bent: [10, 18] }, // seen from the front, where a straight thumb looks like a claw
     M: { y: mm(-24, -18, -12, -6, 0), z: Z },
     B: { pinch: 0.007 },
     Rb: { pinch: 0.012 }
@@ -408,6 +410,7 @@ function work(id) {
   for (const [n, a] of [
     ['R', m.R],
     ['L', m.L],
+    ['S', m.L[3] === 'U' && m.L], // the same hand on a soldier, around a barrel
     ['M', m.Lm],
     ['B', m.Lb],
     ['Rb', m.Rb]
@@ -415,18 +418,20 @@ function work(id) {
     // prettier-ignore
     if (!a) continue;
     const at = anchor(a),
+      soldier = n === 'S',
       // shells and speed loaders are only there while they are in the hand
       extra = n === 'M' && ['shell', 'loader'].find(q => m.parts[q]),
-      how = {
-        ...HOW[n],
-        ...(a[3] === 'G' && { z: Z, y: mm(-8, 0, 8), thumb: [20, 18, -40] }),
-        ...(a[3] === 'M' && { y: HOW.M.y, up: 10 }),
-        ...MORE[id]?.[n]
-      },
-      dist = surface(m.group, at, n[0] !== 'R', names => {
-        if (how.only) return names.includes(extra || 'mag');
-        return !names.some(q => (q === 'shell' || q === 'loader') && q !== extra);
-      });
+      how = { ...HOW[n], ...(a[3] === 'M' && { y: HOW.M.y, up: 10 }), ...MORE[id]?.[n] },
+      dist = surface(
+        m.group,
+        soldier ? { ...at, p: at.p.add(V(0, 0, holdOf(id, m).back)) } : at,
+        n[0] !== 'R',
+        names => {
+          if (how.only) return names.includes(extra || 'mag');
+          return !names.some(q => (q === 'shell' || q === 'loader') && q !== extra);
+        },
+        soldier ? HAND : 1
+      );
     if (n === 'R' && m.parts.trigger) {
       const t = new THREE.Box3().setFromObject(m.parts.trigger);
       how.trigger = V(0.001, t.min.y + 0.0125, t.min.z - 0.0055)

@@ -12,6 +12,8 @@ const HANDS = [
   ['t1', 'grenade'],
   ['t2', 'tactical']
 ];
+/** what comes back by itself in the time of its line in THROWS or ABILITIES */
+const CHARGED = ['t1', 't2', 'ab'];
 /** seconds for which the key to throw back waits for a grenade in reach, and the hands for being free */
 const GRASP = 0.45;
 /** seconds for which a plate that is in waits for the host to say so */
@@ -25,17 +27,14 @@ export const FreeHand = {
     const { G, me, hands } = this;
     if (G.practice) charge *= PRACTICE.charge;
     if (me.coreT > 0) charge *= CORE.charge;
-    for (const k of ['t1', 't2'])
-      if (this.kit[k]) this.bag[k] = Math.min(1, this.bag[k] + (charge * me.traits.toss) / (THROWS[this.kit[k]] || ABILITIES[this.kit[k]]).cd);
+    for (const k of CHARGED)
+      if (this.kit[k]) this.bag[k] = Math.min(1, this.bag[k] + (charge * me.traits.toss) / (k === 'ab' ? ABILITIES : THROWS)[this.kit[k]].cd);
     // a grenade stays in the hand as long as the key is down, and so it does after the match
     if (this.calling?.u === 'strike') this.point(charge, I);
-    else if (hands.waiting && charge && !I[this.hand?.[1]]) hands.play(hands.main.c.next, hands.main.pace);
+    else if (hands.waiting && hands.main.c.next && charge && !I[this.hand?.[1]]) hands.play(hands.main.c.next, hands.main.pace);
     if (I.useEdge) this.useT = this.t + GRASP;
     // an ability needs no hand: it works in the middle of a reload, too
-    if (ABILITIES[this.kit.t2]) {
-      if (I.tacticalEdge && charge && this.bag.t2 >= 1 && !this.rope && this.t > this.stunT && this[this.kit.t2]()) this.bag.t2--;
-      I.tacticalEdge = false;
-    }
+    if (I.abilityEdge && this.kit.ab && charge && this.bag.ab >= 1 && !this.rope && this.t > this.stunT && this[this.kit.ab]()) this.bag.ab--;
     if (act) return;
     if (this.useT > this.t && charge && this.throwBack()) return;
     if (charge && me.got[I.cast]) this.castStreak(I.cast);
@@ -104,7 +103,7 @@ export const FreeHand = {
   },
   /** recharges the grenades by that share of one; a throwing knife out of a kill is no grenade */
   recharge(n) {
-    for (const key of ['t1', 't2']) if (this.kit[key]) this.bag[key] = Math.min(1, this.bag[key] + n * this.me.traits.toss);
+    for (const key of CHARGED) if (this.kit[key]) this.bag[key] = Math.min(1, this.bag[key] + n * this.me.traits.toss);
   },
   // ---------- plates
   /** a plate that is in, but which the host does not know of yet */

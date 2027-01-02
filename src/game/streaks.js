@@ -43,6 +43,12 @@ export const Streaks = {
     this.emit({ k: 'sup', id: p.id, u, p: at && r3(at) });
     if (u === 'crate') this.addPick('crate', at, S.stay + S.fall, -1, { b: p.id, f: S.fall });
     else if (GADGETS[u]) this.addGadget(u, p, at, yaw);
+    else if (u === 'pulse') this.pulse(p);
+  },
+  /** host: everybody near enough shows through walls for p, except those who never do */
+  pulse(p) {
+    const near = this.roster.filter(q => q.alive && this.enemy(p, q) && !q.traits.blank && q.s.p.distanceTo(p.s.p) < STREAKS.pulse.r);
+    this.emit({ k: 'pulse', id: p.id, p: r3(p.s.p), t: near.map(q => q.id) });
   },
   /** seconds until p can call streak u, because the side of p already has one in the air; 0 for now */
   airspace(p, u) {
@@ -68,6 +74,10 @@ export const Streaks = {
     if (col.ray(from, f, 1.9)) return null;
     const h = col.ray(from.addScaledVector(f, 1.4), V(0, -1, 0), 2.2);
     return h && h.normal.y > 0.85 ? h.point.clone() : null;
+  },
+  /** the ground under `p`, where a mine comes to rest */
+  restAt(p) {
+    return this.world.col.ray(p.clone().addScaledVector(UP, 0.2), V(0, -1, 0), 30)?.point.clone() || p;
   },
   /** nothing between this point and the sky, so that a crate can fall there */
   openSky(p) {

@@ -963,7 +963,6 @@ export class Replay {
       vx: side,
       vy: s.v.y,
       vz: s.v.x * sin + s.v.z * cos,
-      sink: this.duck(s.crouch, dt),
       grounded: s.grounded,
       sprint: s.sprint,
       rope: this.roped,
@@ -979,13 +978,6 @@ export class Replay {
       charge: E.charge / (w.charge || 1),
       hidden: E.scoped > 0.3
     });
-  }
-  /** how fast the eye goes down while ducking, as in the match */
-  duck(crouch, dt) {
-    const E = this.eye,
-      was = E.high ?? eyeHeight(crouch);
-    E.high = eyeHeight(crouch);
-    return dt > 0 ? (was - E.high) / dt : 0;
   }
   /** a weapon that charges: the film knows when it is going to fire */
   load(c, w) {

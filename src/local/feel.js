@@ -86,7 +86,7 @@ export const Felt = {
   },
   pulsed(n) {
     this.sound.play('ping', { vol: 0.9, rate: 0.55, wet: 0.5 });
-    this.hud.tell(ABILITIES.pulse.name, n ? `${n} close` : 'Nobody close', 'pulse');
+    this.hud.tell(STREAKS.pulse.name, n ? `${n} close` : 'Nobody close', 'pulse');
   },
   splash(mv) {
     this.G.plunge(mv.pos);

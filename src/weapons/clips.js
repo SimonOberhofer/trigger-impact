@@ -238,7 +238,7 @@ const OWN = { dagger: 'prime3' };
 /** the clip that gets `id` ready: t1 and t2 are the pockets of the loadout */
 export const primeOf = (pocket, id) => OWN[id] || (pocket === 't2' ? 'prime2' : 'prime');
 /** names of the clips above: the hands or the whole body are busy with something that nothing else may interrupt */
-export const ABLE = new Set(Object.keys(COMMON).filter(n => !/^plate|^hook/.test(n)));
+export const ABLE = new Set(Object.keys(COMMON).filter(n => !/^(plate|hook)/.test(n)));
 /** seconds from the key until the call for streak `u` goes out, and until the hands are free again */
 export const callTime = u => { const c = COMMON[u], m = COMMON[c.next], out = q => q.dur * q.ev.find(e => e[1] === 'release' || e[1] === 'plate')[0]; return m ? [c.dur + out(m), c.dur + m.dur] : [out(c), c.dur]; };
 /** the device streak `u` is called with, as it looks when it comes out; undefined for those that are used without one */

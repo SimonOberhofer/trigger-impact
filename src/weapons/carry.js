@@ -24,6 +24,8 @@ export const CARRY = {
   sticky: { at: [0.011, 0, 0.019], up: [0, 1, 0], palm: [-1, 0, 0], k: 0.72 },
   fire: { at: [0.011, -0.013, 0.013], up: [0, 1, 0], palm: [-1, 0, 0], k: 0.92, light: [1, 0.5, 0.18, 0.4], flicker: true },
   dagger: { at: [0, 0, 0.035], up: [0, 0, -1], palm: [-1, 0, 0], k: 1, stand: [90, 0, 0] },
+  // flat on the palm, as one throws a disc
+  mine: { at: [-0.08, 0, 0], up: [0, 0, 1], palm: [-1, 0, 0], k: 0.7, stand: [90, 0, 0] },
   flash: { at: [0, 0, 0], up: [0, 1, 0], palm: [-1, 0, 0], k: 0.92 },
   stun: { at: [0, 0, 0], up: [0, 1, 0], palm: [-1, 0, 0], k: 0.9 },
   smoke: { at: [0.002, -0.005, 0.005], up: [0, 1, 0], palm: [-1, 0, 0], k: 0.86 },

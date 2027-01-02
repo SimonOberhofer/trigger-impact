@@ -17,7 +17,7 @@ import { prop } from './props.js';
 import { elbowOf, hingeOf, jointOf, relax, swing } from '../rig.js';
 import { FORE, UPPER } from '../avatar/skeleton.js';
 import { V, clamp, lerp, damp, smooth, Spring3, rnd } from '../util.js';
-import { Blend, Follow, gait, sway } from '../motion.js';
+import { Blend, Follow, sway } from '../motion.js';
 
 const D = Math.PI / 180,
   E = new THREE.Euler(0, 0, 0, 'YXZ'),
@@ -138,8 +138,8 @@ export class ViewModel extends HandClock {
     this.root.add(this.glare);
     this.sPos = new Spring3(5.2, 0.42); // recoil position, recoil rotation, look sway, movement
     this.sRot = new Spring3(4.6, 0.38);
-    this.sway = new Spring3(3.2, 0.5);
-    this.mv = new Spring3(2.8, 0.48);
+    this.sway = new Spring3(3.4, 0.75); // no swinging after: what the body does to it is over as soon as the body is done
+    this.mv = new Spring3(3.2, 0.8);
     // the clips say where weapon and hands go, these give them their weight, see motion.js
     this.heft = new Follow(6);
     this.ward = new Follow(6, 4.5, 0.7); // the free hand beside a knife
@@ -156,7 +156,6 @@ export class ViewModel extends HandClock {
     this.bent = { [-1]: { elbow: null, ease: new THREE.Quaternion() }, 1: { elbow: null, ease: new THREE.Quaternion() } }; // see freeArm()
     this.stash = null; // what it still has to put away, because something else came up
     this.shown = '';
-    this.was = { dx: 0, dy: 0, vx: 0, vz: 0, fall: 0 }; // how the body moved a moment ago, see lean()
     this.phase = this.slide = this.bobA = this.pump = 0;
     // the weapon that is being put away while the next one is on its way up
     this.old = new THREE.Group();
@@ -238,8 +237,6 @@ export class ViewModel extends HandClock {
     const { way } = this.m;
     this.heft.tune(way.move, 0.58);
     this.rise.tune(4.6 + 0.9 * way.move, 0.85);
-    this.sway.tune(0.62 * way.turn, 0.5);
-    this.mv.tune(0.52 * way.move, 0.48);
     if (this.feel.flash) {
       const { front, side } = flashOf(this.feel.flash);
       this.looks = [front, side];
@@ -549,36 +546,6 @@ export class ViewModel extends HandClock {
     pose.add = [...this.heft.step(pose.add, dt)];
     this.recoil.x.forEach((v, i) => (pose.add[i] += v));
   }
-  /**
-   * What the body does to what it carries. Turning, starting, stopping, ducking and jumping go through the hands: the weapon stays behind first,
-   * the heavier the more, and then swings along. A: 1 from the hip, steady: what is left of it behind the sight
-   */
-  lean(dt, s, A, steady) {
-    const { sway: turn, mv } = this,
-      { heavy, slow } = this.m.way,
-      was = this.was,
-      to = { dx: s.dx, dy: s.dy, vx: s.vx, vz: s.vz, fall: s.sink || 0 },
-      jerk = {};
-    for (const k in to) {
-      const v = damp(was[k], to[k], 24, dt); // a mouse moves in jumps
-      jerk[k] = v - was[k];
-      was[k] = v;
-    }
-    const drag = 0.42 * slow ** 0.45 * (0.25 + 0.75 * A),
-      pull = heavy ** 0.3 * steady;
-    turn.x.t = clamp(s.dy * 0.9, -5, 5) * (0.35 + 0.65 * A);
-    turn.y.t = clamp(s.dx * 0.9, -7, 7) * (0.35 + 0.65 * A);
-    turn.z.t = clamp(s.dx * 0.7, -6, 6) * (0.4 + 0.6 * A) - s.vx * 0.5 * (0.3 + 0.7 * A);
-    turn.x.bump(-jerk.dy * drag + jerk.vz * 0.22 * pull);
-    turn.y.bump(-jerk.dx * drag);
-    turn.z.bump(jerk.vx * 0.3 * pull);
-    mv.x.t = -s.vx * 0.0012 * steady;
-    mv.y.t = (s.grounded ? 0 : clamp(-s.vy * 0.0045, -0.035, 0.04) * steady) + clamp(-was.fall * 0.006, -0.02, 0.02) * steady;
-    mv.z.t = s.vz * 0.001 * steady;
-    mv.x.bump(-jerk.vx * 0.0011 * pull);
-    mv.z.bump(jerk.vz * 0.0016 * pull);
-    for (const q of [turn, mv, this.sPos, this.sRot]) q.step(dt);
-  }
   /** hip pose, sight pose and everything that moves the weapon in between */
   placeGun(dt, s, pose) {
     const g = this.gun,
@@ -591,7 +558,13 @@ export class ViewModel extends HandClock {
       sp = Math.min(1.4, s.speed / 5.8),
       // aiming keeps the sight where you look, also in the air: only a hint of the movement stays
       steady = 1 - 0.93 * at;
-    this.lean(dt, s, A, steady);
+    this.sway.x.t = clamp(s.dy * 0.9, -5, 5) * (0.35 + 0.65 * A);
+    this.sway.y.t = clamp(s.dx * 0.9, -7, 7) * (0.35 + 0.65 * A);
+    this.sway.z.t = clamp(s.dx * 0.7, -6, 6) * (0.4 + 0.6 * A) - s.vx * 0.5 * (0.3 + 0.7 * A);
+    this.mv.x.t = -s.vx * 0.0014 * steady;
+    this.mv.y.t = s.grounded ? 0 : clamp(-s.vy * 0.0045, -0.035, 0.04) * steady;
+    this.mv.z.t = s.vz * 0.0012 * steady;
+    for (const q of [this.sway, this.mv, this.sPos, this.sRot]) q.step(dt);
     // smooth() rounds both ends below: at 0 the weapon is up and can fire
     this.lower(dt, s.sprint, s.raise);
     this.slide = damp(this.slide, s.sliding ? 1 : 0, 11, dt);
@@ -599,16 +572,17 @@ export class ViewModel extends HandClock {
     const S = smooth(this.sprint),
       sl = this.slide * A,
       moving = s.grounded && !s.sliding ? sp : 0;
-    this.bobA = damp(this.bobA, moving, 10, dt);
+    this.bobA = damp(this.bobA, moving, moving < this.bobA ? 16 : 10, dt); // it is still sooner than it starts
     if (moving > 0.05) this.phase += dt * (5.2 + 4.4 * sp);
     const ph = this.phase,
       ba = this.bobA * (1 - 0.88 * s.ads) * (1 + 0.5 * S),
-      // the longer it is the later its muzzle does what the hands do
-      late = 0.3 + 0.3 * way.slow ** 0.3,
-      bobX = Math.sin(ph - 0.2) * 0.0066 * ba,
-      bobY = (gait(ph - 0.15) - 0.35) * 0.0062 * ba,
-      nod = gait(ph - late) * ba,
-      bobR = Math.sin(ph - late) * 1.25 * ba,
+      // one round movement: to each side once, and down with every foot (at 0 and half a turn, walk() in local/feel.js plays the step there).
+      // Everything that turns goes along with it. Anything more, and the weapon seems to live a life of its own
+      side = Math.sin(ph),
+      foot = -Math.cos(ph * 2),
+      bobX = side * 0.005 * ba,
+      bobY = foot * 0.0028 * ba,
+      bobR = side * 0.7 * ba,
       breathe = Math.sin(this.t * 1.5) * 0.8 + sway(this.t, 3) * 0.4,
       drift = sway(this.t, 1),
       arc = Math.sin(at * Math.PI),
@@ -618,7 +592,7 @@ export class ViewModel extends HandClock {
       bobX + this.mv.x.x + drift * 0.0022 - this.sway.y.x * 0.0011,
       bobY + this.mv.y.x + breathe * 0.0024 - this.sway.x.x * 0.0011,
       this.mv.z.x,
-      this.sway.x.x * -0.8 + this.mv.y.x * -90 + sway(this.t, 5) * 0.9 + gait(ph - 0.5) * 0.8 * ba,
+      this.sway.x.x * -0.8 + this.mv.y.x * -90 + sway(this.t, 5) * 0.9 + foot * -0.5 * ba,
       this.sway.y.x * 0.8 + sway(this.t, 7) * 1.1,
       this.sway.z.x * 0.8 + bobR * -1.4 + sway(this.t, 9) * 0.8
     ];
@@ -632,25 +606,22 @@ export class ViewModel extends HandClock {
       rx = arc * 2.2 + (hip[3] || 0) * (1 - line),
       ry = lerp(1.6 + (hip[4] || 0), 0, line),
       rz = ahead * -7 + (hip[5] || 0) * (1 - line);
-    // on the run it hangs low and swings from side to side in a flat bow, one side per step. The muzzle comes after the
-    // hands and the roll after the muzzle, as with anything heavy. In a slide it is pulled in and canted
+    // on the run it hangs low and swings a little further, a heavy one less. In a slide it is pulled in and canted
     const R = way.run,
-      k = S * this.bobA,
-      st = Math.sin(ph) * k,
-      drag = Math.sin(ph - late) * k,
-      roll = Math.sin(ph - late * 2) * k,
-      foot = gait(ph - 0.25) * k;
-    x += R[0] * S + st * 0.017 - 0.03 * sl;
-    y += R[1] * S + foot * 0.0095 + st * way.swing + 0.016 * sl;
-    z += R[2] * S + (way.one ? st * 0.024 : drag * 0.008) + 0.02 * sl;
-    rx += R[3] * S + gait(ph - late) * 1.6 * k + (way.one ? drag * 7 : 0) + 4 * sl;
-    ry += R[4] * S + drag * 4.5 + 8 * sl;
-    rz += R[5] * S + roll * 4.5 - 26 * sl;
+      k = S * this.bobA * way.heavy ** -0.15,
+      st = side * k,
+      step = foot * k;
+    x += R[0] * S + st * 0.01 - 0.03 * sl;
+    y += R[1] * S + step * 0.0035 + st * way.swing + 0.016 * sl;
+    z += R[2] * S + (way.one ? st * 0.018 : 0) + 0.02 * sl;
+    rx += R[3] * S + (way.one ? st * 4 : 0) + 4 * sl;
+    ry += R[4] * S + st * 2 + 8 * sl;
+    rz += R[5] * S + st * 1.6 - 26 * sl;
     // layers
     x += add[0] + bobX + this.mv.x.x + this.sPos.x.x + drift * 0.0021 * A;
     y += add[1] + bobY + this.mv.y.x + this.sPos.y.x + breathe * 0.0022 * (A * 0.85 + 0.02);
     z += add[2] + this.mv.z.x + this.sPos.z.x;
-    rx += add[3] + nod * 0.6 + this.sRot.x.x - this.sway.x.x + this.mv.y.x * -110 * (0.2 + 0.8 * A) + breathe * 0.32 * A;
+    rx += add[3] + foot * -0.3 * ba + this.sRot.x.x - this.sway.x.x + this.mv.y.x * -110 * (0.2 + 0.8 * A) + breathe * 0.32 * A;
     ry += add[4] + bobR * 0.8 + this.sRot.y.x + this.sway.y.x + sway(this.t, 2) * 0.3 * A;
     rz += add[5] + bobR * -1.2 + this.sRot.z.x + this.sway.z.x + sway(this.t, 4) * 0.45 * A;
     if (ch > 0) {
@@ -699,16 +670,14 @@ export class ViewModel extends HandClock {
     const at = smooth(s.ads),
       cam = pose.cam,
       left = this.hl,
-      { way } = this.m;
+      { way } = this.m,
+      elbow = [-0.3 + 0.06 * at, -0.44, 0.06];
     // a hand that swings about takes its elbow along
     const swing = this.m.guard ? 0.5 : 0,
       grip = [0.3 - 0.1 * at + (this.gun.position.x - way.hip[0]) * swing, -0.4 + (this.gun.position.y - way.hip[1]) * swing, 0.14],
       free = this.m.guard && this.follow(V(...grip), s.dt);
     this.placeHand(this.hr, pose.rh, 'R');
     this.placeHand(left, pose.lh, 'L');
-    // from below, or the forearm hides the hand that holds a barrel. The closer that is, the further back the elbow
-    const elbow =
-      way.held === 'stock' || way.held === 'tube' ? [-0.18, -0.64, clamp(left.position.z + 0.47, -0.2, 0.1)] : [-0.3 + 0.06 * at, -0.44, 0.06];
     if (this.m.guard) {
       // Rest beside the hip. A small counter-movement leaves the full reach for equipment.
       const c = this.ward.step(pose.ward || Z, s.dt).map((v, i) => this.m.guard[i] + v * (i < 3 ? 0.3 : 0.5));

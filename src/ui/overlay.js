@@ -200,7 +200,7 @@ export class Overlay {
       x.restore();
     };
     for (const q of G.projs) if (BLAST[q.ty].last && G.enemy(me, G.players.get(q.id) || me)) show(q.p, BLAST[q.ty].cause);
-    for (const g of G.gadgets.values()) if (G.enemy(me, g)) show(g.s.p.clone().add(V(0, 0.6, 0)), g.y);
+    for (const g of G.gadgets.values()) if (G.enemy(me, g)) show(g.s.p.clone().add(V(0, g.y === 'mine' ? 0.1 : 0.6, 0)), g.y);
   }
   heavy() {
     const x = this.x,
@@ -282,10 +282,11 @@ export class Overlay {
       u = this.view.u,
       G = this.game;
     for (const g of G.gadgets.values()) {
-      const top = g.s.p.clone().add(V(0, 1.35, 0)),
+      const mine = g.y === 'mine',
+        top = g.s.p.clone().add(V(0, mine ? 0.35 : 1.35, 0)),
         foe = G.enemy(me, g),
         q = this.project(top);
-      if (!q || (foe && !G.inSight(this.cam.position, top))) continue;
+      if (!q || (foe && (mine || !G.inSight(this.cam.position, top)))) continue; // a mine of the enemy has to be noticed
       const w = 44 * u;
       x.save();
       x.translate(q[0], q[1] - 20 * u);

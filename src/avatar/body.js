@@ -2,15 +2,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { wearMat } from '../weapons/materials.js';
-import { WRIST, plain } from '../weapons/handshape.js';
+import { HAND, WRIST, plain } from '../weapons/handshape.js';
 import { band, box, cable, fine, folds, loft, plate, sculpt, setDetail, strap, wrinkle } from './shape.js';
 import { occlude } from './occlude.js';
 import { BONES, FIT, FORE, SIDES, UPPER } from './skeleton.js';
 import { weld } from '../weld.js';
 import { clamp, lerp, smooth } from '../util.js';
-
-/** gloves are a little larger than in the first person, to go with the thick sleeves */
-export const HAND = 1.1;
 
 /** what the pieces are made of: colour, roughness, metalness, 1 for woven cloth. team... wears the colour of the player */
 const STUFF = {

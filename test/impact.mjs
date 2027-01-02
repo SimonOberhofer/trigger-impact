@@ -1,4 +1,4 @@
-// node test/impact.mjs   what hits do to a body, and the abilities of the three colours: rope, dash, pulse; the stun grenade, the jump off a wall
+// node test/impact.mjs   what hits do to a body, the rope, the pulse, mines, the stun grenade, the jump off a wall
 import { open, ok, solo } from './_page.mjs';
 const { b, p } = await open({ w: 480, h: 270, settings: { bots: 3, map: 'depot' } });
 await solo(p);
@@ -132,8 +132,8 @@ const out = await p
     // ---------- green
     life(me, three('suit', 'move', 'unshaken'));
     is(
-      me.kit.t2 === 'hook' && me.t2 === 'flash',
-      'three green perks: the rope lies where the tactical grenade was, and the choice stays: ' + me.kit.t2
+      me.kit.ab === 'hook' && me.kit.t2 === 'flash',
+      'the ability has its place beside both grenades, whatever the perks: ' + [me.kit.ab, me.kit.t2]
     );
     place(me, home);
     run(0.5);
@@ -148,8 +148,8 @@ const out = await p
     look(spot);
     const began = me.s.p.distanceTo(spot),
       mag = L.it.mag;
-    press('tacticalEdge');
-    is(!!L.rope && L.bag.t2 < 0.1, 'the key sends the hook');
+    press('abilityEdge');
+    is(!!L.rope && L.bag.ab < 0.1, 'the key sends the hook');
     const line = () => G.lines.get(me.id)?.rope.all.visible;
     run(0.1);
     is(line() && G.replay.events.some(x => x.e.k === 'hook' && x.e.id === me.id && x.e.p), 'its rope is in the picture and on film');
@@ -168,14 +168,14 @@ const out = await p
     is(mag - L.it.mag <= 1, 'without a shot on the way: ' + (mag - L.it.mag));
     place(me, home);
     run(0.6);
-    L.bag.t2 = 1;
+    L.bag.ab = 1;
     look(spot);
-    press('tacticalEdge');
+    press('abilityEdge');
     run(0.45);
     const on = !!L.mv.tow;
     G.stunAll(me.s.p.clone(), A, rules.BLAST.stun.stun);
-    L.bag.t2 = 1;
-    press('tacticalEdge');
+    L.bag.ab = 1;
+    press('abilityEdge');
     is(
       on && !L.rope && !L.mv.tow && L.mv.slowT > 1,
       'a stun grenade cuts the rope, slows, and there is no other for a while: ' + [on, !!L.rope, !!L.mv.tow, L.mv.slowT]
@@ -192,21 +192,13 @@ const out = await p
     life(me, three('butcher', 'quickdraw', 'snap'));
     place(me, home);
     run(0.6);
-    L.yaw = Math.atan2(-f.x, -f.z);
-    const at = me.s.p.clone();
-    keys.z = -1;
-    press('tacticalEdge');
-    run(0.2);
-    delete keys.z;
-    const went = me.s.p.distanceTo(at);
-    is(me.kit.t2 === 'dash' && went > 2.5 && went < 5.5 && L.bag.t2 < 0.1, 'three red perks: a dash, metres: ' + went.toFixed(1));
     life(A);
     me.sh = 0;
     L.it.mag = 2;
     G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
     is(
-      L.bag.t2 === 1 && me.sh === 4 * PLATES.hp && L.it.mag === 30,
-      'a kill brings it back, with all plates and a full magazine: ' + [L.bag.t2, me.sh, L.it.mag]
+      me.kit.ab === 'hook' && me.sh === 4 * PLATES.hp && L.it.mag === 30,
+      'three red perks: a kill brings all plates and a full magazine, and no other ability: ' + [me.kit.ab, me.sh, L.it.mag]
     );
 
     // ---------- blue
@@ -216,14 +208,52 @@ const out = await p
     place(me, home);
     place(A, ahead(6));
     place(B, ahead(6));
-    B.s.p.y -= 60;
-    run(0.1);
-    B.s.p.y = -60;
-    press('tacticalEdge');
-    is(me.kit.t2 === 'pulse' && tagged(G, me, A) && L.bag.t2 < 0.1, 'three blue perks: a pulse shows who is near');
+    G.damage(A, me, 10, false, 'm4', [0, 0, 1]);
     me.sh = 0;
     G.damage(A, B, 400, false, 'm4', [0, 0, 1]);
     is(me.sh === me.traits.owed * PLATES.hp, 'and whoever of them dies brings plates: ' + me.sh);
+
+    // ---------- the pulse, a streak
+    life(me);
+    life(A);
+    life(B);
+    place(me, home);
+    place(A, ahead(6));
+    place(B, ahead(6));
+    B.s.p.y -= 60;
+    me.got = ['pulse', null, null];
+    keys.cast = 0;
+    run(1 / 60);
+    keys.cast = -1;
+    is(tagged(G, me, A) && !tagged(G, me, B) && !me.got[0], 'a pulse shows who is near through walls, once');
+
+    // ---------- a mine
+    life(me, { t1: 'mine' });
+    life(A);
+    place(me, home);
+    place(A, ahead(12));
+    run(0.5);
+    const lay = () => {
+        G.boomFx(ahead(3), 'mine', me.id);
+        return [...G.gadgets.values()].at(-1);
+      },
+      one = lay();
+    run(1.5);
+    place(me, ahead(3));
+    run(1);
+    is(one.alive && me.sh === 200, 'a mine leaves its owner alone');
+    place(me, home);
+    place(A, ahead(4));
+    run(0.1);
+    const woke = one.tgt === A && one.alive;
+    run(0.6);
+    const hurt = 300 - A.hp - A.sh;
+    is(woke && !one.alive && hurt > 100 && A.alive, 'it clicks, then it goes off under an enemy and does not kill at full health: ' + hurt);
+    const two = [lay(), lay(), lay()];
+    is(!two[0].alive && two[1].alive && two[2].alive, 'two at a time, the oldest goes');
+    G.damage(two[1], A, 50, false, 'm4', [0, 0, 1]);
+    is(!two[1].alive, 'and it can be shot');
+    G.clearGadgets();
 
     // ---------- off a wall
     life(me);
@@ -296,9 +326,9 @@ const out = await p
     })();
     place(me, roof.from);
     run(0.6);
-    L.bag.t2 = 1;
+    L.bag.ab = 1;
     look(roof.edge);
-    press('tacticalEdge');
+    press('abilityEdge');
     keys.z = -1;
     run(1.2);
     delete keys.z;

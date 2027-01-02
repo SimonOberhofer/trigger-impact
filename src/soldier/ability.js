@@ -1,4 +1,4 @@
-// What three perks of one colour put in the hand instead of the tactical grenade, see ABILITIES: a rope, a dash, a pulse. A name in that
+// The ability of a loadout, see ABILITIES: the rope, and the dash of the Infected. A name in that
 // table is the name of the method here that does it, and it says whether it happened: what did not costs nothing.
 import { V } from '../util.js';
 import { ABILITIES } from '../weapons/data.js';
@@ -38,11 +38,6 @@ export const Ability = {
     this.req({ k: 'dash' });
     return true;
   },
-  /** the host says whom it shows */
-  pulse() {
-    this.req({ k: 'pulse' });
-    return true;
-  },
   /** once a frame: the hook bites, the rope pulls, and it ends at its anchor, at a wall, with a jump or with a second tap */
   onRope(dt, I) {
     const r = this.rope;
@@ -53,7 +48,7 @@ export const Ability = {
       r.on = true;
       this.mv.tow = { at: r.at, n: r.n, pull: HOOK.pull, best: Infinity, t: 0 };
       this.feel('pulled');
-    } else if (!this.mv.tow || I.jump || I.tacticalEdge || r.t > HOOK.most) this.letGo();
+    } else if (!this.mv.tow || I.jump || I.abilityEdge || r.t > HOOK.most) this.letGo();
   },
   /** a stun grenade: hardly any legs, no aim, and the ability has to come back from the start */
   stunned({ time, slow }) {

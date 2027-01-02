@@ -106,6 +106,35 @@ export function slamMesh() {
   }
   return b.done({}).group;
 }
+/** a box that listens through walls: three eyes behind a guard, a folded antenna, a handle on top */
+export function pulseMesh(glow) {
+  const b = new Build(glow);
+  b.box('olive', 0, 0, 0, 0.15, 0.094, 0.05, 0.007)
+    .box('dark', 0, 0, 0.026, 0.132, 0.074, 0.008, 0.003)
+    .box('rubber', -0.072, 0, 0, 0.014, 0.1, 0.056, 0.005)
+    .box('rubber', 0.072, 0, 0, 0.014, 0.1, 0.056, 0.005)
+    .box('dark', 0, -0.004, -0.0265, 0.09, 0.05, 0.006, 0.002)
+    .tube(
+      'dark',
+      [
+        [-0.045, 0.045, 0],
+        [-0.042, 0.066, 0],
+        [0, 0.07, 0],
+        [0.042, 0.066, 0],
+        [0.045, 0.045, 0]
+      ],
+      0.0052,
+      24
+    ) // prettier-ignore
+    .cyl('dark', 0.058, 0.042, -0.014, 0.0058, 0.02, { axis: 'y', b: 0.001, seg: 24 })
+    .cyl('steel', 0.058, 0.06, -0.014, 0.0026, 0.075, { axis: 'y', b: 0.0006, seg: 20 })
+    .cyl('rubber', 0.058, 0.133, -0.014, 0.0045, 0.01, { axis: 'y', b: 0.001, seg: 20 });
+  for (const x of [-0.041, 0, 0.041])
+    b.cyl('steel', x, 0, 0.0285, 0.0185, 0.007, { b: 0.0015, seg: 32 })
+      .cyl('black', x, 0, 0.033, 0.0155, 0.004, { b: 0.001, seg: 32 })
+      .tor('glow', x, 0, 0.0374, 0.0085, 0.0009);
+  return b.done({}).group;
+}
 /** an injector, lying on its side with the needle ahead: a glass tube in a cage, a shining thread of what is in it */
 export function driveMesh() {
   const b = new Build(glowMat(1.7, 0.75, 0.06));

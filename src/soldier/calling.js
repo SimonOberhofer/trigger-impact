@@ -5,7 +5,7 @@ import { BLAST, STREAKS } from '../weapons/data.js';
 
 /**
  * Most streaks are called with a device: the hand has it for about a second, and the call goes out in the middle of that, see
- * callIn(). Until then a change of weapon puts it away and nothing is lost. These two act on the body at once instead
+ * callIn(). Until then a change of weapon puts it away and nothing is lost. These act at once instead
  */
 const CAST = {
   drive() {
@@ -24,6 +24,10 @@ const CAST = {
     mv.jumps = 2;
     this.feel('slam');
     this.use('slam');
+  },
+  /** the host says whom it shows */
+  pulse() {
+    this.use('pulse');
   }
 };
 /** where it goes, for those that need a place; null if there is none */
