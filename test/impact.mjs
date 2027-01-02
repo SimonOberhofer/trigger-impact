@@ -325,7 +325,7 @@ const out = await p
       'the heavy weapon is announced, and the next one is a long time off: ' + [told, !!lies, (G.heavyAt - G.matchT).toFixed(0)]
     );
 
-    // ---------- off the map, and back
+    // ---------- out of the map, and stuck
     life(me);
     place(me, roof.stand);
     G.mode.low = true;
@@ -336,15 +336,19 @@ const out = await p
     is(sent && me.alive && G.footing(me.s.p), 'not in a mode without roofs: there one is told first, and then taken down');
     const beyond = new V(G.world.map.bounds.x + 4, 6, 0),
       deaths = me.d,
-      onMap = () => me.alive && me.d === deaths && !G.outside(me.s.p) && !!G.footing(me.s.p);
+      onMap = () => me.alive && me.d === deaths + 2 && !G.outside(me.s.p) && !!G.footing(me.s.p);
     run(3);
     // not quite still, or it would count as stuck
-    for (let i = 0; i < 240; i++) run(1 / 60, () => place(me, beyond.clone().setZ((i % 60) / 60)));
+    for (let i = 0; i < 150; i++) run(1 / 60, () => place(me, beyond.clone().setZ((i % 60) / 60)));
     NG.hud.draw(1 / 60);
     const out = !!me.away && me.alive && document.getElementById('away').textContent;
-    for (let i = 0; i < 180 && me.s.p.x > beyond.x - 1; i++) run(1 / 60, () => me.s.p.x > beyond.x - 1 && place(me, beyond));
-    run(0.5);
-    is(/^[1-3]Outside/.test(out) && onMap(), 'outside of the map one sees how long there is to come back, and then is back: ' + out);
+    for (let i = 0; i < 180 && me.alive; i++) run(1 / 60, () => me.alive && place(me, beyond.clone().setZ((i % 60) / 60)));
+    is(/^[12]Out of the map/.test(out) && me.d === deaths + 1, 'out of the map one sees how long there is to come back, and then is dead: ' + out);
+    life(me);
+    const { bounds } = G.world.map;
+    bounds.y = 4;
+    is(G.outside(new V(0, 4.5, 0)) && !G.outside(new V(0, 3.5, 0)), 'on top of a map that is one building one is out, too');
+    delete bounds.y;
     const sunk = q => {
       run(3);
       q.dmgBy.clear();
@@ -352,10 +356,11 @@ const out = await p
       run(1);
     };
     sunk(me);
-    is(onMap(), 'whoever falls out of the world goes on where they last stood');
+    is(me.d === deaths + 2, 'whoever falls out of the world is dead');
+    life(me);
     const lives = A.d;
     sunk(A);
-    is(A.alive && A.d === lives && G.footing(A.s.p), 'a bot, too');
+    is(A.d === lives + 1, 'a bot, too');
     const inside = G.nav.good
       .flatMap(n => [new V(1, 0, 0), new V(0, 0, 1)].map(d => [d, G.world.col.ray(new V(n.x, n.y + 1, n.z), d, 20)]))
       .filter(([, h]) => h)
@@ -367,7 +372,7 @@ const out = await p
       const at = inside.clone().setY(inside.y - 1);
       for (let i = 0; i < 240 && me.rescued < G.time - 1; i++) run(1 / 60, () => me.rescued < G.time - 1 && place(me, at));
       run(0.5);
-      is(onMap(), 'and so does whoever is inside of something');
+      is(onMap(), 'whoever is inside of something only goes on where they last stood');
     }
     run(3);
     const kills = B.k;

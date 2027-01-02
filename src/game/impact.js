@@ -13,7 +13,7 @@ const { hook: HOOK } = ABILITIES,
 const TRUST = { far: 4, hand: 5 };
 /** metres beyond the edges of the map that still belong to it, seconds somebody out there has to come back; and how far from where one can walk somebody
  *  is still on foot, to the side and up */
-const STRAY = { by: 1.5, back: 6 },
+const STRAY = { by: 0.5, back: 4 },
   FOOT = { by: 3, high: 2.6 };
 /** seconds between two looks at where somebody stands, how often in a row they have to be inside of something, metres to what is around them then, the
  *  nearest places that are tried, and seconds until the same one may come back again: for a moment the others still send where they were */
@@ -63,17 +63,18 @@ export const Impact = {
       return n && e.stand.y - n.y < (this.mode.low ? FOOT.high : HOOK.high);
     });
   },
+  /** a map that is the inside of one building has a `y` in its bounds: on top of it one is out, too */
   outside(p) {
-    const { x, z } = this.world.map.bounds;
-    return Math.abs(p.x) > x + STRAY.by || Math.abs(p.z) > z + STRAY.by;
+    const { x, y = Infinity, z } = this.world.map.bounds;
+    return Math.abs(p.x) > x + STRAY.by || Math.abs(p.z) > z + STRAY.by || p.y > y;
   },
   /** the ground at p that everybody can walk to, null on roofs and the like */
   footing(p) {
     const n = this.nav.near(p);
     return n && Math.hypot(n.x - p.x, n.z - p.z) < FOOT.by && Math.abs(n.y - p.y) < FOOT.high ? n : null;
   },
-  /** host: a roof belongs to the map like any other place. Whoever is outside of it sees how long there is to come back, and only then it is over. In a
-   *  mode that stays `low` this goes for roofs, too */
+  /** host: a roof belongs to the map like any other place. Whoever is outside of it sees how long there is to come back, and then dies: what is out
+   *  there is no cover. In a mode that stays `low` roofs are counted down, too, but there one is only taken down: a tall crate is not out of the map */
   stray(p, dt) {
     const out = !this.practice && this.outside(p.s.p),
       up = !out && this.mode.low && !this.practice && (p.s.grounded ? !this.footing(p.s.p) : p.astray > 0);
@@ -84,11 +85,17 @@ export const Impact = {
     }
     if (!p.astray) this.emit({ k: 'stray', id: p.id, s: STRAY.back, up });
     p.astray += dt;
-    if (p.astray > STRAY.back) this.rescue(p);
+    if (p.astray <= STRAY.back) return;
+    if (out) this.fallen(p);
+    else this.rescue(p);
   },
-  /** host: remembers where p last stood on the map, and brings back whoever has fallen out of it or got into something solid */
+  /** host: out of the map is dead, and the kill of whoever has hit them just before, see kill() */
+  fallen(p) {
+    this.kill(p, null, 'fall', false);
+  },
+  /** host: whoever falls out of the map dies. Remembers where p last stood on it, and brings back whoever got into something solid */
   tread(p, dt) {
-    if (p.s.p.y < this.world.map.killY) return this.rescue(p);
+    if (p.s.p.y < this.world.map.killY) return this.fallen(p);
     if ((p.treadT -= dt) > 0) return;
     p.treadT = RESCUE.look;
     const n = p.s.grounded && this.footing(p.s.p);
@@ -100,12 +107,10 @@ export const Impact = {
   walled(c) {
     return SIDES.every(d => this.world.col.ray(c, d, RESCUE.far)?.back);
   },
-  /** host: the map can be left, and a mistake in it must not cost anybody the match. Whoever is out goes on near the last place they stood on, out of
-   *  sight of their enemies. Only if somebody has just hit them it is a death, and that one's kill */
+  /** host: a mistake in the map must not cost anybody a life. Whoever is stuck goes on near the last place they stood on, out of sight of their enemies */
   rescue(p) {
     if (this.time < p.rescued) return;
     p.rescued = this.time + RESCUE.again;
-    if (this.lastHitter(p, 9)) return this.kill(p, null, 'fall', false);
     const from = p.trod || p.s.p,
       far = n => Math.hypot(n.x - from.x, n.z - from.z),
       foes = this.roster.filter(q => q.alive && this.enemy(p, q)).map(({ s }) => ({ at: s.p, head: headOf(s, V()) })),
@@ -194,7 +199,7 @@ export const IMPACT_EVENTS = {
     const p = this.players.get(e.id);
     if (p) p.away = e.s ? { till: this.time + e.s, up: e.up } : null;
   },
-  /** id goes on at p: was out of the map, see rescue() */
+  /** id goes on at p: was stuck, see rescue() */
   back(e) {
     const p = this.players.get(e.id);
     if (!p?.alive) return;

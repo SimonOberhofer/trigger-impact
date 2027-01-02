@@ -128,7 +128,13 @@ export class Hud {
       me = this.game.me,
       other = b && b !== me;
     $('dead').hidden = false;
-    $('deadT').innerHTML = other ? `Killed by <b>${esc(b.name)}</b>` : e.w === 'fall' ? 'You fell' : e.w ? 'You killed yourself' : 'You are out';
+    $('deadT').innerHTML = other
+      ? `Killed by <b>${esc(b.name)}</b>`
+      : e.w === 'fall'
+        ? 'You left the map'
+        : e.w
+          ? 'You killed yourself'
+          : 'You are out';
     $('deadP').innerHTML = other ? cardHtml(b.card, b.name, this.game.colorOf(b)) : '';
     $('deadW').textContent = other
       ? `${w}${e.c ? (e.w === 'knife' ? ', in the back' : ', headshot') : ''}${e.ds >= 20 ? ` from ${e.ds} m` : ''}. ${e.gh ? 'Was already dead' : `${e.hp} health left`}`
@@ -219,7 +225,7 @@ export class Hud {
     this.left = n;
     $('away').className = n ? 'on' : '';
     if (!n) return;
-    $('away').innerHTML = `<b>${n}</b><p>${a.up ? 'No roofs in this mode, get down' : 'Outside the map, come back'}</p>`;
+    $('away').innerHTML = `<b>${n}</b><p>${a.up ? 'No roofs in this mode, get down' : 'Out of the map, go back or you die'}</p>`;
     this.sound.play('beep', { vol: 0.6, vary: 0, wet: 0.1 });
   }
   /** no points and medals on top of the final scoreboard */

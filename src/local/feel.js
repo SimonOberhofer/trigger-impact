@@ -97,7 +97,7 @@ export const Felt = {
     this.sound.play('ping', { vol: 0.9, rate: 0.55, wet: 0.5 });
     this.hud.tell(STREAKS.pulse.name, n ? `${n} close` : 'Nobody close', 'pulse');
   },
-  /** back on the map after a fall out of it */
+  /** put back on the map: was stuck */
   put() {
     this.flash = 0.5;
     this.sound.play('cloth', { vol: 0.8 });

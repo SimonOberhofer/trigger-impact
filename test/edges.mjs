@@ -17,7 +17,7 @@ const { range, pull, high } = ABILITIES.hook,
 const FROM = 260,
   TURNS = 30,
   PITCH = [-0.1, 0.06, 0.16, 0.27, 0.4, 0.55, 0.75, 1],
-  BY = 1.5;
+  BY = 0.5;
 /** from so many places on the ground a spot has to be seen at least: fewer, and nobody finds who sits there. And no roof may see more than this share of
  *  the places for a new life: spawns.js takes one of the others */
 const SEEN = 5,
@@ -33,7 +33,7 @@ for (const id of ids.length ? ids : Object.keys(MAPS).filter(id => id !== 'range
     col = new Collider(map.collide, map),
     nav = new Nav(col, map),
     r = rng(5),
-    out = p => Math.abs(p.x) > map.bounds.x + BY || Math.abs(p.z) > map.bounds.z + BY,
+    out = p => Math.abs(p.x) > map.bounds.x + BY || Math.abs(p.z) > map.bounds.z + BY || p.y > (map.bounds.y ?? Infinity),
     footing = p => {
       const n = nav.near(p);
       return n && Math.hypot(n.x - p.x, n.z - p.z) < 3 && Math.abs(n.y - p.y) < 2.6;
@@ -53,7 +53,7 @@ for (const id of ids.length ? ids : Object.keys(MAPS).filter(id => id !== 'range
         const key = [Math.round(e.stand.x / 1.5), Math.round(e.stand.y), Math.round(e.stand.z / 1.5)].join();
         if (!edges.has(key)) edges.set(key, { ...e, eye });
       }
-  /** whether somebody who runs and jumps about from there gets down to where everybody walks, or out of the world, which brings them back */
+  /** whether somebody who runs and jumps about from there gets down to where everybody walks, or out of the map, which ends it */
   const wayBack = from => {
     const been = [from];
     for (let i = 0; i < been.length && i < 40; i++)

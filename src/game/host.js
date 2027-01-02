@@ -89,8 +89,11 @@ const REQUESTS = {
   plate(p) {
     if (this.phase === 'play' && !this.wait) this.putIn(p);
   },
-  fall(p) {
-    if (p.alive && this.phase === 'play') this.rescue(p);
+  /** out of the map below, or with `hung` stuck in the air */
+  fall(p, m) {
+    if (!p.alive || this.phase !== 'play') return;
+    if (m.hung) this.rescue(p);
+    else this.fallen(p);
   },
   /** has the map m and everything else (see arrival.js), so it may be put on it. Not if that was the map before */
   ready(p, m) {

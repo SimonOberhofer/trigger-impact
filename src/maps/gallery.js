@@ -424,7 +424,7 @@ export default {
       heavy: V(0, 0.02, 0),
       zones: [V(10, 0, -12), V(0, 0, 0), V(-10, 0, 12)],
       ammo: [V(16.6, 0, -11.5), V(-16.6, 0, 11.5), V(0, UP, -15), V(0, UP, 15)],
-      bounds: { x: 24, z: 17 },
+      bounds: { x: 24, y: TOP, z: 17 },
       killY: -14,
       center: V(3, 0, 2.6),
       banners: []

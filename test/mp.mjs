@@ -158,12 +158,10 @@ await C.evaluate(() => {
   NG.local.mv.vel.set(0, -5, 0);
 });
 await C.waitForFunction(() => NG.local.mv.pos.y < -8, null, { timeout: 5000 });
-const back = p => p.waitForFunction(i => NG.game.players.get(i).alive && NG.game.players.get(i).s.p.y > -1, cid, { timeout: 5000 });
-await Promise.all([C, H, D].map(back))
-  .then(() => ok(1, 'whoever falls out of the map is back on it, for everybody'))
-  .catch(() => ok(0, 'back on the map after a fall'));
-await H.evaluate(i => NG.game.kill(NG.game.players.get(i), null, 'fall', false), cid);
-await C.waitForFunction(() => !NG.game.me.alive, null, { timeout: 5000 });
+const dead = p => p.waitForFunction(i => !NG.game.players.get(i).alive, cid, { timeout: 5000 });
+await Promise.all([C, H, D].map(dead))
+  .then(() => ok(1, 'whoever falls out of the map is dead, for everybody'))
+  .catch(() => ok(0, 'dead after a fall out of the map'));
 await C.waitForFunction(() => NG.game.time >= NG.game.me.readyAt);
 ok(await H.evaluate(i => !NG.game.players.get(i).respawnAt, cid), 'the host waits for the guest');
 await C.keyboard.press('Space');

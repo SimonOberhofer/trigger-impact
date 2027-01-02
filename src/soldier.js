@@ -378,7 +378,7 @@ export class Soldier {
     if (!this.hungT) this.hungAt.copy(mv.pos);
     if (this.hungT > HUNG.time) {
       this.hungT = 0;
-      this.req({ k: 'fall' });
+      this.req({ k: 'fall', hung: 1 });
     }
     if (mv.pos.y >= map.killY) return;
     if (!this.fell) this.req({ k: 'fall' });
