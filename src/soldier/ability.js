@@ -1,10 +1,10 @@
-// What three perks of one colour put in the hand instead of the tactical grenade, see ABILITIES: a rope, a dash, a pulse. A name in that
+// The ability of a loadout, see ABILITIES: a rope or a shield, and the dash of the Infected. A name in that
 // table is the name of the method here that does it, and it says whether it happened: what did not costs nothing.
 import { V } from '../util.js';
 import { ABILITIES } from '../weapons/data.js';
 import { r3 } from '../game/player.js';
 
-const { hook: HOOK, dash: DASH } = ABILITIES;
+const { hook: HOOK, dash: DASH, shield: SHIELD } = ABILITIES;
 /** where the rope comes out of the vest: metres to the left, up and ahead of the eye */
 const WINCH = [-0.28, -0.3, -0.35];
 /** the same in the world, for an eye that looks that way */
@@ -38,10 +38,32 @@ export const Ability = {
     this.req({ k: 'dash' });
     return true;
   },
-  /** the host says whom it shows */
-  pulse() {
-    this.req({ k: 'pulse' });
+  /** up it goes, whatever the hands were doing */
+  shield() {
+    this.handsFree();
+    if (this.hands.busy && !/^plate/.test(this.hands.busy)) this.hands.stop();
+    this.ads = 0;
+    this.ward = { t: 0 };
+    this.feel('warded');
+    this.req({ k: 'ward', on: 1 });
     return true;
+  },
+  /** once a frame behind the shield: a second tap, the trigger, its time or another weapon puts it away, and so does whatever broke it */
+  onWard(dt, I) {
+    const w = this.ward;
+    if (!w) return;
+    w.t += dt;
+    const tap = w.t > SHIELD.raise && (I.abilityEdge || I.fireEdge || I.grenadeEdge || I.tacticalEdge || I.slot >= 0 || I.swap || I.cast >= 0);
+    if (tap || w.t > SHIELD.most || this.t < this.stunT || (w.t > 0.6 && !this.me.ward)) this.unward();
+    I.abilityEdge = I.ads = false;
+    I.plate = !!this.ward;
+  },
+  unward() {
+    if (!this.ward) return;
+    this.ward = null;
+    if (/^(plate|ward)/.test(this.hands.busy)) this.hands.stop();
+    this.feel('unwarded');
+    this.req({ k: 'ward' });
   },
   /** once a frame: the hook bites, the rope pulls, and it ends at its anchor, at a wall, with a jump or with a second tap */
   onRope(dt, I) {
@@ -53,7 +75,7 @@ export const Ability = {
       r.on = true;
       this.mv.tow = { at: r.at, n: r.n, pull: HOOK.pull, best: Infinity, t: 0 };
       this.feel('pulled');
-    } else if (!this.mv.tow || I.jump || I.tacticalEdge || r.t > HOOK.most) this.letGo();
+    } else if (!this.mv.tow || I.jump || I.abilityEdge || r.t > HOOK.most) this.letGo();
   },
   /** a stun grenade: hardly any legs, no aim, and the ability has to come back from the start */
   stunned({ time, slow }) {

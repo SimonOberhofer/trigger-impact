@@ -104,9 +104,9 @@ export class Soldier {
   }
   /** all the grenades there is room for; what is not whole is how far the next one is. A knife out of a kill stays with whoever says so */
   stock(spare = 0) {
-    this.bag = { t1: 1, t2: 1, spare };
+    this.bag = { t1: 1, t2: 1, ab: 1, spare };
   }
-  /** e: what the hands get, `pri`, `spe`, `t1` and `t2`; only the first one in Gun Game */
+  /** e: what the hands get, `pri`, `spe`, `t1`, `t2` and `ab`; only the first one in Gun Game */
   spawn(p, yaw, e) {
     this.mv.reset(p, yaw);
     this.yaw = yaw;
@@ -116,7 +116,7 @@ export class Soldier {
     this.fell = false;
     this.leapT = this.superT = this.driveT = 0;
     this.useT = this.putT = 0;
-    this.rope = null; // see ability.js
+    this.rope = this.ward = null; // see ability.js
     this.stunT = 0;
     this.bareT = this.t;
     this.stock();
@@ -124,8 +124,8 @@ export class Soldier {
     this.arm(e);
   }
   /** fresh weapons in both hands, and nothing left of what the old ones were doing */
-  arm({ pri, spe, t1, t2 }) {
-    this.hands.kit = this.kit = { t1, t2, ...(this.me.traits.spare && { spare: 'dagger' }) };
+  arm({ pri, spe, t1, t2, ab = '' }) {
+    this.hands.kit = this.kit = { t1, t2, ab, ...(this.me.traits.spare && { spare: 'dagger' }) };
     this.calling = null;
     this.catch = '';
     this.ads = 0;
@@ -236,7 +236,6 @@ export class Soldier {
       // a reload that has begun goes on as long as there is room
       if (this.it.mag >= this.w.mag && !/^plate/.test(this.hands.busy)) this.cancelReload();
     }
-    if (ABILITIES[this.kit.t2]?.fills) this.bag.t2 = 1;
     if (e.c && WEAPONS[e.w] && e.w !== 'knife') this.quickT = this.t + QUICK.dur;
   }
   /** a hit shakes the aim; e: the event. Returns how much */
@@ -250,6 +249,7 @@ export class Soldier {
   die() {
     this.dropCaught();
     this.letGo();
+    this.ward = null;
     this.hands.stop();
     this.calling = null;
     this.charge = this.burst = this.bolts = this.superT = 0;
@@ -273,10 +273,11 @@ export class Soldier {
     const deed = !!(I.use && !this.catch && G.ask('deed', me) && !G.catchable(me));
     if (deed !== this.deed) this.req({ k: 'use', on: +(this.deed = deed) });
     if (deed) I = { ...idle(I, ...LOOK), crouch: true }; // on one knee, both hands on it
+    this.onWard(dt, I);
     let act = this.tied;
     const wantAds = I.ads && this.w.mode !== 'blade',
       still = /^plate/.test(hands.busy) && !me.traits.run, // both hands are at the vest
-      sprint = I.sprint && !wantAds && !I.fire && this.t > this.sprintLock && !act && !still && !this.charge,
+      sprint = I.sprint && !wantAds && !I.fire && this.t > this.sprintLock && !act && !still && !this.charge && !this.ward,
       turned = this.turnBy(I);
     if (this.gift && !act) this.unwrap();
     this.onRope(dt, I);
@@ -294,7 +295,7 @@ export class Soldier {
     if (this.it.mag <= 0 && this.it.res > 0 && this.t > this.next + 0.12 && !I.fireEdge && !busy) this.reload();
     if (I.inspect && !busy && this.ads < 0.1) hands.play('inspect');
     if (busy === 'inspect' && (I.fire || wantAds || sprint)) this.cancelReload();
-    this.sights(dt, wantAds && !act && !this.rope && (!busy || busy === 'inspect' || busy === 'draw') && hands.sprint < 0.6 && !mv.sprinting);
+    this.sights(dt, wantAds && !act && !this.rope && !this.ward && (!busy || busy === 'inspect' || busy === 'draw') && hands.sprint < 0.6 && !mv.sprinting);
     this.shootLogic(dt, I, act, busy);
     this.settle(dt);
     this.show(dt, I, turned);
@@ -343,7 +344,7 @@ export class Soldier {
     mv.tempo = G.custom('speed');
     mv.pull = G.custom('pull');
     mv.glide = this.me.traits.glide;
-    mv.speedMul = this.w.move * (this.driveT > this.t ? STREAKS.drive.speed : 1) * (roleOf(this.me).speed || 1) * G.haste(this.me, this.id);
+    mv.speedMul = this.w.move * (this.driveT > this.t ? STREAKS.drive.speed : 1) * (roleOf(this.me).speed || 1) * G.haste(this.me, this.id) * (this.ward ? SHIELD.speed : 1);
     const moved = mv.advance(inp, dt, h => {
       if (this.superT <= 0) return;
       this.superT -= h;

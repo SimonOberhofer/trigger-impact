@@ -1,8 +1,8 @@
-// Sentry Gun and Attack Drone. The host decides whom they shoot at and where the drone flies; everybody shows them.
+// Sentry Gun, Attack Drone and mines. The host decides whom they shoot at, where the drone flies and when a mine goes off; everybody shows them.
 // They look like a player to everything that aims and hits: position in `s`, health, and `owner` for friend or foe.
 import * as THREE from 'three';
 import { V, angDiff, clamp, damp, dirFrom, rnd, smooth } from '../util.js';
-import { GADGETS, STREAKS } from '../weapons/data.js';
+import { BLAST, CAUSE, GADGETS, STREAKS } from '../weapons/data.js';
 import { BOOMS } from '../weapons/feel.js';
 import { prop } from '../weapons/props.js';
 import { POINTS } from './points.js';
@@ -12,23 +12,26 @@ const FIRST = 200, // ids stay clear of those of the players and fit into a byte
   LAST = 250,
   TURN = 6.283,
   UNFOLD = 0.75, // seconds a sentry takes to climb out of its case, less than it needs for its first shot
-  HEAR = 34; // metres at which the rotors are heard
+  HEAR = 34, // metres at which the rotors are heard
+  BLINK = { every: 1.1, on: 0.12, heard: 9 }; // seconds of the lamp of a mine, and metres at which its tick is heard
 
 class Gadget {
   constructor({ i, y, p, yaw, hp, left }, owner, mesh) {
     Object.assign(this, { id: i, y, owner, hp, left, m: mesh, gadget: true, alive: true, sh: 0, safe: 0 });
     // what moves by itself: head and gun turn, rotors spin
+    this.G = GADGETS[y];
+    this.name = CAUSE[y];
     this.head = mesh.getObjectByName('head');
     this.gun = mesh.getObjectByName('gun');
-    this.gunZ = this.gun.position.z;
-    this.rotors = this.head.children.filter(o => o.name.startsWith('rotor'));
-    this.G = GADGETS[y];
-    this.name = STREAKS[y].name;
-    this.s = { p: V(...p), v: V(), yaw, pitch: 0, crouch: 1, grounded: true, sliding: false, sprint: false };
+    if (this.gun) this.gunZ = this.gun.position.z;
+    this.rotors = this.head?.children.filter(o => o.name.startsWith('rotor'));
+    this.s = { p: V(...p), v: V(), yaw, pitch: 0, crouch: 1, grounded: true, sliding: false, sprint: false, big: this.G.size };
     this.goal = this.s.p.clone();
     this.home = yaw;
     this.tgt = null;
     this.t = rnd(9);
+    this.lain = 0; // seconds a mine has been there, and until it goes off once it is awake
+    this.fuse = 0;
     this.cd = this.lock = this.look = this.route = this.tell = 0;
   }
   get team() {
@@ -54,13 +57,15 @@ export const Gadgets = {
   target(id) {
     return this.players.get(id) || this.gadgets.get(id);
   },
-  /** host: a sentry on the ground at `at`, or a drone that starts there */
+  /** host: a sentry or a mine on the ground at `at`, or a drone that starts there */
   addGadget(y, p, at, yaw) {
-    // one of a kind per player, a new one replaces the old
-    for (const g of [...this.gadgets.values()]) if (g.owner === p && g.y === y) this.emit({ k: 'gx', i: g.id, b: -1 });
+    // one of a kind per player, or as many as `most` says: a new one replaces the oldest
+    const { hp, most = 1, dur = STREAKS[y]?.dur } = GADGETS[y],
+      own = [...this.gadgets.values()].filter(g => g.owner === p && g.y === y);
+    for (const g of own.slice(0, Math.max(0, own.length - most + 1))) this.emit({ k: 'gx', i: g.id, b: -1 });
     let i = FIRST;
     while (this.gadgets.has(i) && i < LAST) i++;
-    this.emit({ k: 'g+', i, y, b: p.id, p: r3(at), yaw: r2(yaw), hp: GADGETS[y].hp, left: STREAKS[y].dur });
+    this.emit({ k: 'g+', i, y, b: p.id, p: r3(at), yaw: r2(yaw), hp, left: dur });
   },
   /** for guests who come later */
   gadgetState() {
@@ -133,12 +138,14 @@ export const Gadgets = {
           continue;
         }
         if (g.y === 'drone') this.flyDrone(g, dt);
-        this.guard(g, dt);
+        if (g.y === 'mine') this.lurk(g, dt);
+        else this.guard(g, dt);
       } else if (g.y === 'drone') {
         g.s.v.copy(g.goal).sub(g.s.p).multiplyScalar(8);
         g.s.p.lerp(g.goal, 1 - Math.exp(-8 * dt));
       }
-      this.pose(g, dt);
+      if (g.y === 'mine') this.blink(g, dt);
+      else this.pose(g, dt);
       g.m.visible = !film;
     }
   },
@@ -183,7 +190,37 @@ export const Gadgets = {
     if (g.hp < g.G.hp * 0.4 && Math.random() < dt * 12) this.fx.smoke(g.eye(), V(0, 1, 0), 1, 0.25, 0.9, [0.2, 0.2, 0.2], 0.3);
   },
 
+  /** a mine shows itself: its lamp flashes with a tick, and it does so without a pause once somebody has stepped on it */
+  blink(g, dt) {
+    const was = g.lain;
+    g.lain += dt;
+    const every = g.tgt ? 0.09 : BLINK.every,
+      on = g.lain % every < (g.tgt ? 0.045 : BLINK.on);
+    g.lamp ||= g.m.getObjectByName('lamp');
+    g.lamp.visible = on;
+    if (!on || Math.floor(was / every) === Math.floor(g.lain / every)) return;
+    const foe = !!this.me && this.enemy(this.me, g),
+      [r, gr, b] = foe ? [8, 0.7, 0.5] : [0.6, 2.4, 8];
+    this.fx.spawn({ p: g.s.p.clone().setY(g.s.p.y + 0.1), life: 0.12, r, g: gr, b, s0: 0.16, s1: 0.05 });
+    if (foe && !g.tgt) this.sound.play('tick', { pos: g.s.p, vol: 0.35, rate: 0.8, vary: 0, ref: 2, quiet: BLINK.heard });
+  },
+
   // ---------- what they do (host)
+  /** a mine waits until an enemy comes near it in plain view, and a moment after that click it goes off: who keeps running gets less of it */
+  lurk(g, dt) {
+    const { arm, near, fuse } = g.G;
+    if (g.fuse > 0) {
+      if ((g.fuse -= dt) <= 0) this.emit({ k: 'gx', i: g.id, b: -1, go: 1 });
+      return;
+    }
+    if (g.lain < arm || (g.look -= dt) > 0) return;
+    g.look = 0.05;
+    for (const p of this.players.values()) {
+      if (!p.alive || p.safe > 0 || !this.enemy(g, p) || p.s.p.distanceTo(g.s.p) > near || !this.world.col.los(g.eye(), chestOf(p.s))) continue;
+      g.fuse = fuse;
+      return this.emit({ k: 'gt', i: g.id, t: p.id });
+    }
+  },
   sees(g, p) {
     const c = chestOf(p.s),
       eye = g.eye();
@@ -287,6 +324,7 @@ export const GADGET_EVENTS = {
   'g+'(e) {
     const g = this.mkGadget(e);
     if (!g) return;
+    if (e.y === 'mine') return; // it was heard when it landed
     if (g.box) this.sound.handle('all', 'caseopen', { pos: g.s.p, vol: 1 });
     else this.fx.spawnIn(g.s.p, [0.8, 0.9, 1]);
     this.sound.play('deploy', { pos: g.s.p, vol: 1, delay: g.box ? 0.25 : 0 });
@@ -296,7 +334,9 @@ export const GADGET_EVENTS = {
   },
   gt(e) {
     const g = this.gadgets.get(e.i);
-    if (g) g.tgt = this.players.get(e.t) || null;
+    if (!g) return;
+    g.tgt = this.players.get(e.t) || null;
+    if (g.y === 'mine') this.sound.play('tick', { pos: g.s.p, vol: 1, rate: 1.5, vary: 0, ref: 6 });
   },
   gf(e) {
     const g = this.gadgets.get(e.i);
@@ -313,7 +353,7 @@ export const GADGET_EVENTS = {
     if (e.b === this.myId) this.local.confirm(e, g);
     else this.fx.sparks(chestOf(g.s), V(0, 1, 0), 5, [4, 2.6, 1.2], 5);
   },
-  /** b: who shot it down, -1 when its time is up */
+  /** b: who shot it down, -1 when its time is up; go: a mine goes off */
   gx(e) {
     const g = this.gadgets.get(e.i);
     if (!g) return;
@@ -321,14 +361,19 @@ export const GADGET_EVENTS = {
     this.rmGadget(g);
     const at = chestOf(g.s),
       by = this.players.get(e.b);
+    if (e.go) {
+      this.boomFx(at, 'trap', g.owner.id);
+      if (this.isHost) this.area(g.owner, at, BLAST.trap);
+      return;
+    }
     if (!by) {
       this.fx.spawnIn(at, [0.8, 0.9, 1]);
       return;
     }
-    this.fx.explosion(at, 1.8, BOOMS.m);
+    this.fx.explosion(at, g.y === 'mine' ? 0.9 : 1.8, BOOMS.m);
     this.sound.play('wreck', { pos: at, vol: 0.8, ref: 8 });
-    by.earn('wreck', POINTS.wreck);
-    if (by.id === this.myId) this.ui.points('Destroyed', g.name, POINTS.wreck);
+    by.earn('wreck', POINTS[g.y === 'mine' ? 'mine' : 'wreck']);
+    if (by.id === this.myId) this.ui.points('Destroyed', g.name, POINTS[g.y === 'mine' ? 'mine' : 'wreck']);
     else if (g.owner.id === this.myId) this.ui.note(`${by.name} destroyed your ${g.name}`);
   }
 };

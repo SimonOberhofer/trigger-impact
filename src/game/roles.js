@@ -11,7 +11,7 @@ import { lifeOf } from './loadout.js';
  * marked  everybody knows where they are
  */
 const ROLES = {
-  infected: { name: 'Infected', gear: { pri: 'knife', t1: 'dagger', t2: 'dash' }, speed: 1.16, traits: { plates: 0, heft: 0.35 }, tough: () => 240 },
+  infected: { name: 'Infected', gear: { pri: 'knife', t1: 'dagger', ab: 'dash' }, speed: 1.16, traits: { plates: 0, heft: 0.35 }, tough: () => 240 },
   juggernaut: {
     name: 'Juggernaut',
     gear: { pri: 'm249' },

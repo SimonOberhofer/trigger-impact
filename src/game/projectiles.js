@@ -20,6 +20,8 @@ const BANG = {
   r: ['boom'],
   s: ['slam'],
   a: ['strike'],
+  mine: ['mine', 0.8],
+  trap: ['frag', 1, 0.9],
   bomb: ['strike', 1.1, 0.8]
 };
 /** metres from the body in which a grenade can be caught, for whoever throws it back; the host is less strict because of the way there */
@@ -356,6 +358,7 @@ export const Projectiles = {
     this.boomLook(p, ty);
     this.replay.note({ k: 'boom', id: by, ty, p: r3(p) });
     if (B.leaves) this.addArea(B.leaves, p, by);
+    if (this.isHost && B.sets && this.phase === 'play') this.addGadget(B.sets, this.players.get(by), this.restAt(p), rnd(6.283));
     if (this.isHost && B.dazzle) this.dazzle(p, this.players.get(by), B.dazzle);
     if (this.isHost && B.stun) this.stunAll(p, this.players.get(by), B.stun);
     if (this.isHost && B.lies && this.phase === 'play') this.addPick(B.cause, this.dropSpot(p), B.lies, -1, { b: by });

@@ -131,6 +131,7 @@ export class Bot {
       gy: 0,
       t1: rnd(6, 16), // until it thinks of throwing again
       t2: rnd(3, 12),
+      ab: rnd(3, 12),
       wait: rnd(2, 5), // before it thinks of its streaks
       nade: null, // what the free hand is about to throw, see lobs()
       back: null, // what it is about to send back, see returns()
@@ -283,7 +284,7 @@ export class Bot {
     const { body, keys } = this,
       eye = body.eye(),
       I = keys.want();
-    for (const k of [...TIMERS, 't1', 't2']) this[k] -= dt;
+    for (const k of [...TIMERS, 't1', 't2', 'ab']) this[k] -= dt;
     if (this.think <= 0) {
       this.think = 0.12 + rnd(0.06);
       this.perceive(eye);
@@ -357,9 +358,9 @@ export class Bot {
       const c = chestOf(q.s),
         d = c.distanceTo(me),
         a = Math.abs(angDiff(this.body.yaw, yawTo(me, c)));
-      if (d > 70 || (a > 1.25 && d > 7 && this.tgt !== q && !(G.now() - q.spotT < 700 && d < 30))) continue;
+      if (d > (q.G?.seen || 70) || (a > 1.25 && d > 7 && this.tgt !== q && !(G.now() - q.spotT < 700 && d < 30))) continue;
       if (!G.inSight(eye, c) && !G.inSight(eye, headOf(q.s))) continue;
-      const s = d * (this.tgt === q ? 0.65 : 1) * (1 + a * 0.3) * (q.gadget ? 1.6 : 1);
+      const s = d * (this.tgt === q ? 0.65 : 1) * (1 + a * 0.3) * (q.gadget ? (q.G.seen ? 4 : 1.6) : 1);
       if (s < bs) {
         bs = s;
         best = q;
@@ -380,9 +381,9 @@ export class Bot {
     this.tgt = best;
     const q = best || G.lastHitter(p, 1);
     if (q) return this.remember(q);
-    for (const q of p.traits.mark || p.traits.sense ? G.players.values() : []) {
+    for (const q of p.tags.size || p.traits.sense ? G.players.values() : []) {
       if (!q.alive || !G.enemy(p, q)) continue;
-      if (p.traits.mark && tagged(G, p, q)) return this.remember(q);
+      if (tagged(G, p, q)) return this.remember(q);
       // it knows that somebody aims at it, but not from where
       if (p.traits.sense && !this.mem && aimsAt(G, q, p)) return (this.mem = { p: this.around(q.s.p, VAGUE['']), t: G.time });
     }
@@ -582,7 +583,7 @@ export class Bot {
   }
   wants(u, T, d) {
     if (this.G.airspace(this.p, u)) return false;
-    if (u === 'uav' || u === 'jam') return !T; // nobody looks at a phone in a fight
+    if (u === 'uav' || u === 'jam' || u === 'pulse') return !T; // nobody looks at a phone in a fight, and whoever is in front of it needs no pulse
     if (u === 'ammo') return (this.body.need > 0.5 || ['t1', 't2'].every(k => this.body.bag[k] < 0.5)) && (!T || d > 12);
     if (u === 'drive') return T && d < 26;
     if (u === 'slam') return T && d < 6.5 && this.mv.grounded;

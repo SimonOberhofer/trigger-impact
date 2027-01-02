@@ -270,7 +270,6 @@ export class Player {
     this.coreT = 0; // seconds left of the Impact Core
     this.astray = 0; // host: seconds outside of the map
     this.away = null; // and what everybody knows of it: until when to come back, see stray() in impact.js
-    this.pulseT = 0; // no pulse until then
     this.plateT = 0; // the last plate put in by hand
     this.supplyT = 0; // a hit with a grenade recharges it again from then on
     this.buf = [];
