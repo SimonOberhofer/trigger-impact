@@ -1,8 +1,8 @@
-// The painted look of a map (`paint` in its theme): brush strokes that lie on the surfaces themselves, never over the finished picture, so that
+// The painted look of the game: brush strokes that lie on the surfaces themselves, never over the finished picture, so that
 // joints, edges, signs and soldiers stay as sharp as without them.
 
-/** shared by every material that can be painted. on: whether the map is, dabs: the picture of DABS */
-export const PAINT = { painted: { value: 0 }, dabs: { value: null } };
+/** shared by every painted material. dabs: the picture of DABS */
+export const PAINT = { dabs: { value: null } };
 
 /**
  * Strokes laid over each other like a painter does it: six layers of dabs, in each of them one per cell of a grid, and the topmost one counts.
@@ -20,7 +20,7 @@ vec2 dab(vec2 uv){ float N=14.,tone=.5,hair=.5; vec2 rag=(vec2(vn(uv*90.,90.),vn
 /** on a surface: `brush(at)` takes a place in metres, already turned flat, and the size of the tile */
 export const BRUSH = `
 #define PAINTED
-uniform float painted; uniform sampler2D dabs;
+uniform sampler2D dabs;
 vec4 brush(vec2 at,float tile){return texture2D(dabs,at/tile);}
 /** what a stroke does to a colour: dark ones are cooler, light ones warmer */
 vec3 stroke(float tone){return mix(vec3(.84,.83,.95),vec3(1.14,1.10,1.0),tone);}`;

@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { PAINT } from './paint.js';
 
 class ScenePass extends Pass {
   constructor(r) {
@@ -72,8 +71,7 @@ class FinalPass extends Pass {
       fcol: { value: new THREE.Color(1, 1, 1) },
       lo: { value: new THREE.Vector3(1, 1, 1) },
       hi: { value: new THREE.Vector3(1, 1, 1) },
-      keep: { value: 0 },
-      painted: PAINT.painted
+      keep: { value: 0 }
     };
     this.q = new FullScreenQuad(
       new THREE.ShaderMaterial({
@@ -81,15 +79,15 @@ class FinalPass extends Pass {
         depthTest: false,
         depthWrite: false,
         vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
-        fragmentShader: `precision highp float;varying vec2 v;uniform sampler2D t,glow;uniform float time,hurt,low,flash,white,expo,scope,dark,film,asp,kill,serum,beat;uniform vec2 sw;uniform vec3 fcol,lo,hi;uniform float keep,painted;
+        fragmentShader: `precision highp float;varying vec2 v;uniform sampler2D t,glow;uniform float time,hurt,low,flash,white,expo,scope,dark,film,asp,kill,serum,beat;uniform vec2 sw;uniform vec3 fcol,lo,hi;uniform float keep;
     vec3 aces(vec3 x){const mat3 a=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777);const mat3 b=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);x=a*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.432951)+.238081);return clamp(b*x,0.,1.);}
     float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
     void main(){vec2 c=v-.5;float r2=dot(c,c);float sd=length(c*vec2(asp,1.))/mix(.5,1.,scope),rimk=scope*smoothstep(.27,.415,sd);float ca=hurt*.008+flash*.004+kill*.004+rimk*.012;vec2 o=c*r2*ca*8.,w=v-c*rimk*.10;vec3 x;x.r=texture2D(t,w+o).r;x.g=texture2D(t,w).g;x.b=texture2D(t,w-o).b;x+=texture2D(glow,w).rgb;
      x=clamp(x,0.,40.);x*=expo*(1.+flash*.8);x+=fcol*flash*.12;x=aces(x*1.35);
      x=mix(x,x*x*(3.-2.*x),.36);float l=dot(x,vec3(.3,.59,.11));x=mix(vec3(l),x,1.06-.65*low);x=mix(x,x*vec3(.95,1.,1.04),(1.-l)*.5);
-     // painted maps keep their colour into the corners, and no shadow is ever quite black
-     x*=1.-r2*mix(.42,.16,painted);x=max(mix(vec3(l),x,1.+.07*painted),0.)+painted*vec3(.009,.008,.017)*(1.-l);
+     // colours reach into the corners, and no shadow is ever quite black
+     x*=1.-r2*.16;x=max(mix(vec3(l),x,1.07),0.)+vec3(.009,.008,.017)*(1.-l);
      // the serum of the Overdrive: gold that seeps in from the edges in fine veins and swells with the heart, under the red so that being hurt stays readable
      if(serum>.0){float s=serum*(1.-film)*(1.-low*.8);vec2 p=c*vec2(asp,1.);float far=r2+(n2(p*4.+time*.12)-.5)*.1,g=smoothstep(.17-.07*s-.03*beat*s,.46,far);
       vec2 q=p*6.+vec2(n2(p*5.+time*.08),n2(p*5.+9.-time*.08))*2.2;float a=1.-abs(n2(q)*2.-1.),b=1.-abs(n2(q*2.3+4.)*2.-1.),vein=(pow(a,34.)*.8+pow(b,24.)*.4)*smoothstep(.16-.05*s,.42,far);
@@ -162,12 +160,12 @@ THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replac
   'max( pow( lightDistance, decayExponent ), 0.01 )',
   'max( pow( lightDistance, decayExponent ), cutoffDistance > 4.0 ? 0.35 : 0.01 )'
 );
-// On a painted map light does not fade out around a round thing, it ends at a line a brush could have drawn. Only what knows `painted` asks for that
+// Light does not fade out around a round thing, it ends at a line a brush could have drawn. Only what is painted asks for that (BRUSH in paint.js)
 THREE.ShaderChunk.lights_physical_pars_fragment = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
   'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );',
   `float dotNL = saturate( dot( geometryNormal, directLight.direction ) );
   #ifdef PAINTED
-  dotNL = mix( dotNL, smoothstep( .06, .34, dotNL ) * .55 + smoothstep( .42, .62, dotNL ) * .4, painted * .75 );
+  dotNL = mix( dotNL, smoothstep( .06, .34, dotNL ) * .55 + smoothstep( .42, .62, dotNL ) * .4, .75 );
   #endif`
 );
 // Light that does not arrive costs nothing: explosion lights are dark most of the time, and half of all faces look away from the

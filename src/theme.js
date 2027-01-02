@@ -26,24 +26,24 @@ export const LIGHTS = { glow: 'glowCol', lamp: 'lampCol' };
 
 /**
  * Every texture a map can put on a slot, and all that follows from it: `kind` and `bump` for its look (see surfaces.js), `sound` for steps and hits,
- * and it always has one, so that whatever looks like a thing is heard as that thing; `clear` for a liquid one can see through, `grain` for one that runs along whatever is made of it: in its picture along `u` or `v`; `block`: how wide and high one board or slab of it is in metres, so that a thing is made of whole ones, `bond` when its rows are shifted, `grows` for what sprouts from it (flora.js), `fine`: how much of the fine grain shows up close, 1 unless it says so, `worn` the same for rubbed edges, `shine`: how polished it is where one walks on it, so that it mirrors the room. What looks alike but sounds different is an entry each with the same `kind`.
+ * and it always has one, so that whatever looks like a thing is heard as that thing; `clear` for a liquid one can see through, `grain` for one that runs along whatever is made of it: in its picture along `u` or `v`; `block`: how wide and high one board or slab of it is in metres, so that a thing is made of whole ones, `bond` when its rows are shifted, `grows` for what sprouts from it (flora.js), `shine`: how polished it is where one walks on it, so that it mirrors the room. What looks alike but sounds different is an entry each with the same `kind`.
  */
 export const MATERIALS = {
   brick: { kind: 0, bump: 3, sound: 'stone', block: [2, 1], bond: true },
   tile: { kind: 1, bump: 2.4, sound: 'stone', block: [2, 2] },
-  copper: { kind: 2, bump: 3, sound: 'metal', block: [2, 1], fine: 0.5 },
-  cast: { kind: 3, bump: 3, sound: 'metal', fine: 0.7 },
+  copper: { kind: 2, bump: 3, sound: 'metal', block: [2, 1] },
+  cast: { kind: 3, bump: 3, sound: 'metal' },
   rock: { kind: 4, bump: 3.2, sound: 'stone' },
   // smooth and a little shiny: sheet metal painted or bare, cloth and cushions, smoothed stone, lacquered wood, a pane
-  enamel: { kind: 5, bump: 3, sound: 'metal', fine: 0.35 },
-  fabric: { kind: 27, bump: 2, sound: 'soft', fine: 0.5 },
+  enamel: { kind: 5, bump: 3, sound: 'metal' },
+  fabric: { kind: 27, bump: 2, sound: 'soft' },
   render: { kind: 28, bump: 2.4, sound: 'stone' },
-  lacquer: { kind: 5, bump: 3, sound: 'wood', fine: 0.35 },
-  pane: { kind: 5, bump: 3, sound: 'glass', fine: 0, worn: 0 },
+  lacquer: { kind: 5, bump: 3, sound: 'wood' },
+  pane: { kind: 5, bump: 3, sound: 'glass' },
   concrete: { kind: 6, bump: 2.2, sound: 'stone', block: [4, 2] },
-  ribbed: { kind: 7, bump: 5, sound: 'metal', fine: 0.5 },
+  ribbed: { kind: 7, bump: 5, sound: 'metal' },
   asphalt: { kind: 8, bump: 2.6, sound: 'stone' },
-  plate: { kind: 9, bump: 2.6, sound: 'metal', block: [2, 2], fine: 0.5 },
+  plate: { kind: 9, bump: 2.6, sound: 'metal', block: [2, 2] },
   grass: { kind: 10, bump: 4, sound: 'soft', grows: 'blades' },
   planks: { kind: 11, bump: 3, sound: 'wood', block: [4, 1 / 3], grain: 'u' },
   leaves: { kind: 12, bump: 3, sound: 'soft', grows: 'leaves' },
@@ -54,18 +54,18 @@ export const MATERIALS = {
   facade: { kind: 16, bump: 2.4, sound: 'stone' },
   pavers: { kind: 17, bump: 3, sound: 'stone', block: [1, 2 / 3], bond: true },
   // one dull coat of paint: on a wall, on boards, on metal, and felt
-  gypsum: { kind: 18, bump: 0.6, sound: 'stone', fine: 0.6 },
-  board: { kind: 18, bump: 0.6, sound: 'wood', fine: 0.6 },
-  sheet: { kind: 18, bump: 0.6, sound: 'metal', fine: 0.5 },
-  felt: { kind: 18, bump: 0.6, sound: 'soft', fine: 0.5 },
-  marble: { kind: 19, bump: 1.2, sound: 'stone', block: [2, 2], bond: true, fine: 0.4, shine: 0.85 },
+  gypsum: { kind: 18, bump: 0.6, sound: 'stone' },
+  board: { kind: 18, bump: 0.6, sound: 'wood' },
+  sheet: { kind: 18, bump: 0.6, sound: 'metal' },
+  felt: { kind: 18, bump: 0.6, sound: 'soft' },
+  marble: { kind: 19, bump: 1.2, sound: 'stone', block: [2, 2], bond: true, shine: 0.85 },
   bark: { kind: 20, bump: 1.6, sound: 'wood', grain: 'v' },
   siding: { kind: 21, bump: 2.6, sound: 'wood', block: [4, 0.2] },
   shingle: { kind: 22, bump: 3, sound: 'stone', block: [0.4, 1 / 3], bond: true },
   pool: { kind: 23, bump: 1.1, sound: 'water', clear: true },
-  deck: { kind: 24, bump: 2, sound: 'metal', block: [2, 2], bond: true, fine: 0.4, shine: 0.6 },
+  deck: { kind: 24, bump: 2, sound: 'metal', block: [2, 2], bond: true, shine: 0.6 },
   /** rows of books, one every half metre: boards belong at multiples of that */
-  books: { kind: 25, bump: 3, sound: 'wood', fine: 0.4 },
+  books: { kind: 25, bump: 3, sound: 'wood' },
   straw: { kind: 26, bump: 1.4, sound: 'soft' }
 };
 
@@ -231,8 +231,8 @@ const THEME = {
   windowCol: [2.2, 1.5, 0.8],
   /** what stands on the horizon, see LANDS in backdrop.js: islands, gardens, mountains, mesas, city, harbour, town or null */
   land: 'islands',
-  /** 1: the map looks painted, see paint.js. Its `pal` is then taken as it is written, and may be as colourful as it likes */
-  paint: 0,
+  /** the colour of what lies in the shade, as a factor on its brightness: that of the sky opposite the sun */
+  shade: [0.9, 0.9, 1.2],
   /** how much of the open ground is under puddles, 0 to 1 */
   wet: 0,
   /** how many windows out there have a light on: 0 by day, 1 in the evening */

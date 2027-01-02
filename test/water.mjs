@@ -1,4 +1,5 @@
 // node test/water.mjs   wading, splashing and shooting into water, and airstrikes and supply drops through the open roof of Gallery, and what a waterfall sounds like
+import { STREAKS } from '../src/weapons/data.js';
 import { open, ok } from './_page.mjs';
 const { b, p } = await open({ w: 480, h: 270, settings: { bots: 1, map: 'canals', quality: 'low' } });
 const start = () =>
@@ -108,7 +109,7 @@ const roof = await p.evaluate(() => {
 ok(roof.sky, 'open sky above the floor of Gallery');
 ok(roof.top < 7.6, `nobody gets out through the roof, feet no higher than ${roof.top.toFixed(1)} m`);
 ok(roof.spot, 'below the upper floor it finds the nearest open spot');
-ok(roof.shells === 32 && roof.inside > 16, `${roof.inside} of ${roof.shells} shells come through the roof`);
+ok(roof.shells === 4 * STREAKS.strike.shells && roof.inside > roof.shells / 2, `${roof.inside} of ${roof.shells} shells come through the roof`);
 
 const fall = await p.evaluate(() => {
   const { world: W, sound: S } = NG,

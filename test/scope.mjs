@@ -79,9 +79,12 @@ for (const [gun, key] of [
   await run(p, 1 / 60, still + `NG.input.edge.add('M0')`, false);
   const flash = await look();
   await run(p, 0.35, still, false);
-  const after = await look(),
+  // the shot moves whoever fires it, and the view with them: what hangs in the air is what is gone once it is cleared
+  const after = await look();
+  await p.evaluate(() => NG.fx.clear());
+  const clear = await look(),
     white = share(flash, v => v > 245) - share(before, v => v > 245),
-    left = share(after, (v, i) => Math.abs(v - before[i]) > 40);
+    left = share(after, (v, i) => Math.abs(v - clear[i]) > 40);
   ok(white < 0.1, `${gun}: the shot whites out ${(white * 100).toFixed(1)} % of the view`);
   ok(left < 0.12, `${gun}: a moment later ${(left * 100).toFixed(1)} % of the view is still covered`);
 }
