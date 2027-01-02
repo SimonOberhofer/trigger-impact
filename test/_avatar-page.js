@@ -9,6 +9,7 @@ import { WEAPONS } from '../src/weapons/data.js';
 import { wristAt } from '../src/weapons/hands.js';
 import { headOf } from '../src/game/player.js';
 import { MOVE } from '../src/physics.js';
+import { climbAt } from '../src/climb.js';
 import { V } from '../src/util.js';
 
 const c = document.createElement('canvas');
@@ -66,6 +67,26 @@ window.sheet = (cells, cols, w, h) => {
     gl.render(scene, cam);
     a.dispose();
   });
+};
+/** over the edge of a roof, up to the share `u` of the way, coming from the rope; whole: seconds for all of it */
+const roof = new THREE.Mesh(new THREE.BoxGeometry(4, 2.1, 2), new THREE.MeshStandardMaterial({ color: 0xb9a98c, roughness: 0.9 }));
+window.climb = (a, s, u, whole = 1.15, each) => {
+  const at = V(0, 2.1, 0.3),
+    n = V(0, 0, 1);
+  scene.add(roof);
+  roof.position.set(0, 1.05, -0.7);
+  for (let t = -0.3; t <= u * whole; t += 1 / 60) {
+    const k = Math.max(0, t / whole),
+      c = climbAt(Math.min(1, k)),
+      y = at.y - c.down + Math.min(0, t) * 5;
+    s.v.set(0, (y - s.p.y) * 60, 0);
+    s.p.set(0, y, at.z + c.out - Math.min(0, t) * 1.5);
+    Object.assign(s, { crouch: c.crouch, grounded: k >= 1 });
+    a.holdRope(t < 0);
+    a.climb = t >= 0 && k < 1 ? { at, n, u: k } : null;
+    a.update(1 / 60, s);
+    each?.(k);
+  }
 };
 /** numbers instead of pictures: hands that miss the weapon, a head away from where shots hit it, soles below the floor */
 window.check = (ids, states) => {

@@ -15,6 +15,7 @@ import { clipTime, kindle } from './weapons/clips.js';
 import { JOINTS, SLACK, elbowOf, hingeOf, jointOf, outside, relax, settle, shortest, swing, within } from './rig.js';
 import { V, angDiff, clamp, damp, ease, lerp, rnd, times, smooth, Spring } from './util.js';
 import { Blend, Follow, sway } from './motion.js';
+import { awayAt, climbAt, firmAt, footAt, gazeAt, handOf, handOn, leanAt } from './climb.js';
 
 const /** ankle above the ground with the sole flat */
   ANKLE = 0.076,
@@ -115,6 +116,8 @@ const AIR = {
 };
 /** the most a shoulder comes out towards a hand that is too far away */
 const SHRUG = 0.03;
+/** where a weapon hangs while both hands are needed, as `low` in avatar/holds.js: muzzle down at the right side */
+const SLUNG = [0.27, -0.02, 0.13, -1.35, -0.15, 0.1];
 /**
  * Taking aim is one movement of the whole body, not of the weapon alone: the knees give and the weight goes forward, the stock comes into the
  * shoulder, the muzzle follows, and last the head goes down to the sight. From when to when, as a share of the whole; back it goes the other
@@ -211,6 +214,8 @@ export class Avatar {
     this.hands = Object.fromEntries(
       ['L', 'R'].map(n => [n, { p: V(), q: new THREE.Quaternion(), fingers: Array(21).fill(0), shown: Array(21).fill(99) }])
     );
+    this.climb = null; // { at, n, u } while it gets over an edge, see climbing()
+    this.over = { k: 0, away: 0, u: 0, at: V(), n: V(), look: 0, lean: [], foot: [], hands: { [-1]: handOf(), 1: handOf() } };
     this.setGun('m4');
     this.setColor(color);
     this.phase = rnd(6);
@@ -424,6 +429,34 @@ export class Avatar {
     this.b.hdL.updateWorldMatrix(true, false);
     return V(0.03, 0.03, 0).applyMatrix4(this.b.hdL.matrixWorld);
   }
+  /**
+   * On the way over an edge, `c` as in climb.js with its share of the way `u`, or null. Everything the body does then goes by `this.over`: k, how much of it
+   * is climbing, which fades when somebody lets go halfway
+   */
+  climbing(c, dt, s) {
+    const O = this.over;
+    if (c) Object.assign(O, { at: c.at, n: c.n, u: c.u });
+    O.k = c ? Math.max(firmAt(c.u), O.k - dt * 7) : Math.max(0, O.k - dt * 7);
+    O.away = c ? awayAt(c.u) : Math.max(0, O.away - dt * 5);
+    for (const side of [-1, 1]) {
+      const h = O.hands[side];
+      if (c) handOn(c, side, c.u, HAND, h);
+      else h.k = Math.max(0, h.k - dt * 7);
+    }
+    if (O.k < 0.001) return s;
+    // the body faces the wall, and the head looks after the hands
+    const turn = angDiff(s.yaw, Math.atan2(O.n.x, O.n.z));
+    O.look = -turn * O.k;
+    return {
+      ...s,
+      yaw: s.yaw + turn * O.k,
+      pitch: lerp(s.pitch, gazeAt(O.u) * 0.7, O.k),
+      grounded: s.grounded || (!!c && O.u > 0.6),
+      sliding: false,
+      sprint: false,
+      ads: false
+    };
+  }
   /** a swing of the knife: `s` as in a `slap` event */
   slash(s) {
     if (this.next) this.setGun(this.next);
@@ -511,6 +544,8 @@ export class Avatar {
     this.g.userData.stands = STANDS;
     this.debris = null;
     this.broken = this.roped = false;
+    this.climb = null;
+    this.over.k = this.over.away = 0;
     this.dress();
     for (const s of this.springs) s.reset();
     for (const f of [this.tip, this.lag]) f.set([0, 0]);
@@ -550,6 +585,7 @@ export class Avatar {
     this.t += dt;
     this.hot = Math.max(0, this.hot - dt);
     if (this.act !== (s.act || 0)) this.follow(s.act || 0);
+    s = this.climbing(this.climb, dt, s);
     this.action.step(dt, this.gun, s.pitch * 0.65);
     for (const q of this.springs) q.step(Math.min(dt, 0.05));
     const S = this.st,
@@ -648,7 +684,10 @@ export class Avatar {
       shift = sway(this.t * 0.6, this.seed + 2) + S.calm * 1.5 * Math.tanh(3 * Math.sin(this.t * 0.16 + this.seed * 7));
     const [ahead, aside] = this.tip.x;
     const brace = (hold.free ? 1 - S.calm : S.body) * (1 - S.sprint) * (1 - S.slide) * (1 - S.air); // behind the sight, or on guard with a knife
+    const O = this.over,
+      [lean, behind] = O.k ? leanAt(O.u, O.lean) : [0, 0];
     this.lean = 0.06 + 0.035 * brace + 0.16 * S.sprint + 0.1 * S.crouch - 0.5 * S.slide - (S.lz * 0.008 + ahead) * (1 - S.slide);
+    this.lean = lerp(this.lean, lean, O.k);
     // running throws the weight from one leg to the other, a bend is taken leaning in
     const roll = -S.lx * 0.016 - aside + S.turn * S.spd * 0.0016 * k - Math.sin(ph) * 0.03 * S.sprint * k,
       // the arms and the shoulders go against the legs: 1 when the left foot is in front, and the right arm with it
@@ -657,7 +696,7 @@ export class Avatar {
       bob = Math.cos(ph * 2 + 0.55) * (0.016 + 0.014 * S.sprint) * k * (1 - 0.55 * S.crouch),
       sink = Math.hypot(...this.tip.x) * 0.3 * (1 - S.slide), // knees give when it starts, stops or turns back
       y = 0.92 - 0.42 * S.crouch - 0.1 * S.slide + bob + dip * 0.7 - sink - (0.014 * brace + 0.012 * this.push) * (1 - S.crouch),
-      z = 0.02 + 0.1 * S.crouch - 0.015 * brace * stand;
+      z = lerp(0.02 + 0.1 * S.crouch - 0.015 * brace * stand, behind, O.k);
     const P = this.b.pelvis,
       C = this.b.chest;
     this.swing = swing;
@@ -714,7 +753,8 @@ export class Avatar {
       S.legs = clamp(angDiff(s.yaw, F.yaw), -1.3, 1.3);
     }
     // turning back on the spot the way goes through nothing: the feet come together there instead of changing places
-    const speed = Math.max(Math.hypot(S.lx, S.lz), S.spd, 0.01),
+    const O = this.over,
+      speed = Math.max(Math.hypot(S.lx, S.lz), S.spd, 0.01),
       dx = S.lx / speed,
       dz = S.lz / speed,
       back = ease(S, 'back', this.reverse ? -1 : 1, 14, dt),
@@ -797,6 +837,18 @@ export class Avatar {
       } else f.v.set(0, 0, 0);
       f.p.copy(t);
       f.at = this.t;
+      if (O.k) {
+        const [x, up, far, toes] = footAt(n, O.u, O.foot);
+        t.lerp(
+          V(O.at.x - s.p.x, O.at.y + up - s.p.y, O.at.z - s.p.z)
+            .addScaledVector(O.n, far)
+            .applyAxisAngle(Y, -s.yaw)
+            .add(V(x, 0, 0)),
+          O.k
+        );
+        pitch = lerp(pitch, (toes * Math.PI) / 180, O.k);
+        out = lerp(out, w * -0.12, O.k);
+      }
       const pole = put(w * (0.16 + 0.12 * cr) + (right ? 0.1 : 0) * (1 - S.go), 0.12, -1);
       if (!right) pole.lerp(V(-0.8, 0.75, -0.5), S.slide);
       const ankle = ik(hip, t, pole, THIGH, SHIN, this.b['th' + n], this.b['sh' + n], -1),
@@ -883,6 +935,9 @@ export class Avatar {
     p.add(butt.clone().applyQuaternion(q));
     q.multiply(q1.setFromAxisAngle(X, clamp(this.up.x, -0.06, 0.5)));
     p.add(butt.setZ(kick - h.butt).applyQuaternion(q));
+    // out of the way on its sling while both hands are needed
+    const { away } = this.over;
+    if (away) lead(SLUNG, away, 0);
     // what the running clip does with it
     const o = A.gun;
     p.add(V(o[0], o[1], o[2]).applyQuaternion(q));
@@ -908,7 +963,7 @@ export class Avatar {
     // it sits on the chest: leaning, swinging and nodding go through to it, the neck only takes back a part
     turned(
       s.pitch * 0.78 - clamp(this.hx.x, -0.9, 0.9) - 0.3 * work - this.action.arm.look - 0.1 * near + (this.nod - this.lean * 0.4) * loose,
-      0.12 * work + idle * 0.3 * (0.4 + S.calm) + this.swing * loose,
+      0.12 * work + idle * 0.3 * (0.4 + S.calm) + this.swing * loose + (this.over.k && this.over.look * 0.6),
       clamp(this.hz.x, -0.7, 0.7) - 0.17 * near + this.roll * loose,
       H.quaternion
     );
@@ -951,7 +1006,7 @@ export class Avatar {
    * weapon points where the soldier looks, whatever that means for the wrist
    */
   yieldTo(dt, s) {
-    const free = this.gid === 'knife' ? 1 : 1 - this.st.aim * (1 - this.action.work),
+    const free = (this.gid === 'knife' ? 1 : 1 - this.st.aim * (1 - this.action.work)) * (1 - this.over.hands[1].k),
       hand = this.hands.R,
       G = this.gunH;
     this.give = free * 25; // what the wrist does not have to do on its own
@@ -1058,6 +1113,15 @@ export class Avatar {
         if (A.arm.cut) this.goL.cut(A.arm.on ? 26 : 18);
         this.goL.step(p, q, dt);
       }
+      // on the edge, as it is in the world
+      const E = this.over.hands[w],
+        held = E.k;
+      if (held > 0.004) {
+        const turn = q1.setFromAxisAngle(Y, -s.yaw);
+        p.lerp(V().copy(E.p).sub(s.p).applyQuaternion(turn), held);
+        q.slerp(q2.copy(turn).multiply(E.q), held);
+        elbow.lerp(V(w * 0.7, -0.6, 0.5), held);
+      }
       // on the way to the belt or anywhere else it goes around the body, not through it
       if (!right && (A.moved & 1 || A.arm.k > 0.01)) outside(p, C.as);
       // the shoulder follows when the arm is too short
@@ -1075,7 +1139,7 @@ export class Avatar {
         G.updateMatrix();
         p.addScaledVector(way, -bring);
         goal.addScaledVector(way, -bring);
-      } else if (!right && A.arm.k > 0.01) {
+      } else if (held > 0.01 || (!right && A.arm.k > 0.01)) {
         // a hand without a weapon stays where the arm still gets to
         const far = Math.max(0, over - out - (UPPER + FORE) * 0.045);
         p.addScaledVector(way, -far);
@@ -1083,7 +1147,7 @@ export class Avatar {
       }
       elbow.lerp(V(w * 0.3, -0.5, 1), run); // behind the body while the arms swing
       // the elbow swings round, it does not jump from one side of the arm to the other
-      const off = right ? 0 : Math.max(A.arm.k, free),
+      const off = Math.max(held, right ? 0 : Math.max(A.arm.k, free)),
         slack = A.moved & (right ? 2 : 1) ? 60 : SLACK + (right ? 30 * S.aim * Math.abs(s.pitch) : 15 * A.work),
         to = elbowOf(w, sh, goal, q, elbow, UPPER, FORE, C.as, hand.e, off < 0.5 ? slack + (right ? this.give : 0) : 0),
         e = (hand.e = hand.e ? swing(hand.e, to, sh, goal, 1 - Math.exp(-18 * dt), 16 * dt) : to);
@@ -1128,6 +1192,7 @@ export class Avatar {
         if (A.arm.k > 0.3) P = it?.pose || (A.arm.fist ? POSES.fist : POSES.open);
         if (it?.above && P === it.pose) P = tapping(it, A.arm.thumb, this.t);
       }
+      if (held > 0.4) P = E.pose;
       this.bend(n, P, hand, k);
     }
     this.hold(A.arm.held, A.arm.lit);

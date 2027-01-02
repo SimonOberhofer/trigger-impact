@@ -7,6 +7,7 @@ import { POSES, aimArm, anchors, buildHand, poseHand, trackFingers, trackHand, w
 import { CARRY, carry, putIn, tapping } from './carry.js';
 import { WEAPONS, FLASHCOL, HEAVY } from './data.js';
 import { wayOf } from './hold.js';
+import { awayAt, handOf, handOn } from '../climb.js';
 import { FEEL, FLASH, flames } from './feel.js';
 import { caseMat, caseShape } from '../litter.js';
 import { POCKET, PUT, WORN, clipOf, gripAt, heldAt, inHand, kindle, litAt, reached, thumbAt, touches, track, Z } from './clips.js';
@@ -152,7 +153,8 @@ export class ViewModel extends HandClock {
     this.rise = new Follow(3); // on its way to the eye: where it is, how it is turned, how near
     this.goL = new Blend();
     this.goR = new Blend();
-    this.apart = 0; // how far the free hand is away from the weapon
+    this.apart = this.apartR = 0; // how far the free hand is away from the weapon, and the other one
+    this.edge = { [-1]: handOf(), 1: handOf() }; // where they lie on the edge while climbing, see onEdge()
     this.bent = { [-1]: { elbow: null, ease: new THREE.Quaternion() }, 1: { elbow: null, ease: new THREE.Quaternion() } }; // see freeArm()
     this.stash = null; // what it still has to put away, because something else came up
     this.shown = '';
@@ -466,8 +468,8 @@ export class ViewModel extends HandClock {
     return pose;
   }
   /** the free hand throws the hook and holds on to its rope. rope: whether there is one; a clip goes first */
-  holdRope(dt, rope, pose) {
-    const on = !!rope && !this.main,
+  holdRope(dt, { rope, climb }, pose) {
+    const on = !!rope && !this.main && !climb,
       c = clipOf(this.id, 'hook');
     if (on !== this.roped) this.goL.cut(on ? 30 : 17);
     this.roped = on;
@@ -475,6 +477,24 @@ export class ViewModel extends HandClock {
     this.ropeT += dt;
     pose.cam = track(c.cam, Math.min(1, this.ropeT / c.dur), [...Z]);
     pose.fist = true;
+  }
+  /** climbing: both hands lie on the edge as it is in the world, and each comes back to the weapon when it is done there. climb: { at, n, u }, see climb.js */
+  onEdge({ climb }) {
+    for (const side of [-1, 1]) {
+      const e = this.edge[side],
+        on = !!climb && handOn(climb, side, climb.u, 1, e).k > 0.5;
+      if (on !== !!e.on) (side > 0 ? this.goR : this.goL).cut(on ? 30 : 15, on ? 200 : undefined);
+      e.on = on;
+      if (!on) continue;
+      // from the world into the picture of the hands, the way back from ropeWorld()
+      const cam = this.R.camera,
+        k = Math.tan((cam.fov * D) / 2) / Math.tan((this.R.vmCamera.fov * D) / 2),
+        back = cam.quaternion.clone().invert();
+      e.p.sub(cam.position).applyQuaternion(back);
+      e.p.x /= k;
+      e.p.y /= k;
+      e.q.premultiply(back);
+    }
   }
   /** the middle of the free fist in the world, corrected like muzzleWorld(), or null while it holds no rope */
   ropeWorld(cam) {
@@ -492,7 +512,8 @@ export class ViewModel extends HandClock {
     this.ads = s.ads;
     const m = this.m,
       pose = this.runClips(dt, s.mag);
-    this.holdRope(dt, s.rope, pose);
+    this.holdRope(dt, s, pose);
+    this.onEdge(s);
     if (m.parts.drum) {
       this.drumA = damp(this.drumA, this.drumT, 22, dt);
       m.parts.drum.rotation.z += this.drumA * D;
@@ -630,6 +651,14 @@ export class ViewModel extends HandClock {
       y += rnd(-1, 1) * 0.0012 * q;
       z += 0.012 * q;
     }
+    if (s.climb) {
+      // it drops on its sling, out of the picture, and the right hand brings it back up
+      const a = awayAt(s.climb.u);
+      y -= 0.42 * a;
+      z += 0.1 * a;
+      rx -= 30 * a;
+      rz -= 20 * a;
+    }
     g.position.set(x, y, z);
     g.quaternion.setFromEuler(E.set(rx * D, ry * D, rz * D));
     g.updateMatrix();
@@ -690,9 +719,20 @@ export class ViewModel extends HandClock {
       this.bob.forEach((v, i) => (cam[i] += v));
       this.freeHand(left, cam, 1, pose.grip);
     }
+    for (const [h, side] of [
+      [left, -1],
+      [this.hr, 1]
+    ]) {
+      const e = this.edge[side];
+      if (!e.on) continue;
+      h.position.copy(e.p);
+      h.quaternion.copy(e.q);
+    }
     this.goL.step(left.position, left.quaternion, s.dt);
     this.goR.step(this.hr.position, this.hr.quaternion, s.dt);
-    this.apart = damp(this.apart, cam ? 1 : 0, cam ? 20 : 14, s.dt);
+    const away = cam || this.edge[-1].on;
+    this.apart = damp(this.apart, away ? 1 : 0, away ? 20 : 14, s.dt);
+    this.apartR = damp(this.apartR, this.edge[1].on ? 1 : 0, 14, s.dt);
     // a thing comes into view with the hand from below, not on its way there
     if (pose.hold !== this.shown && pose.hold && !this.main?.on && this.goL.off > 0.12) pose.hold = '';
     this.shown = pose.hold;
@@ -707,7 +747,7 @@ export class ViewModel extends HandClock {
       );
       [-0.36, -0.9, 0.3].forEach((v, i) => (elbow[i] = lerp(elbow[i], v, out)));
     }
-    aimArm(this.hr, free || V(...grip));
+    aimArm(this.hr, (this.apartR < 0.01 && free) || this.freeArm(1, this.hr, V(...grip), this.apartR, s.dt));
     aimArm(left, this.freeArm(-1, left, V(...elbow), this.apart, s.dt));
     const down = V(0, -1, 0).applyQuaternion(this.root.quaternion.clone().invert());
     for (const id in CARRY) {
@@ -809,6 +849,8 @@ export class ViewModel extends HandClock {
         k = smooth(this.apart * 1.6 - 0.3);
       L = L.map((v, i) => lerp(v, P[i], k));
     }
+    if (this.edge[-1].on) L = [...this.edge[-1].pose];
+    if (this.edge[1].on) for (let i = 0; i < R.length; i++) R[i] = this.edge[1].pose[i];
     F.squeeze = damp(F.squeeze, s.trigger && !m.guard ? 1 : 0, 40, dt);
     [2, 9, 7].forEach((v, i) => (R[i] += v * F.squeeze));
     // around something that moves the fingers have to be there at once
