@@ -275,7 +275,7 @@ export class Hud {
         able = ABILITIES[own],
         // a shield that is up fills the slot with what is left of it
         up = key === 'ab' && L.ward,
-        v = up ? clamp(L.ward.hp / able.hp, 0, 0.99) : L.bag[key];
+        v = up ? clamp(L.ward.left, 0, 0.99) : L.bag[key];
       this.cls(id, 'none', !own);
       this.cls(id, 'up', !!up);
       // grenades are counted, an ability says when it is back
