@@ -208,7 +208,6 @@ export class Soldier {
   pickup(k) {
     this.feel('pickup', k.y);
     if (k.y === 'tag') return;
-    if (k.y === 'core') return void this.feel('core');
     if (THROWS[k.y]) {
       const key = this.free(k.y);
       if (key) this.bag[key] = Math.min(1, this.bag[key] + 1);

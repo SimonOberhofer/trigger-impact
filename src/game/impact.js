@@ -1,7 +1,7 @@
 // What hits and blasts do to a body besides the damage, and the abilities as everybody sees them: ropes and dashes.
 // Every machine moves only the bodies it simulates, so a push is felt at once by whoever gets it.
 import { V } from '../util.js';
-import { ABILITIES, BLAST, CORE, STREAKS, WEAPONS } from '../weapons/data.js';
+import { ABILITIES, BLAST, STREAKS, WEAPONS } from '../weapons/data.js';
 import { chestOf, headOf, r2, r3 } from './player.js';
 import { Rope } from './rope.js';
 import { edgeAt } from './edges.js';
@@ -23,7 +23,7 @@ const num = x => Number.isFinite(x);
 
 export const Impact = {
   /** times the usual for everything that b does to a body: the push of blasts, and how long a hit slows */
-  forceOf: b => (b ? b.traits.force * (b.coreT > 0 ? CORE.force : 1) : 1),
+  forceOf: b => b?.traits.force ?? 1,
   /** b has hit p by e.w: see `hit` in WEAPONS. A bullet never pushes: Simon wants nobody moved by a weapon */
   moved(p, b, e) {
     const { slow, halt = 0 } = WEAPONS[e.w]?.hit || {},

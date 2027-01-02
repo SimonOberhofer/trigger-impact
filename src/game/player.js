@@ -267,7 +267,6 @@ export class Player {
     this.tags = new Map(); // whom this player has hit, and until when they show through walls because of it
     this.rushT = 0; // faster until then, after a kill
     this.stunT = 0; // hardly moves until then, because of `stunBy`
-    this.coreT = 0; // seconds left of the Impact Core
     this.astray = 0; // host: seconds outside of the map
     this.trod = null; // host: where it last stood on the map, and the rest for rescue() in impact.js
     this.treadT = this.walled = 0;

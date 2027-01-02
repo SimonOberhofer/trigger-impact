@@ -49,7 +49,8 @@ export const ROUNDS = {
     this.say({ n, ph: 'go', won: null, ...this.rule.fresh.call(this, n) });
     // sweep() has taken away what lay there. `bare`: nothing lies on the map
     this.ammoAt = this.rule.bare ? [] : this.world.map.ammo.map(() => 4);
-    this.heavyAt = this.rule.bare ? 0 : this.matchT + POWER.first;
+    // two rounds with the heavy weapon, two without: the sides change every round, so both get it as often
+    this.heavyAt = this.rule.bare || (n >> 1) % 2 ? 0 : this.matchT + POWER.first;
     this.countdown(3); // spawn protection starts at GO in every round
     // the first time one after the other: where to look from there is some work
     this.roster.forEach((p, i) => {

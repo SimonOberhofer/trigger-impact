@@ -304,31 +304,26 @@ const out = await p
     delete keys.z;
     is(off > 6, 'the second jump kicks off the wall: ' + off.toFixed(1) + ' m/s');
 
-    // ---------- the core in the middle
+    // ---------- the heavy weapon in the middle
     life(me);
-    life(A);
-    place(A, ahead(6));
+    for (const k of [...G.picks.values()]) if (k.y === 'heavy') G.awayPick(k);
     G.soon = null;
-    G.powerN = 1;
     G.heavyAt = G.matchT + 8;
     run(0.1);
-    const told = G.soon?.y === 'core' && G.soon.t > 7;
+    const told = G.soon?.t > 7;
     G.heavyAt = G.matchT;
     run(0.1);
-    const lies = [...G.picks.values()].find(k => k.y === 'core');
+    const lies = [...G.picks.values()].find(k => k.y === 'heavy');
     if (lies) {
       me.s.p.copy(lies.p);
       G.take(me, lies.i);
     } // or somebody stands there already
     place(me, home);
-    L.bag.t1 = 0;
-    run(0.5);
+    run(0.1);
     is(
-      told && !G.soon && me.coreT > 15 && L.bag.t1 > 0.1,
-      'the Impact Core is announced, and grenades come back at once: ' + [told, !!lies, me.coreT.toFixed(1), A.coreT.toFixed(1), L.bag.t1.toFixed(2)]
+      told && !G.soon && G.heavyAt > G.matchT + 90,
+      'the heavy weapon is announced, and the next one is a long time off: ' + [told, !!lies, (G.heavyAt - G.matchT).toFixed(0)]
     );
-    is(G.forceOf(me) > 2 * G.forceOf(B) && G.haste(me, 'm4') > 1, 'whoever has it hits harder and runs faster');
-    me.coreT = 0;
 
     // ---------- off the map, and back
     life(me);

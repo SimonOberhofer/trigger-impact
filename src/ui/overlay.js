@@ -211,9 +211,9 @@ export class Overlay {
       u = this.view.u,
       G = this.game;
     const at = G.soon && G.world.map.heavy,
-      L = [...G.picks.values()].filter(k => ['heavy', 'core', 'crate'].includes(k.y));
+      L = [...G.picks.values()].filter(k => ['heavy', 'crate'].includes(k.y));
     // where the next one comes, with the seconds until then
-    if (at) L.push({ y: G.soon.y, p: at, text: Math.max(0, Math.ceil(G.soon.t)) + ' s' });
+    if (at) L.push({ y: 'heavy', p: at, text: Math.max(0, Math.ceil(G.soon.t)) + ' s' });
     for (const k of L) {
       const q = this.project(k.p.clone().add(V(0, 1.5, 0)));
       if (!q) continue;

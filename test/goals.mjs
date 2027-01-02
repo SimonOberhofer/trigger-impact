@@ -241,7 +241,7 @@ const TESTS = {
     next();
     check(G.ms.n === n + 1 && G.ms.atk !== me.team && !G.projs.length, 'the next round is the other way round');
     check(told('Defend') && side()[1] === `Defend, round ${n + 2}`, `and says so: ${side().join(' | ')}`);
-    check(G.heavyAt > G.matchT, 'it brings its own heavy weapon');
+    check(G.heavyAt > G.matchT === !((G.ms.n >> 1) % 2), 'the heavy weapon comes in two rounds out of four');
     const big = document.getElementById('big');
     G.left = G.mode.time - 20;
     big.textContent = '';

@@ -197,15 +197,8 @@ export const ABILITIES = {
   hook: { name: 'Grapple', type: 'Ability', cd: 20, range: 24, fly: 80, pull: 19, most: 1.7, high: 9, desc: 'A rope pulls you to an edge, and you climb over it. Jump to let go.' },
   dash: { name: 'Dash', type: 'Ability', cd: 6, speed: 17, time: 0.17, desc: 'A burst of speed to where you move, in the air too.' }
 };
-/**
- * What comes to the middle of the map, one after the other, announced `soon` seconds before: the heavy weapon or the Impact Core. first, every: seconds
- * until the first one and after somebody has taken the last. The core makes of whoever takes it, for `dur` seconds: force: times what their blasts
- * and hits do to a body, as in TRAITS, charge: how fast grenades and abilities come back, speed: times the usual one
- */
-export const POWER = { first: 30, every: 50, soon: 10 };
-export const CORE = { name: 'Impact Core', dur: 20, force: 2.4, charge: 5, speed: 1.12 };
-/** what it is called that lies in the middle of the map */
-export const powerName = y => (y === 'core' ? CORE : WEAPONS[HEAVY]).name;
+/** the heavy weapon comes to the middle of the map, announced `soon` seconds before. first, every: seconds until the first one and after it was taken */
+export const POWER = { first: 45, every: 100, soon: 10 };
 /** kills in one life, or zones taken, that earn a streak; one is chosen per tier. A duel stops after the first */
 export const TIERS = [3, 5, 7];
 /** kills for the first one after so many lives without any */

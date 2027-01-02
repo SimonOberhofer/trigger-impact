@@ -243,7 +243,7 @@ export const Host = {
       wait: this.wait,
       next: this.nextIn,
       ts: this.teamScore,
-      pl: this.roster.map(p => ({ ...p.pub(), core: p.coreT, uav: Math.max(0, p.uavT - this.time), jam: Math.max(0, p.jamT - this.time) })),
+      pl: this.roster.map(p => ({ ...p.pub(), uav: Math.max(0, p.uavT - this.time), jam: Math.max(0, p.jamT - this.time) })),
       pk: [...this.picks.values()].map(k => ({ i: k.i, y: k.y, p: r3(k.p), b: k.by, tm: k.team, f: k.fall })),
       gd: this.gadgetState(),
       ar: this.areaState(),

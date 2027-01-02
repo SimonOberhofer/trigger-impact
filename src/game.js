@@ -407,7 +407,6 @@ export class Game {
     if (wet && !p.wet && s.v.y < -3) this.plunge(s.p);
     p.wet = wet;
     this.steps(p, s, speed, dt);
-    p.coreT = Math.max(0, p.coreT - dt);
     if (p.glowT > 0) {
       p.glowT -= dt;
       for (let i = times(60 * dt); i > 0; i--)

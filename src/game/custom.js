@@ -40,7 +40,7 @@ export const CUSTOM = [
     key: 'steps', block: 'Loadout', name: 'Kills for streaks', std: 'usual', not: ['gun', 'fight'],
     list: [['few', '2 3 5', 'Streaks at 2, 3 and 5 kills'], ['usual', TIERS.join(' ')], ['many', '5 10 15', 'Streaks at 5, 10 and 15 kills']]
   },
-  { key: 'heavy', block: 'Loadout', name: 'Power-ups on the map', std: 1, not: ['gun', 'fight'], list: [[1, 'On'], [0, 'Off', 'No power-ups']] },
+  { key: 'heavy', block: 'Loadout', name: 'Heavy weapon on the map', std: 1, not: ['gun', 'fight'], list: [[1, 'On'], [0, 'Off', 'No heavy weapon']] },
 
   {
     key: 'health', block: 'Players', name: 'Health', std: 100,
@@ -160,7 +160,7 @@ export const Custom = {
   allows(id) {
     const c = key => this.custom(key);
     if (c('ban').includes(id)) return false;
-    if (id === HEAVY || id === 'core') return !!c('heavy');
+    if (id === HEAVY) return !!c('heavy');
     if (WEAPONS[id]) return KINDS[c('guns')]?.(WEAPONS[id]) ?? true;
     if (THROWS[id]) return c('nades') === 'all' || c('nades') === ['lethal', 'tactical'][THROWS[id].slot];
     if (PERKS[id]) return !!c('perks');
