@@ -16,11 +16,11 @@ const CELL = 0.3,
 
 /** for every shader that wants to ask: `near(p)` is the distance to the next surface, at most 1.3 m; `shut(p, n)` how much of the sky around it is missing */
 export const SPACE = `
-uniform sampler3D sdf; uniform vec3 sLo,sSize; uniform vec4 feet[${FEET}];
+uniform sampler3D sdf; uniform vec3 sLo,sSize; uniform float deep; uniform vec4 feet[${FEET}];
 float near(vec3 p){return texture(sdf,(p-sLo)/sSize).r*${REACH.toFixed(2)};}
 float shut(vec3 p,vec3 n){
- float o=max(0.,.27-near(p+n*.3))*.95+max(0.,.52-near(p+n*.6))*.5+max(0.,.95-near(p+n*1.1))*.24;
- if(n.y>.5)for(int i=0;i<${FEET};i++){vec4 f=feet[i];if(f.w<=0.)break;vec3 q=p-f.xyz;float h=abs(q.y);if(h<.6){float r=length(q.xz)/f.w;o+=.5*(1.-h/.6)*exp(-r*r*2.6);}}
+ float o=max(0.,.27-near(p+n*.3))*(3.2*deep-2.25)+max(0.,.52-near(p+n*.6))*.5+max(0.,.95-near(p+n*1.1))*.24;
+ if(n.y>.5)for(int i=0;i<${FEET};i++){vec4 f=feet[i];if(f.w<=0.)break;vec3 q=p-f.xyz;float h=abs(q.y);if(h<.6){float r=length(q.xz)/f.w;o+=.5*deep*(1.-h/.6)*exp(-r*r*2.6);}}
  return clamp(o,0.,.8);}`;
 
 export class Space {
@@ -31,6 +31,7 @@ export class Space {
       sdf: { value: null },
       sLo: { value: V() },
       sSize: { value: V(1, 1, 1) },
+      deep: { value: 1 }, // of the theme, see theme.js
       feet: { value: Array.from({ length: FEET }, () => new THREE.Vector4()) },
       roof: { value: roof },
       roofBox: { value: new THREE.Vector4(0, 0, 1, 1) }

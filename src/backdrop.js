@@ -6,8 +6,11 @@ import { NOISE } from './surfaces.js';
 import { V, lerp, rng, smooth } from './util.js';
 
 const SKYFRAG = `precision highp float; varying vec3 vD; uniform float time; uniform vec3 sun; uniform float env,planet,stars,puffs; uniform vec3 kH,kM,kZ,kG,kS,kA,kL,kU; ${NOISE}
-float cl(vec2 p){return fbm(p,256.);}
-float cu(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p,256.);p=p*2.03+7.;a*=.5;}return s;}
+// each finer layer is turned against the one before, or the grid of the noise shows as squares in the clouds
+const mat2 TURN=mat2(1.6,1.2,-1.2,1.6);
+float cu(vec2 p,int n){float s=0.,a=.5;for(int i=0;i<n;i++){s+=a*vn(p,512.);p=TURN*p+7.;a*=.5;}return s;}
+// round heads, as a cloud has them wherever it grows
+float heads(vec2 p){float s=0.,a=.5;for(int i=0;i<3;i++){float v=vn(p,512.)*2.-1.;s+=a*v*v;p=TURN*p+5.;a*=.5;}return s;}
 void main(){ vec3 d=normalize(vD);
  float y=d.y,t=max(y,0.); float s=max(dot(d,sun),0.);
  vec3 c=mix(mix(kH,kM,smoothstep(0.,.3,t)),kZ,smoothstep(.15,.95,t));
@@ -24,12 +27,18 @@ void main(){ vec3 d=normalize(vD);
   float haze=smoothstep(-.02,.42,y);float w=body*mix(.42,.94,haze);c=mix(c,pc+c*.22,w);
   vec2 e=vec2(k.x,k.y/.24);float rr=length(e);float ring=smoothstep(1.28,1.32,rr)*smoothstep(2.15,2.05,rr);ring*=.35+.65*vn(vec2(rr*34.,2.),256.);ring*=1.-.8*smoothstep(.03,.0,abs(rr-1.72));
   if(k.y>0.)ring*=1.-body;c=mix(c,vec3(1.,.80,.60)*(.5+.5*haze),ring*.62*mix(.35,1.,haze));c=mix(c0,c,planet); }
- // high cloud streaks
- if(y>.01){vec2 u=d.xz/(y+.16);float n=cl(u*vec2(1.3,4.2)+vec2(time*.004,40.)+cl(u*1.6+20.)*1.4);float m=smoothstep(.5,.78,n)*smoothstep(.01,.16,y)*smoothstep(1.,.3,y);vec3 cc=mix(kL,kU,pow(s,1.5)*.85+.18);c=mix(c,cc,m*.72);}
- // heaps of cloud: lit where they get thinner towards the sun, dark underneath, lost in the haze at the horizon
- if(y>.015&&puffs>0.){vec2 u=d.xz/(y+.22)*1.15+vec2(time*.006,9.);float n=cu(u+.35*cu(u*2.6)),k=cu(u+.35*cu(u*2.6)+normalize(sun.xz)*.16);
-  float m=smoothstep(.72-.30*puffs,.92-.26*puffs,n+.12*smoothstep(.0,.35,y))*smoothstep(.015,.10,y);float l=clamp((n-k)*3.4+.62,0.,1.);
-  vec3 cc=mix(kL,kU*(1.+.5*pow(s,4.)),l);cc=mix(cc,kH,.55*exp(-y*9.));c=mix(c,cc,m*.94);}
+ // thin veils high up
+ if(y>.01){vec2 u=d.xz/(y+.3);float n=cu(vec2(u.x*.8+u.y*.5,u.y*2.-u.x*1.2)*.9+vec2(time*.004,40.),5);c=mix(c,mix(kM,kU,.55+.3*s*s),smoothstep(.46,.8,n)*smoothstep(.02,.3,y)*.4);}
+ // heaps of cloud, cut into slices from their flat foot upwards: so they have sides, a shade below and a bright crown
+ if(y>.01&&puffs>0.){vec2 out_=d.xz/max(length(d.xz),1e-3),at=d.xz/(y+.24)*1.15+vec2(time*.006,9.)+sun.xz*9.,to=normalize(sun.xz)*.22;
+  float lean=min(length(d.xz)/(y+.24),2.2)*.11,from=.655-.25*puffs,left=1.; vec3 sum=vec3(0.);
+  for(int i=0;i<7;i++){ float h=float(i)/6.; vec2 q=at+out_*lean*h;
+   float big=cu(q,4),knob=heads(q*2.3+h*.35),n=big-knob*.34-h*h*.15,a=smoothstep(from-.12,from+.03,n)*.62;
+   // what stands between here and the sun takes the light away
+   float l=1./(1.+exp(-4.6*(-.16+.5*h+(big-cu(q+to,3)*1.07)*3.-(big-from)*1.2-(knob-.16)*1.6)));
+   sum+=left*a*mix(kL*.58,kU*.92,l); left*=1.-a; }
+  float m=(1.-left),low=smoothstep(.01,.12,y); vec3 cc=sum/max(m,1e-3);
+  cc+=kA*pow(s,8.)*left*.9; cc=mix(cc,kH,.6*exp(-y*8.)); c=mix(c,cc,smoothstep(0.,.95,m)*low);}
  // sun
  c+=kA*1.12*pow(s,40.)*.55+kA*pow(s,7.)*.32; if(env<.5)c+=kA*6.5*smoothstep(.99935,.9997,max(dot(d,sun),0.)); else c+=kA*7.*smoothstep(.985,.995,s);
  gl_FragColor=vec4(c,1.); }`;
