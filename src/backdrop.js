@@ -10,7 +10,7 @@ const SKYFRAG = `precision highp float; varying vec3 vD; uniform float time; uni
 const mat2 TURN=mat2(1.6,1.2,-1.2,1.6);
 float cu(vec2 p,int n){float s=0.,a=.5;for(int i=0;i<n;i++){s+=a*vn(p,512.);p=TURN*p+7.;a*=.5;}return s;}
 // round heads, as a cloud has them wherever it grows
-float heads(vec2 p){float s=0.,a=.5;for(int i=0;i<3;i++){float v=vn(p,512.)*2.-1.;s+=a*v*v;p=TURN*p+5.;a*=.5;}return s;}
+float heads(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){float v=vn(p,512.)*2.-1.;s+=a*v*v;p=TURN*p+5.;a*=.5;}return s;}
 void main(){ vec3 d=normalize(vD);
  float y=d.y,t=max(y,0.); float s=max(dot(d,sun),0.);
  vec3 c=mix(mix(kH,kM,smoothstep(0.,.3,t)),kZ,smoothstep(.15,.95,t));
@@ -33,7 +33,7 @@ void main(){ vec3 d=normalize(vD);
  if(y>.01&&puffs>0.){vec2 out_=d.xz/max(length(d.xz),1e-3),at=d.xz/(y+.24)*1.15+vec2(time*.006,9.)+sun.xz*9.,to=normalize(sun.xz)*.22;
   float lean=min(length(d.xz)/(y+.24),2.2)*.11,from=.655-.25*puffs,left=1.; vec3 sum=vec3(0.);
   for(int i=0;i<7;i++){ float h=float(i)/6.; vec2 q=at+out_*lean*h;
-   float big=cu(q,4),knob=heads(q*2.3+h*.35),n=big-knob*.34-h*h*.15,a=smoothstep(from-.12,from+.03,n)*.62;
+   float big=cu(q,5),knob=heads(q*2.3+h*.35),n=big-knob*.34-h*h*.15,a=smoothstep(from-.07,from+.01,n)*.62;
    // what stands between here and the sun takes the light away
    float l=1./(1.+exp(-4.6*(-.16+.5*h+(big-cu(q+to,3)*1.07)*3.-(big-from)*1.2-(knob-.16)*1.6)));
    sum+=left*a*mix(kL*.58,kU*.92,l); left*=1.-a; }
