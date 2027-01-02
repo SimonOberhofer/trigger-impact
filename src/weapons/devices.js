@@ -105,6 +105,46 @@ export function remoteMesh(glow) {
   for (let i = 0; i < 6; i++) b.box('dark', 0.044, 0.02 - i * 0.008, 0.0066, 0.03, 0.0032, 0.0012, 0.0004);
   return lit(bolts(b, 0.0065, square(0.0635, 0.0385)), 'drone');
 }
+/**
+ * the Pulse: a box with three eyes that look ahead, held by one of its two rubber grips. Its back is for whoever holds it: the scope, and a
+ * button beside the thumb
+ */
+export function pulseMesh(glow) {
+  const [w, h] = SCREENS.pulse.size,
+    b = new Build(glow);
+  b.box('olive', 0, 0, 0, 0.15, 0.094, 0.036, 0.006)
+    .box('dark', 0, 0, 0.019, 0.118, 0.07, 0.008, 0.003)
+    .frame('black', round(w + 0.01, h + 0.01, 0.005), -0.0215, 0.005, 0.001, { x: 0.012 })
+    .frame('dark', round(w + 0.0024, h + 0.0024, 0.003), -0.0219, 0.001, 0.0002, { x: 0.012 })
+    .tube(
+      'dark',
+      [
+        [-0.045, 0.045, 0],
+        [-0.042, 0.063, 0],
+        [0, 0.067, 0],
+        [0.042, 0.063, 0],
+        [0.045, 0.045, 0]
+      ],
+      0.0052,
+      24
+    ) // prettier-ignore
+    .cyl('dark', 0.06, 0.042, -0.006, 0.0058, 0.02, { axis: 'y', b: 0.001, seg: 24 })
+    .cyl('steel', 0.06, 0.06, -0.006, 0.0026, 0.075, { axis: 'y', b: 0.0006, seg: 20 })
+    .cyl('rubber', 0.06, 0.133, -0.006, 0.0045, 0.01, { axis: 'y', b: 0.001, seg: 20 })
+    .cyl('dark', -0.05, 0.022, -0.0185, 0.0085, 0.003, { b: 0.0008, seg: 24 })
+    .cyl('rubber', -0.05, 0.022, -0.0205, 0.0062, 0.004, { b: 0.001, seg: 24 })
+    .box('glow', -0.05, 0.035, -0.0182, 0.008, 0.0018, 0.001, 0.0004);
+  for (const s of [-1, 1]) {
+    b.box('rubber', s * 0.073, 0, 0, 0.014, 0.1, 0.042, 0.005);
+    for (let i = 0; i < 6; i++) b.box('black', s * 0.0802, -0.03 + i * 0.012, 0, 0.0016, 0.005, 0.03, 0.0006);
+  }
+  for (const x of [-0.038, 0, 0.038])
+    b.cyl('steel', x, 0, 0.0215, 0.0175, 0.007, { b: 0.0015, seg: 32 })
+      .cyl('black', x, 0, 0.026, 0.0147, 0.004, { b: 0.001, seg: 32 })
+      .tor('glow', x, 0, 0.0304, 0.0085, 0.0009);
+  b.screen = [w, h, 0.012, 0.0226];
+  return lit(bolts(b, 0.018, square(0.0625, 0.0395)), 'pulse');
+}
 /** the pointer that shows the shells the way: a grip for the fist with a button for the thumb, on top of it the laser */
 export function pointerMesh() {
   const b = new Build(glowMat(9, 0.5, 0.3));

@@ -138,6 +138,7 @@ export const BotArm = {
         .addScaledVector(v, p.distanceTo(eye) / T.speed)
         .add(off);
     if (B.bounce) to.lerp(eye, 0.12); // it rolls on
+    if (T.from) eye = eye.clone().setY(eye.y - T.from[1]);
     return lead(
       eye,
       to,

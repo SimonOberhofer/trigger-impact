@@ -50,7 +50,9 @@ Contacts are safe: a hand on the weapon is worked out from where the weapon is a
   | A throw after letting go of the key  | 0.15 until it flies, 0.5 in all                         |
   | Getting a grenade ready              | 0.85                                                    |
   | A throwing knife                     | 0.5 until it is ready, 0.09 until it flies              |
+  | A mine                               | 0.5 until it is ready, 0.2 until it leaves the hand     |
   | Calling a streak with a device       | 2 to 2.5, the call at 60 %                              |
+  | The Pulse, called close to somebody  | 1.5, the call at 46 %                                   |
   | Something put down, thrown or poured | 1.4 to 1.6                                              |
   | A plate for the vest                 | `PLATES.time`, sticks halfway, clicks at 80 %           |
   | From the pocket into the picture     | 0.3 to 0.4, first key at the belt, second with ease `s` |

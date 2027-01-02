@@ -16,6 +16,7 @@ const CALLS = [
   'mark',
   'crate',
   'sentry',
+  'pulse',
   'super',
   'boost',
   'prime',
@@ -23,9 +24,11 @@ const CALLS = [
   'prime2',
   'throw2',
   'prime3',
-  'throw3'
+  'throw3',
+  'prime4',
+  'throw4'
 ];
-const FREE = [...CALLS.slice(0, 12), 'plate', 'plate2'];
+const FREE = [...CALLS.slice(0, 13), 'plate', 'plate2'];
 /** what the sheets show; `guns` ones have a row per weapon, the others a row per situation */
 const each = (g, state, views, more = '') => views.map(v => `{s:{weapon:'${g}',${state}},view:'${v}'${more}}`),
   SHEETS = {
