@@ -241,6 +241,7 @@ const out = await p
     life(A);
     me.sh = 0;
     L.it.mag = 2;
+    A.sh = 0; // bots change their perks after a death, and with three blue ones the last plate would take it all
     G.damage(A, me, 400, false, 'm4', [0, 0, 1]);
     is(
       me.kit.ab === 'hook' && me.sh === 4 * PLATES.hp && L.it.mag === 30,
@@ -255,7 +256,7 @@ const out = await p
     place(A, ahead(6));
     place(B, ahead(6));
     G.damage(A, me, 10, false, 'm4', [0, 0, 1]);
-    me.sh = 0;
+    me.sh = A.sh = 0;
     G.damage(A, B, 400, false, 'm4', [0, 0, 1]);
     is(me.sh === me.traits.owed * PLATES.hp, 'and whoever of them dies brings plates: ' + me.sh);
 
