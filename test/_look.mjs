@@ -67,14 +67,18 @@ export const look = () => {
         h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
       if (w > 1.5 && h > 3.5) out.push(`overlap ${Math.round(w)}x${Math.round(h)}: ${a.name} and ${b.name}`);
     }
-  // and the icon of a slot in the HUD
+  // the icon of a slot in the HUD stands in its middle, and the key right below it
   for (const i of document.querySelectorAll('#hud :is(.ab, .st .plate) .ic')) {
     const r = i.getBoundingClientRect(),
-      q = i.closest('.ab, .plate').getBoundingClientRect(),
-      x = r.x + r.width / 2 - q.x - q.width / 2,
-      y = r.y + r.height / 2 - q.y - q.height / 2;
-    if (r.width && Math.abs(x) + Math.abs(y) > q.height * 0.05)
-      out.push(`icon not in the middle by ${x.toFixed(1)}, ${y.toFixed(1)}: ${i.closest('[id]').id}`);
+      tile = i.closest('.ab, .plate'),
+      q = tile.getBoundingClientRect(),
+      k = tile.matches('.ab') && tile.querySelector('kbd')?.getBoundingClientRect(),
+      mid = b => b.x + b.width / 2,
+      x = mid(r) - mid(q),
+      aside = k ? mid(k) - mid(r) : 0,
+      name = i.closest('[id]').id;
+    if (r.width && Math.abs(x) > q.width * 0.05) out.push(`icon not in the middle by ${x.toFixed(1)}: ${name}`);
+    if (r.width && k?.width && (Math.abs(aside) > 1 || k.top < r.bottom)) out.push(`key not below the icon, aside by ${aside.toFixed(1)}: ${name}`);
   }
   // the text of a button or a strip stands in its middle: every slanted box with a single line and nothing else in it
   const lines = new Map();

@@ -107,7 +107,7 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, add, xf } = kit,
-      { mass, deck, edging, sill, board, cover, wall, railing, pillar } = parts(kit, {
+      { mass, deck, edging, sill, board, cover, wall, railing, pillar, root } = parts(kit, {
         slab: { b: 0.04, seg: 1.2 },
         foot: { mat: 'floor', h: 0.34, t: 0.05 }
       }),
@@ -363,6 +363,7 @@ export default {
       box(27.03, 11.72 + i * 0.46, 3.4, 0.02, 0.2, [1.2, 0.8, 1.2, 1.2, 0.5][i], i % 2 ? 'lamp' : 'glow', deco);
     }
     const pads = [kit.pad(V(24, P, 1.9), V(17, 4.12, -5.5), 2), kit.pad(V(-24, P, -1.9), V(-17, 4.12, 5.5), 2)];
+    root(56, 35, -1.5);
     return {
       spawns: spawns(
         [

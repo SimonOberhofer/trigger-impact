@@ -219,7 +219,7 @@ To run a script by hand, build with `npm run dev` first. Every test is a script 
     node test/release.mjs            # what goes live (`node build.mjs --site`): starts, plays, logs nothing; `file` for the single file
     node test/parcel.mjs mill        # a map from the other thread is the same as one worked out on the spot
     node test/smooth.mjs             # other players over a bad line: dashes, knockback and ropes without a jump
-    node test/solid.mjs [map]        # nothing is see-through from one side: maps from where people stand, weapons, things and soldiers from all around
+    node test/solid.mjs [map]        # nothing is see-through from one side: maps from where people stand, from their roofs and from outside, weapons, things and soldiers from all around
     node test/geometry.mjs           # broken normals; `floating.mjs` finds loose pieces of weapons, `artifacts.mjs` broken pixels, `hands.mjs` checks every clip and the free hand during a sprint
     node test/hud.mjs                # a match in stills, and the bars beside the score are as long as it says; `solo.mjs`, `feel.mjs`, `guns.mjs` and `pose.mjs` make other pictures to look at
 

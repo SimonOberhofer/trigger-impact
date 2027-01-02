@@ -137,7 +137,7 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow } = kit,
-      { flat, deck, edging, cover, facade, car, wheel, tree, bush, rope } = parts(kit, { seed: 4, slab: { b: 0.03, seg: 1 } }),
+      { flat, deck, edging, cover, facade, car, wheel, tree, bush, rope, root } = parts(kit, { seed: 4, slab: { b: 0.03, seg: 1 } }),
       deco = { solid: false },
       C = { sym: false };
     // ---------- ground: street with pavements, lawns, a path around the houses
@@ -463,6 +463,7 @@ export default {
       glow(x, 0.86, -14.6, 0.2, 0.2, 0.14);
     }
     const pads = [kit.pad(V(22.6, 0, 6.6), V(16.4, R - 0.12, 3), 1.8), kit.pad(V(-22.6, 0, -6.6), V(-16.4, R - 0.12, -3), 1.8)];
+    root(50, 32, -1.5, 'floor');
     return {
       spawns: spawns(
         [
