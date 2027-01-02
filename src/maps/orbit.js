@@ -153,7 +153,7 @@ export default {
       [15, 26.6, -15, 6],
       [-10, 12, -19, -12.6]
     ]) {
-      flat(x0 + 0.8, x1 - 0.8, z0 + 0.8, z1 - 0.8, -0.7, 1.6, 'dark', { seg: 2.4 });
+      flat(x0 + 0.8, x1 - 0.8, z0 + 0.8, z1 - 0.8, -0.6, 1.6, 'dark', { seg: 2.4 });
       rim(x0 - 0.16, x1 + 0.16, z0 - 0.16, z1 + 0.16, -0.4);
       for (const z of [z0, z1]) box((x0 + x1) / 2, -0.62, z, x1 - x0 + 0.3, 0.55, 0.3, 'stone', { b: 0.05, seg: 2 });
       for (const x of [x0, x1]) box(x, -0.62, (z0 + z1) / 2, 0.3, 0.55, z1 - z0 + 0.3, 'stone', { b: 0.05, seg: 2 });
@@ -354,12 +354,13 @@ export default {
     kerb('x', -14.8, 15.2, 18.3);
     // ---------- outside: solar wings, antenna, tanks
     for (const z of [-11, -5]) {
-      box(33.5, R - 0.2, z, 11, 0.12, 4.6, 'paint2', { ...deco, b: 0.03, seg: 2.5, rz: 0.12, rx: 0.3 });
+      box(33.5, R - 0.2, z, 11, 0.12, 4.6, 'paint2', { b: 0.03, seg: 2.5, rz: 0.12, rx: 0.3 });
       for (let i = 0; i < 6; i++)
-        box(28.9 + i * 1.84, R - 0.24 + (i - 2.5) * 0.22, z, 0.08, 0.2, 4.7, 'trim', { ...deco, b: 0.01, seg: 3, rz: 0.12, rx: 0.3 });
-      box(28.2, R - 0.3, z, 3.4, 0.2, 0.2, 'copper', { ...deco, b: 0.02, seg: 3 });
+        box(28.9 + i * 1.84, R - 0.24 + (i - 2.5) * 0.22, z, 0.08, 0.2, 4.7, 'trim', { b: 0.01, seg: 3, rz: 0.12, rx: 0.3 });
+      box(28.9, R - 0.95, z, 0.2, 0.85, 0.2, 'copper', { b: 0.02, seg: 3 });
+      box(28.2, R - 0.3, z, 3.4, 0.2, 0.2, 'copper', { b: 0.02, seg: 3 });
     }
-    cyl(24.4, R, -13, 0.14, 0.1, 2.3, 12, 'trim', deco);
+    cyl(24.4, R, -13, 0.14, 0.1, 2.3, 12, 'trim');
     {
       const g = shell(new THREE.SphereGeometry(1.7, 28, 6, 0, Math.PI * 2, 0, 0.95), 0.05);
       // the dish sits on top of the mast with its middle, the receiver stands on a rod in front of it
@@ -368,11 +369,11 @@ export default {
         ['dark', new THREE.CylinderGeometry(0.03, 0.03, 1.36, 8).translate(0, 1.02, 0)],
         ['dark', new THREE.CylinderGeometry(0.13, 0.09, 0.26, 20).translate(0, 0.36, 0)]
       ])
-        add(xf(q, 23.78, R + 3.62, -13.9, 0.6, Math.PI - 0.7), m, deco);
+        add(xf(q, 23.78, R + 3.62, -13.9, 0.6, Math.PI - 0.7), m);
     }
     for (const x of [-7, -4.6]) {
-      cyl(x, -3.6, -20.1, 1, 1, 4, 20, 'cloth', deco);
-      for (const y of [-3, -0.3]) cyl(x, y, -20.1, 1.02, 1.02, 0.12, 20, 'dark', deco);
+      cyl(x, -3.6, -20.1, 1, 1, 4, 20, 'cloth');
+      for (const y of [-3, -0.3]) cyl(x, y, -20.1, 1.02, 1.02, 0.12, 20, 'dark');
     }
     const pads = [kit.pad(V(10.6, 0, -14), V(4.4, R, -5), 3.2), kit.pad(V(-10.6, 0, 14), V(-4.4, R, 5), 3.2)];
     return {
@@ -380,7 +381,7 @@ export default {
         [
           [24.4, 0, -13, Math.PI / 2, 0],
           [24.6, 0, -5.4, Math.PI / 2, 0],
-          [24.6, R, -4.6, Math.PI / 2, 0],
+          [24.6, R, -4.2, Math.PI / 2, 0],
           [21.5, 0, 4.9, Math.PI / 2, 0],
           [17.4, 0, 4.9, Math.PI / 2, 0],
           [10.4, 0, -17.6, face(10.4, -17.6, 0, -14), 0],

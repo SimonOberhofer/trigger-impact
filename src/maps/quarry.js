@@ -229,8 +229,8 @@ export default {
       [9, 0.07, 'dark'],
       [11.4, 0.32, 'accent']
     ]) {
-      box(0, y, -19.02, 50, h, 0.9, mat, { ...deco, b: 0.01, seg: 4 });
-      box(25.05, y, 0, 0.9, h, 38, mat, { ...deco, b: 0.01, seg: 4 });
+      box(0, y, -19.02, 50, h, 0.9, mat, { b: 0.01, seg: 4 });
+      box(25.05, y, 0, 0.9, h, 38, mat, { b: 0.01, seg: 4 });
     }
     for (const x of [-20, -12.5, -3.5, 5, 13.5, 21]) sconce('x', -18.8, x, 11.2, 1);
     for (const z of [-14, -5, 4, 13]) sconce('z', 24.83, z, 11.2, -1);
@@ -245,7 +245,7 @@ export default {
     {
       const Y = 17,
         Z = -16.1,
-        beam = (x, y, w, h, d, mat, o) => box(x, y, Z, w, h, d, mat, { ...deco, b: 0.04, seg: 2, ...o });
+        beam = (x, y, w, h, d, mat, o) => box(x, y, Z, w, h, d, mat, { b: 0.04, seg: 2, ...o });
       box(22.6, T2 - 0.03, -16.6, 1.6, 0.63, 1.6, 'dark', { b: 0.05, seg: 2 });
       for (const [x, y, z, half] of [
         [22.6, T2 + 0.6, -16.6, 0.55],
@@ -258,11 +258,11 @@ export default {
           box(x, (a.y + b.y - L) / 2, (a.z + b.z) / 2, 0.6, L, 0.42, 'paint', { b: 0.03, seg: 1.6, rx: Math.atan2(b.z - a.z, b.y - a.y) });
         }
         beam(x, Y - 0.5, 0.9, 0.6, 1.9, 'paint');
-        box(x, y, z, 0.8, 0.3, half * 2 + 0.5, 'paint', { ...deco, b: 0.04, seg: 2 });
+        box(x, y, z, 0.8, 0.3, half * 2 + 0.5, 'paint', { b: 0.04, seg: 2 });
       }
       for (const s of [-0.62, 0.62]) {
-        box(14.3, Y, Z + s, 20.4, 1.3, 0.4, 'paint', { ...deco, b: 0.04, seg: 1.6 });
-        for (const y of [0, 1.22]) box(14.3, Y + y - 0.03, Z + s, 20.5, 0.14, 0.62, 'paint', { ...deco, b: 0.03, seg: 2.4 });
+        box(14.3, Y, Z + s, 20.4, 1.3, 0.4, 'paint', { b: 0.04, seg: 1.6 });
+        for (const y of [0, 1.22]) box(14.3, Y + y - 0.03, Z + s, 20.5, 0.14, 0.62, 'paint', { b: 0.03, seg: 2.4 });
         box(14.3, Y + 2.2, Z + s * 1.3, 20.2, 0.07, 0.07, 'trim', { ...deco, b: 0.01, seg: 4 });
         for (let i = 0; i < 9; i++) box(4.3 + i * 2.5, Y + 1.2, Z + s * 1.3, 0.07, 1.05, 0.07, 'trim', { ...deco, b: 0.01, seg: 4 });
       }
@@ -272,7 +272,8 @@ export default {
       for (const s of [-0.5, 0.5]) beam(14 + s, 15.6, 0.06, 0.9, 0.06, 'dark', { b: 0.01, seg: 6 });
       beam(14, 15.4, 1.9, 0.3, 0.4, 'trim');
       beam(14, 13.4, 2.6, 1.8, 1.8, 'stone', { b: 0.05 });
-      for (const s of [-0.75, 0.75]) beam(14 + s, 13.36, 0.12, 1.9, 1.9, 'dark', { b: 0.02, seg: 3 });
+      for (const s of [-0.75, 0.75])
+        (beam(14 + s, 13.36, 0.12, 1.9, 1.9, 'dark', { b: 0.02, seg: 3 }), beam(14 + s, 15.2, 0.08, 0.25, 0.08, 'dark', { b: 0.01, seg: 6 }));
     }
     // turquoise tool shed as a landmark
     box(-22.2, T2 - 0.03, -8, 3.2, 2.73, 4, 'paint', { b: 0.05, seg: 1 });

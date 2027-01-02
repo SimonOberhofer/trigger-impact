@@ -234,7 +234,7 @@ export default {
       m.computeVertexNormals();
       add(m.translate(x, y + r * 0.7, z), 'accent', deco);
       cyl(x, y + r * 1.2, z, r * 0.13, r * 0.09, r * 0.35, 6, 'leaf', deco);
-      if (r > 0.42) box(x, y, z, r * 1.5, r * 1.35, r * 1.5, 'accent', { show: false });
+      if (r > 0.3) box(x, y, z, r * 1.5, r * 1.35, r * 1.5, 'accent', { show: false });
       if (yaw === undefined) return;
       const [sx, sz] = [Math.sin(yaw), Math.cos(yaw)];
       for (const [u, h, w, t] of [
@@ -406,13 +406,13 @@ export default {
     // hoist over the big doors of the loft
     box(X + 0.9, L + 3.05, -0.1, 2.2, 0.24, 0.24, 'wood', { b: 0.02 });
     cyl(X + 1.7, L + 1.4, -0.1, 0.03, 0.03, 1.65, 5, 'dark', deco);
-    box(X + 1.7, L + 0.75, -0.1, 0.6, 0.75, 0.5, 'paint4', { ...deco, b: 0.16, seg: 0.6 });
+    box(X + 1.7, L + 0.75, -0.1, 0.6, 0.75, 0.5, 'paint4', { b: 0.16, seg: 0.6 });
     // inside: the two millstones on the middle line, sacks and a crate in line with each other on either side of it, more sacks behind the stairs
     cyl(3.4, T, 0, 1.15, 1.15, 0.7, 20, 'stone');
     cyl(3.4, T + 0.7, 0, 1.0, 1.0, 0.36, 20, 'rock');
     cyl(3.4, T + 1.06, 0, 0.14, 0.14, L - T - 1.36, 8, 'wood');
     box(3.4, T + 1.75, 0, 1.0, 0.5, 1.0, 'wood', { b: 0.03 });
-    cyl(3.4, T + 2.5, 0, 0.85, 0.85, 0.16, 18, 'dark', deco);
+    cyl(3.4, T + 2.5, 0, 0.85, 0.85, 0.16, 18, 'dark');
     /** sacks of flour in layers, turned a little against each other */
     const sacks = (x, z, layers) => {
       for (let k = 0; k < layers; k++)
@@ -430,8 +430,8 @@ export default {
     bale(5.8, L, -2.6);
     bale(5.8, L + 0.85, -2.6);
     bale(0.8, L, -2.8);
-    for (const y of [L - 0.42, EAVES - 0.1]) {
-      box(3.2, y, 1.6, 1.5, 0.09, 0.2, 'lamp', deco);
+    for (const y of [L - 0.4, EAVES - 0.1]) {
+      box(3.2, y, 1.6, 1.5, 0.09, 0.2, 'lamp');
       if (y > L) box(0, y + 0.02, 0, 0.24, 0.24, Z * 2 - 0.6, 'wood', { ...N, seg: 2 });
       if (y > L) box(3.2, y + 0.02, 0, 0.24, 0.24, Z * 2 - 0.6, 'wood', { seg: 2 });
     }
@@ -565,8 +565,8 @@ export default {
     box(28.2, T + 1.25, -19.2, 1.7, 0.12, 0.12, 'wood');
     box(28.2, T + 0.8, -19.2, 0.62, 0.75, 0.34, 'copper', { b: 0.08 });
     pumpkin(28.2, T + 1.5, -19.2, 0.26, 0);
-    cyl(28.2, T + 1.92, -19.2, 0.36, 0.36, 0.05, 12, 'wood', deco);
-    cyl(28.2, T + 1.95, -19.2, 0.2, 0.13, 0.26, 12, 'wood', deco);
+    cyl(28.2, T + 1.92, -19.2, 0.36, 0.36, 0.05, 12, 'wood');
+    cyl(28.2, T + 1.95, -19.2, 0.2, 0.13, 0.26, 12, 'wood');
     // walls along the edge of the terrace between the ramps, firewood along the fence
     for (const x of [20.6, 25.4]) dry('x', x, -9.9, 3.4, 1.15, T);
     dry('z', 13.4, -16.6, 2.8, 1.15, T);
@@ -659,11 +659,11 @@ export default {
     ])
       bale(x, y, z, r);
     for (const [x, y] of [
-      [16.6, BH - 0.32],
-      [22, BH - 0.32],
+      [16.4, BH - 0.32],
+      [22.4, BH - 0.32],
       [22, LOFT - 0.34]
     ])
-      box(x, y, 11.5, 0.22, 0.08, 1.7, 'lamp', deco);
+      box(x, y, 11.5, 0.22, 0.08, 1.7, 'lamp');
     for (const z of [9.0, 14.0]) sconce('z', bx0, z, 3.55, -1, 0.7);
 
     // ---------- the woods: trees along the road and in groups at the edges, field walls along the paths, the wood yard below the terrace
@@ -678,7 +678,7 @@ export default {
       [29.4, 3.2, 7.6, 0.5, 3, 'paint3', 0],
       [29.9, 13.4, 8, 0.52, 3.2, 'paint', 0],
       [6.4, -17, 7.6, 0.5, 3.1, 'paint3', 0],
-      [9.6, -20.4, 7, 0.44, 2.7, 'paint', 0],
+      [8.2, -20.6, 7, 0.44, 2.7, 'paint', 0],
       [30.8, -12, 7, 0.45, 2.8, 'paint', T],
       [13.9, -22, 6.6, 0.4, 2.5, 'paint3', T]
     ]) {
@@ -768,7 +768,7 @@ export default {
       bush(x, T, z, r, { fine: 2 });
 
     // ---------- rock and woods all around, the brook falls in at one end and leaves through a vault at the other
-    bluff(
+    const rim = bluff(
       32.6,
       23,
       6,
@@ -795,15 +795,19 @@ export default {
     box(0, 2.2, 22.7, 6.6, 1.1, 1.4, 'stone', { b: 0.08, seg: 1, only: 0 });
     box(0, -0.8, 22.95, 3.6, 3.2, 0.5, 'dark', { b: 0, only: 0 });
     const crowns = ['paint', 'paint3', 'paint'];
+    // trees along the top, every one on the rock that is there: the two halves of the ring are not equally high
     for (let i = 0; i < 22; i++) {
-      const a = ((i + 0.5) / 22) * Math.PI,
-        [x, z] = [Math.cos(a) * (41 + (i % 3) * 2), Math.sin(a) * (31 + (i % 2) * 2.4)],
-        y = 15.8 + (i % 3) * 0.7;
-      if (i % 4 === 3) spruce(x, y, z, 9.5, { mat: 'leaf', trunk: null, foot: 0.02, solid: false });
-      else {
-        cyl(x, y - 5, z, 0.46, 0.28, 9, 6, 'dark', deco);
-        blob(x, y + 5, z, 2.9, 2.5, 2.9, crowns[i % 3], 0.32, { fine: 2 });
-        blob(x + 1.5, y + 3.7, z + 0.8, 1.9, 1.6, 1.9, crowns[(i + 1) % 3], 0.32, { fine: 1 });
+      const o = { sym: false },
+        crown = (k, half) => (half && crowns[k % 3] === 'paint' ? 'paint2' : crowns[k % 3]);
+      for (const half of [0, 0.5]) {
+        const [x, y, z] = rim((i + 0.5) / 44 + half, 6.4 + (i % 3) * 0.5);
+        if (i % 4 === 3) {
+          spruce(x, y, z, 9.5, { trunk: 'dark', foot: 0.13, ...o });
+          continue;
+        }
+        cyl(x, y - 0.4, z, 0.46, 0.28, 4.6, 6, 'dark', o);
+        blob(x, y + 5, z, 2.9, 2.5, 2.9, crown(i, half), 0.32, { fine: 2, ...o });
+        blob(x + 1.5, y + 3.7, z + 0.8, 1.9, 1.6, 1.9, crown(i + 1, half), 0.32, { fine: 1, ...o });
       }
     }
     return {

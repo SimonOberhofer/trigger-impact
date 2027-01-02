@@ -326,8 +326,8 @@ export default {
     box(4.6, D2 + 1.04, 0.7, 1, 0.08, 3.4, 'copper', { b: 0.02, seg: 1.6 });
     for (const z of [-0.4, 0.7, 1.8]) {
       cyl(3.7, D2, z, 0.17, 0.17, 0.04, 14, 'dark', deco);
-      cyl(3.7, D2 + 0.04, z, 0.035, 0.035, 0.64, 8, 'copper', deco);
-      cyl(3.7, D2 + 0.68, z, 0.19, 0.19, 0.09, 14, 'cloth', deco);
+      cyl(3.7, D2 + 0.04, z, 0.035, 0.035, 0.64, 8, 'copper');
+      cyl(3.7, D2 + 0.68, z, 0.19, 0.19, 0.09, 14, 'cloth');
     }
     for (const x of [-5.2, 5.2]) bench('x', x, -3.95, 2.6, 1);
     glow(4, D3 - 0.36, 0, 4, 0.06, 0.3);
@@ -364,8 +364,8 @@ export default {
     // lockers for the life jackets, two on each side of the funnel
     for (const z of [-2.9, 2.9]) cover(5.8, z, 2.4, 1, 1, D3, { mat: 'trim', cap: 'copper' });
     // mast with lights and radar
-    cyl(3, D3, 0, 0.12, 0.07, 7, 8, 'copper', deco);
-    box(3, D3 + 5, 0, 0.1, 0.1, 2.8, 'copper', { ...deco, b: 0.02 });
+    cyl(3, D3, 0, 0.12, 0.07, 7, 8, 'copper');
+    box(3, D3 + 5, 0, 0.1, 0.1, 2.8, 'copper', { b: 0.02 });
     glow(3, D3 + 7, 0, 0.2, 0.2, 0.2);
     // lifeboats outside the promenade
     for (const x of [-9, 9]) {
@@ -377,18 +377,18 @@ export default {
         const g = new THREE.SphereGeometry(1, 16, 6, 0, Math.PI * 2, from, Math.PI / 2);
         g.deleteAttribute('uv');
         g.scale(2.4, 0.75, 0.85);
-        add(xf(g, x, D2 + 2.2, -9.8), m, deco);
+        add(xf(g, x, D2 + 2.2, -9.8), m);
       }
       for (const s of [-1.6, 1.6]) {
-        box(x + s, D2, -8.75, 0.16, 3.4, 0.16, 'copper', { ...deco, b: 0.02, seg: 3 });
+        box(x + s, D2 - 0.3, -8.68, 0.16, 3.7, 0.16, 'copper', { b: 0.02, seg: 3 });
         cyl(x + s, D2 + 2.6, -9.8, 0.03, 0.03, 0.75, 6, 'dark', deco);
-        box(x + s, D2 + 3.3, -9.3, 0.14, 0.14, 1.3, 'copper', { ...deco, b: 0.02, seg: 3 });
+        box(x + s, D2 + 3.3, -9.3, 0.14, 0.14, 1.3, 'copper', { b: 0.02, seg: 3 });
       }
     }
     // signal flags from the bow over the mast to the stern, for the holidays
     const flags = ['paint', 'copper', 'cloth', 'trim', 'paint2'];
-    cyl(29.6, 1.2, 0, 0.07, 0.05, 5.6, 8, 'copper', deco);
-    cyl(0, D3 + 4.6, 0, 0.1, 0.06, 3.6, 8, 'copper', { ...C, ...deco });
+    cyl(29.6, 1.2, 0, 0.07, 0.05, 5.6, 8, 'copper');
+    cyl(0, D3 + 4.6, 0, 0.1, 0.06, 3.6, 8, 'copper', C);
     bunting([29.6, 6.7, 0], [3, D3 + 6.9, 0], 0.9, 30, flags);
     rope([3, D3 + 6.9, 0], [0, D3 + 8, 0], 0.1);
     // portholes, life belts, a yellow line along the hull
@@ -440,7 +440,8 @@ export default {
       [46, 30],
       [-38, 52]
     ]) {
-      box(x, -5, z, 5, 0.9, 1.4, 'stone', { ...C, ...deco, b: 0.2, seg: 3 });
+      box(x, -5.1, z, 5, 0.9, 1.4, 'stone', { ...C, ...deco, b: 0.2, seg: 3 });
+      cyl(x, -4.3, z, 0.06, 0.04, 7.9, 6, 'dark', { ...C, ...deco });
       const s = new THREE.Shape([new THREE.Vector2(-1.6, 0), new THREE.Vector2(1.6, 0), new THREE.Vector2(0.3, 7)]),
         g = new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: false });
       add(xf(g, x, -3.6, z), 'copper', { ...C, ...deco });

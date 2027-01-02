@@ -377,7 +377,7 @@ export default {
       box(-3.6, 1.17, -20.6, 1.1, 0.06, 1.3, 'lamp', deco);
       box(-7, 0.07, -15.6, 1.3, 1.05, 0.7, 'dark', { b: 0.08, seg: 1.4 });
       box(-10.9, 0.07, -21.2, 0.6, 2, 1.6, 'wood', { b: 0.03, seg: 2 });
-      for (const x of [-9.4, -4.8]) glow(x, 3.24, -15.4, 0.8, 0.06, 0.4, { mat: 'lamp' });
+      for (const x of [-9.4, -4.8]) glow(x, 3.29, -15.4, 0.8, 0.06, 0.4, { mat: 'lamp' });
       cyl(-3.6, 5.6, -20.6, 0.55, 0.5, 4.2, 4, 'copper', { ry: Math.PI / 4 });
     }
 
@@ -416,8 +416,8 @@ export default {
         o = { ...C, ...deco };
       mass(-W, W, -W, W, D, 15.4, 'stone', { ...C, seg: 1.3 });
       for (const y of [D, 9.6, 14.9]) box(0, y, 0, W * 2 + 0.36, 0.34, W * 2 + 0.36, 'copper', { ...o, b: 0.05, seg: 2 });
-      for (const x of [-W, W]) for (const z of [-W, W]) box(x, D, z, 0.5, 11.2, 0.5, 'copper', { ...o, b: 0.05, seg: 2 });
-      box(0, 15.3, 0, W * 2 + 0.9, 0.24, W * 2 + 0.9, 'wood', { ...o, b: 0.04, seg: 2 });
+      for (const x of [-W, W]) for (const z of [-W, W]) box(x, D, z, 0.5, 11.2, 0.5, 'copper', { ...C, b: 0.05, seg: 2 });
+      box(0, 15.3, 0, W * 2 + 0.9, 0.24, W * 2 + 0.9, 'wood', { ...C, b: 0.04, seg: 2 });
       // the clock on every side, bells above it
       for (let i = 0; i < 4; i++) {
         const a = (i * Math.PI) / 2,
@@ -451,15 +451,15 @@ export default {
         ])
           out(0.16, (Math.sin(b) * l) / 2, 12.3 + (Math.cos(b) * l) / 2, w, l, 0.03, 'dark', { rz: -b });
         for (const u of [-0.72, 0.72]) {
-          out(0.02, u, 16.6, 0.86, 1.9, 0.12, 'dark');
-          out(0.05, u, 17.6, 1.06, 0.14, 0.16, 'copper');
+          out(-0.08, u, 16.6, 0.86, 1.9, 0.12, 'dark');
+          out(-0.05, u, 17.6, 1.06, 0.14, 0.16, 'copper');
         }
         out(0.03, 0, 6.9, 0.9, 1.5, 0.08, 'dark');
         out(0.06, 0, 6.05, 1.2, 0.12, 0.2, 'copper');
         out(0.06, 0, 7.7, 1.2, 0.12, 0.14, 'copper');
       }
-      mass(-W + 0.1, W - 0.1, -W + 0.1, W - 0.1, 15.4, 18.2, 'stone', { ...o, seg: 1.6 });
-      box(0, 18.1, 0, W * 2 + 0.7, 0.26, W * 2 + 0.7, 'wood', { ...o, b: 0.05, seg: 2 });
+      mass(-W + 0.1, W - 0.1, -W + 0.1, W - 0.1, 15.4, 18.2, 'stone', { ...C, seg: 1.6 });
+      box(0, 18.1, 0, W * 2 + 0.7, 0.26, W * 2 + 0.7, 'wood', { ...C, b: 0.05, seg: 2 });
       // onion dome with a golden ball
       const dome = new THREE.LatheGeometry(
         [
@@ -480,10 +480,10 @@ export default {
       dome.deleteAttribute('uv');
       const shell = dome.toNonIndexed();
       shell.computeVertexNormals();
-      add(xf(shell, 0, 18.3, 0, Math.PI / 8), 'facade', o);
+      add(xf(shell, 0, 18.3, 0, Math.PI / 8), 'facade', C);
       const ball = new THREE.IcosahedronGeometry(0.34, 2);
       ball.deleteAttribute('uv');
-      add(xf(ball, 0, 25.4, 0), 'glow', o);
+      add(xf(ball, 0, 25.4, 0), 'glow', C);
       box(0, 25.6, 0, 0.06, 1.3, 0.06, 'dark', o);
     }
     for (const x of [-2.6, 2.6]) glow(x, D - 0.42, 0, 0.6, 0.07, 0.6, { ...C, mat: 'lamp' });
@@ -494,14 +494,9 @@ export default {
         thin = { ...deco, b: 0.02, seg: 3 };
       f(0, 0, 0, 3, 1.05, 1.02, 'wood', { b: 0.04, seg: 1.2 });
       f(0, 0, 1.02, 3.2, 1.2, 0.08, 'trim', { b: 0.02, seg: 2 });
-      for (const u of [-1.45, 1.45]) for (const v of [-0.6, 0.6]) f(u, v, 0, 0.1, 0.1, v < 0 ? 2.75 : 2.35, 'wood', thin);
+      for (const u of [-1.45, 1.45]) for (const v of [-0.6, 0.6]) f(u, v, 0, 0.1, 0.1, v < 0 ? 2.75 : 2.35, 'wood', { b: 0.02, seg: 3 });
       for (let i = 0; i < 7; i++)
-        f(-1.5 + i * 0.5, 0, 2.5, 0.51, 2, 0.06, i % 2 ? 'trim' : 'paint', {
-          ...deco,
-          b: 0,
-          seg: 3,
-          ...(axis === 'x' ? { rx: 0.22 } : { rz: -0.22 })
-        });
+        f(-1.5 + i * 0.5, 0, 2.5, 0.51, 2, 0.06, i % 2 ? 'trim' : 'paint', { b: 0, seg: 3, ...(axis === 'x' ? { rx: 0.22 } : { rz: -0.22 }) });
       for (const [u, m] of [
         [-0.9, 'paint2'],
         [0, 'leaf'],
@@ -528,13 +523,15 @@ export default {
     ]) {
       const ring = new THREE.TorusGeometry(r, 0.13, 6, 24).rotateX(Math.PI / 2);
       ring.deleteAttribute('uv');
-      add(xf(ring, 10, y, 8.6), 'leaf', { ...EAST, ...deco });
+      add(xf(ring, 10, y, 8.6), 'leaf', EAST);
+      // two laths through the pole carry it
+      for (const ry of [0, Math.PI / 2]) box(10, y - 0.04, 8.6, r * 2, 0.08, 0.08, 'wood', { ...EAST, ...deco, b: 0, seg: 3, ry });
       for (let i = 0; i < 6; i++) {
         const a = (i * Math.PI) / 3;
-        box(10 + Math.cos(a) * r, y - 1.5, 8.6 + Math.sin(a) * r, 0.1, 1.5, 0.03, i % 2 ? 'paint2' : 'trim', { ...EAST, ...deco, b: 0, seg: 2 });
+        box(10 + Math.cos(a) * r, y - 1.55, 8.6 + Math.sin(a) * r, 0.1, 1.5, 0.03, i % 2 ? 'paint2' : 'trim', { ...EAST, ...deco, b: 0, seg: 2 });
       }
     }
-    spruce(10, 13, 8.6, 2.4, { mat: 'paint3', foot: 0.05, ...EAST, solid: false });
+    spruce(10, 13, 8.6, 2.4, { mat: 'paint3', foot: 0.05, ...EAST });
     kit.water(-11, -9, -9.6, -7.6, 0.86, { sym: false, seg: 0.4 });
     cyl(10, 0.8, 8.6, 0.35, 0.22, 1.8, 8, 'copper', WEST);
     for (const s of [-1, 1]) fall(10 + s * 0.42, 0.88, 8.6, 0.05, 1.1, 0.16, WEST);
@@ -550,6 +547,7 @@ export default {
     }
     gable(12.7, 17.3, -4.35, 0.35, 2.85, 1.5, { over: 0.6, ends: 0.5 });
     glow(15, 2.75, -2, 0.4, 0.3, 0.4, { mat: 'lamp' });
+    box(15, 3, -2, 0.04, 1.45, 0.04, 'dark', { ...deco, b: 0, seg: 3 });
     mass(12.6, 17.4, -21.4, -18.6, -0.5, 0.03, 'copper', { b: 0.04 });
     for (const z of [-21.3, -18.7]) box(14.9, 0, z, 4.2, 0.8, 0.36, 'copper', { b: 0.06, seg: 1.2 });
     mass(12.6, 17.4, 10.8, 13.2, -0.3, 0.02, 'wood', { b: 0 });
@@ -619,9 +617,9 @@ export default {
       );
       gable(x0 - 0.1, x1 + 0.1, z0 - 0.1, z1 + 0.1, H - 0.05, 3.2, { over: 0.9 });
       for (const x of [22.7, 26.8, 30.9]) {
-        box(x, H - 0.3, 13, 0.26, 0.32, 13.8, 'wood', { b: 0.02, seg: 2, ...deco });
-        box(x, H, 13, 0.22, 3.16, 0.22, 'wood', { b: 0.02, seg: 3, ...deco });
-        for (const z of [9.6, 16.4]) glow(x, H - 0.42, z, 0.8, 0.1, 0.8, { mat: 'lamp' });
+        box(x, H - 0.3, 13, 0.26, 0.32, 13.8, 'wood', { b: 0.02, seg: 2 });
+        box(x, H, 13, 0.22, 3.16, 0.22, 'wood', { b: 0.02, seg: 3 });
+        for (const z of [9.6, 16.4]) glow(x, H - 0.4, z, 0.8, 0.1, 0.8, { mat: 'lamp', solid: true });
       }
       // the loft over the road side
       flat(x0 + 0.1, x1 - 0.1, z0 + 0.1, 9.7, 3.2, 0.26, 'wood', { seg: 1.2, b: 0 });
@@ -634,10 +632,10 @@ export default {
       box(28.4, 0, 6.85, 2.6, 1.15, 1.3, 'wood', { b: 0.04, seg: 1.2 });
       // machine with a log on it, or a cabin in the station: the same size for everybody who hides behind it
       box(23.4, 0, 17.4, 3.6, 0.85, 1.3, 'dark', { ...EAST, b: 0.05, seg: 1.2 });
-      cyl(25.1, 1.22, 17.4, 0.36, 0.34, 3.4, 10, 'accent', { ...EAST, ...deco, rz: Math.PI / 2 });
+      cyl(24.9, 1.2 - 1.7, 17.4, 0.36, 0.34, 3.4, 10, 'accent', { ...EAST, rz: Math.PI / 2 });
       const blade = new THREE.CylinderGeometry(0.72, 0.72, 0.04, 28).rotateX(Math.PI / 2);
       blade.deleteAttribute('uv');
-      add(xf(blade, 23.1, 1.1, 17.4), 'copper', { ...EAST, ...deco });
+      add(xf(blade, 23.1, 1.1, 17.4), 'copper', EAST);
       box(23.4, 0, 17.4, 3.6, 1.5, 1.5, 'paint2', { ...WEST, b: 0.16, seg: 1.2 });
       box(23.4, 0.75, 17.4, 3.3, 0.6, 1.54, 'dark', { ...WEST, ...deco, b: 0.03, seg: 3 });
       const logs = (x, z, axis, L, n = 3, o = {}) => {
@@ -667,18 +665,19 @@ export default {
         box(18.2, 1.5 + Math.cos(a) * 2.05 - 0.35, 8 + Math.sin(a) * 2.05, 1, 0.7, 0.06, 'wood', { ...EAST, ...deco, b: 0, seg: 3, rx: a });
         if (i % 3 === 0) for (const x of [17.7, 18.7]) box(x, 1.5 - 2.1, 8, 0.1, 4.2, 0.1, 'wood', { ...EAST, ...deco, b: 0, seg: 4, rx: a / 2 });
       }
-      box(18.2, -0.4, 8, 1.1, 2.7, 3.2, 'wood', { show: false, ...EAST });
+      // solid as one drum, so that nobody gets caught between the paddles
+      cyl(18.2, 1.5 - 0.6, 8, 2.35, 2.35, 1.2, 16, 'wood', { show: false, ...EAST, rz: Math.PI / 2 });
       box(18.2, 0, 8, 1.1, 2.3, 3.2, 'copper', { ...WEST, b: 0.08, seg: 1.2 });
-      cyl(19.2, 1.4, 8, 0.12, 0.12, 0.2, 8, 'dark', { ...EAST, ...deco, rz: Math.PI / 2 });
+      cyl(18.9, 1.5 - 0.4, 8, 0.12, 0.12, 0.8, 8, 'dark', { ...EAST, rz: Math.PI / 2 });
       for (const z of [15, 18]) rope([33.8, 6.4, z], [92, 44, z + 14], 5, { r: 0.05, ...WEST });
       for (const [t, z] of [
         [0.34, 15],
         [0.72, 18]
       ]) {
         const [x, y, q] = [33.8 + 58.2 * t, 6.4 + 37.6 * t - 10 * t * (1 - t) - 3.2, z + 14 * t];
-        box(x, y, q, 2.6, 2.1, 2, 'paint2', { ...WEST, ...deco, b: 0.25, seg: 2 });
+        box(x, y, q, 2.6, 2.1, 2, 'paint2', { ...WEST, b: 0.25, seg: 2 });
         box(x, y + 0.9, q, 2.66, 0.8, 2.06, 'dark', { ...WEST, ...deco, b: 0.05, seg: 3 });
-        box(x, y + 2, q, 0.12, 1.3, 0.12, 'dark', { ...WEST, ...deco, b: 0, seg: 3 });
+        box(x, y + 2, q, 0.12, 1.3, 0.12, 'dark', { ...WEST, b: 0, seg: 3 });
       }
     }
 
@@ -688,6 +687,7 @@ export default {
       f(0, 0, 0.55, 3.2, 1.5, 0.16, 'wood', { b: 0.03, seg: 1.4 });
       for (const v of [-0.72, 0.72]) f(0, v, 0.7, 3.2, 0.08, 0.5, 'wood', { b: 0.02, seg: 2 });
       f(0, 0, 0.7, 2.9, 1.3, 1.15, 'paint', { b: 0.3, seg: 0.8 });
+      for (const u of [-0.95, 0.95]) f(u, 0, 0.43, 0.1, 1.74, 0.14, 'dark', { ...deco, seg: 3 });
       for (const u of [-0.95, 0.95])
         for (const v of [-0.86, 0.86]) {
           const p = axis === 'x' ? [x + u, z + v] : [x + v, z + u];
@@ -718,7 +718,8 @@ export default {
       w('x', 12.5, 37.55, 43.05, [[38.8, 41.4, 0, 2.7]], -1);
       gable(37.3, 43.3, 5.2, 12.6, 3.35, 2, { axis: 'z', over: 0.6 });
       box(42.3, 0, 9, 1.4, 1.2, 2.2, 'paint', { b: 0.1, seg: 1 });
-      glow(40.3, 3.1, 9, 0.5, 0.1, 0.5, { mat: 'lamp' });
+      glow(40.3, 3.1, 9, 0.5, 0.1, 0.5, { mat: 'lamp', solid: true });
+      box(40.3, 3.15, 9, 0.04, 2.25, 0.04, 'dark', { ...deco, b: 0, seg: 3 });
     }
 
     // ---------- the terrace: farmhouse, garden walls, orchard
@@ -763,7 +764,7 @@ export default {
       [19, -10.4, 0],
       [19, -12.3, 0]
     ])
-      cyl(x, y + 0.05, z, 0.78, 0.78, 1.5, 14, 'paint', { b: 0 });
+      cyl(x, y - 0.02, z, 0.78, 0.78, 1.52, 14, 'paint', { b: 0 });
     // wood pile and trough at the back walls of the inn and the smithy
     box(6.6, 0, -23.9, 3.4, 1.35, 1, 'accent', { b: 0.1, seg: 1.3 });
     box(-9.4, 0, -23.4, 2.4, 0.9, 1, 'copper', { b: 0.06, seg: 1.2 });
@@ -785,8 +786,9 @@ export default {
       [38.8, 27, 12],
       [42.6, 18.4, 11],
       [19.4, 22.6, 9.5],
-      [-2.2, -28, 10],
-      [6.6, -28.4, 11]
+      // behind the houses: too high to be a step from a roof to the rock
+      [-2.2, -28, 14.4],
+      [6.6, -28.4, 14.9]
     ])
       spruce(x, 0, z, h, { mat: 'paint3', trunk: 'accent', foot: 0.24 });
     for (const [x, z, w, h, d, ry] of [
@@ -826,7 +828,7 @@ export default {
     ])
       sconce(axis, at, u, y, out, 0.7);
     // ---------- the mountains begin right behind the last fence
-    bluff(
+    const rim = bluff(
       44.6,
       29.8,
       7,
@@ -841,16 +843,12 @@ export default {
       ],
       { rough: 0.5 }
     );
-    for (let i = 0; i < 26; i++) {
-      const a = (i / 26) * Math.PI + 0.06,
-        [x, z] = [Math.cos(a) * 53.5, Math.sin(a) * 38.5],
+    // a wood along the top, every tree on the rock that is there: the two halves of the ring are not equally high
+    for (let i = 0; i < 20; i++) {
+      const t = (i + 0.3 * Math.sin(i * 5)) / 40 + 0.01,
         h = 9 + ((i * 7) % 5) * 1.3;
-      spruce(x + Math.sin(i * 5) * 1.6, 14.4 + Math.sin(i * 3) * 0.8, z + Math.cos(i * 7) * 1.2, h, {
-        mat: 'paint3',
-        trunk: null,
-        foot: 0.02,
-        solid: false
-      });
+      for (const half of [0, 0.5])
+        spruce(...rim(t + half, 7.6 + Math.sin(i * 3) * 0.8), h, { mat: 'paint3', trunk: 'accent', foot: 0.13, rings: 4, teeth: 7, sym: false });
     }
     const pads = [kit.pad(V(23.6, T, -15.6), V(8.4, 0, -7), 2.6), kit.pad(V(-23.6, T, 15.6), V(-8.4, 0, 7), 2.6)];
     return {

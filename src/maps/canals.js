@@ -215,6 +215,8 @@ export default {
         edging(deck([[x0 - 0.4, x1 + 0.4, z0 - 0.4, z1 + 0.4], ...landing.slice(0, 1)], R, { th: R - Q - G, mat: 'trim', seg: 1.2 }), {
           mat: 'copper',
           up: 0.02,
+          // as deep as the floor: whoever stands below would look behind it
+          down: R - Q - G,
           t: 0.08,
           gaps: landing.slice(1)
         });
@@ -274,7 +276,7 @@ export default {
       [20.6, -8.6, 3.2]
     ])
       for (let i = 0; i < 6; i++)
-        box(x - w / 2 + (w / 6) * (i + 0.5), Q + 2.72, z, w / 6, 0.06, 1.5, i % 2 ? 'copper' : 'cloth', { ...deco, b: 0.01, seg: 3, rx: 0.32 });
+        box(x - w / 2 + (w / 6) * (i + 0.5), Q + 2.72, z, w / 6, 0.06, 1.5, i % 2 ? 'copper' : 'cloth', { b: 0.01, seg: 3, rx: 0.32 });
     // ---------- quay furniture
     // goods that came by boat: rows of crates, square to the kerb, in the middle between the houses and the side canal
     const load = (x, z) => {
@@ -288,9 +290,9 @@ export default {
     cyl(7.5, Q + 1.06, -12.6, 0.74, 0.74, 0.06, 20, 'dark', deco);
     // lamps along the kerb, the same on both banks
     for (const x of [-22.5, -15, -5.4, 5.4, 15, 22.5]) {
-      cyl(x, Q, -4.1, 0.09, 0.06, 3.1, 8, 'dark', deco);
-      cyl(x, Q + 3.1, -4.1, 0.12, 0.2, 0.42, 6, 'glow', deco);
-      cyl(x, Q + 3.5, -4.1, 0.26, 0.05, 0.2, 6, 'dark', deco);
+      cyl(x, Q, -4.1, 0.09, 0.06, 3.1, 8, 'dark');
+      cyl(x, Q + 3.1, -4.1, 0.12, 0.2, 0.42, 6, 'glow');
+      cyl(x, Q + 3.5, -4.1, 0.26, 0.05, 0.2, 6, 'dark');
     }
     // boats: solid cover in the canal, each one on the line between its two posts
     const boat = (x, z, L, m) => {
@@ -308,7 +310,7 @@ export default {
       [-22, -2.3],
       [-15.4, -2.3]
     ])
-      for (let i = 0; i < 6; i++) cyl(x, i * 0.6, z, 0.12, 0.12, 0.6, 8, i % 2 ? 'copper' : 'paint2', i < 5 ? {} : deco);
+      for (let i = 0; i < 6; i++) cyl(x, i * 0.6, z, 0.12, 0.12, 0.6, 8, i % 2 ? 'copper' : 'paint2');
     // ---------- town front around the map, far too high to climb
     const front = (x0, x1, h, m) => {
       const c = (x0 + x1) / 2,
@@ -359,12 +361,14 @@ export default {
     // ---------- the bell tower, seen from almost everywhere
     {
       const [x, z, H] = [-6, -22.4, 25],
-        o = { ...C, ...deco };
+        o = C;
+      box(x, -26, z, 5, 26, 5, 'rock', { ...C, b: 0.08, seg: 6 });
       box(x, 0, z, 5, H, 5, 'rock', { ...o, b: 0.08, seg: 2.4 });
       for (const u of [-2.35, 2.35]) for (const v of [-2.35, 2.35]) box(x + u, 0, z + v, 0.6, H, 0.6, 'copper', { ...o, b: 0.05, seg: 3 });
       for (const y of [16.4, H]) box(x, y, z, 5.7, 0.5, 5.7, 'copper', { ...o, b: 0.08, seg: 3 });
       for (const u of [-1, 1]) for (const v of [-1, 1]) box(x + u * 2, H + 0.5, z + v * 2, 0.9, 3.4, 0.9, 'copper', { ...o, b: 0.05, seg: 3 });
       cyl(x, H + 1.3, z, 1, 0.55, 1.5, 16, 'paint3', o);
+      cyl(x, H + 2.7, z, 0.09, 0.09, 1.3, 8, 'dark', o);
       box(x, H + 3.9, z, 5.7, 0.6, 5.7, 'copper', { ...o, b: 0.08, seg: 3 });
       cyl(x, H + 4.5, z, 3.7, 0.12, 6.4, 4, 'cloth', { ...o, ry: Math.PI / 4 });
       cyl(x, H + 10.7, z, 0.28, 0.28, 0.56, 10, 'paint3', o);
@@ -393,8 +397,8 @@ export default {
           cyl(x, y - 0.3, z, 0.07, 0.1, 0.18, 8, 'lamp', deco);
         }
       });
-    bulbs([-12.4, 11.6, -16.3], [-3, 11.6, 16.3], 1.7, 16);
-    bulbs([5, 11.4, -16.3], [25.3, 11.4, 2], 1.4, 13);
+    bulbs([-12.4, 11.6, -16.42], [-3, 11.6, 16.42], 1.7, 16);
+    bulbs([5, 11.4, -16.42], [25.42, 11.4, 2], 1.4, 13);
     const washing = (x0, x1, y, list) => {
       for (const x of [x0, x1]) box(x, y, -15.95, 0.05, 0.05, 0.95, 'dark', { ...deco, b: 0, seg: 4 });
       rope([x0, y + 0.03, -15.55], [x1, y + 0.03, -15.55], 0.12, {
@@ -408,7 +412,7 @@ export default {
     washing(1, 6.6, 9.4, ['paint2', 'copper', 'cloth', 'copper', 'paint']);
     washing(18.4, 24, 9.6, ['copper', 'paint3', 'paint', 'copper', 'cloth']);
     for (const x of [-24, -20.9, -7.6, -4.5, -1.5, 10.6, 13.1, 15.7]) {
-      box(x, R + 0.42, -16.16, 1.15, 0.24, 0.34, 'trim', { ...deco, b: 0.02, seg: 3 });
+      box(x, R + 0.42, -16.24, 1.15, 0.24, 0.34, 'trim', { ...deco, b: 0.02, seg: 3 });
       for (const u of [-0.36, 0, 0.36]) bush(x + u, R + 0.64, -16.12, 0.2, { mat: 'accent' });
     }
     for (const [x, y, z, nx, nz, d] of [

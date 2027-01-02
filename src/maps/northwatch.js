@@ -94,7 +94,7 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, add, xf } = kit,
-      { deck, edging, sill, cover, pillar, wall, arch, rock, sconce, fir } = parts(kit, {
+      { deck, edging, sill, cover, pillar, wall, arch, rock, sconce, fir, crag } = parts(kit, {
         slab: { b: 0.06, seg: 1, th: 0.45 },
         foot: { mat: 'stone', h: 0.3, t: 0.06 }
       }),
@@ -177,7 +177,7 @@ export default {
     cyl(0, 6.6, 0, 0.5, 1.5, 1.6, 6, 'dark', C);
     cyl(0, 8.2, 0, 1.5, 1.1, 5, 6, 'dark', C);
     cyl(0, 13.2, 0, 1.2, 0.05, 3.2, 6, 'trim', C);
-    for (const y of [8.2, 10.6]) cyl(0, y, 0, 1.68, 1.6, 0.18, 6, 'copper', { ...C, ...deco });
+    for (const y of [8.2, 10.6]) cyl(0, y, 0, 1.68, 1.6, 0.18, 6, 'copper', C);
     for (let i = 0; i < 3; i++) {
       const a = (i * Math.PI) / 3 + Math.PI / 6;
       glow(Math.sin(a) * 1.22, 8.7, Math.cos(a) * 1.22, 0.12, 3.8, 0.12);
@@ -251,7 +251,7 @@ export default {
     cover(29.75, -16.2, 0.5, 4, 1.05, R);
     cover(20.3, -14.2, 0.5, 2, 1.05, R);
     cyl(26.2, R + 2.2, -19.6, 0.22, 0.12, 6.5, 8, 'dark');
-    glow(26.2, R + 8.7, -19.6, 0.4, 0.5, 0.4);
+    glow(26.2, R + 8.7, -19.6, 0.4, 0.5, 0.4, { solid: true });
     // ---------- northern walk: ruined screens between the crevasse and the abyss
     wall('z', 13.6, -22.6, -15.4, 0, 3.6, 0.7, [[-20.4, -17.8, 2.7]]);
     // the bridge is their middle: a wall across from it, cover to the left and right, an opening behind
@@ -259,7 +259,9 @@ export default {
     for (const x of [0.7, 9.3]) cover(x, -20.4, 1.1, 2.6, 1.2);
     box(-3.6, 0, -18.2, 0.7, 3.2, 4.2, 'stone', { b: 0.07, seg: 0.8 });
     cover(17, -19.4, 1.2, 2, 1.2);
-    arch(5, -13.5, 1.9, 0, 0, 2.6, 0.34);
+    // the gate over the slab stands on a beam below it
+    box(5, -0.57, -13.5, 4.7, 0.55, 1.2, 'stone', { b: 0.05, seg: 1 });
+    arch(5, -13.5, 1.9, 0, -0.1, 2.7, 0.34);
     for (const [a, b] of [
       [-28, -19.5],
       [-16.5, -9.5],
@@ -291,8 +293,8 @@ export default {
       [-14.9, -16.9],
       [-21.2, -16.2]
     ]) {
-      cyl(x, -0.05, z, 0.3, 0.02, 1.0, 6, 'glow', deco);
-      cyl(x + 0.4, -0.05, z + 0.2, 0.2, 0.02, 0.6, 6, 'glow', { ...deco, rz: -0.3 });
+      cyl(x, -0.05, z, 0.3, 0.02, 1.0, 6, 'glow');
+      cyl(x + 0.4, -0.05, z + 0.2, 0.2, 0.02, 0.6, 6, 'glow', { rz: -0.3 });
     }
     // ---------- icicles under every edge, warm lamps at the gates, firs around the fort
     const icicles = (axis, at, a, b, y) => {
@@ -336,7 +338,7 @@ export default {
       [-9.5, 30, 15.5],
       [-22, 27.5, 13]
     ])
-      fir(x, -5.4, z, h);
+      (crag(x, -5.3, z, 1.8), fir(x, -5.4, z, h));
     // ---------- skyline and rock
     arch(12, -27.5, 6.5, 0, -8, 12, 0.7);
     cyl(35, -12, 6, 2.2, 1.2, 30, 6, 'stone');

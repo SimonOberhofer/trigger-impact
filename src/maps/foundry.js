@@ -139,7 +139,7 @@ export default {
     // what is thin does without the chamfer, nobody sees it and it takes a quarter of the light data
     const box = (x, y, z, w, h, d, m, o = {}) => kit.box(x, y, z, w, h, d, m, { ...(Math.min(w, h, d) < 0.26 ? { b: 0 } : {}), ...o }),
       { cyl, ramp, add, xf } = kit,
-      { flat, deck, edging, sill, rail, mass, cover, facade, bars, railing, paint, sconce, rope, root } = parts(
+      { flat, deck, edging, sill, rail, mass, cover, facade, bars, railing, paint, sconce, rope, root, stem } = parts(
         { ...kit, box },
         { slab: { b: 0.05, seg: 1.25, th: 0.3 }, foot: { mat: 'floor', h: 0.3, t: 0.05 } }
       ),
@@ -201,8 +201,8 @@ export default {
     for (const x of [-24, -16, -8, 0, 8, 16, 24]) {
       if (x < 0 || Object.is(x, 0)) continue;
       for (const s of [-1]) girder('z', x, -12.6, 12.6, TOP - 0.7, 0.62, 0.42, 'paint', s && {});
-      for (let i = -3; i <= 3; i++) box(x, TOP - 0.1, i * 4, 0.1, 1.55 - Math.abs(i) * 0.35, 0.1, 'paint', { ...deco, seg: 9 });
-      for (const s of [-1, 1]) box(x, TOP + 0.75, s * 6.2, 0.2, 0.2, 12.6, 'paint', { ...deco, seg: 3, rx: s * 0.11 });
+      for (let i = -3; i <= 3; i++) box(x, TOP - 0.1, i * 4, 0.1, 1.55 - Math.abs(i) * 0.35, 0.1, 'paint', { seg: 9 });
+      for (const s of [-1, 1]) box(x, TOP + 0.75, s * 6.2, 0.2, 0.2, 12.6, 'paint', { seg: 3, rx: s * 0.11 });
     }
     girder('x', 12.4, -30.2, 30.2, TOP - 0.75, 0.75, 0.5, 'paint');
     for (const [x, z] of [
@@ -430,7 +430,7 @@ export default {
       [13.1, -14.2],
       [19.3, -14.2]
     ])
-      for (const y of [U - 0.37, U + E - 0.07]) box(x, y, z, 2.8, 0.08, 0.24, 'lamp', deco);
+      for (const y of [U - 0.32, U + E - 0.07]) box(x, y, z, 2.8, 0.08, 0.24, 'lamp', deco);
 
     // ---------- furnace in the south aisle: two hearths with glowing doors, a gallery in front of them
     /** hearth: a lined kettle on a base, its door towards -z */
@@ -566,27 +566,30 @@ export default {
       [4.05, 0.17, 'accent'],
       [3.55, 0.12, 'cloth']
     ])
-      cyl(0.3, y - 9.5, 20.35, r, r, 19, 8, m, { ...deco, rz: Math.PI / 2 });
+      cyl(0.3, y - 9.5, 20.59 - r, r, r, 19, 8, m, { rz: Math.PI / 2 });
     for (const x of [-26, -18, -10, 0, 8.4, 16, 26]) {
-      rope([x, TOP - 0.3, 16.4], [x, 7.9, 16.4], 0, { r: 0.03 });
-      cyl(x, 7.55, 16.4, 0.62, 0.16, 0.4, 14, 'paint', deco);
-      cyl(x, 7.5, 16.4, 0.5, 0.5, 0.08, 14, 'lamp', deco);
+      rope([x, TOP - 0.24, 16.4], [x, 7.9, 16.4], 0, { r: 0.03 });
+      cyl(x, 7.55, 16.4, 0.62, 0.16, 0.4, 14, 'paint');
+      cyl(x, 7.5, 16.4, 0.5, 0.5, 0.08, 14, 'lamp');
     }
 
     // ---------- outside: blast furnace in the north, chimneys and a cooling tower in the south
     const only = { sym: false, solid: false };
     const [bx, bz] = [-7, -36];
+    stem(bx, bz, 5.2, -5.9, 'rock', only);
     cyl(bx, -6, bz, 5.2, 4.4, 14, 20, 'rock', only);
     cyl(bx, 8, bz, 4.4, 5.4, 4, 20, 'rock', only);
     cyl(bx, 12, bz, 5.4, 3, 8, 20, 'rock', only);
     cyl(bx, 20.05, bz, 1.6, 1.6, 3.4, 14, 'dark', only);
     for (const y of [2, 8, 12, 16, 20]) cyl(bx, y, bz, y === 16 ? 5.4 : 6.3, y === 16 ? 5.4 : 6.3, 0.3, 20, 'accent', only);
     for (const s of [-1, 1]) {
-      box(bx + s * 6.4, -4, bz, 0.7, 30, 0.7, 'paint', { ...only, seg: 3 });
+      box(bx + s * 6.4, -26, bz, 0.7, 52, 0.7, 'paint', { ...only, seg: 5 });
       box(bx + s * 3.4, 24.4, bz, 7, 0.6, 0.6, 'paint', { ...only, seg: 3 });
     }
-    box(bx + 12.6, 9, bz, 1.8, 34, 1.4, 'paint', { ...only, seg: 3, rz: 0.52 });
+    // the skip hoist leans against its top
+    box(bx + 15.2, -26, bz, 1.8, 54, 1.4, 'paint', { ...only, seg: 5, rz: 0.52 });
     for (let i = 0; i < 3; i++) {
+      stem(bx - 11 - i * 6.4, bz - 1, 2.5, -5.9, 'cloth', only);
       cyl(bx - 11 - i * 6.4, -6, bz - 1, 2.5, 2.5, 21, 16, 'cloth', only);
       cyl(bx - 11 - i * 6.4, 15, bz - 1, 2.5, 0.5, 2, 16, 'cloth', only);
     }
@@ -596,6 +599,7 @@ export default {
       [16, 41, 39],
       [23, 38, 34]
     ]) {
+      stem(x, z, 1.9, -5.9, 'stone', only);
       cyl(x, -6, z, 1.9, 1.2, h, 16, 'stone', only);
       for (const y of [h - 8.4, h - 12]) cyl(x, y, z, 1.42 + (h - 6 - y) * 0.021, 1.36 + (h - 7.4 - y) * 0.021, 1.4, 16, 'trim', only);
     }

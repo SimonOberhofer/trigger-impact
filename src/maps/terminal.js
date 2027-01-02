@@ -261,7 +261,7 @@ export default {
     // ---------- platform furniture on the column axis
     for (const x of [6, 18]) {
       pillar(x, 0, P, 7.6, 0.7, {});
-      box(x, P + 2.9, 0, 0.16, 0.7, 3, 'dark', { ...deco, b: 0.02, seg: 3 });
+      box(x, P + 2.9, 0, 0.16, 0.7, 3, 'dark', { b: 0.02, seg: 3 });
       for (const s of [-1, 1]) glow(x + s * 0.09, P + 3.15, 0, 0.03, 0.2, 2.2);
       box(x, P, 0, x < 10 ? 3.2 : 2, 0.5, 1.6, 'wood', { b: 0.04, seg: 1.2 });
     }
@@ -301,25 +301,25 @@ export default {
     for (const x of [0, 8.8, 17.6, 27.5]) {
       const g = new THREE.TorusGeometry(17, 0.3, 5, 26, Math.PI);
       g.scale(1, 0.5, 1);
-      add(xf(g, x, H - 0.4, 0, Math.PI / 2), 'copper', { ...deco, sym: x > 0 });
+      add(xf(g, x, H - 0.4, 0, Math.PI / 2), 'copper', { sym: x > 0 });
     }
-    for (const x of [8.8, 17.6, 26.4]) box(x, 0, -16.45, 0.7, H, 0.5, 'copper', { ...deco, b: 0.05, seg: 2 });
+    for (const x of [8.8, 17.6, 26.4]) box(x, 0, -16.45, 0.7, H, 0.5, 'copper', { b: 0.05, seg: 2 });
     for (const [z, y] of [
       [-12, 19.0],
       [-6, 20.9]
     ])
-      box(0, y, z, 55, 0.24, 0.24, 'copper', { ...deco, b: 0.02, seg: 6 });
-    box(0, 21.4, 0, 55, 0.3, 0.3, 'copper', { ...C, ...deco, b: 0.02, seg: 6 });
+      box(0, y, z, 55, 0.24, 0.24, 'copper', { b: 0.02, seg: 6 });
+    box(0, 21.4, 0, 55, 0.3, 0.3, 'copper', { ...C, b: 0.02, seg: 6 });
     // panes between the ribs: thin bars, so that the sun draws their pattern on the platforms
     for (const [z, y] of [
       [-14.6, 17.3],
       [-9.1, 20.15],
       [-3, 21.35]
     ])
-      box(0, y, z, 55, 0.1, 0.1, 'copper', { ...deco, b: 0, seg: 6 });
+      box(0, y, z, 55, 0.1, 0.1, 'copper', { b: 0, seg: 6 });
     // the big clock over the bridge, held by the roof, with a face to both ends of the hall
     {
-      const [y, o] = [15.4, { ...C, ...deco }],
+      const [y, o] = [15.4, C],
         disc = (r, t, m) => {
           const g = new THREE.CylinderGeometry(r, r, t, 40).rotateZ(Math.PI / 2);
           g.deleteAttribute('uv');
@@ -341,21 +341,21 @@ export default {
       }
       for (const z of [-1.3, 1.3]) cyl(0, y + 2, z, 0.07, 0.07, 4, 8, 'copper', o);
     }
-    // round lamps on long rods, pennants on the walls, a board with the next trains
+    // round lamps on long rods, higher than anybody can jump from the columns, pennants on the walls, a board with the next trains
     for (const x of [8.8, 17.6])
       for (const z of [-9.6, 0]) {
-        cyl(x, 11.6, z, 0.03, 0.03, z ? 8.4 : 9.85, 6, 'dark', deco);
-        cyl(x, 11.2, z, 0.72, 0.14, 0.5, 18, 'copper', deco);
-        cyl(x, 11.06, z, 0.5, 0.5, 0.14, 18, 'lamp', deco);
+        cyl(x, 13.6, z, 0.03, 0.03, z ? 6.4 : 7.85, 6, 'dark', deco);
+        cyl(x, 13.2, z, 0.72, 0.14, 0.5, 18, 'copper');
+        cyl(x, 13.06, z, 0.5, 0.5, 0.14, 18, 'lamp');
       }
     for (const x of [-17.6, -8.8, 0, 8.8, 17.6]) {
-      if (x <= 0) box(x, 0, -16.45, 0.7, H, 0.5, 'copper', { ...deco, b: 0.05, seg: 2 });
-      box(x, 7.9, -16.08, 1.15, 3.6, 0.05, 'paint', { ...deco, b: 0, seg: 2 });
-      for (const y of [8.1, 8.45]) box(x, y, -16.05, 1.15, 0.14, 0.05, 'trim', { ...deco, b: 0, seg: 2 });
-      box(x, 11.45, -16.06, 1.4, 0.1, 0.14, 'trim', { ...deco, b: 0.02, seg: 3 });
+      if (x <= 0) box(x, 0, -16.45, 0.7, H, 0.5, 'copper', { b: 0.05, seg: 2 });
+      box(x, 7.9, -16.17, 1.15, 3.6, 0.05, 'paint', { ...deco, b: 0, seg: 2 });
+      for (const y of [8.1, 8.45]) box(x, y, -16.14, 1.15, 0.14, 0.05, 'trim', { ...deco, b: 0, seg: 2 });
+      box(x, 11.45, -16.14, 1.4, 0.1, 0.14, 'trim', { b: 0.02, seg: 3 });
     }
-    box(27.2, 11.5, 0, 0.3, 2.6, 9, 'dark', { ...deco, b: 0.04, seg: 2 });
-    box(27.2, 14.05, 0, 0.44, 0.16, 9.3, 'copper', { ...deco, b: 0.03, seg: 2 });
+    box(27.2, 11.5, 0, 0.3, 2.6, 9, 'dark', { b: 0.04, seg: 2 });
+    box(27.2, 14.05, 0, 0.44, 0.16, 9.3, 'copper', { b: 0.03, seg: 2 });
     for (let i = 0; i < 5; i++) {
       const w = [2.6, 1.9, 3.1, 2.3, 1.6][i];
       box(27.03, 11.72 + i * 0.46, -3.9 + w / 2, 0.02, 0.2, w, 'lamp', deco);

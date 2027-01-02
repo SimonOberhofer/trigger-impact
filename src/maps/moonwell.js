@@ -85,7 +85,7 @@ export default {
   },
   build(kit) {
     const { box, ramp, cyl, glow, fall } = kit,
-      { deck, edging, sill, board, cover, pillar, wall, rock, arch, sconce, creeper } = parts(kit, { foot: { mat: 'dark', h: 0.3, t: 0.05 } }),
+      { deck, edging, sill, board, cover, pillar, wall, rock, arch, sconce, creeper, stem } = parts(kit, { foot: { mat: 'dark', h: 0.3, t: 0.05 } }),
       C = { sym: false },
       H = 3.4;
     // one floor around the shaft, whose rim is copper except where the bridges begin
@@ -195,7 +195,7 @@ export default {
     cover(12.9, 6.6, 1.2, 1.2, 1.3, H);
     // hanging moon clock above the island
     cyl(0, 3.3, 0, 1.0, 1.3, 5.8, 8, 'dark', { ...C, ry: Math.PI / 8 });
-    for (const y of [3.65, 5.4, 7.2, 8.6]) cyl(0, y, 0, 1.42, 1.42, 0.16, 8, 'copper', { ...C, solid: false, ry: Math.PI / 8 });
+    for (const y of [3.65, 5.4, 7.2, 8.6]) cyl(0, y, 0, 1.42, 1.42, 0.16, 8, 'copper', { ...C, ry: Math.PI / 8 });
     // it gets wider towards the top, and the lights lie on it
     for (const [y, r] of [
       [4.1, 1],
@@ -213,7 +213,9 @@ export default {
     // a second ring with little moons around the clock
     {
       const g = new THREE.TorusGeometry(2.3, 0.09, 8, 44);
-      kit.add(kit.xf(g, 0, 7.9, 0, 0.6, Math.PI / 2 - 0.42), 'trim', { ...C, solid: false });
+      kit.add(kit.xf(g, 0, 7.9, 0, 0.6, Math.PI / 2 - 0.42), 'trim', C);
+      // what holds it runs through the clock
+      kit.add(kit.xf(new THREE.CylinderGeometry(0.05, 0.05, 4.6, 6), 0, 7.9, 0, 0.6, Math.PI / 2 - 0.42), 'trim', C);
       for (let i = 0; i < 5; i++) {
         const a = i * 1.257,
           b = new THREE.SphereGeometry(i ? 0.2 : 0.42, 14, 10);
@@ -222,6 +224,8 @@ export default {
       }
     }
     // the well: water runs down all four walls of the shaft into the dark, crystals grow between it
+    box(4.75, -13.5, 0, 0.5, 11.6, 10, 'stone', { b: 0, seg: 2.5 });
+    box(0, -13.5, -4.75, 9, 11.6, 0.5, 'stone', { b: 0, seg: 2.5 });
     fall(4.38, -13, 2.7, 0.08, 12.5, 2.4);
     fall(4.38, -13, -3, 0.08, 12.5, 1.5);
     fall(3.1, -13, -4.38, 1.9, 12.5, 0.08);
@@ -233,8 +237,15 @@ export default {
         [-0.24, 0.16, 1.1, 0.13],
         [0.06, -0.24, 0.8, 0.1],
         [-0.3, -0.2, 0.6, 0.08]
-      ])
-        cyl(x + u * s, y, z + v * s, r * s, 0.02, h * s, 6, 'glow', { solid: false, rx: 0.5 * nz - v, rz: -0.5 * nx - u * 0.6 });
+      ]) {
+        // every one grows out of the wall with its foot
+        const [rx, rz, l] = [0.5 * nz - v, -0.5 * nx - u * 0.6, (h * s) / 2],
+          [px, py, pz] = [x + (nx ? -nx * 0.14 : u * s), y + v * s, z + (nz ? -nz * 0.14 : u * s)];
+        cyl(px - Math.sin(rz) * l, py + Math.cos(rz) * Math.cos(rx) * l - l, pz + Math.cos(rz) * Math.sin(rx) * l, r * s, 0.02, l * 2, 6, 'glow', {
+          rx,
+          rz
+        });
+      }
     };
     crystal(4.4, -2.3, -0.6, 0.9, -1, 0);
     crystal(4.4, -4.6, 0.9, 1.3, -1, 0);
@@ -257,6 +268,7 @@ export default {
     cyl(20, -8, -9, 1.7, 1.0, 27, 6, 'stone');
     cyl(20, 19, -9, 1.3, 0.05, 4, 6, 'copper');
     arch(18.6, 5, 4.6, Math.PI / 2, 3, 8.5, 0.5);
+    for (const s of [-1, 1]) stem(18.6, 5 + s * 4.6, 0.55, 3.1, 'stone');
     rock(0, -9, -11, 17, 22, 8);
     rock(0, -9, 11, 17, 22, 8);
     rock(13, -8, 0, 7, 19, 13);

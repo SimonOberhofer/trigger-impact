@@ -142,7 +142,7 @@ export default {
     // what is thin does without the chamfer, nobody sees it and it takes a quarter of the light data
     const box = (x, y, z, w, h, d, m, o = {}) => kit.box(x, y, z, w, h, d, m, { ...(Math.min(w, h, d) < 0.24 ? { b: 0 } : {}), ...o }),
       { cyl, ramp, add, xf } = kit,
-      { flat, deck, edging, rail, mass, cover, crate, facade, bunting, rope, bush, blob, root } = parts(
+      { flat, deck, edging, rail, mass, cover, crate, facade, bunting, rope, bush, blob, root, stem } = parts(
         { ...kit, box },
         { slab: { b: 0.05, seg: 1.2, th: 0.3 }, foot: { mat: 'wood', h: 0.22 } }
       ),
@@ -207,10 +207,12 @@ export default {
     };
     /** half a disc on top of a front, with bulbs along its rim */
     const crest = (axis, x, y, z, r, m, side, o = {}) => {
-      const g = new THREE.CylinderGeometry(r, r, 0.22, 18, 1, false, 0, Math.PI);
-      g.rotateX(Math.PI / 2).rotateZ(Math.PI / 2);
+      const g = new THREE.CylinderGeometry(r, r, 0.5, 18, 1, false, 0, Math.PI);
+      g.rotateX(Math.PI / 2)
+        .rotateZ(Math.PI / 2)
+        .translate(0, 0, -side * 0.14);
       g.deleteAttribute('uv');
-      add(xf(g, x, y, z, axis === 'x' ? 0 : Math.PI / 2), m, { ...o, ...deco });
+      add(xf(g, x, y, z, axis === 'x' ? 0 : Math.PI / 2), m, o);
       for (let i = 0; i <= 8; i++) {
         const a = (i / 8) * Math.PI,
           u = Math.cos(a) * (r - 0.22),
@@ -277,9 +279,9 @@ export default {
     cyl(0, 4.15, 0, 6.1, 6.1, 0.2, 32, 'wood', N);
     striped(0, 0, 4.0, 6.25, 4.75, 6.25, 32, ['cloth', 'trim'], { ...N, both: true });
     striped(0, 0, 4.75, 6.5, 7.7, 0.7, 32, ['cloth', 'trim'], N);
-    cyl(0, 4.7, 0, 6.5, 6.5, 0.1, 32, 'accent', { ...N, ...deco });
+    cyl(0, 4.7, 0, 6.5, 6.5, 0.1, 32, 'accent', N);
     cyl(0, 7.6, 0, 0.75, 0.55, 0.9, 12, 'accent', N);
-    blob(0, 9, 0, 0.6, 0.6, 0.6, 'accent', 0, { ...N, fine: 2 });
+    blob(0, 9, 0, 0.6, 0.6, 0.6, 'accent', 0, { ...N, fine: 2, solid: true });
     ring(0, 0, 6.33, 32, (x, z) => bulb(x, 4.3, z, N));
     ring(0, 0, 4.3, 16, (x, z) => bulb(x, 4.04, z, N));
     /** wooden horse on its pole; ry 0 looks along +x */
@@ -304,7 +306,7 @@ export default {
         [-0.45, 0.13, -0.5],
         [-0.42, -0.13, 0.2]
       ])
-        box(x + u * c + w * s, y - 0.42, z - u * s + w * c, 0.13, 0.52, 0.12, 'trim', { ry, rz: r, ...deco });
+        box(x + u * c + w * s, y - 0.42, z - u * s + w * c, 0.13, 0.52, 0.12, 'trim', { ry, rz: r });
     };
     ring(0, 0, 3.95, 8, (x, z, a, i) => i < 4 && horse(x, z, -a - Math.PI / 2, (i % 2) * 0.28, i % 2 ? 'cloth' : 'paint2'), Math.PI / 8);
 
@@ -627,8 +629,8 @@ export default {
       box(x, 2.8, z, 2.36, 0.16, len + 0.2, 'trim', { ...o });
       for (const s of [-1, 1]) {
         for (const e of [-1, 1]) {
-          cyl(x + s * 1.08, 0.45, z + e * (len / 2 - 0.9), 0.46, 0.46, 0.16, 16, 'accent', { ...deco, rz: Math.PI / 2, ...o });
-          cyl(x + s * 1.1, 0.45, z + e * (len / 2 - 0.9), 0.3, 0.3, 0.16, 12, 'dark', { ...deco, rz: Math.PI / 2, ...o });
+          cyl(x + s * 1.08, 0.38, z + e * (len / 2 - 0.9), 0.46, 0.46, 0.16, 16, 'accent', { ...deco, rz: Math.PI / 2, ...o });
+          cyl(x + s * 1.1, 0.38, z + e * (len / 2 - 0.9), 0.3, 0.3, 0.16, 12, 'dark', { ...deco, rz: Math.PI / 2, ...o });
         }
         for (const u of [-0.28, 0.24]) {
           box(x + s * 1.12, 1.4, z + u * len, 0.06, 0.9, 0.9, 'dark', { ...deco, ...o });
@@ -666,8 +668,8 @@ export default {
     striped(19.4, 0, 2.75, 3.4, 5.6, 0.12, 16, ['cloth', 'trim']);
     striped(19.4, 0, 2.5, 3.4, 2.78, 3.4, 16, ['trim', 'cloth'], { ...deco, both: true });
     cyl(19.4, 2.7, 0, 3.3, 3.3, 0.1, 16, 'trim');
-    cyl(19.4, 5.4, 0, 0.04, 0.04, 1.4, 6, 'accent', deco);
-    box(19.75, 6.4, 0, 0.7, 0.36, 0.03, 'accent', deco);
+    cyl(19.4, 2.75, 0, 0.04, 0.04, 4.05, 6, 'accent', deco);
+    box(19.75, 6.4, 0, 0.7, 0.36, 0.03, 'accent');
     cyl(19.4, 0, 0, 0.6, 0.6, 0.95, 14, 'wood');
     box(19.4, 2.6, 0, 1.4, 0.08, 1.4, 'lamp', deco);
     /** stall: counter, back wall, awning. side: where the customers stand */
@@ -746,16 +748,16 @@ export default {
       cyl(x, 1.17, z, 0.99, 0.99, 0.07, 16, 'accent', deco);
       const g = new THREE.TorusGeometry(0.26, 0.07, 6, 10);
       g.deleteAttribute('uv');
-      add(xf(g, x + 0.95, 0.8, z), m, deco);
+      add(xf(g, x + 0.95, 0.8, z), m);
     };
     ring(-8.6, 17.6, 2.35, 3, (x, z, a, i) => cup(x, z, i ? 'paint2' : 'cloth'), Math.PI / 2);
     cyl(-8.6, 0.24, 17.6, 0.5, 0.4, 1.5, 12, 'cloth');
-    blob(-8.6, 2.05, 17.6, 0.5, 0.42, 0.5, 'trim', 0, { fine: 2 });
+    blob(-8.6, 2.05, 17.6, 0.5, 0.42, 0.5, 'trim', 0, { fine: 2, solid: true });
     // high striker, taller than the stalls, at the end of the gap between them
     box(0, 0, 14.6, 1.5, 0.75, 1.3, 'paint', { b: 0.06 });
     box(0, 0.7, 15, 0.7, 6.3, 0.26, 'trim', { b: 0.03 });
     box(0, 1.0, 14.84, 0.12, 5.6, 0.08, 'cloth', deco);
-    cyl(0, 7.45, 14.84, 0.5, 0.5, 0.2, 18, 'accent', { ...deco, rx: Math.PI / 2 });
+    cyl(0, 7.3, 14.84, 0.5, 0.5, 0.2, 18, 'accent', { rx: Math.PI / 2 });
     for (const s of [-1, 1]) bulbs([s * 0.28, 1.3, 14.84], [s * 0.28, 6.7, 14.84], 0.6);
 
     // ---------- lights and flags over the lanes, all of them higher than anybody can stand
@@ -782,14 +784,14 @@ export default {
     bunting([25.5, 8.6, -12], [31.9, 8.9, 14], 0.5, 26, flags);
 
     // ---------- behind the fence: ferris wheel in the north, circus tent in the south
-    const only = { sym: false, solid: false },
+    const only = { sym: false },
       [wx, wy, wz, wr] = [-6, 14.2, -30, 11.5];
     for (const z of [-1.1, 1.1]) {
       for (const [r, t] of [
         [wr, 0.16],
         [wr * 0.62, 0.09]
       ]) {
-        const g = new THREE.TorusGeometry(r, t, 5, 48);
+        const g = new THREE.TorusGeometry(r, t, 5, r < wr ? 32 : 48);
         g.deleteAttribute('uv');
         add(xf(g, wx, wy, wz + z), 'trim', only);
       }
@@ -797,22 +799,26 @@ export default {
         const a = (i / 12) * TAU;
         box(wx + (Math.cos(a) * wr) / 2, wy + (Math.sin(a) * wr) / 2 - 0.06, wz + z, wr, 0.12, 0.1, 'trim', { ...only, rz: a, seg: 3 });
       }
-      ring(0, 0, wr, 48, (u, v) => bulb(wx + u, wy + v, wz + z * 1.18, only));
+      ring(0, 0, wr, 44, (u, v) => bulb(wx + u, wy + v, wz + z * 1.18, only));
       for (const s of [-1, 1]) box(wx + s * 3.6, -4, wz + z * 2.2, 0.55, 18.6, 0.5, 'paint', { ...only, rz: s * 0.4, seg: 3 });
+      // and what the legs stand on
+      for (const s of [-1, 1]) box(wx + s * 7.1, -26, wz + z * 2.2, 1.2, 23.4, 1.2, 'stone', { ...only, ...deco, b: 0, seg: 9 });
     }
-    cyl(wx, wy - 1.9, wz, 0.7, 0.7, 3.8, 16, 'accent', { ...only, rx: Math.PI / 2 });
+    cyl(wx, wy - 2.75, wz, 0.7, 0.7, 5.5, 16, 'accent', { ...only, rx: Math.PI / 2 });
     for (let i = 0; i < 12; i++) {
       const a = ((i + 0.5) / 12) * TAU,
         [x, y] = [wx + Math.cos(a) * wr, wy + Math.sin(a) * wr],
         m = ['cloth', 'accent', 'paint2'][i % 3];
+      box(x, y - 0.05, wz, 0.1, 0.1, 2.3, 'trim', { ...only, seg: 9 });
       cyl(x, y - 1.95, wz, 0.75, 0.95, 0.9, 10, m, only);
       cyl(x, y - 0.5, wz, 1.05, 0.12, 0.6, 10, 'trim', only);
       for (const s of [-0.8, 0.8]) box(x + s, y - 1.1, wz, 0.07, 0.7, 0.07, 'trim', only);
     }
     const [tx, tz] = [5, 38];
+    stem(tx, tz, 13.02, -3.9, 'trim', { ...only, sides: 28 });
     striped(tx, tz, -4, 13, 6.5, 13, 28, ['trim', 'cloth'], { ...only, both: true });
     striped(tx, tz, 6.5, 13.8, 13.6, 4.2, 28, ['cloth', 'trim'], { ...only, both: true });
-    striped(tx, tz, 13.6, 4.2, 19, 0.3, 28, ['cloth', 'trim'], { ...only, both: true });
+    striped(tx, tz, 13.6, 4.2, 19, 0.07, 28, ['cloth', 'trim'], { ...only, both: true });
     striped(tx, tz, 5.7, 13.8, 6.5, 13.8, 28, ['accent', 'cloth'], { ...only, both: true });
     cyl(tx, 18.6, tz, 0.08, 0.06, 4, 6, 'accent', only);
     box(tx + 1.1, 21.4, tz, 2.1, 1.0, 0.05, 'accent', only);

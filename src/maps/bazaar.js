@@ -116,7 +116,7 @@ export default {
       glow = (x, y, z, w, h, d, o) => raw.glow(x, y, z, w, h, d, { ...o, ...N }),
       ramp = (a, b, c, d, e, f, w, m = 'stone', o) => raw.ramp(a, b, c, d, e, f, w, m, { ...o, ...N }),
       add = (g, m, o) => raw.add(g, m, { ...o, ...N });
-    const { flat, deck, edging, sill, board, cover, crate, pillar, wall, arch, dome, rock, palm, bunting, creeper } = parts(
+    const { flat, deck, edging, sill, board, cover, crate, pillar, wall, arch, dome, rock, palm, bunting, creeper, crag } = parts(
         { ...raw, box, cyl, glow, add },
         { slab: { b: 0.05, seg: 0.9 }, foot: { mat: 'dark', h: 0.26, t: 0.04 } }
       ),
@@ -235,18 +235,18 @@ export default {
       [-2, 'accent'],
       [14, 'cloth']
     ])
-      rug('x', -17.93, x, 6.2, m);
+      rug('x', -17.95, x, 6.2, m);
     for (const [z, m] of [
       [-13, 'accent'],
       [5.5, 'cloth'],
       [15.5, 'accent']
     ])
-      rug('z', -21.93, z, 6.2, m);
+      rug('z', -21.95, z, 6.2, m);
     for (const [z, m] of [
       [-13.5, 'cloth'],
       [15, 'accent']
     ])
-      rug('z', 21.93, z, 6.2, m);
+      rug('z', 21.95, z, 6.2, m);
     for (const [x, y, z, h] of [
       [-20.5, 11.8, -20.4, 4.6],
       [-1.4, 11.6, -20.2, 5.2],
@@ -257,10 +257,10 @@ export default {
       palm(x, y, z, h);
     // flags across the town for the market days, higher than anybody jumps from the roofs
     const flags = ['cloth', 'trim', 'accent', 'paint2'];
-    bunting([-21.9, 11.4, 5], [12.2, 11.9, -12], 1.6, 34, flags);
-    bunting([21.9, 11.6, 9], [13.8, 11.9, -11.2], 1, 20, flags);
-    bunting([-21.9, 11.4, 9], [21.9, 11.6, 12], 2.2, 40, flags);
-    bunting([-21.9, 11.2, -7], [3, 11.4, -17.9], 1.4, 24, flags);
+    bunting([-22, 11.4, 5], [12.25, 11.9, -12.1], 1.6, 34, flags);
+    bunting([22, 11.6, 9], [13.75, 11.9, -11.3], 1, 20, flags);
+    bunting([-22, 11.4, 9], [22, 11.6, 12], 2.2, 40, flags);
+    bunting([-22, 11.2, -7], [3, 11.4, -18], 1.4, 24, flags);
     for (const [x, y, z, nx, nz, d] of [
       [-16.95, 3.7, -7, -1, 0, 1.6],
       [8, 4.3, -8.4, -1, 0, 1.5],
@@ -344,8 +344,8 @@ export default {
     cover(-2.9, -1.35, 0.55, 1.7, 1.0, 1);
     cover(2.9, 1.35, 0.55, 1.7, 1.0, 1);
     for (const s of [-1, 1]) {
-      glow(0, 4.42, s * 3.72, 4.6, 0.07, 0.05);
-      glow(s * 3.72, 4.42, 0, 0.05, 0.07, 4.6);
+      glow(0, 4.48, s * 3.72, 4.6, 0.07, 0.05);
+      glow(s * 3.72, 4.48, 0, 0.05, 0.07, 4.6);
     }
     // ---------- dyers' arcade (south west): open below, roof with cloth screens
     roof([[-16.2, -7, 6, 13]], 3.6, [
@@ -480,7 +480,7 @@ export default {
       [11.4, 20.8, 10],
       [18.2, 20.4, 9]
     ])
-      palm(x, -4, z, h);
+      (crag(x, -3.9, z, 1.5, N), palm(x, -4, z, h));
     arch(1.5, 22.5, 7, 0, -7, 9, 0.6);
     cyl(1.5 - 7, -16, 22.5, 1.6, 0.9, 10, 6, 'rock');
     cyl(1.5 + 7, -16, 22.5, 1.6, 0.9, 10, 6, 'rock');

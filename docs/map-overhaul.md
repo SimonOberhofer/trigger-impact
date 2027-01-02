@@ -10,8 +10,8 @@ Three or four maps per round at most. Simon looks at the result before the next 
 ## Never
 
 - **Layout, cover and ways stay.** Where the picture differs from the game, the game is right. ChatGPT always moves something.
-- **No new cover.** Leave out crates, planters and the like from the picture. New parts are only visible (`solid: false`) or out of reach.
-  But what one sees standing in the way must never be without collision, and there are no invisible walls.
+- **No new cover.** Leave out crates, planters and the like from the picture. New parts are trim on what is there or out of reach.
+  What one sees standing somewhere is solid ([Maps](guide.md#11-maps)), and there are no invisible walls.
 - **Enemies stay easy to see.** Keep large areas calm, no dark grey walls.
 - **Little and in order.** One landmark and one accent colour per map. Nothing scattered at random, see [Furnishing](guide.md#furnishing), and nothing meets by chance, see [Joints](guide.md#joints).
 - **Planets in the sky stay** where there are some.
@@ -137,6 +137,7 @@ Before the light is baked for good, go over every place where two things meet, b
 
 Then the checks for every map that changed:
 
+    node test/touch.mjs bazaar       # nothing hangs in the air, nothing one walks through
     node test/joints.mjs bazaar      # no grooves, missing borders or double posts
     node test/flights.mjs bazaar     # stairs can be walked freely
     node test/overlap.mjs bazaar     # no blocks inside each other

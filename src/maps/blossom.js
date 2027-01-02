@@ -230,7 +230,7 @@ export default {
     });
     box(0, U - 0.46, -4.4, 10.8, 0.3, 0.24, 'paint', { b: 0.03, seg: 2 });
     box(5.4, U - 0.46, 0, 0.24, 0.3, 8.8, 'paint', { b: 0.03, seg: 2 });
-    glow(3.2, U - 0.72, 0, 0.36, 0.36, 0.36);
+    glow(3.2, U - 0.66, 0, 0.36, 0.36, 0.36);
     // screens inside, open to all sides
     facade('z', 2.6, -1.8, 1.8, F, U - F - 0.2, 0.14, [], { mat: 'trim', frame: 'dark' });
     for (const z of [-1.8, -0.6, 0.6, 1.8]) box(2.6, F, z, 0.2, U - F - 0.3, 0.09, 'dark', { ...deco, b: 0.01, seg: 3 });
@@ -331,7 +331,7 @@ export default {
       [0, 1.1]
     ])
       box(18.3 + x, F + 0.03, -11.8 + z, 0.56, 0.12, 0.56, 'paint', { ...deco, b: 0.05, seg: 2 });
-    glow(18.3, F + 2.3, -11.8, 0.36, 0.36, 0.36);
+    glow(18.3, F + 2.44, -11.8, 0.36, 0.36, 0.36);
     box(16.1, F, -14.35, 1.6, 0.95, 0.6, 'dark', { b: 0.04, seg: 1.4 });
     for (const x of [15.7, 16.5]) box(x, F + 0.2, -14.04, 0.68, 0.56, 0.03, 'wood', deco);
     // ---------- main gate at each end of the bridge path
@@ -361,6 +361,7 @@ export default {
     for (let i = 0; i < 16; i++)
       cyl(4.8 + i * 0.32, 0, -16.7 + ((i * 0.61) % 0.9), 0.07, 0.05, 5 + ((i * 1.7) % 1.6), 6, 'paint2', {
         rz: (((i * 7) % 5) - 2) * 0.02,
+        meant: 'bamboo gives way',
         solid: false
       });
     // water lilies and a big red gate that stands in the clouds behind the garden, where the path points to
@@ -374,7 +375,7 @@ export default {
       [8.4, 4.6, 0.44],
       [-1.2, -6.6, 0.33]
     ])
-      cyl(x, -0.09, z, r, r, 0.025, 9, 'paint2', deco);
+      cyl(x, -0.09, z, r, r, 0.025, 9, 'paint2', { ...deco, meant: 'leaf on the water' });
     for (const [x, z] of [
       [-8.4, -5.5],
       [7.9, -5.7],

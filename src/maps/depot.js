@@ -162,6 +162,7 @@ export default {
     container(0, 0, 'x', { open: true, len: 8, mat: 'paint2', ...C });
     container(0, 0, 'z', { y: 7.65, ...C });
     for (const s of [-1, 1]) for (const e of [-1, 1]) box(s * 1.2, 10.5, e * 2.6, 0.07, 1.2, 0.07, 'dark', { ...C, ...deco, b: 0.01, seg: 3 });
+    box(0, 11.58, 0, 2.7, 0.2, 5.5, 'dark', { ...C, b: 0.03, seg: 2 });
     box(5.2, 11.5, 0, 0.8, 0.9, 31, 'trim', { b: 0.06, seg: 2 });
     box(0, 11.65, 0, 10.6, 0.5, 1.4, 'trim', { ...C, b: 0.05, seg: 2 });
     for (const z of [-13.7, 13.7]) {

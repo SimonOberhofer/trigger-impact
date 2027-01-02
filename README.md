@@ -130,7 +130,7 @@ How fast everybody moves is in `src/physics.js` (`MOVE`, `FEET`, `SLIDE`).
 
 ## Tests
 
-`npm test` builds and runs the quick ones in about a minute and a half, most of them also before every update of the website. `npm run test:all` runs everything that can fail by itself. `node test/run.mjs kill scope` runs only these, several at the same time; what they said is in `dist/tests/`.
+`npm test` builds and runs the quick ones in about two minutes, most of them also before every update of the website. `npm run test:all` runs everything that can fail by itself. `node test/run.mjs kill scope` runs only these, several at the same time; what they said is in `dist/tests/`.
 
 To run a script by hand, build with `npm run dev` first. Every test is a script in `test/` and explains itself in its first line, for example:
 
@@ -174,7 +174,8 @@ To run a script by hand, build with `npm run dev` first. Every test is a script 
     node test/arena.mjs              # combat, scoring and next-match votes without a browser
     node test/colours.mjs            # colour hover and selection in the menu
     node test/edges.mjs depot        # every edge the grapple holds on to, on one map or on all: a clean climb, a way down, no hidden spot; all=1 lists the roofs
-    node test/fit.mjs suburb         # cracks, lips, edges that miss each other and floating pieces on a map; `zfight.mjs`, `nav.mjs` and `climb.mjs` work the same way
+    node test/touch.mjs mill         # what hangs in the air on a map and what one walks through although it looks solid; without a name every map
+    node test/fit.mjs suburb         # cracks, lips and edges that miss each other on a map; `zfight.mjs`, `nav.mjs` and `climb.mjs` work the same way
     node test/joints.mjs mill        # where two things on a map meet carelessly: grooves, missing borders, double posts, boards that run across
     node test/closeup.mjs mill out.jpg views.json # sixteen pictures of the joints at eye height, a second run takes the same ones for a before and after
     node test/plan.mjs library 2.3 6.3 # floor plans from above, cut at each height: shows at a glance whether a room has an order
