@@ -1,5 +1,6 @@
 // node test/rules.mjs   healing after a kill, Shockwave, Overdrive and Airstrike, resistances and explosive shots, stepped by hand
 import { open } from './_page.mjs';
+import { MAPS } from '../src/maps/index.js';
 // the menu shows the very map the match is played on, which once left the bots with the paths of another one
 const init = () => {
   const r = Math.random;
@@ -16,7 +17,7 @@ await p.evaluate(() => {
   NG.show(null);
   document.getElementById('click').hidden = true;
 });
-const out = await p.evaluate(() => {
+const out = await p.evaluate(beta => {
   const { game: G, local: L } = NG,
     res = [],
     ok = (c, t) => res.push([!!c, t]),
@@ -412,11 +413,23 @@ const out = await p.evaluate(() => {
   }
   const again = Math.min(...G.played.map((id, i) => G.played.indexOf(id, i + 1) - i).filter(n => n > 0));
   ok(again > 3 && new Set(G.played).size > 5, 'rounds until a map comes again: ' + again);
+  // a beta map is only played if somebody chooses it
+  const cfg = G.cfg,
+    drawn = new Set();
+  for (const bots of [1, 5, 11])
+    for (const mode of ['ffa', 'tdm', 'bomb']) {
+      G.cfg = { ...cfg, bots, mode, rot: 1 };
+      for (let i = 0; i < 60; i++) for (const id of [G.draw().map, ...G.ballot(mode)]) drawn.add(id);
+      for (const map of beta) drawn.add(G.redraw({ mode, map }).map);
+    }
+  G.cfg = { ...cfg, bots: 11, rot: 0 };
+  ok(beta.every(map => !drawn.has(map) && G.redraw({ mode: 'ffa', map }).map === map), `never by chance, but by choice: ${beta}, drawn: ${drawn.size}`);
+  G.cfg = cfg;
   G.strike(me, home);
   G.emit({ k: 'lobby' });
   ok(!G.strikes.length && !G.beacons.length && !G.projs.length, 'no shells left when the match is over');
   return res;
-});
+}, MAPS.filter(m => m.beta).map(m => m.id)); // prettier-ignore
 let bad = p.errors.length;
 for (const [c, t] of out) {
   console.log(c ? 'ok  ' : 'FAIL', t);

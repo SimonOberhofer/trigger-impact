@@ -12,5 +12,5 @@ export const pictureOf = id => {
 };
 
 /** attrs: what a click means; hint stands before the name, more on the picture */
-export const mapCard = ({ id, name, players: [from, to] }, attrs, { on = false, hint = '', more = '' } = {}) =>
-  `<button class="map${on ? ' on' : ''}" ${attrs}><img src="${pictureOf(id)}" alt=""><span>${hint}<b>${esc(name)}</b><small>${icon('you')}${from}-${to}</small></span>${more}</button>`;
+export const mapCard = ({ id, name, players: [from, to], beta }, attrs, { on = false, hint = '', more = '' } = {}) =>
+  `<button class="map${on ? ' on' : ''}" ${attrs}><img src="${pictureOf(id)}" alt=""><span>${hint}<b>${esc(name)}</b><small>${icon('you')}${from}-${to}</small></span>${beta ? '<i>Beta</i>' : ''}${more}</button>`;

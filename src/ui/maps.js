@@ -96,7 +96,7 @@ export class Maps {
   /** the cards stay where they are and only change their looks, so all of it moves */
   draw() {
     const { chosen, guest, heads, room } = this,
-      fit = fitting(heads, room ? this.game.mode : MODES[this.set.mode]);
+      fit = fitting(heads, room ? this.game.mode : MODES[this.set.mode], MAPS);
     for (const b of this.cards) {
       const { map } = b.dataset,
         on = map === chosen;
@@ -154,13 +154,14 @@ export class Maps {
   }
   panel() {
     if (!this.seen) return;
-    const { name, desc, players, id } = this.seen,
+    const { name, desc, players, id, beta } = this.seen,
       [from, to] = players,
       { heads } = this;
     $('mapT').textContent = name;
     $('mapD').textContent = desc;
     $('mapO').hidden = id !== this.chosen;
-    $('mapF').textContent = `Made for ${from} to ${to} players`;
+    $('mapV').hidden = !beta;
+    $('mapF').textContent = `Made for ${from} to ${to} players${beta ? ', never drawn by Random or Vote' : ''}`;
     [...$('mapP').children].forEach((el, i) => {
       el.classList.toggle('in', i + 2 >= from && i + 2 <= to);
       el.classList.toggle('now', i + 2 === heads);

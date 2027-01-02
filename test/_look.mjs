@@ -63,6 +63,7 @@ export const look = () => {
       const a = items[i],
         b = items[j];
       if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      if (b.el.matches('.map i') && a.el === b.el.parentElement.querySelector('img')) continue; // the mark of a map lies on its picture, on a ground of its own
       const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left),
         h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
       if (w > 1.5 && h > 3.5) out.push(`overlap ${Math.round(w)}x${Math.round(h)}: ${a.name} and ${b.name}`);

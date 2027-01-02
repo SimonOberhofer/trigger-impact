@@ -3,7 +3,7 @@ import { CUT, PAGE, styleFlow } from './flow.js';
 import { arrive, Marks } from './motion.js';
 import { cut } from './cut.js';
 import { COLORS, MODES, SEATS } from '../game/player.js';
-import { MAPS, mapOf } from '../maps/index.js';
+import { DRAWN, mapOf } from '../maps/index.js';
 import { EVEN } from '../game/vote.js';
 import { PARTS } from '../game/loadout.js';
 import { CUSTOM } from '../game/custom.js';
@@ -220,8 +220,8 @@ export class Menu {
       ['Rules', 'Standard']
     ]);
     $('now').innerHTML = facts(['sens', 'quality', 'vol', 'fov'].map(k => settingOf(k, S)));
-    this.some ??= Math.floor(Math.random() * MAPS.length); // others at every start, the same while one goes through the menu
-    $('peek').innerHTML = [...new Set([mapOf(S.map), ...MAPS.slice(this.some), ...MAPS])]
+    this.some ??= Math.floor(Math.random() * DRAWN.length); // others at every start, the same while one goes through the menu
+    $('peek').innerHTML = [...new Set([mapOf(S.map), ...DRAWN.slice(this.some), ...DRAWN])]
       .filter(Boolean)
       .slice(0, 4)
       .map(m => `<button data-go="maps"><img src="${pictureOf(m.id)}" alt=""><b>${esc(m.name)}</b></button>`)

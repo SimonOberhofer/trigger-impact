@@ -66,10 +66,12 @@ export const MAPS = [
 /** where people practise; it never comes up in a match */
 export const RANGE = range;
 export const mapOf = id => (id === range.id ? range : MAPS.find(m => m.id === id));
-/** maps that suit so many players and have room for the mode (`room`, see MODES), all of them if too few do */
-export const fitting = (n, { room = 0 } = {}) => {
-  const fit = MAPS.filter(({ players: [from, to] }) => n >= from && n <= to && to >= room);
-  return fit.length > 1 ? fit : MAPS;
+/** what chance and the vote take from. A map with `beta: true` is only played if somebody chooses it */
+export const DRAWN = MAPS.filter(m => !m.beta);
+/** maps of a list that suit so many players and have room for the mode (`room`, see MODES), all of them if too few do */
+export const fitting = (n, { room = 0 } = {}, maps = DRAWN) => {
+  const fit = maps.filter(({ players: [from, to] }) => n >= from && n <= to && to >= room);
+  return fit.length > 1 ? fit : maps;
 };
 export const LIGHT = {
   moonwell: moonwellLight,
