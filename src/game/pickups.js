@@ -87,6 +87,7 @@ export const Pickups = {
       m.scale.setScalar(1.8); // it is seen from the other end of the map
       m.rotation.z = 0.25;
     } else m = prop(e.y === 'brick' ? 'ammo' : e.y, e.tm !== undefined && e.tm !== this.own);
+    if (e.y === 'tag') m.scale.setScalar(1.3); // nothing else points at it, so it has to be found by itself
     if (THROWS[e.y]) m.rotation.set(-1.1, rnd(6.28), 0); // it sticks in the ground
     g.add(m);
     g.position.copy(this.world.afloat(V(...e.p)));

@@ -99,18 +99,17 @@ export class Objective {
     if (!G.me?.alive) return;
     for (const m of G.ask('marks') || []) {
       const s = this.place(o, m.p, view, m.up),
-        far = m.p.distanceTo(o.cam.position),
-        k = m.small ? 0.95 : 1;
+        far = m.p.distanceTo(o.cam.position);
       if (!s || (m.near && far < 9)) continue;
       x.globalAlpha = s[2];
-      slab(x, s[0], s[1], 28 * u * k, 24 * u * k);
+      slab(x, s[0], s[1], 28 * u, 24 * u);
       x.fillStyle = 'rgba(0,0,0,.6)';
       x.fill();
       x.fillStyle = m.col || WHITE;
       if (m.icon) {
         x.save();
         x.translate(s[0], s[1]);
-        x.scale(0.8 * u * k, 0.8 * u * k);
+        x.scale(0.8 * u, 0.8 * u);
         x.translate(-12, -12);
         x.fill(iconPath(m.icon), 'evenodd');
         x.restore();
@@ -119,7 +118,7 @@ export class Objective {
         x.textAlign = 'center';
         x.fillText(m.letter, s[0], s[1] + 6 * u);
       }
-      if (!m.small) this.words(x, m.text || `${Math.round(far)} m`, s[0], s[1] + 27 * u, 12 * u);
+      this.words(x, m.text || `${Math.round(far)} m`, s[0], s[1] + 27 * u, 12 * u);
       x.globalAlpha = 1;
     }
   }
