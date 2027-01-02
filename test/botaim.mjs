@@ -55,7 +55,8 @@ for (const [name, speed, ty, lift] of [
     .map(([id, w]) => [id, w.speed, w.shot, 0])
 ]) {
   let worst = 0;
-  for (const to of [V(3, 0, -9), V(-12, 4, 3), V(0, -2, 16)])
+  // nobody throws a mine at somebody far away, it is laid on the way of whoever comes
+  for (const to of ty === 'mine' ? [V(2, 0, -3), V(0, 0, -3)] : [V(3, 0, -9), V(-12, 4, 3), V(0, -2, 16)])
     for (const legs of [V(), V(4, 0, 2)]) {
       const from = V(0, 1.6, 0),
         drift = legs.clone().add(V(0, lift, 0)),

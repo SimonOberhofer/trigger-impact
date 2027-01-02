@@ -181,7 +181,7 @@ const out = await p
       t = up1(() => {
         quick = Math.max(quick, L.mv.vel.length());
         hung += L.mv.climb ? 1 / 60 : 0;
-        seen ||= !!L.rope?.up && line();
+        seen ||= hung > 0.05 && line();
       });
     Object.assign(keys, { fire: false, fireEdge: false });
     is(quick > 15 && t < 3.2, `it pulls there, ${began.toFixed(1)} m in ${(t - hung).toFixed(2)} s, ${quick.toFixed(1)} m/s`);

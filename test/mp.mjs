@@ -125,16 +125,22 @@ const sees = (what, cond) =>
     .catch(() => ok(0, 'host sees ' + what));
 await C.evaluate(() => NG.input.edge.add('KeyR'));
 await sees('the client reload', '/^reload/.test(a.main?.name)');
-// a rope in the air, and that it is gone afterwards. Told by hand: who has one at all is for impact.mjs
-await H.evaluate(i => (NG.game.players.get(i).kit.ab = 'hook'), cid);
+// a rope in the air, the climb at its end, and that both are over afterwards. Told by hand: where a hook holds is for impact.mjs
 const rope = there =>
   Promise.all([H, D].map(p => p.waitForFunction(([i, there]) => !!NG.game.lines.get(i)?.rope.all.visible === there, [cid, there], { timeout: 5000 })))
     .then(() => ok(1, there ? 'host and third player see the rope of the client' : 'and that it is gone'))
     .catch(() => ok(0, 'rope of the client ' + (there ? 'is seen' : 'is gone')));
 await C.evaluate(() => NG.local.req({ k: 'hook', p: NG.game.me.s.p.toArray().map((x, i) => x + [6, 4, 0][i]) }));
 await rope(true);
-await C.evaluate(() => NG.local.req({ k: 'hook' }));
+await C.evaluate(() => NG.local.req({ k: 'hook', c: NG.game.me.s.p.toArray().map((x, i) => x + [0.4, 1.8, 0][i]), n: [-1, 0] }));
 await rope(false);
+const climbs = there =>
+  Promise.all([H, D].map(p => p.waitForFunction(([i, there]) => !!NG.game.players.get(i).rope?.climb === there, [cid, there], { timeout: 5000 })))
+    .then(() => ok(1, there ? 'they see it climb over the edge' : 'and that it is up'))
+    .catch(() => ok(0, 'the climb of the client ' + (there ? 'is seen' : 'is over')));
+await climbs(true);
+await C.evaluate(() => NG.local.req({ k: 'hook' }));
+await climbs(false);
 // grenade and push reach the other side
 await C.evaluate(() => {
   NG.local.bag.t1 = 1;
@@ -151,8 +157,13 @@ await C.evaluate(() => {
   NG.local.mv.pos.set(0, -5, 23);
   NG.local.mv.vel.set(0, -5, 0);
 });
+await C.waitForFunction(() => NG.local.mv.pos.y < -8, null, { timeout: 5000 });
+const back = p => p.waitForFunction(i => NG.game.players.get(i).alive && NG.game.players.get(i).s.p.y > -1, cid, { timeout: 5000 });
+await Promise.all([C, H, D].map(back))
+  .then(() => ok(1, 'whoever falls out of the map is back on it, for everybody'))
+  .catch(() => ok(0, 'back on the map after a fall'));
+await H.evaluate(i => NG.game.kill(NG.game.players.get(i), null, 'fall', false), cid);
 await C.waitForFunction(() => !NG.game.me.alive, null, { timeout: 5000 });
-ok(1, 'falling kills');
 await C.waitForFunction(() => NG.game.time >= NG.game.me.readyAt);
 ok(await H.evaluate(i => !NG.game.players.get(i).respawnAt, cid), 'the host waits for the guest');
 await C.keyboard.press('Space');
